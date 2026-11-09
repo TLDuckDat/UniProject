@@ -117,6 +117,27 @@ public sealed class HoiDongTests(UpmApiFactory factory)
         Assert.True(Assert.Single(duLink.KiemTra, x => x.MaLuat == MaLuat.TrucTuyen).Dat);
     }
 
+    [Fact]
+    public async Task GV_khac_co_so_canh_bao_nhung_khong_chan_va_HD_truc_tuyen_khong_canh_bao()
+    {
+        var c = await ChuanBiAsync();
+        // GV004 thuộc cơ sở HCM; HĐ thuộc cơ sở HN.
+        var tv = new List<ThanhVienHoiDongRequest>
+        {
+            new(await GiangVienIdAsync("GV001"), ChucDanhHoiDong.ChuTich),
+            new(await GiangVienIdAsync("GV002"), ChucDanhHoiDong.ThuKy),
+            new(await GiangVienIdAsync("GV004"), ChucDanhHoiDong.UyVien),
+        };
+        var trucTiep = await Doc<HoiDongItem>(await c.Ldk.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/hoi-dong",
+            new HoiDongTaoRequest(c.KhoaId, "HD-CB-1", "HD cảnh báo", HinhThucBaoVe.TrucTiep, null, tv), Json, Ct));
+        Assert.Single(trucTiep.CanhBao);
+        Assert.Contains("cơ sở khác", trucTiep.CanhBao[0]);
+
+        var trucTuyen = await Doc<HoiDongItem>(await c.Ldk.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/hoi-dong",
+            new HoiDongTaoRequest(c.KhoaId, "HD-CB-2", "HD trực tuyến", HinhThucBaoVe.TrucTuyen, "https://ghi.hinh/x", tv), Json, Ct));
+        Assert.Empty(trucTuyen.CanhBao);
+    }
+
     // ------------------------------------------------------------------ Chuẩn bị
 
     private sealed record Ngu(HttpClient Ldk, HttpClient Pdt, long DotId, long KhoaId);

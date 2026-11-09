@@ -223,6 +223,8 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
             .ToDictionaryAsync(x => x.Id, x => x.SoQuyetDinh, ct);
         var thamSo = await ThamSoHoiDongAsync(ct);
         var idThayThe = tvs.Where(x => x.ThayTheChoId is not null).Select(x => x.ThayTheChoId!.Value).ToHashSet();
+        var gvIds = tvs.Select(x => x.GiangVienId).Distinct().ToList();
+        var gvCoSo = await db.GiangVien.AsNoTracking().Where(x => gvIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.CoSoId, ct);
 
         return hds.Select(hd =>
         {
@@ -231,6 +233,11 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
                     !idThayThe.Contains(x.Id), x.ThayTheChoId, x.LyDoThayThe))
                 .ToList();
             var hieuLuc = items.Where(x => x.DangHieuLuc).ToList();
+            // E: GV khác cơ sở với Hội đồng → CẢNH BÁO, không chặn. HĐ trực tuyến không cảnh báo.
+            var canhBao = hd.HinhThuc == HinhThucBaoVe.TrucTuyen
+                ? new List<string>()
+                : hieuLuc.Where(x => gvCoSo.TryGetValue(x.GiangVienId, out var cs) && cs != hd.CoSoId)
+                    .Select(x => $"Giảng viên {x.HoTen} thuộc cơ sở khác Hội đồng (cảnh báo, không chặn).").ToList();
 
             var kiemTra = new List<KiemTraHoiDongItem>
             {
@@ -244,7 +251,7 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
 
             var soQuyetDinh = hd.QuyetDinhId is { } qd && soQd.TryGetValue(qd, out var so) ? so : null;
             return new HoiDongItem(hd.Id, hd.DotId, hd.KhoaId, hd.MaHD, hd.TenHD, hd.HinhThuc, hd.LinkGhiHinh, hd.TrangThai,
-                hd.QuyetDinhId, soQuyetDinh, items, kiemTra);
+                hd.QuyetDinhId, soQuyetDinh, items, kiemTra, canhBao);
         }).ToList();
     }
 

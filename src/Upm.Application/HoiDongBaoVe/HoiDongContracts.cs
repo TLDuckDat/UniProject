@@ -68,7 +68,8 @@ public sealed record HoiDongItem(
     long? QuyetDinhId,
     string? SoQuyetDinh,
     IReadOnlyList<ThanhVienHoiDongItem> ThanhViens,
-    IReadOnlyList<KiemTraHoiDongItem> KiemTra);
+    IReadOnlyList<KiemTraHoiDongItem> KiemTra,
+    IReadOnlyList<string> CanhBao);
 
 public interface IHoiDongService
 {
