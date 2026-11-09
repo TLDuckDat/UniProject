@@ -24,6 +24,7 @@ import type { GiangVienTomTat } from '../../api/models/giang-vien-tom-tat';
 import type { GvddTreHanItem } from '../../api/models/gvdd-tre-han-item';
 import { DeTaiService } from '../../api/services/de-tai.service';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
+import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
 
 /** Tab Bộ môn: GVĐD quá hạn đọc quyển (D09) → thay GVĐD (SV không bị tính lỗi). */
 @Component({
@@ -41,6 +42,7 @@ import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service
     NzSelectModule,
     NzTableModule,
     NzTagModule,
+    FormDaoVanThuCongComponent,
   ],
   template: `
     <nz-alert
@@ -83,6 +85,9 @@ import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service
         }
       </tbody>
     </nz-table>
+
+    <h4 class="mt">Nhập kết quả đạo văn thủ công</h4>
+    <app-form-dao-van-thu-cong [dotId]="dotId()" />
 
     <nz-modal
       [nzVisible]="dangThay() !== null"
