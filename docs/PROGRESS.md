@@ -722,3 +722,13 @@ Ghi chú: `docs/*` nằm trong `.gitignore`, nên PROGRESS.md và thiet-ke.md ch
 - **Mô phỏng**: nâng PDFsharp-MigraDoc lên 6.5.0 → **bị chặn** (`PDFsharp` và `PDFsharp-MigraDoc` 6.5.0 khai báo `AGPL-3.0-only`), mã thoát 1. Đã trả lại 6.2.4 và check đạt lại.
 - Kiểm nhánh npm: chính sách tạm thiếu `CC-BY-4.0` → báo `caniuse-lite` vi phạm (mã thoát 1), đúng như kỳ vọng.
 - Ghi lệnh vào README (bảng lệnh) và CLAUDE.md mục 7.
+
+### Quyết định giấy phép 2 mức (đã duyệt)
+
+Thay thế các quy định "Cho phép / Cấm / Ngoại lệ" ở trên bằng chính sách trong `scripts/license-policy.json`:
+
+- **runtime** (gói NuGet và `dependencies` npm, đi vào sản phẩm): chỉ MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, OFL-1.1, MS-PL, 0BSD, Unlicense.
+  - Ngoại lệ đã duyệt: **Hangfire** (LGPL-3.0, dùng qua NuGet, không sửa mã nguồn, không dùng Hangfire Pro); **Microsoft.Data.SqlClient.SNI.runtime** và **Microsoft.Identity.Client.NativeInterop** (giấy phép Microsoft Software License Terms, native đi kèm SqlClient/MSAL).
+- **dev** (`devDependencies` npm, chỉ công cụ build/test): thêm BlueOak-1.0.0, CC0-1.0, CC-BY-3.0, CC-BY-4.0, Python-2.0.
+- **Cấm ở cả hai mức**: GPL/LGPL/AGPL (trừ ngoại lệ Hangfire ở trên), SSPL, BUSL, thương mại, độc quyền, UNLICENSED (trừ chính `upm-web`).
+- Kiểm bằng `scripts/check-licenses.cmd`. Báo cáo ghi rõ mức `[runtime]` hoặc `[dev]` cho từng gói vi phạm. Mã thoát 1 khi có vi phạm.
