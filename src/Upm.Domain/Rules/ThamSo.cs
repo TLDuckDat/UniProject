@@ -1,5 +1,6 @@
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
+using Upm.Domain.Enums;
 
 namespace Upm.Domain.Rules;
 
@@ -22,6 +23,12 @@ public sealed record ThamSoQuyChe
 
     /// <summary>5,5 – điểm ĐATN đạt (F03).</summary>
     public required decimal DiemDatDATN { get; init; }
+
+    /// <summary>BA: cách lấy điểm học lại khi tính GPA tự động (LanGanNhat mặc định).</summary>
+    public CachLayDiemHocLai CachLayDiemHocLai { get; init; } = CachLayDiemHocLai.LanGanNhat;
+
+    /// <summary>Số vòng đọc lại sau sửa gấp (0 = không cho sửa gấp ở lần đọc đầu).</summary>
+    public int SoVongSuaGap { get; init; } = 1;
 
     public required int MinTVHoiDong { get; init; }
 
@@ -52,6 +59,8 @@ public sealed record ThamSoQuyChe
             MaxTVHoiDong = ruleSet.MaxTVHoiDong,
             NguongHaHangHocLaiPct = ruleSet.NguongHaHangHocLaiPct,
             HaHangKhiKyLuat = ruleSet.HaHangKhiKyLuat,
+            CachLayDiemHocLai = ruleSet.CachLayDiemHocLai,
+            SoVongSuaGap = ruleSet.SoVongSuaGap,
             HaHangKhiViPhamLiemChinh = haHangKhiViPhamLiemChinh,
         };
     }

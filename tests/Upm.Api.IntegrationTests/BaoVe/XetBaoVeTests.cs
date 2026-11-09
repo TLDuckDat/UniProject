@@ -122,6 +122,55 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         Assert.Equal(TrangThaiSVTrongDot.DA_NOP_QUYEN, await TrangThaiAsync(hoSoThieu));
     }
 
+    [Fact]
+    public async Task GPA_chinh_thuc_duoc_uu_tien_va_canh_bao_khi_lech_hon_0_01()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+        await DatGpaChinhThucAsync(hoSo, 3.00m);
+
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        var item = Assert.Single(kq.KetQua, x => x.SVTrongDotId == hoSo);
+        var snap = await SnapshotBaoVeAsync(hoSo);
+        Assert.Equal(3.00m, snap.GpaChinhThuc);
+        Assert.Equal(3.00m, snap.GpaTichLuy); // GPA dùng cho K5 = GPA chính thức
+        Assert.NotNull(snap.GpaTinhLai);      // vẫn lưu GPA tự tính để đối chiếu
+        var lech = Math.Abs(3.00m - snap.GpaTinhLai!.Value) > 0.01m;
+        Assert.Equal(lech, snap.CanhBaoGpa is not null);
+        Assert.Equal(lech, item.CanhBaoGpa is not null);
+    }
+
+    [Fact]
+    public async Task Khong_co_GPA_chinh_thuc_thi_dung_GPA_tinh_lai_va_khong_canh_bao()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+
+        await ChayXetBaoVeAsync(dotId);
+
+        var snap = await SnapshotBaoVeAsync(hoSo);
+        Assert.Null(snap.GpaChinhThuc);
+        Assert.Equal(snap.GpaTinhLai, snap.GpaTichLuy);
+        Assert.Null(snap.CanhBaoGpa);
+    }
+
+    private async Task DatGpaChinhThucAsync(long hoSoId, decimal gpa)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var svId = await db.SVTrongDot.Where(x => x.Id == hoSoId).Select(x => x.SinhVienId).SingleAsync(Ct);
+        var tienDo = await db.ThongTinTienDoSV.SingleAsync(x => x.SinhVienId == svId, Ct);
+        tienDo.GpaChinhThuc = gpa;
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task<XetDieuKien> SnapshotBaoVeAsync(long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().XetDieuKien.AsNoTracking()
+            .Where(x => x.SVTrongDotId == hoSoId && x.LoaiXet == LoaiXet.BaoVe)
+            .OrderByDescending(x => x.Id).FirstAsync(Ct);
+    }
+
     // ================================================================= Chuẩn bị dữ liệu
 
     /// <summary>

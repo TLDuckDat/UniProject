@@ -92,12 +92,12 @@ public sealed class XetBaoVeBatchRunner(
                     x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu))
                 .ToArray();
 
-            // GPA tích lũy thô: học phần tính điểm, đã đạt (Đạt có điểm hệ 4), lấy lần học gần nhất mỗi học phần.
-            var gpaTho = GpaRules.GpaTho(bangDiem
-                .Where(x => x.TinhDiem && x.TrangThaiDiem == TrangThaiDiem.Dat && x.Diem4 is not null)
-                .GroupBy(x => x.HocPhanId)
-                .Select(g => g.OrderByDescending(x => x.LanHoc).First())
-                .Select(x => (x.Diem4!.Value, x.SoTC)));
+            // GPA: tự tính từ bảng điểm theo CachLayDiemHocLai; nếu QLĐT đã có GPA chính thức thì ƯU TIÊN (BA).
+            var gpaTinhLai = GpaRules.GpaTinhLai(
+                bangDiem.Select(x => new LanHocDiem(x.HocPhanId, x.LanHoc, x.Diem4 ?? 0m, x.SoTC, x.TrangThaiDiem, x.TinhDiem)).ToList(),
+                ruleSet.CachLayDiemHocLai);
+            var gpaChinhThuc = tienDo.GpaChinhThuc;
+            var canhBaoGpa = CanhBaoLechGpa(gpaChinhThuc, gpaTinhLai);
 
             var hoSoXet = new HoSoXetBaoVe
             {
@@ -105,9 +105,8 @@ public sealed class XetBaoVeBatchRunner(
                 GVHDDongY = ykien.DongY,
                 LyDoGVHD = ykien.LyDoKhongDongY,
                 KetQuaGVDD = docDuyet.KetQua,
-                // Đã đọc lại vượt số vòng sửa gấp cho phép (D08): GVĐD phải quyết định, không mở vòng 2.
-                DaHetVongSuaGap = docDuyet.VongDoc > XetBaoVe.SoVongSuaGapToiDa,
-                GpaTichLuyTho = gpaTho,
+                DaHetVongSuaGap = XetBaoVe.DaHetVongSuaGap(docDuyet.VongDoc, ruleSet.SoVongSuaGap),
+                GpaTichLuyTho = gpaChinhThuc ?? gpaTinhLai,
                 HocTap = new DuLieuHocTapSV
                 {
                     HocPhanCTDT = hocPhan,
@@ -118,13 +117,13 @@ public sealed class XetBaoVeBatchRunner(
 
             var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), KyXetCuaDot(dot), clock.Today, lichHocKy);
 
-            var snapshot = TaoSnapshot(hoSo.Id, ruleSet, ketLuan, nguoiChayId);
+            var snapshot = TaoSnapshot(hoSo.Id, ruleSet, ketLuan, nguoiChayId, gpaChinhThuc, gpaTinhLai, canhBaoGpa);
             db.XetDieuKien.Add(snapshot);
             await db.SaveChangesAsync(ct);
 
             await DongBoTrangThaiAsync(hoSo, ketLuan, nguoiChayId, ct);
             await transaction.CommitAsync(ct);
-            return new XetBaoVeKetQuaItem(hoSo.Id, hoSo.SinhVien.MaSV, ketLuan.KetLuan.ToString(), ketLuan.MaNgoaiLe, ketLuan.LyDo);
+            return new XetBaoVeKetQuaItem(hoSo.Id, hoSo.SinhVien.MaSV, ketLuan.KetLuan.ToString(), ketLuan.MaNgoaiLe, ketLuan.LyDo, canhBaoGpa);
         }
         catch
         {
@@ -155,7 +154,19 @@ public sealed class XetBaoVeBatchRunner(
             : await workflow.TransitionAsync(hoSo.Id, request, ct);
     }
 
-    private static XetDieuKien TaoSnapshot(long svTrongDotId, RuleSet ruleSet, KetQuaXetBaoVe ketLuan, long? nguoiChayId)
+    /// <summary>Cảnh báo khi GPA chính thức và GPA tính lại lệch > 0,01 (so trên giá trị đã làm tròn 2 số).</summary>
+    internal static string? CanhBaoLechGpa(decimal? chinhThuc, decimal tinhLai)
+    {
+        if (chinhThuc is not { } ct) return null;
+        var a = LamTron.Gpa(ct);
+        var b = LamTron.Gpa(tinhLai);
+        return Math.Abs(a - b) > 0.01m
+            ? $"GPA chính thức {a:0.00} lệch GPA tính lại {b:0.00} (vượt 0,01): cần kiểm tra dữ liệu điểm."
+            : null;
+    }
+
+    private static XetDieuKien TaoSnapshot(long svTrongDotId, RuleSet ruleSet, KetQuaXetBaoVe ketLuan, long? nguoiChayId,
+        decimal? gpaChinhThuc, decimal gpaTinhLai, string? canhBaoGpa)
     {
         var luat = ketLuan.CacLuat.ToDictionary(x => x.MaLuat);
         var snapshot = new XetDieuKien
@@ -170,6 +181,9 @@ public sealed class XetBaoVeBatchRunner(
             MaNgoaiLe = ketLuan.MaNgoaiLe,
             TCChuaTichLuy = ketLuan.TCConThieu.Sum(c => c.SoTC),
             GpaTichLuy = ketLuan.GpaLamTron,
+            GpaChinhThuc = gpaChinhThuc,
+            GpaTinhLai = LamTron.Gpa(gpaTinhLai),
+            CanhBaoGpa = canhBaoGpa,
             K1_KyLuat = luat[MaLuat.K1].Dat,
             K2_GVHD = luat[MaLuat.K2].Dat,
             K3_GVDD = luat[MaLuat.K3].Dat,

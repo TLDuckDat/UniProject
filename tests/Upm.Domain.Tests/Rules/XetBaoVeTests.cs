@@ -255,7 +255,31 @@ public class XetBaoVeTests
         Assert.True(kq[MaLuat.K4].Dat);
         Assert.Empty(kq.TCConThieu);
     }
+    // ---------- Biên SoVongSuaGap (BA xác nhận) ----------
+
+    [Theory]
+    [InlineData(1, 0, true)]   // SoVongSuaGap = 0: lần đọc đầu đã hết vòng
+    [InlineData(1, 1, false)]  // SoVongSuaGap = 1: lần đọc đầu còn một vòng
+    [InlineData(2, 1, true)]   // đã đọc lại 1 vòng: hết vòng
+    public void Bien_SoVongSuaGap_xac_dinh_DaHetVongSuaGap(int vongDoc, int soVongSuaGap, bool kyVong) =>
+        Assert.Equal(kyVong, XetBaoVe.DaHetVongSuaGap(vongDoc, soVongSuaGap));
+
+    [Fact]
+    public void SoVongSuaGap_0_GVDD_khong_duoc_chon_SuaGap_ngay_lan_doc_dau()
+    {
+        var hoSo = HoSo.BaoVe(gvdd: KetQuaDocDuyetLoai.SuaGap) with { DaHetVongSuaGap = XetBaoVe.DaHetVongSuaGap(1, 0) };
+        var ex = Assert.Throws<DomainException>(() => Xet(hoSo));
+        Assert.Equal("UPM_D08_KHONG_MO_VONG_2", ex.Code);
+    }
+
+    [Fact]
+    public void SoVongSuaGap_1_GVDD_chon_SuaGap_lan_doc_dau_van_con_vong()
+    {
+        var hoSo = HoSo.BaoVe(gvdd: KetQuaDocDuyetLoai.SuaGap) with { DaHetVongSuaGap = XetBaoVe.DaHetVongSuaGap(1, 1) };
+        Assert.Equal(KetLuanXetBaoVe.YEU_CAU_CHINH_SUA, Xet(hoSo).KetLuan);
+    }
 }
+
 
 internal static class HoiDongMau
 {

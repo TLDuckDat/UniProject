@@ -1,7 +1,7 @@
 namespace Upm.Application.Workflow;
 
 /// <summary>Kết quả xét bảo vệ của một SV trong lượt chạy (K1–K6 nằm trong snapshot XetDieuKien).</summary>
-public sealed record XetBaoVeKetQuaItem(long SVTrongDotId, string MaSV, string KetLuan, string? MaNgoaiLe, string LyDo);
+public sealed record XetBaoVeKetQuaItem(long SVTrongDotId, string MaSV, string KetLuan, string? MaNgoaiLe, string LyDo, string? CanhBaoGpa);
 
 /// <summary>Lỗi dữ liệu của một SV (thiếu ý kiến GVHD, thiếu đọc duyệt, thiếu cấu hình lịch…) – không dừng cả đợt.</summary>
 public sealed record XetBaoVeLoiItem(long SVTrongDotId, string MaSV, string Code, string Message);

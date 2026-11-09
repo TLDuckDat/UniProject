@@ -1,15 +1,20 @@
 using Upm.Domain.Common;
+using Upm.Domain.Enums;
 
 namespace Upm.Domain.Rules;
 
+/// <summary>Một lần học của một học phần (từ bảng điểm).</summary>
+public sealed record LanHocDiem(long HocPhanId, int LanHoc, decimal Diem4, int SoTC, TrangThaiDiem TrangThai, bool TinhDiem);
+
 /// <summary>
-/// GPA tích lũy THÔ (chưa làm tròn) cho K5. Đặc tả: GPA tích lũy làm tròn 2 số ≥ 1,90, lấy từ QLĐT.
-/// Khi QLĐT chưa trả GPA, hệ thống tự tính: Σ(Điểm hệ 4 × số TC) / Σ(số TC) trên các học phần đã đạt, mỗi học phần
-/// lấy lần học gần nhất. Giả định này nằm trong Câu hỏi cho BA (Phần 11).
+/// GPA tích lũy tự tính (đặc tả, BA xác nhận): Σ(Điểm hệ 4 × SoTC) / Σ SoTC trên học phần TÍNH ĐIỂM đã ĐẠT.
+/// Không tính R (đã trượt/chờ), GDQP, GDTC, môn không tính điểm. Học lại: chọn một lần học theo
+/// <see cref="CachLayDiemHocLai"/> (lần gần nhất hoặc điểm cao nhất), rồi mới xét trạng thái Đạt của lần đó.
+/// Kết quả thô chưa làm tròn; làm tròn 2 số ở luật K5 (<see cref="LamTron"/>).
 /// </summary>
 public static class GpaRules
 {
-    /// <param name="hocPhanDat">Mỗi phần tử: điểm hệ 4 của lần học gần nhất và số TC của học phần đã đạt.</param>
+    /// <param name="hocPhanDat">Điểm hệ 4 và số TC của từng học phần đã đạt (đã chọn lần học).</param>
     public static decimal GpaTho(IEnumerable<(decimal Diem4, int SoTC)> hocPhanDat)
     {
         ArgumentNullException.ThrowIfNull(hocPhanDat);
@@ -27,5 +32,19 @@ public static class GpaRules
         }
 
         return tongTC == 0 ? 0m : tongDiem / tongTC;
+    }
+
+    /// <summary>GPA tự tính từ toàn bộ lần học của SV theo cách lấy điểm học lại.</summary>
+    public static decimal GpaTinhLai(IEnumerable<LanHocDiem> lanHoc, CachLayDiemHocLai cach)
+    {
+        ArgumentNullException.ThrowIfNull(lanHoc);
+        var moiHocPhan = lanHoc.Where(x => x.TinhDiem)
+            .GroupBy(x => x.HocPhanId)
+            .Select(g => cach == CachLayDiemHocLai.CaoNhat
+                ? g.OrderByDescending(x => x.Diem4).ThenByDescending(x => x.LanHoc).First()
+                : g.OrderByDescending(x => x.LanHoc).First())
+            .Where(x => x.TrangThai == TrangThaiDiem.Dat)
+            .Select(x => (x.Diem4, x.SoTC));
+        return GpaTho(moiHocPhan);
     }
 }

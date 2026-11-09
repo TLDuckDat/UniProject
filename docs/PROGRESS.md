@@ -747,6 +747,10 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - Test: `GpaRulesTests` (4), `XetBaoVeTests` (5): DUOC_BAO_VE + snapshot K1–K6; GPA < 1,90 → HOAN_BAO_VE kèm học kỳ liền kề; GVHD không đồng ý → T12; kỷ luật đình chỉ → K1 trượt → job T12 (C06); thiếu ý kiến GVHD → lỗi theo SV, SV khác vẫn xét.
   - Helper dùng chung: `Infrastructure/SinhVienMau` (tạo SV kiểm thử từ SV mẫu + tài khoản đăng nhập), chuyển từ XetGiaoDotTests.
 
+- **11a/11b (BA đã trả lời 11.1)**: ĐÃ XONG.
+  - GPA: công thức Σ(Diem4×SoTC)/ΣSoTC trên học phần TÍNH ĐIỂM đã ĐẠT (không R, GDQP, GDTC, không tính điểm); học lại theo `RuleSet.CachLayDiemHocLai` (LanGanNhat mặc định | CaoNhat) – `GpaRules.GpaTinhLai`. Có GPA chính thức (`ThongTinTienDoSV.GpaChinhThuc`) thì ƯU TIÊN; snapshot lưu `GpaChinhThuc`, `GpaTinhLai`, `GpaTichLuy` (dùng cho K5) và `CanhBaoGpa` khi lệch > 0,01.
+  - SoVongSuaGap: `RuleSet.SoVongSuaGap` (mặc định 1); `XetBaoVe.DaHetVongSuaGap(vongDoc, soVong)`. Test biên SoVongSuaGap = 0 → GVĐD không được chọn sửa gấp ngay lần đọc đầu (D08).
+  - Test: GpaRulesTests (cả 2 cách học lại, học lại trượt, R/GDQP), XetBaoVeTests biên, XetBaoVeTests tích hợp (có/không GPA chính thức, cảnh báo lệch).
 - **11.2 Job hoãn / hết hạn (T13, T14, D01)**: CHƯA LÀM.
 - **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
 - **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.

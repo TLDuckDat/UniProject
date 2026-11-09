@@ -47,6 +47,9 @@ internal sealed class XetDieuKienConfiguration : IEntityTypeConfiguration<XetDie
         b.Property(x => x.RuleVersion).Str(20);
         b.Property(x => x.KetQua).Str(40);
         b.Property(x => x.GpaTichLuy).HasPrecision(3, 2);
+        b.Property(x => x.GpaChinhThuc).HasPrecision(3, 2);
+        b.Property(x => x.GpaTinhLai).HasPrecision(3, 2);
+        b.Property(x => x.CanhBaoGpa).Str(300);
         b.Property(x => x.LyDo).Str(500);
         b.Property(x => x.MaNgoaiLe).Str(10);
         b.HasFk(x => x.SVTrongDot, x => x.SVTrongDotId);

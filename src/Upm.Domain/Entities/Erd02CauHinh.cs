@@ -24,6 +24,10 @@ public class RuleSet : AuditableEntity
     public bool HaHangKhiKyLuat { get; set; }
     public DateOnly HieuLucTu { get; set; }
     public DateOnly? HieuLucDen { get; set; }
+    /// <summary>BA: học lại lấy lần gần nhất hoặc điểm cao nhất (mặc định LanGanNhat, chờ BA xác nhận).</summary>
+    public CachLayDiemHocLai CachLayDiemHocLai { get; set; } = CachLayDiemHocLai.LanGanNhat;
+    /// <summary>Số vòng đọc lại sau sửa gấp (K3/D08). 0 = GVĐD không được chọn sửa gấp ở lần đọc đầu.</summary>
+    public int SoVongSuaGap { get; set; } = 1;
 }
 
 public class RuleSetKhoaHoc : AuditableEntity
@@ -89,6 +93,8 @@ public class ThongTinTienDoSV : Entity
     public long SinhVienId { get; set; }
     public SinhVien SinhVien { get; set; } = null!;
     public string KyCuoiKeHoach { get; set; } = string.Empty;
+    /// <summary>GPA tích lũy chính thức từ QLĐT (nếu đã đồng bộ). Null → hệ thống tự tính từ bảng điểm.</summary>
+    public decimal? GpaChinhThuc { get; set; }
     /// <summary>2 × thời gian chuẩn.</summary>
     public DateOnly HanToiDa { get; set; }
     public bool DungTienDo { get; set; }

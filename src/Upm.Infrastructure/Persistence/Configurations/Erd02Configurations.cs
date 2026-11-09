@@ -89,6 +89,7 @@ internal sealed class ThongTinTienDoSVConfiguration : IEntityTypeConfiguration<T
     public void Configure(EntityTypeBuilder<ThongTinTienDoSV> b)
     {
         b.ToUpmTable("ThongTinTienDoSV");
+        b.Property(x => x.GpaChinhThuc).HasPrecision(3, 2);
         b.Property(x => x.KyCuoiKeHoach).Str(10);
         b.Property(x => x.NguonDongBo).Str(30);
         b.HasFk(x => x.SinhVien, x => x.SinhVienId);

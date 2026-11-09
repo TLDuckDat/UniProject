@@ -49,6 +49,9 @@ public enum LoaiBanQuyen { NopQuyen, BanSuaGap, BanSuaSauBV, BanCuoi }
 
 public enum KetQuaDocDuyetLoai { DongY, SuaGap, KhongDongY }
 
+/// <summary>BA xác nhận: học lại môn lấy lần học gần nhất (mặc định) hoặc điểm cao nhất (RuleSet.CachLayDiemHocLai).</summary>
+public enum CachLayDiemHocLai { LanGanNhat, CaoNhat }
+
 // ---------- ERD-06 · Hội đồng, bảo vệ, điểm ----------
 public enum HinhThucBaoVe { TrucTiep, TrucTuyen }
 

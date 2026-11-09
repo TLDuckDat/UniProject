@@ -68,6 +68,12 @@ public class XetDieuKien : AuditableEntity
     public string KetQua { get; set; } = string.Empty;
     public int TCChuaTichLuy { get; set; }
     public decimal GpaTichLuy { get; set; }
+    /// <summary>GPA chính thức tại thời điểm xét (QLĐT), null nếu chưa có.</summary>
+    public decimal? GpaChinhThuc { get; set; }
+    /// <summary>GPA tự tính từ bảng điểm (theo CachLayDiemHocLai), luôn lưu để đối chiếu.</summary>
+    public decimal? GpaTinhLai { get; set; }
+    /// <summary>Cảnh báo khi GPA chính thức và GPA tính lại lệch > 0,01.</summary>
+    public string? CanhBaoGpa { get; set; }
     public bool? K1_KyLuat { get; set; }
     public bool? K2_GVHD { get; set; }
     public bool? K3_GVDD { get; set; }

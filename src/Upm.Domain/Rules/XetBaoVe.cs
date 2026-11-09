@@ -102,6 +102,12 @@ public static class XetBaoVe
     public const int SoVongSuaGapToiDa = 1;
 
     /// <summary>
+    /// BA xác nhận: đã đọc lại vượt số vòng sửa gấp cho phép ⇒ GVĐD không mở vòng nữa (D08).
+    /// SoVongSuaGap = 0 ⇒ ngay lần đọc đầu (VongDoc = 1) đã hết vòng: GVĐD không được chọn sửa gấp.
+    /// </summary>
+    public static bool DaHetVongSuaGap(int vongDoc, int soVongSuaGap) => vongDoc > soVongSuaGap;
+
+    /// <summary>
     /// Thứ tự quyết định: K1 ✘ / K2 ✘ / K3 ✘ → PHAI_LAM_LAI; K3 lỗi nhỏ → YEU_CAU_CHINH_SUA;
     /// K4/K5/K6 có ✘ → HOAN_BAO_VE (hạn = hết học kỳ liền kề); còn lại DUOC_BAO_VE.
     /// O3: chưa qua TTTN (K6) xử lý như K4 → HOAN_BAO_VE.

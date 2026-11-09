@@ -2175,6 +2175,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CachLayDiemHocLai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("CanCuPhapLy")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -2236,6 +2241,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("decimal(4,1)");
 
+                    b.Property<int>("SoVongSuaGap")
+                        .HasColumnType("int");
+
                     b.Property<string>("TenRuleSet")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -2260,6 +2268,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1L,
+                            CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "QĐ 2006/QĐ-ĐHGTVT (nền Thông tư 08/2021/TT-BGDĐT)",
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
@@ -2273,12 +2282,14 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 5.0m,
+                            SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2021 (K64, K65 và các khóa cũ)",
                             TrongSoQT = 0.30m
                         },
                         new
                         {
                             Id = 2L,
+                            CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "Quy chế mới của trường theo Thông tư 56/2026",
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
@@ -2292,6 +2303,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 10.0m,
+                            SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2026 (K67 trở đi)",
                             TrongSoQT = 0.30m
                         });
@@ -2958,6 +2970,10 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<bool>("DungTienDo")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("GpaChinhThuc")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
                     b.Property<DateOnly>("HanToiDa")
                         .HasColumnType("date");
 
@@ -3103,7 +3119,19 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CanhBaoGpa")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal?>("GpaChinhThuc")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
                     b.Property<decimal>("GpaTichLuy")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<decimal?>("GpaTinhLai")
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)");
 
