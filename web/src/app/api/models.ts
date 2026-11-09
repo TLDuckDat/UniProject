@@ -5,6 +5,7 @@ export type { BanBaoVeItem } from './models/ban-bao-ve-item';
 export type { BaoCaoTienDoItem } from './models/bao-cao-tien-do-item';
 export type { BoMonTomTat } from './models/bo-mon-tom-tat';
 export type { CapNhatMocRequest } from './models/cap-nhat-moc-request';
+export type { CauHinhDaoVanItem } from './models/cau-hinh-dao-van-item';
 export type { ChiTietXetGiaoItem } from './models/chi-tiet-xet-giao-item';
 export type { CoSoResponse } from './models/co-so-response';
 export type { DangKyNguyenVongItem } from './models/dang-ky-nguyen-vong-item';

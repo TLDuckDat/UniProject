@@ -20,6 +20,7 @@ import { Quyen } from '../../core/auth/quyen';
 import { TabBmTienDoComponent } from './tab-bm-tien-do.component';
 import { TabGvTienDoComponent } from './tab-gv-tien-do.component';
 import { TabSvTienDoComponent } from './tab-sv-tien-do.component';
+import { TabMocTienDoComponent } from './tab-moc-tien-do.component';
 
 /** UC-3a · Tiến độ 3 mốc: chọn đợt, rồi tab theo vai trò (SV nộp báo cáo, GVHD nhận xét, Bộ môn theo dõi). */
 @Component({
@@ -34,6 +35,7 @@ import { TabSvTienDoComponent } from './tab-sv-tien-do.component';
     TabSvTienDoComponent,
     TabGvTienDoComponent,
     TabBmTienDoComponent,
+    TabMocTienDoComponent,
   ],
   template: `
     <section class="page-head">
@@ -75,6 +77,11 @@ import { TabSvTienDoComponent } from './tab-sv-tien-do.component';
               <app-tab-gv-tien-do [dotId]="id" />
             </nz-tab>
           }
+          @if (laPhongDaoTao() || laBm()) {
+            <nz-tab nzTitle="Mốc tiến độ">
+              <app-tab-moc-tien-do [dotId]="id" [laPhongDaoTao]="laPhongDaoTao()" [laTruongBoMon]="laBm()" />
+            </nz-tab>
+          }
           @if (laBm()) {
             <nz-tab nzTitle="Bộ môn – theo dõi">
               <app-tab-bm-tien-do [dotId]="id" />
@@ -107,6 +114,7 @@ export class TienDoPage implements OnInit {
   protected readonly laSv = computed(() => this.auth.nguoiDung()?.sinhVienId != null);
   protected readonly laGv = computed(() => this.auth.nguoiDung()?.giangVienId != null);
   protected readonly laBm = computed(() => this.auth.coQuyen(Quyen.PhanCongQuanLy));
+  protected readonly laPhongDaoTao = computed(() => this.auth.coQuyen(Quyen.DotQuanLy));
 
   ngOnInit(): void {
     this.api

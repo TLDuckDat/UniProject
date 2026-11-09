@@ -13,6 +13,11 @@ export interface QuyenNop$Params {
   id: number;
       body?: {
 'File'?: Blob;
+
+/**
+ * File DOCX đính kèm (tùy chọn, phụ cho bản chính PDF).
+ */
+'FileDinhKem'?: Blob;
 }
 }
 

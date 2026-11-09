@@ -38,7 +38,8 @@ public sealed class TienDoService(
     {
         await KiemTraTruyCapDotAsync(dotId, ct);
         var mocs = await LayMocAsync(dotId, ct);
-        return mocs.Select(ToMocItem).ToArray();
+        var dem = await DemSoSVDaNopAsync(dotId, ct);
+        return mocs.Select(m => ToMocItem(m, dem.GetValueOrDefault(m.Id))).ToArray();
     }
 
     public async Task<MocTienDoItem> CapNhatMocAsync(long mocId, CapNhatMocRequest request, CancellationToken ct = default)
@@ -51,6 +52,15 @@ public sealed class TienDoService(
             ?? throw Loi("UPM_MOC_NOT_FOUND", "Không tìm thấy mốc tiến độ.");
         if (!q.CoSoDuocPhep.Contains(moc.Dot.CoSoId)) throw Loi("UPM_MOC_NOT_FOUND", "Không tìm thấy mốc trong phạm vi được phép.");
         if (moc.Dot.TrangThai == TrangThaiDot.Dong) throw Loi("UPM_DOT_DA_DONG", "Đợt đã đóng, không sửa mốc.");
+        // Mốc đã qua hạn: chỉ Phòng ĐT được sửa (Trưởng BM chỉ xem).
+        if (moc.NgayHan < clock.Today && !q.CoQuyen(Quyen.DotQuanLy))
+            throw Loi("UPM_PERMISSION_DENIED", "Mốc đã qua hạn, chỉ Phòng Đào tạo được sửa.");
+        // Thứ tự mốc: hạn mới phải nằm giữa hạn mốc trước và mốc sau.
+        var cacMoc = await LayMocAsync(moc.DotId, ct);
+        var truoc = cacMoc.Where(x => x.MaMoc < moc.MaMoc).OrderByDescending(x => x.MaMoc).FirstOrDefault();
+        var sau = cacMoc.Where(x => x.MaMoc > moc.MaMoc).OrderBy(x => x.MaMoc).FirstOrDefault();
+        if ((truoc is not null && request.NgayHan < truoc.NgayHan) || (sau is not null && request.NgayHan > sau.NgayHan))
+            throw Loi("UPM_MOC_THU_TU_KHONG_HOP_LE", "Hạn mốc phải nằm giữa hạn mốc trước và hạn mốc sau.");
         if (request.NgayHan < moc.Dot.NgayBatDau) throw Loi("UPM_MOC_HAN_KHONG_HOP_LE", "Hạn mốc không được trước ngày bắt đầu đợt.");
         if (moc.MaMoc == MaMocTienDo.M2 && request.YeuCauToiThieuPct is { } pct && pct is < 60m or > 70m)
             throw Loi("UPM_MOC_YEU_CAU_KHONG_HOP_LE", "Mốc M2 yêu cầu tối thiểu từ 60% đến 70%.");
@@ -60,7 +70,8 @@ public sealed class TienDoService(
         moc.YeuCauToiThieuPct = request.YeuCauToiThieuPct;
         moc.MoTa = string.IsNullOrWhiteSpace(request.MoTa) ? null : request.MoTa.Trim();
         await db.SaveChangesAsync(ct);
-        return ToMocItem(moc);
+        var soNop = await db.BaoCaoTienDo.CountAsync(x => x.MocTienDoId == moc.Id, ct);
+        return ToMocItem(moc, soNop);
     }
 
     // ------------------------------------------------------------------ Phiếu giao nhiệm vụ
@@ -565,8 +576,12 @@ public sealed class TienDoService(
         return new PhieuGiaoNhiemVuItem(phieu.Id, hoSoId, sv.MaSV, sv.HoTen, phieu.NoiDungNhiemVu, phieu.YeuCauSanPham, phieu.NgayGiao);
     }
 
-    private static MocTienDoItem ToMocItem(MocTienDo m) =>
-        new(m.Id, m.DotId, m.MaMoc, m.TuanTu, m.TuanDen, m.NgayHan, m.YeuCauToiThieuPct, m.MoTa);
+    private async Task<Dictionary<long, int>> DemSoSVDaNopAsync(long dotId, CancellationToken ct) =>
+        await db.BaoCaoTienDo.Where(x => x.MocTienDo.DotId == dotId).GroupBy(x => x.MocTienDoId)
+            .Select(g => new { Id = g.Key, So = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.So, ct);
+
+    private static MocTienDoItem ToMocItem(MocTienDo m, int soSVDaNop) =>
+        new(m.Id, m.DotId, m.MaMoc, m.TuanTu, m.TuanDen, m.NgayHan, m.YeuCauToiThieuPct, m.MoTa, soSVDaNop);
 
     private static BaoCaoTienDoItem ToBaoCao(BaoCaoTienDo b, string? tenFile) => new(b.Id, b.MocTienDoId, b.NgayNop,
         b.FileId, tenFile, b.TyLeHoanThanhPct, b.KetQua, b.DiemTienDo, b.GVHDNhanXet, b.CamKetAI);

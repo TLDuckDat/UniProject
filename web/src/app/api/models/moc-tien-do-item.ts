@@ -8,6 +8,7 @@ export interface MocTienDoItem {
   maMoc: MaMocTienDo;
   moTa?: string | null;
   ngayHan: string;
+  soSVDaNop: number;
   tuanDen: number;
   tuanTu: number;
   yeuCauToiThieuPct?: number | null;

@@ -27,7 +27,9 @@ public sealed record MocTienDoItem(
     byte TuanDen,
     DateOnly NgayHan,
     decimal? YeuCauToiThieuPct,
-    string? MoTa);
+    string? MoTa,
+    /// <summary>Số SV đã nộp báo cáo ở mốc này (để cảnh báo khi đổi hạn).</summary>
+    int SoSVDaNop);
 
 public sealed record CapNhatMocRequest(DateOnly NgayHan, decimal? YeuCauToiThieuPct, string? MoTa);
 

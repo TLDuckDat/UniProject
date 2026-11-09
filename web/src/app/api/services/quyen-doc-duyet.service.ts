@@ -11,6 +11,7 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { BanBaoVeItem } from '../models/ban-bao-ve-item';
+import { CauHinhDaoVanItem } from '../models/cau-hinh-dao-van-item';
 import { DocDuyetItem } from '../models/doc-duyet-item';
 import { GvddTreHanItem } from '../models/gvdd-tre-han-item';
 import { KiemTraBaoVeItem } from '../models/kiem-tra-bao-ve-item';
@@ -19,6 +20,8 @@ import { PhienBanQuyenItem } from '../models/phien-ban-quyen-item';
 import { quyenCanDoc } from '../fn/quyen-doc-duyet/quyen-can-doc';
 import { QuyenCanDoc$Params } from '../fn/quyen-doc-duyet/quyen-can-doc';
 import { QuyenCanDocItem } from '../models/quyen-can-doc-item';
+import { quyenCauHinhDaoVan } from '../fn/quyen-doc-duyet/quyen-cau-hinh-dao-van';
+import { QuyenCauHinhDaoVan$Params } from '../fn/quyen-doc-duyet/quyen-cau-hinh-dao-van';
 import { quyenDanhDauBanBaoVe } from '../fn/quyen-doc-duyet/quyen-danh-dau-ban-bao-ve';
 import { QuyenDanhDauBanBaoVe$Params } from '../fn/quyen-doc-duyet/quyen-danh-dau-ban-bao-ve';
 import { quyenDocDuyet } from '../fn/quyen-doc-duyet/quyen-doc-duyet';
@@ -203,6 +206,41 @@ export class QuyenDocDuyetService extends BaseService {
     const resp = this.quyenNhapTayDaoVan$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<KiemTraDaoVanItem>): KiemTraDaoVanItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyenCauHinhDaoVan()` */
+  static readonly QuyenCauHinhDaoVanPath = '/api/v1/svtrongdot/{id}/dao-van/cau-hinh';
+
+  /**
+   * Cấu hình đạo văn của hồ sơ: có bật kiểm tra không, ngưỡng áp dụng, có cho nhập tay không.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyenCauHinhDaoVan()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenCauHinhDaoVan$Response(params: QuyenCauHinhDaoVan$Params, context?: HttpContext): Observable<StrictHttpResponse<CauHinhDaoVanItem>> {
+    const obs = quyenCauHinhDaoVan(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Cấu hình đạo văn của hồ sơ: có bật kiểm tra không, ngưỡng áp dụng, có cho nhập tay không.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyenCauHinhDaoVan$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenCauHinhDaoVan(params: QuyenCauHinhDaoVan$Params, context?: HttpContext): Observable<CauHinhDaoVanItem> {
+    const resp = this.quyenCauHinhDaoVan$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<CauHinhDaoVanItem>): CauHinhDaoVanItem => r.body)
     );
   }
 

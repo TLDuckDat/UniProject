@@ -1782,11 +1782,19 @@
                   "File": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "FileDinhKem": {
+                    "type": "string",
+                    "description": "File DOCX đính kèm (tùy chọn, phụ cho bản chính PDF).",
+                    "format": "binary"
                   }
                 }
               },
               "encoding": {
                 "File": {
+                  "style": "form"
+                },
+                "FileDinhKem": {
                   "style": "form"
                 }
               }
@@ -1956,6 +1964,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/KiemTraDaoVanItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/{id}/dao-van/cau-hinh": {
+      "get": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "Cấu hình đạo văn của hồ sơ: có bật kiểm tra không, ngưỡng áp dụng, có cho nhập tay không.",
+        "operationId": "quyenCauHinhDaoVan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CauHinhDaoVanItem"
                 }
               }
             }
@@ -2707,6 +2747,30 @@
         "tags": [
           "TaiKhoanQuanLy"
         ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/tep/{id}": {
+      "get": {
+        "tags": [
+          "TepDinhKem"
+        ],
+        "operationId": "tepTai",
         "parameters": [
           {
             "name": "id",
@@ -3781,6 +3845,27 @@
           "moTa": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CauHinhDaoVanItem": {
+        "required": [
+          "bat",
+          "choPhepNhapTay"
+        ],
+        "type": "object",
+        "properties": {
+          "bat": {
+            "type": "boolean"
+          },
+          "nguongApDungPct": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "choPhepNhapTay": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -5541,6 +5626,7 @@
           "id",
           "maMoc",
           "ngayHan",
+          "soSVDaNop",
           "tuanDen",
           "tuanTu"
         ],
@@ -5577,6 +5663,10 @@
           "moTa": {
             "type": "string",
             "nullable": true
+          },
+          "soSVDaNop": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -7800,6 +7890,9 @@
     },
     {
       "name": "TaiKhoanQuanLy"
+    },
+    {
+      "name": "TepDinhKem"
     },
     {
       "name": "TienDo"

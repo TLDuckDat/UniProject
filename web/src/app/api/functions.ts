@@ -105,6 +105,8 @@ export type { QuyenDocDuyet$Params as QuyenDocDuyet$Params } from './fn/quyen-do
 export { quyenDocDuyet as quyenDocDuyet } from './fn/quyen-doc-duyet/quyen-doc-duyet';
 export type { QuyenNhapTayDaoVan$Params as QuyenNhapTayDaoVan$Params } from './fn/quyen-doc-duyet/quyen-nhap-tay-dao-van';
 export { quyenNhapTayDaoVan as quyenNhapTayDaoVan } from './fn/quyen-doc-duyet/quyen-nhap-tay-dao-van';
+export type { QuyenCauHinhDaoVan$Params as QuyenCauHinhDaoVan$Params } from './fn/quyen-doc-duyet/quyen-cau-hinh-dao-van';
+export { quyenCauHinhDaoVan as quyenCauHinhDaoVan } from './fn/quyen-doc-duyet/quyen-cau-hinh-dao-van';
 export type { QuyenKiemTraBaoVe$Params as QuyenKiemTraBaoVe$Params } from './fn/quyen-doc-duyet/quyen-kiem-tra-bao-ve';
 export { quyenKiemTraBaoVe as quyenKiemTraBaoVe } from './fn/quyen-doc-duyet/quyen-kiem-tra-bao-ve';
 export type { QuyenDanhDauBanBaoVe$Params as QuyenDanhDauBanBaoVe$Params } from './fn/quyen-doc-duyet/quyen-danh-dau-ban-bao-ve';
@@ -151,6 +153,8 @@ export type { ApiV1TaiKhoanQuanLyIdPut$Params as ApiV1TaiKhoanQuanLyIdPut$Params
 export { apiV1TaiKhoanQuanLyIdPut as apiV1TaiKhoanQuanLyIdPut } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-put';
 export type { ApiV1TaiKhoanQuanLyIdDelete$Params as ApiV1TaiKhoanQuanLyIdDelete$Params } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-delete';
 export { apiV1TaiKhoanQuanLyIdDelete as apiV1TaiKhoanQuanLyIdDelete } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-delete';
+export type { TepTai$Params as TepTai$Params } from './fn/tep-dinh-kem/tep-tai';
+export { tepTai as tepTai } from './fn/tep-dinh-kem/tep-tai';
 export type { TienDoMocDanhSach$Params as TienDoMocDanhSach$Params } from './fn/tien-do/tien-do-moc-danh-sach';
 export { tienDoMocDanhSach as tienDoMocDanhSach } from './fn/tien-do/tien-do-moc-danh-sach';
 export type { TienDoMocCapNhat$Params as TienDoMocCapNhat$Params } from './fn/tien-do/tien-do-moc-cap-nhat';

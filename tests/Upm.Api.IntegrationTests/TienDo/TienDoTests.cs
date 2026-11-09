@@ -254,6 +254,46 @@ public sealed class TienDoTests(UpmApiFactory factory)
 
     // ================================================================= Helpers
 
+    [Fact]
+    public async Task Moc_khong_duoc_dat_nguoc_thu_tu_va_PDT_sua_duoc()
+    {
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
+        var m1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1);
+        var m2 = mocs.Single(x => x.MaMoc == MaMocTienDo.M2);
+
+        // M2 đặt trước M1 → bị chặn; M1 đặt sau M2 → bị chặn.
+        await AssertLoiAsync(await pdt.PutAsJsonAsync($"/api/v1/tien-do/moc/{m2.Id}",
+            new CapNhatMocRequest(m1.NgayHan.AddDays(-1), 60m, null), Json, Ct), "UPM_MOC_THU_TU_KHONG_HOP_LE");
+        await AssertLoiAsync(await pdt.PutAsJsonAsync($"/api/v1/tien-do/moc/{m1.Id}",
+            new CapNhatMocRequest(m2.NgayHan.AddDays(1), null, null), Json, Ct), "UPM_MOC_THU_TU_KHONG_HOP_LE");
+
+        // Đổi trong khoảng hợp lệ: thành công, và chưa có SV nộp nên số SV đã nộp = 0.
+        var ok = await Doc<MocTienDoItem>(await pdt.PutAsJsonAsync($"/api/v1/tien-do/moc/{m2.Id}",
+            new CapNhatMocRequest(m2.NgayHan.AddDays(-1), 60m, null), Json, Ct));
+        Assert.Equal(m2.NgayHan.AddDays(-1), ok.NgayHan);
+        Assert.Equal(0, ok.SoSVDaNop);
+    }
+
+    [Fact]
+    public async Task Moc_da_qua_han_chi_Phong_DT_duoc_sua()
+    {
+        var pdt = await Login("pdt.hn");
+        var tbm = await Login("tbm.cau.hn");
+        var dot = await TaoDotAsync(pdt, Today(-100));
+        var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
+        var m1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1);
+        Assert.True(m1.NgayHan < Today(0), "M1 phải đã qua hạn cho kịch bản này.");
+
+        // Trưởng BM không sửa được mốc đã qua hạn; Phòng ĐT thì sửa được.
+        await AssertLoiAsync(await tbm.PutAsJsonAsync($"/api/v1/tien-do/moc/{m1.Id}",
+            new CapNhatMocRequest(m1.NgayHan.AddDays(1), null, null), Json, Ct), "UPM_PERMISSION_DENIED");
+        var ok = await Doc<MocTienDoItem>(await pdt.PutAsJsonAsync($"/api/v1/tien-do/moc/{m1.Id}",
+            new CapNhatMocRequest(m1.NgayHan.AddDays(1), null, null), Json, Ct));
+        Assert.Equal(m1.NgayHan.AddDays(1), ok.NgayHan);
+    }
+
     private static DateOnly Today(int offset) => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(offset);
 
     private async Task<HttpClient> Login(string tk)

@@ -12,6 +12,7 @@ export { RuleSetService } from './services/rule-set.service';
 export { SinhVienService } from './services/sinh-vien.service';
 export { SystemService } from './services/system.service';
 export { TaiKhoanQuanLyService } from './services/tai-khoan-quan-ly.service';
+export { TepDinhKemService } from './services/tep-dinh-kem.service';
 export { TienDoService } from './services/tien-do.service';
 export { WorkflowService } from './services/workflow.service';
 export { XacThucService } from './services/xac-thuc.service';
