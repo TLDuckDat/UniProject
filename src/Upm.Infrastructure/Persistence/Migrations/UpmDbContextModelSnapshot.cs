@@ -200,6 +200,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FileId");
+
                     b.HasIndex("MocTienDoId");
 
                     b.HasIndex("NguoiSuaId");
@@ -260,6 +262,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("LichBaoVeId");
 
@@ -820,6 +824,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FileMinhChungId");
+
                     b.HasIndex("NguoiSuaId");
 
                     b.HasIndex("NguoiTaoId");
@@ -1230,6 +1236,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileBaoCaoId");
 
                     b.HasIndex("NguoiSuaId");
 
@@ -1797,6 +1805,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FileId");
+
                     b.HasIndex("HashSHA256");
 
                     b.HasIndex("NguoiSuaId");
@@ -1913,6 +1923,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FileId");
+
                     b.HasIndex("NguoiSuaId");
 
                     b.HasIndex("NguoiTaoId");
@@ -2023,6 +2035,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileScanId");
 
                     b.HasIndex("NguoiSuaId");
 
@@ -3323,6 +3337,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.BaoCaoTienDo", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.MocTienDo", "MocTienDo")
                         .WithMany()
                         .HasForeignKey("MocTienDoId")
@@ -3352,6 +3371,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.BienBan", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.LichBaoVe", "LichBaoVe")
                         .WithMany()
                         .HasForeignKey("LichBaoVeId")
@@ -3587,6 +3611,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.DonTu", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileMinhChungId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()
                         .HasForeignKey("NguoiSuaId")
@@ -3766,6 +3795,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.KetQuaKiemTraDaoVan", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileBaoCaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()
                         .HasForeignKey("NguoiSuaId")
@@ -4024,6 +4058,12 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.PhienBanQuyen", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()
                         .HasForeignKey("NguoiSuaId")
@@ -4082,6 +4122,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.PhieuGiaoNhiemVu", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()
                         .HasForeignKey("NguoiSuaId")
@@ -4129,6 +4174,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CoSoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileScanId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()

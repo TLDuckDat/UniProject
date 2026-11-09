@@ -76,6 +76,7 @@ Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và 
 - **Phiếu và báo cáo tiến độ**: SV chính chủ, GVHD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. GVĐD và đồng HD không xem.
 - **Quyển (phiên bản)**: SV chính chủ, GVHD và GVĐD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. Đồng HD không đọc quyển.
 - **Đồng hướng dẫn**: chỉ nhận xét báo cáo tiến độ, ghi vào cột `DongHDNhanXet` (không ghi đè nhận xét GVHD). Không chấm điểm.
+- **Tệp đính kèm** (`GET api/v1/tep/{id}`, `GET api/v1/quyen/{id}/tai`): kiểm theo đối tượng sở hữu qua `ITruyCapTepService`. Báo cáo: thêm đồng HD để nhận xét. Biên bản và quyết định: chỉ PĐT hoặc Trưởng BM trong cơ sở. Tệp không gắn đối tượng nào → 422 `UPM_TEP_NOT_FOUND`.
 
 ⚠ Câu hỏi cho BA (bổ sung mục 2):
 4. GVĐD có cần xem phiếu giao nhiệm vụ không? Hiện không.

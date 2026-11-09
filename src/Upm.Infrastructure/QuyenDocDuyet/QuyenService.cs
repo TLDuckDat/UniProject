@@ -40,7 +40,8 @@ public sealed class QuyenService(
     IFileStorage files,
     IOptions<TepOptions> tepOptions,
     IOptions<QuyenOptions> quyenOptions,
-    IPlagiarismChecker checker) : IQuyenService
+    IPlagiarismChecker checker,
+    Upm.Application.Files.ITruyCapTepService truyCapTep) : IQuyenService
 {
     private static readonly string[] DinhDangQuyenCho = [".pdf", ".docx"];
 
@@ -125,8 +126,7 @@ public sealed class QuyenService(
     {
         var pb = await db.PhienBanQuyen.AsNoTracking().SingleOrDefaultAsync(x => x.Id == phienBanId, ct)
             ?? throw Loi("UPM_QUYEN_NOT_FOUND", "Không tìm thấy phiên bản quyển.");
-        await KiemTraXemHoSoAsync(pb.SVTrongDotId, ct);
-        var tep = await db.TepDinhKem.AsNoTracking().SingleAsync(x => x.Id == pb.FileId, ct);
+        var tep = await truyCapTep.KiemTraTruyCapAsync(pb.FileId, ct);
         return (await files.DocAsync(tep.DuongDan, ct), tep.ContentType, tep.TenGoc);
     }
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
 using Upm.Infrastructure.Persistence.Conventions;
+using Upm.Infrastructure.Persistence.Configurations;
 
 namespace Upm.Infrastructure.Persistence;
 
@@ -91,6 +92,7 @@ public class UpmDbContext(DbContextOptions<UpmDbContext> options) : DbContext(op
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(UpmDbContext).Assembly);
+        KhoaNgoaiTepDinhKem.Ap(modelBuilder);
         CauHinhCotAudit(modelBuilder);
     }
 
