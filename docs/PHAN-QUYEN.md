@@ -15,7 +15,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 |---|---|---|---|---|---|---|---|---|---|---|
 | `TaiKhoan.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 Quản lý tài khoản, phân quyền |
 | `RuleSet.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 Quản lý RuleSet theo khóa |
-| `DanhMuc.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 (danh mục cơ sở/khoa/bộ môn – mục Actor) |
+| `DanhMuc.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 (danh mục cơ sở/khoa/bộ môn – mục Actor) · Phần 11 P5: danh mục phòng bảo vệ |
 | `AuditLog.Xem` | ✔ | ✔⚠ | | | | | | | QuanTri: toàn trường · PĐT: cơ sở | UC-5 Sửa điểm sau chốt (bắt buộc log) |
 | `Dot.QuanLy` | | ✔ | | | | | | | Cơ sở | UC-1 Mở đợt, cấu hình mốc & tham số |
 | `XetDieuKien.Chay` | | ✔ | | | | | | | Cơ sở | UC-1 Xét điều kiện giao · UC-4 Xét bảo vệ K1–K6 |
@@ -25,6 +25,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `PhanCong.QuanLy` | | | ⚠ | ✔ | | | | | Bộ môn | UC-2 Phân công GVHD/GVĐD, duyệt vượt quota, đổi GVHD |
 | `HoiDong.DeXuat` | | | ✔ | | | | | | Khoa | UC-4 Đề xuất Hội đồng |
 | `LichBaoVe.Xep` | | | | | ✔ | | | | Khoa | UC-4 Xếp lịch bảo vệ (phòng, ca) |
+| `HoiDong.MoPhien` | | ✔ | | | ✔ | | | | Cơ sở | UC-4 Mở phiên, điểm danh, quorum, K1 tại ngày bảo vệ (E02, E12), ghi vắng (E06, E07) |
 | `Diem.Chot` | | ✔ | | | | | | | Cơ sở | UC-5 Chốt điểm ĐATN |
 | `Diem.SuaSauChot` | | ✔ | | | | | | | Cơ sở (bắt buộc số QĐ + log) | UC-5 Sửa điểm sau khi chốt |
 | `SinhVien.Xem` | ✔⚠ | ✔ | ✔ | ✔⚠ | ✔⚠ | ✔⚠ | | | Theo phạm vi vai trò (cơ sở / khoa / bộ môn) | UC-1…UC-4 tra cứu SV |

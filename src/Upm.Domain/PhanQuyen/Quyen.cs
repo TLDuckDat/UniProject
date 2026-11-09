@@ -26,6 +26,7 @@ public static class Quyen
     // Hội đồng & bảo vệ (UC-4)
     public const string HoiDongDeXuat = "HoiDong.DeXuat";
     public const string LichBaoVeXep = "LichBaoVe.Xep";
+    public const string HoiDongMoPhien = "HoiDong.MoPhien";
 
     // Điểm (UC-5)
     public const string DiemChot = "Diem.Chot";
@@ -48,12 +49,12 @@ public static class BangQuyen
         ],
         [VaiTroMa.PhongDaoTao] =
         [
-            Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.QuyetDinhGhiNhan, Quyen.DiemChot, Quyen.DiemSuaSauChot,
+            Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.QuyetDinhGhiNhan, Quyen.DiemChot, Quyen.DiemSuaSauChot, Quyen.HoiDongMoPhien,
             Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.AuditLogXem,
         ],
         [VaiTroMa.LanhDaoKhoa] = [Quyen.DeTaiDuyet, Quyen.HoiDongDeXuat, Quyen.SinhVienXem, Quyen.BaoCaoXem],
         [VaiTroMa.TruongBoMon] = [Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy, Quyen.SinhVienXem],
-        [VaiTroMa.GiaoVu] = [Quyen.LichBaoVeXep, Quyen.SinhVienXem],
+        [VaiTroMa.GiaoVu] = [Quyen.LichBaoVeXep, Quyen.HoiDongMoPhien, Quyen.SinhVienXem],
         [VaiTroMa.GiangVien] = [Quyen.DeTaiDeXuat, Quyen.SinhVienXem],
         [VaiTroMa.SinhVien] = [Quyen.DeTaiDeXuat, Quyen.HoSoCuaToi],
         [VaiTroMa.ThuVien] = [Quyen.ThuVienTiepNhan],

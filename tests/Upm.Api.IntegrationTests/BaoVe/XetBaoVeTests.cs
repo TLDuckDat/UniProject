@@ -94,7 +94,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await TrangThaiAsync(hoSo));
     }
 
-    private async Task ThemKyLuatDinhChiAsync(long hoSoId)
+    internal async Task ThemKyLuatDinhChiAsync(long hoSoId)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
@@ -401,7 +401,9 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         {
             factory.Clock.Lech = TimeSpan.Zero;
         }
-        Assert.Equal(truoc + thuT13.Length, factory.Email.DaGui.Count);
+        // Đếm bản nhắc của ĐÚNG hồ sơ này (đợt dùng chung với test khác nên không đếm thư toàn cục).
+        await using (var chk = factory.CreateScope())
+            Assert.Equal(1, await chk.ServiceProvider.GetRequiredService<UpmDbContext>().LichNhacViec.CountAsync(x => x.SVTrongDotId == hoSo && x.LoaiNhac == LoaiNhac.DuDieuKienBaoVe, Ct));
     }
 
     [Fact]

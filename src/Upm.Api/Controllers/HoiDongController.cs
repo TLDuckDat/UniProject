@@ -9,7 +9,7 @@ namespace Upm.Api.Controllers;
 [ApiController]
 [Route("api/v1")]
 [Tags("HoiDong")]
-public sealed class HoiDongController(IHoiDongService service) : ControllerBase
+public sealed class HoiDongController(IHoiDongService service, IMoPhienService mo) : ControllerBase
 {
     [HttpGet("dot-datn/{dotId:long}/hoi-dong", Name = "hoiDongDanhSach")]
     [CoQuyen(Quyen.HoiDongDeXuat, Quyen.DotQuanLy, Quyen.QuyetDinhGhiNhan)]
@@ -35,4 +35,9 @@ public sealed class HoiDongController(IHoiDongService service) : ControllerBase
     [CoQuyen(Quyen.HoiDongDeXuat, Quyen.QuyetDinhGhiNhan)]
     public Task<HoiDongItem> ThayThanhVien(long id, ThayThanhVienRequest request, CancellationToken ct) =>
         service.ThayThanhVienAsync(id, request, ct);
+
+    [HttpPost("hoi-dong/{id:long}/mo-phien", Name = "hoiDongMoPhien")]
+    [CoQuyen(Quyen.HoiDongMoPhien)]
+    public Task<MoPhienKetQua> MoPhien(long id, MoPhienRequest request, CancellationToken ct) =>
+        mo.MoPhienAsync(id, request, ct);
 }

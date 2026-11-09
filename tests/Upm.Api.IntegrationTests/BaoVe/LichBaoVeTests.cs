@@ -133,10 +133,10 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
 
     // ------------------------------------------------------------------ Chuẩn bị
 
-    private sealed record Ngu(HttpClient GiaoVu, HttpClient Pdt, HttpClient Ldk, long DotId, long KhoaId, long[] SVIds);
+    internal sealed record Ngu(HttpClient GiaoVu, HttpClient Pdt, HttpClient Ldk, long DotId, long KhoaId, long[] SVIds);
 
     /// <summary>Đợt có soSV sinh viên đã DUOC_BAO_VE (qua đúng luồng nộp quyển → xét bảo vệ của XetBaoVeTests).</summary>
-    private async Task<Ngu> ChuanBiAsync(int soSV)
+    internal async Task<Ngu> ChuanBiAsync(int soSV)
     {
         await factory.SeedAsync(Ct);
         var kb = new XetBaoVeTests(factory);
@@ -162,7 +162,7 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
     }
 
     /// <summary>Lãnh đạo Khoa đề xuất; PĐT ghi nhận QĐ thành lập → HĐ có thể xếp lịch.</summary>
-    private async Task<HoiDongItem> TaoHoiDongCoQuyetDinhAsync(Ngu c, string maHD, string[] maGV)
+    internal async Task<HoiDongItem> TaoHoiDongCoQuyetDinhAsync(Ngu c, string maHD, string[] maGV)
     {
         var tv = new List<ThanhVienHoiDongRequest>();
         for (var i = 0; i < maGV.Length; i++)
@@ -176,7 +176,7 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
             new GhiNhanQuyetDinhHoiDongRequest($"QD-{maHD}-{Guid.NewGuid():N}"[..20], Today(0), null, "Hiệu trưởng"), Json, Ct));
     }
 
-    private async Task<long> TaoPhongAsync(string ten)
+    internal async Task<long> TaoPhongAsync(string ten)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
@@ -193,7 +193,7 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
             .Where(x => x.MaGV == maGV).Select(x => x.Id).SingleAsync(Ct);
     }
 
-    private async Task<HttpClient> Login(string tk)
+    internal async Task<HttpClient> Login(string tk)
     {
         var (client, _, _) = await factory.DangNhapAsync(tk, Ct);
         return client;
@@ -201,14 +201,14 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
 
     private static DateOnly Today(int offset) => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(offset);
 
-    private async Task<T> Doc<T>(HttpResponseMessage res)
+    internal async Task<T> Doc<T>(HttpResponseMessage res)
     {
         var body = await res.Content.ReadAsStringAsync(Ct);
         Assert.True(res.IsSuccessStatusCode, $"HTTP {(int)res.StatusCode}: {body}");
         return (await res.Content.ReadFromJsonAsync<T>(Json, Ct))!;
     }
 
-    private static async Task AssertLoiAsync(HttpResponseMessage res, string code)
+    internal static async Task AssertLoiAsync(HttpResponseMessage res, string code)
     {
         var body = await res.Content.ReadAsStringAsync(Ct);
         Assert.False(res.IsSuccessStatusCode, $"Kỳ vọng lỗi {code} nhưng HTTP {(int)res.StatusCode}.");

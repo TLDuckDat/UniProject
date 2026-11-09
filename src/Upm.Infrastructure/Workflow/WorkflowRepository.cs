@@ -206,6 +206,8 @@ public sealed class WorkflowRepository(
         if (lichBaoVe?.TrangThai == TrangThaiLichBaoVe.VangKhongLyDo)
         {
             facts.Add(WorkflowFact.DiemDATNKhongDat);
+            // E07: vắng không lý do = bảo vệ "hoàn tất" với điểm bảo vệ 0 (không cần phiếu điểm) → T17 được phép.
+            facts.Add(WorkflowFact.BaoVeHoanTatDuPhieu);
         }
         if (lichBaoVe?.TrangThai is TrangThaiLichBaoVe.DaBaoVe or TrangThaiLichBaoVe.BaoVeBu)
         {

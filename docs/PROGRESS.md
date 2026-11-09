@@ -802,7 +802,15 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
     - Chưa kiểm sức chứa phòng (`SucChua`) và chưa kiểm thành viên HĐ cùng cơ sở với đợt (test dùng GV HCM trong HĐ HN).
     - Gợi ý chưa bỏ qua ngày nghỉ/Chủ nhật; chưa có ngày bắt đầu theo lịch thực tế của Khoa.
     - Chưa có luồng mở phiên/vắng/chốt (11.5) và màn hình xếp lịch (11.6).
-- **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.
+- **11.5 Mở phiên + vắng mặt (E02, E06, E07, E08, E12)**: ĐÃ XONG.
+  - `POST api/v1/hoi-dong/{id}/mo-phien` (quyền `HoiDong.MoPhien` – Phòng ĐT, Giáo vụ): điểm danh thành viên (`ThamDu`), chỉ mở khi HĐ đã có QĐ (DaDuyet). Kiểm E01 + E02 quorum bằng `TinhDiemDATN.KiemTraMoPhien` (vai trò CT + TK + số UV tối thiểu), rồi E08 trực tuyến. Sau đó kiểm lại K1 của TỪNG SV tại NGÀY BẢO VỆ (E12). HĐ → DaMoPhien.
+  - E12: K1 không đạt → ghi snapshot LoaiXet=BaoVe (K1=false, KetQua PHAI_LAM_LAI, MaNgoaiLe E12), xóa dòng lịch (rút khỏi lịch) và chuyển T15 bằng hệ thống. SV khác trong cùng HĐ vẫn giữ lịch (D15, xét và trạng thái theo từng SV).
+  - `POST api/v1/lich-bao-ve/{id}/vang` (quyền HoiDong.MoPhien; workflow chỉ cho vai trò Phòng ĐT chạy T16/T17/T19 nên Giáo vụ nhận 403):
+    - E06 (`CoLyDo = true`): cần lý do và `MinhChungTepId`. Quyền tệp kiểm bằng `ITruyCapTepService`. Hạn nộp 5 ngày làm việc kể từ ngày bảo vệ (`MoPhienRules.HanNopMinhChung`, bỏ T7/CN) → lịch VangCoLyDo, hạn hoãn = hết học kỳ liền kề → T16 (HOAN_BAO_VE). Minh chứng ghi vào `LichBaoVe.GhiChu` (chưa có cột riêng).
+    - E07 (`CoLyDo = false`): lịch VangKhongLyDo → fact `BaoVeHoanTatDuPhieu` (mới: vắng không lý do coi là bảo vệ hoàn tất với điểm 0) → T17 → T19 → T20 (tự động, hệ thống) → PHAI_LAM_LAI.
+  - Quyết định (chờ BA, xem Câu hỏi cho BA Phần 11.5): E08 chặn MỞ PHIÊN khi trực tuyến chưa đủ, không chỉ chặn chốt điểm. E06 hạn 5 ngày làm việc được áp như hạn nộp.
+  - Nợ 11.5: E07 chưa ghi PhieuDiem/DiemDATN điểm 0 (chỉ đổi trạng thái); chưa có cột minh chứng riêng cho LichBaoVe; ma trận quyền thành viên HĐ (Chủ tịch/Thư ký/Ủy viên) vẫn chưa làm.
+  - Test: `MoPhienRulesTests` (2, Domain – hạn 5 ngày làm việc, bỏ cuối tuần); `MoPhienTests` (5, tích hợp – E02 thiếu UV và đủ người, E12 + D15 (SV khác vẫn bảo vệ), E07 → PHAI_LAM_LAI, E06 thiếu minh chứng rồi có minh chứng → HOAN_BAO_VE, E08 trực tuyến thiếu link không mở được phiên).
 - **11.6 Frontend**: CHƯA LÀM.
 - Thêm vào ma trận quyền (thành viên HĐ: Chủ tịch, Thư ký, Ủy viên) và docs/PHAN-QUYEN.md: CHƯA LÀM.
 
@@ -826,3 +834,5 @@ Nợ kỹ thuật (Phần 11):
   - Quyết định: đếm lần thử theo từng thư, `LichNhacViec.SoLanThu` là lần thử lỗi lớn nhất. Không gửi lại cho người đã nhận.
   - Test: `EmailChoRetryTests` (SMTP lỗi → thư chờ, SMTP khôi phục → gửi lại; SMTP lỗi liên tục → dừng ở 5 lần, giữ lỗi cuối). Test đếm SV và cột audit được cập nhật (đếm SV seed loại trừ SV kiểm thử `T7…`).
 - **P5 Danh mục PhongBaoVe – API (ĐÃ XONG; màn hình FE: xem dưới)**: `GET api/v1/phong-bao-ve?coSoId=` (lọc theo cơ sở, qua IScopeFilter), `POST`, `PUT {id}`. Quyền `DanhMuc.QuanLy` (Quản trị). Tên phòng duy nhất trong cơ sở (`UPM_PHONG_TRUNG_TEN`). Ngừng sử dụng bằng `ConSuDung = false`, không xóa (lịch đã tham chiếu). Không đổi cơ sở của phòng. Test `PhongBaoVeTests` (2).
+- **[Phần 11.5] E08 có chặn mở phiên không?** Đặc tả ghi "thiếu → chặn chốt điểm". Code hiện chặn cả MỞ PHIÊN khi trực tuyến chưa đủ (≥ 3 TV, tất cả đồng ý, có link). BA xác nhận: chỉ chặn chốt, hay cả mở phiên?
+- **[Phần 11.5] Hạn 5 ngày làm việc (E06)**: đặc tả ghi "tham chiếu 5 ngày làm việc". Code áp như HẠN NỘP minh chứng kể từ ngày bảo vệ. BA xác nhận là hạn nộp hay chỉ tham chiếu?

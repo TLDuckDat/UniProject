@@ -9,7 +9,7 @@ namespace Upm.Api.Controllers;
 [ApiController]
 [Route("api/v1")]
 [Tags("LichBaoVe")]
-public sealed class LichBaoVeController(ILichBaoVeService service) : ControllerBase
+public sealed class LichBaoVeController(ILichBaoVeService service, IMoPhienService mo) : ControllerBase
 {
     [HttpGet("dot-datn/{dotId:long}/lich-bao-ve", Name = "lichBaoVeDanhSach")]
     [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy)]
@@ -34,4 +34,10 @@ public sealed class LichBaoVeController(ILichBaoVeService service) : ControllerB
         var bytes = await service.XuatPdfHoiDongAsync(id, ct);
         return File(bytes, "application/pdf", $"lich-bao-ve-hd-{id}.pdf");
     }
+
+    /// <summary>E06/E07: ghi vắng của SV trong buổi bảo vệ (sau khi Hội đồng mở phiên).</summary>
+    [HttpPost("lich-bao-ve/{id:long}/vang", Name = "lichBaoVeGhiVang")]
+    [CoQuyen(Quyen.HoiDongMoPhien)]
+    public Task<MoPhienSvItem> GhiVang(long id, GhiVangRequest request, CancellationToken ct) =>
+        mo.GhiVangAsync(id, request, ct);
 }
