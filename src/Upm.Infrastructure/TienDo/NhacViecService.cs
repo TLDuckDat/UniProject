@@ -21,7 +21,7 @@ namespace Upm.Infrastructure.TienDo;
 public sealed class NhacViecService(
     UpmDbContext db,
     IWorkflowService workflow,
-    IEmailSender email,
+    EmailChoService emailChos,
     ILogger<NhacViecService> logger) : INhacViecService
 {
     public async Task<KetQuaNhacViec> ChayAsync(DateOnly homNay, CancellationToken ct = default)
@@ -107,24 +107,20 @@ public sealed class NhacViecService(
     /// <summary>
     /// Ghi nhận nhắc (UK) rồi gửi cho người nhận. Trả về (số thông báo tạo, số email gửi); (0, 0) nếu đã gửi trước đó.
     /// </summary>
+    /// <summary>
+    /// Ghi bản nhắc (UK) + thông báo trong app + thư chờ (EmailCho), rồi gửi qua hàng đợi chung. Trả về (số thông báo, số email gửi được);
+    /// (0, 0) nếu đã có bản nhắc. Thư lỗi do job gửi lại xử lý (tối đa 5 lần).
+    /// </summary>
     private async Task<(int ThongBao, int Email)> GuiLanDauAsync(LoaiNhac loai, HoSoNhac hs, DateOnly han, GvNhac? gv, bool guiBm, CancellationToken ct)
     {
         if (await db.LichNhacViec.AnyAsync(x => x.SVTrongDotId == hs.Id && x.LoaiNhac == loai && x.HanNgay == han, ct))
             return (0, 0);
-        db.LichNhacViec.Add(new LichNhacViec
-        {
-            SVTrongDotId = hs.Id,
-            LoaiNhac = loai,
-            HanNgay = han,
-            DaGui = true,
-            GuiLuc = DateTime.UtcNow,
-        });
-        await db.SaveChangesAsync(ct);
+        var lich = new LichNhacViec { SVTrongDotId = hs.Id, LoaiNhac = loai, HanNgay = han, DaGui = false };
+        db.LichNhacViec.Add(lich);
 
         var (tieuDe, noiDung) = NoiDung(loai, hs, han);
         var nguoi = await NguoiNhanAsync(hs, gv, guiBm, ct);
         var thongBao = 0;
-        var emailGui = 0;
         foreach (var n in nguoi)
         {
             if (n.TaiKhoanId is { } tk)
@@ -133,19 +129,16 @@ public sealed class NhacViecService(
                 thongBao++;
             }
             if (n.Email is { Length: > 0 } addr)
-            {
-                try
-                {
-                    await email.GuiAsync(addr, tieuDe, noiDung, ct);
-                    emailGui++;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogWarning(ex, "Lỗi gửi email nhắc việc tới {Email}.", addr);
-                }
-            }
+                lich.EmailChos.Add(new EmailCho { DiaChi = addr, TieuDe = tieuDe, NoiDung = noiDung });
+        }
+        if (lich.EmailChos.Count == 0)
+        {
+            lich.DaGui = true;
+            lich.GuiLuc = DateTime.UtcNow;
         }
         await db.SaveChangesAsync(ct);
+
+        var emailGui = lich.EmailChos.Count == 0 ? 0 : await emailChos.GuiAsync(lich.Id, ct);
         return (thongBao, emailGui);
     }
 

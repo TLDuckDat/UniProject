@@ -25,8 +25,9 @@ public sealed class DevDataSeederTests(UpmApiFactory factory)
         Assert.Equal(8, await db.BoMon.CountAsync(ct));
         Assert.Equal(6, await db.GiangVien.CountAsync(ct));
         Assert.Equal(4, await db.ChuongTrinhDaoTao.CountAsync(ct));
-        Assert.Equal(20, await db.SinhVien.CountAsync(ct));
-        Assert.Equal(20, await db.ThongTinTienDoSV.CountAsync(ct));
+        // Chỉ đếm SV seed: các test khác tạo SV kiểm thử bằng SinhVienMau (mã T7…).
+        Assert.Equal(20, await db.SinhVien.CountAsync(x => !x.MaSV.StartsWith("T7"), ct));
+        Assert.Equal(20, await db.ThongTinTienDoSV.CountAsync(x => !x.SinhVien.MaSV.StartsWith("T7"), ct));
         Assert.Equal(16, await db.ThamSoBoMon.CountAsync(ct)); // 8 bộ môn × 2 RuleSet
 
         var hpTheoCtdt = await db.CTDTHocPhan.GroupBy(x => x.CTDTId).Select(g => g.Count()).ToListAsync(ct);

@@ -912,6 +912,70 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.ToTable("DotDATN", (string)null);
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.EmailCho", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("DaGui")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DiaChi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("GuiLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("LichNhacViecId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LoiCuoi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("NgaySua")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long?>("NguoiSuaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("NguoiTaoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("SoLanThu")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TieuDe")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("LichNhacViecId", "DaGui");
+
+                    b.ToTable("EmailCho", (string)null);
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.GiangVien", b =>
                 {
                     b.Property<long>("Id")
@@ -1483,6 +1547,10 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("LoiCuoi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateTime?>("NgaySua")
                         .HasColumnType("datetime2");
 
@@ -1499,6 +1567,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("SVTrongDotId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("SoLanThu")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -3707,6 +3778,27 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Navigation("CoSo");
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.EmailCho", b =>
+                {
+                    b.HasOne("Upm.Domain.Entities.LichNhacViec", "LichNhacViec")
+                        .WithMany("EmailChos")
+                        .HasForeignKey("LichNhacViecId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiTaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("LichNhacViec");
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.GiangVien", b =>
                 {
                     b.HasOne("Upm.Domain.Entities.BoMon", "BoMon")
@@ -4766,6 +4858,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Upm.Domain.Entities.LichBaoVe", b =>
                 {
                     b.Navigation("PhieuDiems");
+                });
+
+            modelBuilder.Entity("Upm.Domain.Entities.LichNhacViec", b =>
+                {
+                    b.Navigation("EmailChos");
                 });
 
             modelBuilder.Entity("Upm.Domain.Entities.QuyetDinh", b =>

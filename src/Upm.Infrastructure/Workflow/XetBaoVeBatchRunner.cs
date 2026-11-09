@@ -8,6 +8,7 @@ using Upm.Domain.Enums;
 using Upm.Domain.Rules;
 using Upm.Domain.Workflow;
 using Upm.Infrastructure.Persistence;
+using Upm.Infrastructure.TienDo;
 
 namespace Upm.Infrastructure.Workflow;
 
@@ -20,7 +21,8 @@ public sealed class XetBaoVeBatchRunner(
     IWorkflowService workflow,
     IClock clock,
     ILichHocKy lichHocKy,
-    ThongBaoHoSoService thongBao) : IXetBaoVeBatchRunner
+    ThongBaoHoSoService thongBao,
+    EmailChoService emailChos) : IXetBaoVeBatchRunner
 {
     /// <summary>Số hồ sơ mỗi lô: sau mỗi lô dọn ChangeTracker để job dài không phình bộ nhớ.</summary>
     internal const int KichThuocLo = 50;
@@ -85,11 +87,11 @@ public sealed class XetBaoVeBatchRunner(
             var request = new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion), MaChuyen: "T14",
                 LyDo: $"Quá hạn hoãn bảo vệ ({han:dd/MM/yyyy}) → làm lại (D01).");
             await workflow.TransitionHeThongAsync(hoSo.Id, request, ct);
-            var thu = await thongBao.GhiAsync(hoSo.Id, LoaiNhac.QuaHanHoanBaoVe, han, "Quá hạn hoãn bảo vệ ĐATN",
+            var lichT14 = await thongBao.GhiAsync(hoSo.Id, LoaiNhac.QuaHanHoanBaoVe, han, "Quá hạn hoãn bảo vệ ĐATN",
                 $"Đã quá hạn hoãn bảo vệ ({han:dd/MM/yyyy}). Hồ sơ chuyển sang phải làm lại ĐATN (D01).", ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            await thongBao.GuiEmailAsync(thu, ct);
+            if (lichT14 is not null) await emailChos.GuiAsync(lichT14.Id, ct);
             dem++;
         }
         return dem;
@@ -172,11 +174,11 @@ public sealed class XetBaoVeBatchRunner(
                 await db.SaveChangesAsync(ct);
             }
 
-            var thu = new List<EmailChoGui>();
+            var thu = new List<LichNhacViec>();
             await DongBoTrangThaiAsync(hoSo, ketLuan, thu, ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            await thongBao.GuiEmailAsync(thu, ct);
+            foreach (var lich in thu) await emailChos.GuiAsync(lich.Id, ct);
             return new XetBaoVeKetQuaItem(hoSo.Id, hoSo.SinhVien.MaSV, ketLuan.KetLuan.ToString(), ketLuan.MaNgoaiLe, ketLuan.LyDo, canhBaoGpa);
         }
         catch
@@ -190,15 +192,16 @@ public sealed class XetBaoVeBatchRunner(
     /// DA_NOP_QUYEN: DUOC → T10, HOAN → T11 (kèm hạn hoãn), PHAI_LAM_LAI → T12 (Phòng ĐT chạy).
     /// HOAN_BAO_VE: DUOC → T13. Còn lại không chuyển (YEU_CAU_CHINH_SUA chờ T08/T09; HOAN vẫn HOAN chờ hạn T14).
     /// </summary>
-    private async Task DongBoTrangThaiAsync(SVTrongDot hoSo, KetQuaXetBaoVe ketLuan, List<EmailChoGui> thu, CancellationToken ct)
+    private async Task DongBoTrangThaiAsync(SVTrongDot hoSo, KetQuaXetBaoVe ketLuan, List<LichNhacViec> thu, CancellationToken ct)
     {
         if (hoSo.TrangThai == TrangThaiSVTrongDot.HOAN_BAO_VE)
         {
             if (ketLuan.KetLuan != KetLuanXetBaoVe.DUOC_BAO_VE) return;
             await workflow.TransitionHeThongAsync(hoSo.Id,
                 new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion), MaChuyen: "T13", LyDo: Cat(ketLuan.LyDo, 500)), ct);
-            thu.AddRange(await thongBao.GhiAsync(hoSo.Id, LoaiNhac.DuDieuKienBaoVe, clock.Today, "Đủ điều kiện bảo vệ ĐATN",
-                "Hồ sơ ĐATN đã đủ điều kiện bảo vệ sau khi hoãn (K4–K6 đạt) (T13).", ct));
+            var lichT13 = await thongBao.GhiAsync(hoSo.Id, LoaiNhac.DuDieuKienBaoVe, clock.Today, "Đủ điều kiện bảo vệ ĐATN",
+                "Hồ sơ ĐATN đã đủ điều kiện bảo vệ sau khi hoãn (K4–K6 đạt) (T13).", ct);
+            if (lichT13 is not null) thu.Add(lichT13);
             return;
         }
 

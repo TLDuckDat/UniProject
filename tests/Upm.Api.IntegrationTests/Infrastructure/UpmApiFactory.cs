@@ -154,8 +154,12 @@ public sealed class RecordingEmailSender : Upm.Application.TienDo.IEmailSender
     private readonly List<(string To, string Subject, string Body)> _thu = [];
     private readonly object _khoa = new();
 
+    /// <summary>Bật để mô phỏng SMTP lỗi: mọi lần gửi ném lỗi, không ghi thư.</summary>
+    public bool ThatBai { get; set; }
+
     public Task GuiAsync(string denEmail, string tieuDe, string noiDung, CancellationToken ct = default)
     {
+        if (ThatBai) throw new InvalidOperationException("SMTP giả lập: không kết nối được máy chủ thư.");
         lock (_khoa) _thu.Add((denEmail, tieuDe, noiDung));
         return Task.CompletedTask;
     }

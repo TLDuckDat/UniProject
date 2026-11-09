@@ -818,3 +818,10 @@ Nợ kỹ thuật (Phần 11):
 - **P2 E01 theo quy chế của từng SV (ĐÃ XONG)**: `LuuAsync` lịch bảo vệ kiểm thành phần HĐ theo RuleSet của khóa của từng SV được xếp (`ChonRuleSet.TheoKhoa`); vi phạm → `UPM_E01_RULESET_SV`. Test `Luu_lich_kiem_quy_che_theo_khoa_cua_tung_SV` (đặt tạm MaxTV của UTC-2021 = 3, khôi phục sau test).
 - **P3 GV khác cơ sở (ĐÃ XONG – cảnh báo)**: `HoiDongItem.CanhBao` liệt kê thành viên thuộc cơ sở khác Hội đồng. Chỉ cảnh báo, không chặn (tạo và thay thành viên đều trả kèm). HĐ trực tuyến không cảnh báo. Test `GV_khac_co_so_canh_bao_nhung_khong_chan_va_HD_truc_tuyen_khong_canh_bao`.
 - **Nợ (ưu tiên thấp, ghi theo yêu cầu)**: sức chứa phòng (`SucChua`) chưa kiểm; gợi ý lịch chưa bỏ qua ngày nghỉ/Chủ nhật.
+- **P4 Gửi lại email lỗi (ĐÃ XONG)**: bảng mới `EmailCho` (một dòng cho từng người nhận; migration `EmailChoRetry`) và `LichNhacViec.SoLanThu`, `LichNhacViec.LoiCuoi`.
+  - `EmailChoService.GuiAsync(lichId)`: gửi từng thư chờ; lỗi tăng `SoLanThu` của thư và cập nhật `SoLanThu`/`LoiCuoi` của bản nhắc. `DaGui` của bản nhắc = true khi không còn thư chờ.
+  - Job `GuiLaiEmailHangfireJob` mỗi 15 phút gửi lại các bản nhắc `DaGui = 0`. Mỗi thư tối đa 5 lần (`SoLanGuiToiDa`).
+  - Dùng chung cho T13/T14 (`ThongBaoHoSoService` không còn gửi trực tiếp) và nhắc việc Phần 9 (`NhacViecService`).
+  - `SmtpEmailSender` không còn nuốt lỗi; lỗi được ném ra để hàng đợi ghi nhận.
+  - Quyết định: đếm lần thử theo từng thư, `LichNhacViec.SoLanThu` là lần thử lỗi lớn nhất. Không gửi lại cho người đã nhận.
+  - Test: `EmailChoRetryTests` (SMTP lỗi → thư chờ, SMTP khôi phục → gửi lại; SMTP lỗi liên tục → dừng ở 5 lần, giữ lỗi cuối). Test đếm SV và cột audit được cập nhật (đếm SV seed loại trừ SV kiểm thử `T7…`).

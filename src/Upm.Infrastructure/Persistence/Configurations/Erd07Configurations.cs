@@ -92,5 +92,20 @@ internal sealed class LichNhacViecConfiguration : IEntityTypeConfiguration<LichN
         b.HasIndex(x => new { x.DaGui, x.HanNgay });
         // UC-3a: không gửi trùng – một hồ sơ, một loại nhắc, một hạn chỉ có một bản ghi.
         b.HasIndex(x => new { x.SVTrongDotId, x.LoaiNhac, x.HanNgay }).IsUnique();
+        b.Property(x => x.LoiCuoi).Str(500);
+    }
+}
+
+internal sealed class EmailChoConfiguration : IEntityTypeConfiguration<EmailCho>
+{
+    public void Configure(EntityTypeBuilder<EmailCho> b)
+    {
+        b.ToUpmTable("EmailCho");
+        b.HasFk(x => x.LichNhacViec, x => x.LichNhacViecId, n => n.EmailChos);
+        b.Property(x => x.DiaChi).Str(200);
+        b.Property(x => x.TieuDe).Str(300);
+        b.Property(x => x.NoiDung).Str(2000);
+        b.Property(x => x.LoiCuoi).Str(500);
+        b.HasIndex(x => new { x.LichNhacViecId, x.DaGui });
     }
 }

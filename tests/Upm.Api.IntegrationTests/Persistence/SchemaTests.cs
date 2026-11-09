@@ -28,7 +28,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
         // ERD-06
         "HoiDong", "ThanhVienHoiDong", "PhongBaoVe", "LichBaoVe", "PhieuDiem", "BienBan", "DiemDATN",
         // ERD-07
-        "QuyetDinh", "QuyetDinhDoiTuong", "DonTu", "LichSuTrangThai", "AuditLog", "LichNhacViec",
+        "QuyetDinh", "QuyetDinhDoiTuong", "DonTu", "LichSuTrangThai", "AuditLog", "LichNhacViec", "EmailCho",
         // Bổ sung Phần 3 (xác thực – không có trong thiet-ke.md)
         "RefreshToken",
     ];
@@ -76,7 +76,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
             "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'dbo' AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> '__EFMigrationsHistory'",
             r => r.GetString(0));
 
-        Assert.Equal(46 + 4, ExpectedTables.Length); // 46 thiết kế + RefreshToken (Phần 3) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a)
+        Assert.Equal(46 + 5, ExpectedTables.Length); // 46 thiết kế + RefreshToken (Phần 3) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4)
         Assert.Equal(ExpectedTables.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
     }
 

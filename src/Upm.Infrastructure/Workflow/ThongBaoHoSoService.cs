@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Upm.Application.TienDo;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
 using Upm.Domain.PhanQuyen;
@@ -8,33 +6,24 @@ using Upm.Infrastructure.Persistence;
 
 namespace Upm.Infrastructure.Workflow;
 
-/// <summary>Email chờ gửi: chỉ gửi SAU khi transaction đã commit.</summary>
-public sealed record EmailChoGui(string DenEmail, string TieuDe, string NoiDung);
-
 /// <summary>
-/// Thông báo chuyển trạng thái hồ sơ bảo vệ (T13, T14): ghi thông báo trong app cho SV và GVHD còn hiệu lực, rồi gửi email.
-/// Chống gửi trùng bằng <see cref="LichNhacViec"/> (UK: hồ sơ + loại nhắc + hạn) – cùng cơ chế với job nhắc việc (Phần 9).
+/// Thông báo chuyển trạng thái hồ sơ bảo vệ (T13, T14): ghi thông báo trong app cho SV và GVHD còn hiệu lực, và
+/// xếp email vào hàng đợi <see cref="LichNhacViec"/> + <see cref="EmailCho"/>. Việc gửi do <c>EmailChoService</c>
+/// thực hiện SAU commit; lỗi SMTP được job gửi lại xử lý (Phần 11.2c + P4).
 /// </summary>
-public sealed class ThongBaoHoSoService(UpmDbContext db, IEmailSender email, ILogger<ThongBaoHoSoService> logger)
+public sealed class ThongBaoHoSoService(UpmDbContext db)
 {
     /// <summary>
-    /// Ghi bản nhắc + thông báo trong transaction hiện tại (chưa SaveChanges – người gọi lưu cùng transaction).
-    /// Trả về danh sách email cần gửi sau commit; rỗng nếu (hồ sơ, loại, hạn) đã có bản nhắc.
+    /// Ghi bản nhắc + thông báo + thư chờ trong transaction hiện tại (chưa SaveChanges – người gọi lưu cùng transaction).
+    /// Trả về bản nhắc mới (để gửi sau commit), hoặc null nếu (hồ sơ, loại, hạn) đã có bản nhắc (không ghi trùng).
     /// </summary>
-    public async Task<List<EmailChoGui>> GhiAsync(long hoSoId, LoaiNhac loai, DateOnly hanNgay, string tieuDe, string noiDung, CancellationToken ct)
+    public async Task<LichNhacViec?> GhiAsync(long hoSoId, LoaiNhac loai, DateOnly hanNgay, string tieuDe, string noiDung, CancellationToken ct)
     {
-        var emails = new List<EmailChoGui>();
         if (await db.LichNhacViec.AnyAsync(x => x.SVTrongDotId == hoSoId && x.LoaiNhac == loai && x.HanNgay == hanNgay, ct))
-            return emails;
+            return null;
 
-        db.LichNhacViec.Add(new LichNhacViec
-        {
-            SVTrongDotId = hoSoId,
-            LoaiNhac = loai,
-            HanNgay = hanNgay,
-            DaGui = true,
-            GuiLuc = DateTime.UtcNow,
-        });
+        var lich = new LichNhacViec { SVTrongDotId = hoSoId, LoaiNhac = loai, HanNgay = hanNgay, DaGui = false };
+        db.LichNhacViec.Add(lich);
 
         var hoSo = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == hoSoId)
             .Select(x => new { x.SinhVienId, EmailSv = x.SinhVien.Email }).SingleAsync(ct);
@@ -53,24 +42,15 @@ public sealed class ThongBaoHoSoService(UpmDbContext db, IEmailSender email, ILo
             var diaChi = tk.SinhVienId == hoSo.SinhVienId
                 ? (hoSo.EmailSv ?? tk.Email)
                 : (gvs.FirstOrDefault(g => g.GiangVienId == tk.GiangVienId)?.EmailGv ?? tk.Email);
-            if (!string.IsNullOrWhiteSpace(diaChi)) emails.Add(new EmailChoGui(diaChi, tieuDe, noiDung));
+            if (!string.IsNullOrWhiteSpace(diaChi))
+                lich.EmailChos.Add(new EmailCho { DiaChi = diaChi, TieuDe = tieuDe, NoiDung = noiDung });
         }
-        return emails;
-    }
 
-    /// <summary>Gửi các email đã ghi. Lỗi gửi chỉ ghi log: bản nhắc đã ghi nên không gửi lại (không retry tự động).</summary>
-    public async Task GuiEmailAsync(IEnumerable<EmailChoGui> thu, CancellationToken ct)
-    {
-        foreach (var t in thu)
+        if (lich.EmailChos.Count == 0)
         {
-            try
-            {
-                await email.GuiAsync(t.DenEmail, t.TieuDe, t.NoiDung, ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogWarning(ex, "Lỗi gửi email thông báo bảo vệ tới {Email}.", t.DenEmail);
-            }
+            lich.DaGui = true;
+            lich.GuiLuc = DateTime.UtcNow;
         }
+        return lich;
     }
 }

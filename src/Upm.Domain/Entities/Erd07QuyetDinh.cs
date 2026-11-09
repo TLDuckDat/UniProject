@@ -94,6 +94,27 @@ public class LichNhacViec : AuditableEntity
     public SVTrongDot SVTrongDot { get; set; } = null!;
     public LoaiNhac LoaiNhac { get; set; }
     public DateOnly HanNgay { get; set; }
+    /// <summary>Đã gửi hết mọi email của bản nhắc. false = còn thư chờ (gửi lỗi hoặc chưa gửi) → job gửi lại.</summary>
     public bool DaGui { get; set; }
+    public DateTime? GuiLuc { get; set; }
+    /// <summary>Số lần thử gửi thư lỗi lớn nhất của bản nhắc (tối đa 5 – <see cref="Upm.Infrastructure.TienDo.EmailChoService"/>).</summary>
+    public int SoLanThu { get; set; }
+    /// <summary>Lỗi gửi gần nhất của bản nhắc.</summary>
+    public string? LoiCuoi { get; set; }
+
+    public ICollection<EmailCho> EmailChos { get; set; } = [];
+}
+
+/// <summary>Hàng đợi email theo từng người nhận của một bản nhắc (gửi lại được khi SMTP lỗi, không gửi trùng người đã nhận).</summary>
+public class EmailCho : AuditableEntity
+{
+    public long LichNhacViecId { get; set; }
+    public LichNhacViec LichNhacViec { get; set; } = null!;
+    public string DiaChi { get; set; } = string.Empty;
+    public string TieuDe { get; set; } = string.Empty;
+    public string NoiDung { get; set; } = string.Empty;
+    public bool DaGui { get; set; }
+    public int SoLanThu { get; set; }
+    public string? LoiCuoi { get; set; }
     public DateTime? GuiLuc { get; set; }
 }

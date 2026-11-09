@@ -50,6 +50,7 @@ public class UpmDbContext(DbContextOptions<UpmDbContext> options) : DbContext(op
     public DbSet<TepDinhKem> TepDinhKem => Set<TepDinhKem>();
     public DbSet<ThongBao> ThongBao => Set<ThongBao>();
     public DbSet<LichNhacViec> LichNhacViec => Set<LichNhacViec>();
+    public DbSet<EmailCho> EmailCho => Set<EmailCho>();
     public DbSet<PhieuGiaoNhiemVu> PhieuGiaoNhiemVu => Set<PhieuGiaoNhiemVu>();
 
     // ERD-05 · Quyển, đọc duyệt, đạo văn

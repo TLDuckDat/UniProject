@@ -183,6 +183,12 @@ if (!app.Environment.IsEnvironment("Testing"))
         job => job.ChayAsync(CancellationToken.None),
         Cron.Daily(2),
         new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(app.Configuration["Clock:TimeZone"] ?? "Asia/Ho_Chi_Minh") });
+    // P4: gửi lại thư nhắc/thông báo lỗi (SMTP) mỗi 15 phút; mỗi bản nhắc tối đa 5 lần.
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<Upm.Infrastructure.TienDo.GuiLaiEmailHangfireJob>(
+        Upm.Infrastructure.TienDo.GuiLaiEmailHangfireJob.IdLich,
+        job => job.ChayAsync(CancellationToken.None),
+        Cron.MinuteInterval(15),
+        new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(app.Configuration["Clock:TimeZone"] ?? "Asia/Ho_Chi_Minh") });
 }
 
 // Dashboard Hangfire: mặc định chỉ bật ở Development; môi trường khác bật bằng Hangfire:DashboardEnabled = true.
