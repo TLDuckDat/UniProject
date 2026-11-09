@@ -178,7 +178,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     /// Đưa một SV (mẫu 65HN001 hoặc mẫu khác) tới DA_NOP_QUYEN: đề tài, GVHD/GVĐD, QĐ giao, nộp quyển, GVĐD đồng ý.
     /// gvhdDongY = null → không tạo ý kiến GVHD (kịch bản thiếu K2).
     /// </summary>
-    private async Task<(long DotId, long HoSo)> DuaDenDaNopQuyenAsync(bool? gvhdDongY, bool gpaLaTi = false,
+    internal async Task<(long DotId, long HoSo)> DuaDenDaNopQuyenAsync(bool? gvhdDongY, bool gpaLaTi = false,
         long? dotIdDaCo = null, string maSVMau = "65HN001")
     {
         var pdt = await Login("pdt.hn");
@@ -258,7 +258,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         return job;
     }
 
-    private async Task<XetBaoVeTongKet> ChayXetBaoVeAsync(long dotId) => (await ChayXetBaoVeJobAsync(dotId)).KetQua!;
+    internal async Task<XetBaoVeTongKet> ChayXetBaoVeAsync(long dotId) => (await ChayXetBaoVeJobAsync(dotId)).KetQua!;
 
     [Fact]
     public async Task Job_xet_bao_ve_co_tien_do_gan_nhat_va_chay_lai_khong_chuyen_lai()
@@ -467,7 +467,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         await db.SaveChangesAsync(Ct);
     }
 
-    private async Task<HttpClient> Login(string tk)
+    internal async Task<HttpClient> Login(string tk)
     {
         var (client, _, _) = await factory.DangNhapAsync(tk, Ct);
         return client;

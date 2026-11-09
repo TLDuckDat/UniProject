@@ -76,6 +76,7 @@ public static class MaLuat
     public const string DuPhieu = "DU_PHIEU";
     public const string TrucTuyen = "TRUC_TUYEN";
     public const string ChenhLech = "CHENH_LECH";
+    public const string TrungLich = "TRUNG_LICH";
 
     public const string GpaTotNghiep = "GPA_TOT_NGHIEP";
     public const string HaHang = "HA_HANG";

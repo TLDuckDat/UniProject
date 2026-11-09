@@ -785,7 +785,23 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - Quyết định (tạm, chờ BA – xem Câu hỏi cho BA Phần 11.3): ngưỡng số TV lấy từ RuleSet của khóa mới nhất (`RuleSetKhoaHoc`, KhoaHocTu lớn nhất) vì HĐ không gắn khóa; `LayDotAsync` lọc đợt theo CƠ SỞ được phép (DotDATN không có phạm vi khoa, nên Lãnh đạo Khoa không thấy đợt qua bộ lọc cũ); phạm vi khoa áp lên chính HĐ, và HĐ vừa tạo được kiểm lại qua bộ lọc (`UPM_PERMISSION_DENIED`).
   - Test: `HoiDongRulesTests` (11, Domain – E01 biên 2/3/5/6 TV, thiếu Thư ký, hai Chủ tịch, trùng GV; E08 truc tiếp / thiếu link / thiếu đồng ý / <3 TV / đủ); `HoiDongTests` (5, tích hợp: E01 chặn tạo, tạo Nhap, ghi QĐ → DaDuyet và không ghi lại, E04 cần QĐ thay thế + chỉ một người hiệu lực, E08 thiếu link → chưa đạt rồi đạt).
   - Chưa làm (để 11.5/ma trận quyền): ma trận quyền thành viên HĐ (Chủ tịch/Thư ký/Ủy viên) và `docs/PHAN-QUYEN.md`; trạng thái DaMoPhien/DaChot chưa có luồng chuyển (11.5); chưa có màn hình FE (11.6).
-- **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
+- **11.4 Lịch bảo vệ (E05, gợi ý xếp, PDF lịch)**: ĐÃ XONG.
+  - API (`LichBaoVeController`, `ILichBaoVeService` / `LichBaoVeService`, quyền `LichBaoVe.Xep` = Giáo vụ):
+    - `GET api/v1/dot-datn/{dotId}/lich-bao-ve` – danh sách lịch của đợt (Id, HĐ, SV, phòng, ngày, ca, thứ tự, trạng thái).
+    - `POST api/v1/dot-datn/{dotId}/lich-bao-ve/goi-y` – GỢI Ý, KHÔNG lưu: nhận HĐ + phòng + ngày bắt đầu, số ngày, số ca/ngày, số SV/ca; trả suất xếp được và danh sách MSSV chưa xếp.
+    - `POST api/v1/dot-datn/{dotId}/lich-bao-ve` – lưu lịch (Giáo vụ có thể sửa gợi ý trước). Trạng thái `DuKien`.
+    - `GET api/v1/hoi-dong/{id}/lich-bao-ve/pdf` – PDF lịch theo Hội đồng qua `IPdfRenderer.DungLichBaoVe` (MigraDoc, font Noto nhúng).
+  - Domain `LichBaoVeRules`:
+    - `KiemTraTrungLich` (E05): một HĐ không được trùng PHÒNG hoặc trùng GIẢNG VIÊN với HĐ khác cùng ngày + ca. Cùng một HĐ nhiều buổi cùng ca và cùng phòng vẫn được.
+    - `GoiYXep` (tham lam): SV xếp theo (bộ môn GVHD, MSSV); ưu tiên HĐ có Chủ tịch cùng bộ môn với GVHD, rồi HĐ ít SV nhất; slot = (ngày, ca) đầu tiên còn chỗ và không trùng E05. SV không tìm được slot → nằm trong `ChuaXep`.
+  - Lưu lịch: chỉ SV DUOC_BAO_VE chưa có lịch; HĐ đã có QĐ (không Nhap); phòng cùng cơ sở và đang sử dụng; một SV một buổi; một HĐ không dùng 2 phòng trong cùng ca (`UPM_E05_HOI_DONG_NHIEU_PHONG`); trùng → `UPM_E05_TRUNG_LICH` (kiểm cả giữa các dòng trong cùng yêu cầu).
+  - Quyết định: "Ca" là số thứ tự ca trong ngày (1, 2, …), không gắn giờ; số ngày/ca/SV-mỗi-ca do Giáo vụ nhập trong yêu cầu (không hard-code, không lưu RuleSet).
+  - Test: `LichBaoVeRulesTests` (8, Domain – E05 trùng phòng, trùng GV, khác ca/ngày, cùng HĐ; gợi ý ưu tiên bộ môn, tránh trùng GV, tối đa SV/ca, hết slot); `LichBaoVeTests` (3, tích hợp – gợi ý không lưu, lưu + E05 trùng phòng, PDF là `%PDF-`).
+  - Nợ kỹ thuật (11.4):
+    - Chưa có API/màn hình danh mục PHÒNG BẢO VỆ (`PhongBaoVe` chưa có seed nào; test tự thêm bằng DB).
+    - Chưa kiểm sức chứa phòng (`SucChua`) và chưa kiểm thành viên HĐ cùng cơ sở với đợt (test dùng GV HCM trong HĐ HN).
+    - Gợi ý chưa bỏ qua ngày nghỉ/Chủ nhật; chưa có ngày bắt đầu theo lịch thực tế của Khoa.
+    - Chưa có luồng mở phiên/vắng/chốt (11.5) và màn hình xếp lịch (11.6).
 - **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.
 - **11.6 Frontend**: CHƯA LÀM.
 - Thêm vào ma trận quyền (thành viên HĐ: Chủ tịch, Thư ký, Ủy viên) và docs/PHAN-QUYEN.md: CHƯA LÀM.

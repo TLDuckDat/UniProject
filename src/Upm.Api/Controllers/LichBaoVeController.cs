@@ -1,0 +1,37 @@
+using Microsoft.AspNetCore.Mvc;
+using Upm.Api.Authorization;
+using Upm.Application.HoiDongBaoVe;
+using Upm.Domain.PhanQuyen;
+
+namespace Upm.Api.Controllers;
+
+/// <summary>UC-4 · Lịch bảo vệ (Giáo vụ): gợi ý, lưu lịch (E05), xem lịch đợt, PDF lịch theo Hội đồng.</summary>
+[ApiController]
+[Route("api/v1")]
+[Tags("LichBaoVe")]
+public sealed class LichBaoVeController(ILichBaoVeService service) : ControllerBase
+{
+    [HttpGet("dot-datn/{dotId:long}/lich-bao-ve", Name = "lichBaoVeDanhSach")]
+    [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy)]
+    public Task<IReadOnlyList<LichBaoVeItem>> DanhSach(long dotId, CancellationToken ct) =>
+        service.DanhSachAsync(dotId, ct);
+
+    /// <summary>Gợi ý xếp lịch – chưa lưu. Giáo vụ xem, sửa rồi mới gọi lưu.</summary>
+    [HttpPost("dot-datn/{dotId:long}/lich-bao-ve/goi-y", Name = "lichBaoVeGoiY")]
+    [CoQuyen(Quyen.LichBaoVeXep)]
+    public Task<LichGoiYKetQua> GoiY(long dotId, CauHinhGoiYRequest request, CancellationToken ct) =>
+        service.GoiYAsync(dotId, request, ct);
+
+    [HttpPost("dot-datn/{dotId:long}/lich-bao-ve", Name = "lichBaoVeLuu")]
+    [CoQuyen(Quyen.LichBaoVeXep)]
+    public Task<IReadOnlyList<LichBaoVeItem>> Luu(long dotId, LuuLichBaoVeRequest request, CancellationToken ct) =>
+        service.LuuAsync(dotId, request, ct);
+
+    [HttpGet("hoi-dong/{id:long}/lich-bao-ve/pdf", Name = "lichBaoVePdfHoiDong")]
+    [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy, Quyen.HoiDongDeXuat)]
+    public async Task<IActionResult> PdfHoiDong(long id, CancellationToken ct)
+    {
+        var bytes = await service.XuatPdfHoiDongAsync(id, ct);
+        return File(bytes, "application/pdf", $"lich-bao-ve-hd-{id}.pdf");
+    }
+}

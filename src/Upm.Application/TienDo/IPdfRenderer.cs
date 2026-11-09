@@ -16,7 +16,24 @@ public sealed record PhieuGiaoPdfDuLieu(
 /// Dựng tài liệu PDF từ dữ liệu nghiệp vụ. Cài đặt bằng PDFsharp-MigraDoc (MIT) trong Infrastructure;
 /// Application không biết thư viện PDF nào được dùng.
 /// </summary>
+/// <summary>Một dòng trong lịch bảo vệ của Hội đồng (Phần 11.4).</summary>
+public sealed record LichBaoVePdfDong(DateOnly NgayBaoVe, byte Ca, int ThuTu, string TenPhong, string MaSV, string HoTen);
+
+/// <summary>Lịch bảo vệ theo Hội đồng – in cho Giáo vụ và Hội đồng.</summary>
+public sealed record LichBaoVePdfDuLieu(
+    string TenDot,
+    string NamHoc,
+    string MaHD,
+    string TenHD,
+    IReadOnlyList<LichBaoVePdfDong> Dong);
+
+/// <summary>
+/// Dựng tài liệu PDF từ dữ liệu nghiệp vụ. Cài đặt bằng PDFsharp-MigraDoc (MIT) trong Infrastructure;
+/// Application không biết thư viện PDF nào được dùng.
+/// </summary>
 public interface IPdfRenderer
 {
     byte[] DungPhieuGiaoNhiemVu(PhieuGiaoPdfDuLieu d);
+
+    byte[] DungLichBaoVe(LichBaoVePdfDuLieu d);
 }

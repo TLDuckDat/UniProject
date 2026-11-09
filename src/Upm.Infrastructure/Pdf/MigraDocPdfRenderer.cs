@@ -71,6 +71,72 @@ public sealed class MigraDocPdfRenderer : IPdfRenderer
         return ms.ToArray();
     }
 
+    /// <summary>Lịch bảo vệ của một Hội đồng: một bảng theo thứ tự ngày, ca, thứ tự SV.</summary>
+    public byte[] DungLichBaoVe(LichBaoVePdfDuLieu d)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        var doc = new Document();
+        var normal = doc.Styles[StyleNames.Normal]!;
+        normal.Font.Name = TenFont;
+        normal.Font.Size = 10;
+
+        var section = doc.AddSection();
+        section.PageSetup.PageFormat = PageFormat.A4;
+        section.PageSetup.LeftMargin = "2cm";
+        section.PageSetup.RightMargin = "2cm";
+        section.PageSetup.TopMargin = "2cm";
+        section.PageSetup.BottomMargin = "2cm";
+
+        CanGiua(section.AddParagraph("TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI"), 10);
+        CanGiua(section.AddParagraph("LỊCH BẢO VỆ ĐỒ ÁN TỐT NGHIỆP"), 15, dam: true);
+        CanGiua(section.AddParagraph($"{d.TenDot} – năm học {d.NamHoc}"), 10);
+        section.AddParagraph().Format.SpaceAfter = 6;
+        Truong(section, "Hội đồng: ", $"{d.TenHD} ({d.MaHD})");
+        Truong(section, "Số sinh viên: ", d.Dong.Count.ToString(CultureInfo.InvariantCulture));
+
+        section.AddParagraph().Format.SpaceAfter = 6;
+        var bang = section.AddTable();
+        bang.Borders.Width = 0.5;
+        bang.AddColumn("1.2cm");
+        bang.AddColumn("2.8cm");
+        bang.AddColumn("1.6cm");
+        bang.AddColumn("2.8cm");
+        bang.AddColumn("2.6cm");
+        bang.AddColumn("6.0cm");
+
+        var tieuDe = bang.AddRow();
+        tieuDe.HeadingFormat = true;
+        tieuDe.Format.Font.Bold = true;
+        tieuDe.Shading.Color = Colors.LightGray;
+        string[] nhan = ["STT", "Ngày", "Ca", "Phòng", "MSSV", "Họ và tên"];
+        for (var i = 0; i < nhan.Length; i++) tieuDe.Cells[i].AddParagraph(nhan[i]);
+
+        var stt = 0;
+        foreach (var dong in d.Dong)
+        {
+            stt++;
+            var hang = bang.AddRow();
+            hang.Cells[0].AddParagraph(stt.ToString(CultureInfo.InvariantCulture));
+            hang.Cells[1].AddParagraph(dong.NgayBaoVe.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+            hang.Cells[2].AddParagraph($"Ca {dong.Ca}");
+            hang.Cells[3].AddParagraph(dong.TenPhong);
+            hang.Cells[4].AddParagraph(dong.MaSV);
+            hang.Cells[5].AddParagraph(dong.HoTen);
+        }
+
+        var chan = section.Footers.Primary.AddParagraph();
+        chan.Format.Alignment = ParagraphAlignment.Right;
+        chan.Format.Font.Size = 9;
+        chan.AddText("Trang ");
+        chan.AddPageField();
+
+        var renderer = new PdfDocumentRenderer() { Document = doc };
+        renderer.RenderDocument();
+        using var ms = new MemoryStream();
+        renderer.PdfDocument.Save(ms, false);
+        return ms.ToArray();
+    }
+
     private static void CanGiua(Paragraph p, int co, bool dam = false)
     {
         p.Format.Alignment = ParagraphAlignment.Center;

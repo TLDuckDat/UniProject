@@ -1,0 +1,48 @@
+using Upm.Domain.Enums;
+
+namespace Upm.Application.HoiDongBaoVe;
+
+/// <summary>Cấu hình gợi ý lịch: các Hội đồng và phòng được dùng, ngày bắt đầu, số ngày, số ca mỗi ngày, số SV mỗi ca.</summary>
+public sealed record CauHinhGoiYRequest(
+    IReadOnlyList<long> HoiDongIds,
+    IReadOnlyList<long> PhongBaoVeIds,
+    DateOnly NgayBatDau,
+    int SoNgay,
+    byte SoCaMoiNgay,
+    int SoSVMoiCa);
+
+/// <summary>Một suất trong lịch cần lưu (Giáo vụ có thể sửa gợi ý trước khi lưu).</summary>
+public sealed record SuatLichRequest(
+    long HoiDongId,
+    long SVTrongDotId,
+    long PhongBaoVeId,
+    DateOnly NgayBaoVe,
+    byte Ca,
+    int ThuTu);
+
+public sealed record LuuLichBaoVeRequest(IReadOnlyList<SuatLichRequest> Suats);
+
+public sealed record LichBaoVeItem(
+    long Id,
+    long HoiDongId,
+    string MaHD,
+    long SVTrongDotId,
+    string MaSV,
+    string HoTen,
+    long PhongBaoVeId,
+    string TenPhong,
+    DateOnly NgayBaoVe,
+    byte Ca,
+    int ThuTu,
+    TrangThaiLichBaoVe TrangThai);
+
+/// <summary>Kết quả gợi ý: các suất xếp được (chưa lưu) và SV chưa xếp được (do hết ca/phòng hoặc trùng GV).</summary>
+public sealed record LichGoiYKetQua(IReadOnlyList<LichBaoVeItem> Suats, IReadOnlyList<string> ChuaXep);
+
+public interface ILichBaoVeService
+{
+    Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
+    Task<LichGoiYKetQua> GoiYAsync(long dotId, CauHinhGoiYRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<LichBaoVeItem>> LuuAsync(long dotId, LuuLichBaoVeRequest request, CancellationToken ct = default);
+    Task<byte[]> XuatPdfHoiDongAsync(long hoiDongId, CancellationToken ct = default);
+}
