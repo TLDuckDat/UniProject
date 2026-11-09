@@ -46,6 +46,11 @@ export function toVietnameseMessage(error: HttpErrorResponse): string {
     return NETWORK_ERROR_MESSAGE;
   }
 
+  // 403 luôn dùng một câu cố định (không lộ chi tiết phân quyền của hồ sơ người khác).
+  if (error.status === 403) {
+    return STATUS_MESSAGES[403];
+  }
+
   const body: unknown = error.error;
   if (isProblemDetails(body)) {
     const validationMessages = Object.values(body.errors ?? {}).flat();

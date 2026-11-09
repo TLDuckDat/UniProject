@@ -150,13 +150,19 @@ public sealed class TienDoService(
         ArgumentNullException.ThrowIfNull(request);
         var bao = await db.BaoCaoTienDo.Include(x => x.SVTrongDot).SingleOrDefaultAsync(x => x.Id == baoCaoId, ct)
             ?? throw Loi("UPM_BAO_CAO_NOT_FOUND", "Không tìm thấy báo cáo.");
-        await KiemTraLaGvhdAsync(bao.SVTrongDotId, ct);
+        // Chấm điểm tiến độ: chỉ GVHD còn hiệu lực. Nhận xét: GVHD hoặc đồng hướng dẫn (không được đụng điểm).
+        var laGvhd = await LaGvhdAsync(bao.SVTrongDotId, ct);
+        if (request.DiemTienDo is not null && !laGvhd)
+            throw Loi("UPM_PERMISSION_DENIED", "Chỉ giảng viên hướng dẫn (còn hiệu lực) được chấm điểm tiến độ.");
+        if (!laGvhd && !await LaDongHdAsync(bao.SVTrongDotId, ct))
+            throw Loi("UPM_PERMISSION_DENIED", "Chỉ giảng viên hướng dẫn hoặc đồng hướng dẫn (còn hiệu lực) được nhận xét.");
         if (request.DiemTienDo is { } d && d is < 0 or > 10)
             throw Loi("UPM_DIEM_NGOAI_THANG_10", "Điểm tiến độ phải từ 0 đến 10.");
         var nx = string.IsNullOrWhiteSpace(request.NhanXet) ? null : request.NhanXet.Trim();
         if (nx?.Length > 1000) throw Loi("UPM_NHAN_XET_QUA_DAI", "Nhận xét tối đa 1.000 ký tự.");
-        bao.DiemTienDo = request.DiemTienDo is null ? null : Math.Round(request.DiemTienDo.Value, 1, MidpointRounding.AwayFromZero);
-        bao.GVHDNhanXet = nx;
+        if (laGvhd) bao.DiemTienDo = request.DiemTienDo is null ? null : Math.Round(request.DiemTienDo.Value, 1, MidpointRounding.AwayFromZero);
+        if (laGvhd) bao.GVHDNhanXet = nx;
+        else bao.DongHDNhanXet = nx;
         await db.SaveChangesAsync(ct);
         var ten = bao.FileId is { } f ? await db.TepDinhKem.AsNoTracking().Where(t => t.Id == f).Select(t => t.TenGoc).FirstOrDefaultAsync(ct) : null;
         return ToBaoCao(bao, ten);
@@ -448,29 +454,48 @@ public sealed class TienDoService(
         if (!(await quyen.LayAsync(ct)).CoSoDuocPhep.Contains(coSo)) throw Loi("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt trong phạm vi được phép.");
     }
 
-    /// <summary>Hồ sơ mà người dùng được xem: SV (của mình), GVHD (còn hiệu lực), hoặc theo cơ sở/khoa được phép.</summary>
+    /// <summary>
+    /// Phiếu giao nhiệm vụ, báo cáo tiến độ: SV chính chủ, GVHD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở.
+    /// GVĐD và đồng hướng dẫn không xem được (ngoài phạm vi tiến độ). Không đủ quyền → 403 (IDOR).
+    /// </summary>
     private async Task<SVTrongDot> KiemTraXemHoSoAsync(long svTrongDotId, CancellationToken ct)
     {
         var hoSo = await db.SVTrongDot.AsNoTracking().SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
             ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
         if (currentUser.SinhVienId == hoSo.SinhVienId) return hoSo;
         if (currentUser.GiangVienId is { } gv
-            && await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv && p.NgayKetThuc == null, ct))
+            && await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv
+                && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null, ct))
             return hoSo;
         var q = await quyen.LayAsync(ct);
-        if (q.CoQuyen(Quyen.DotQuanLy) && q.CoSoDuocPhep.Contains(hoSo.CoSoId)) return hoSo;
-        throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ trong phạm vi được phép.");
+        if ((q.CoQuyen(Quyen.DotQuanLy) || q.CoQuyen(Quyen.PhanCongQuanLy)) && q.CoSoDuocPhep.Contains(hoSo.CoSoId)) return hoSo;
+        throw Loi("UPM_PERMISSION_DENIED", "Bạn không có quyền xem hồ sơ này.");
     }
 
     private async Task<SVTrongDot> LayHoSoAsync(long svTrongDotId, CancellationToken ct) =>
         await db.SVTrongDot.SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
         ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
 
+    /// <summary>Hồ sơ phải là của SV đang đăng nhập. Hồ sơ tồn tại nhưng của người khác → 403 (không phải 404).</summary>
     private async Task<SVTrongDot> LayHoSoCuaSinhVienAsync(long svTrongDotId, CancellationToken ct)
     {
         var sv = SinhVienHienTai();
-        return await db.SVTrongDot.SingleOrDefaultAsync(x => x.Id == svTrongDotId && x.SinhVienId == sv, ct)
-            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ của sinh viên hiện tại.");
+        var hoSo = await db.SVTrongDot.SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
+            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        if (hoSo.SinhVienId != sv) throw Loi("UPM_PERMISSION_DENIED", "Bạn chỉ thao tác trên hồ sơ của chính mình.");
+        return hoSo;
+    }
+
+    private async Task<bool> LaGvhdAsync(long hoSoId, CancellationToken ct)
+    {
+        var gv = GiangVienHienTai();
+        return await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSoId && p.GiangVienId == gv && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null, ct);
+    }
+
+    private async Task<bool> LaDongHdAsync(long hoSoId, CancellationToken ct)
+    {
+        var gv = GiangVienHienTai();
+        return await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSoId && p.GiangVienId == gv && p.VaiTro == VaiTroPhanCong.DongHD && p.NgayKetThuc == null, ct);
     }
 
     private async Task KiemTraLaGvhdAsync(long hoSoId, CancellationToken ct)

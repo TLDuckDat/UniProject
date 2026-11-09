@@ -51,8 +51,9 @@ public sealed class QuyenService(
         ArgumentNullException.ThrowIfNull(file);
         var sv = SinhVienHienTai();
         var hoSo = await db.SVTrongDot.Include(x => x.Dot).Include(x => x.CTDT)
-            .SingleOrDefaultAsync(x => x.Id == svTrongDotId && x.SinhVienId == sv, ct)
-            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ của sinh viên hiện tại.");
+            .SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
+            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        if (hoSo.SinhVienId != sv) throw Loi("UPM_PERMISSION_DENIED", "Bạn chỉ nộp quyển cho hồ sơ của chính mình.");
 
         LoaiBanQuyen loai;
         if (hoSo.TrangThai == TrangThaiSVTrongDot.DANG_THUC_HIEN) loai = LoaiBanQuyen.NopQuyen;
@@ -433,11 +434,13 @@ public sealed class QuyenService(
         var hoSo = await db.SVTrongDot.AsNoTracking().SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
             ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
         if (currentUser.SinhVienId == hoSo.SinhVienId) return;
+        // Quyển: GVHD và GVĐD còn hiệu lực (đồng HD không đọc quyển), PĐT/BM trong cơ sở.
         if (currentUser.GiangVienId is { } gv
-            && await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv && p.NgayKetThuc == null, ct)) return;
+            && await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv
+                && (p.VaiTro == VaiTroPhanCong.GVHD || p.VaiTro == VaiTroPhanCong.GVDD) && p.NgayKetThuc == null, ct)) return;
         var q = await quyen.LayAsync(ct);
         if ((q.CoQuyen(Quyen.DotQuanLy) || q.CoQuyen(Quyen.PhanCongQuanLy)) && q.CoSoDuocPhep.Contains(hoSo.CoSoId)) return;
-        throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ trong phạm vi được phép.");
+        throw Loi("UPM_PERMISSION_DENIED", "Bạn không có quyền xem quyển của hồ sơ này.");
     }
 
     /// <summary>Hồ sơ + vai trò GV hiện tại (phải còn hiệu lực) + bộ môn của GV đó (tra ThamSoBoMon).</summary>

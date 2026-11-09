@@ -40,6 +40,7 @@ internal sealed class BaoCaoTienDoConfiguration : IEntityTypeConfiguration<BaoCa
         b.ToUpmTable("BaoCaoTienDo");
         b.Property(x => x.TyLeHoanThanhPct).HasPrecision(5, 2);
         b.Property(x => x.GVHDNhanXet).Str(1000);
+        b.Property(x => x.DongHDNhanXet).Str(1000);
         b.Property(x => x.DiemTienDo).HasPrecision(3, 1);
         b.HasFk(x => x.SVTrongDot, x => x.SVTrongDotId);
         b.HasFk(x => x.MocTienDo, x => x.MocTienDoId);

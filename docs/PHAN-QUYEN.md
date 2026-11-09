@@ -54,3 +54,29 @@ Kiểm qua `IQuyenTrenSV` trên từng hồ sơ `SVTrongDot`, KHÔNG phụ thu�
 | `LaGVDD` | `PhanCong` (VaiTro = GVDD, còn hiệu lực) | Đọc duyệt, điểm GVĐD, yêu cầu sửa gấp (UC-3) |
 | `LaThanhVienHoiDong` | `LichBaoVe` + `ThanhVienHoiDong` | Chấm phiếu điểm, biên bản, mở/chốt phiên (UC-4) |
 | `LaChinhSV` | `SVTrongDot.SinhVienId` | SV thao tác trên hồ sơ của chính mình |
+
+## 4. Ma trận trên hồ sơ SV (Phần 8–10)
+
+Kiểm bởi `PhanQuyenHoSoMatrixTests`. ✔ = được phép (200) · ✘ = bị từ chối (403, mã `UPM_PERMISSION_DENIED` hoặc `UPM_CHI_*`) · — = chưa kiểm trong ma trận.
+Từ chối theo đối tượng luôn là 403, không dùng 404 hay 422, để SV hay GV ngoài không dò được hồ sơ của người khác.
+
+| Thao tác | SV chính chủ | SV khác | GVHD | GVĐD | Đồng HD | GV ngoài | PĐT | TBM |
+|---|---|---|---|---|---|---|---|---|
+| Xem phiếu giao nhiệm vụ | ✔ | ✘ | ✔ | ✘ | ✘ | ✘ | ✔ | ✔ |
+| Lập/sửa phiếu | ✘ | ✘ | ✔ | ✘ | ✘ | ✘ | — | — |
+| Xem lịch sử quyển | ✔ | ✘ | ✔ | ✔ | ✘ | ✘ | ✔ | ✔ |
+| Nộp quyển | — | ✘ | ✘ | — | — | — | — | — |
+| Ý kiến GVHD (D05) | ✘ | — | — | ✘ | ✘ | — | — | — |
+| Đọc duyệt quyển (D06–D10) | — | — | ✘ | — | ✘ | ✘ | — | — |
+| Nhận xét báo cáo tiến độ (không điểm) | ✘ | — | — | ✘ | ✔ | ✘ | — | — |
+| Chấm điểm báo cáo tiến độ | — | — | ✔ | ✘ | ✘ | — | — | — |
+
+Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và `QuyenService`):
+
+- **Phiếu và báo cáo tiến độ**: SV chính chủ, GVHD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. GVĐD và đồng HD không xem.
+- **Quyển (phiên bản)**: SV chính chủ, GVHD và GVĐD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. Đồng HD không đọc quyển.
+- **Đồng hướng dẫn**: chỉ nhận xét báo cáo tiến độ, ghi vào cột `DongHDNhanXet` (không ghi đè nhận xét GVHD). Không chấm điểm.
+
+⚠ Câu hỏi cho BA (bổ sung mục 2):
+4. GVĐD có cần xem phiếu giao nhiệm vụ không? Hiện không.
+5. Đồng hướng dẫn có cần đọc quyển để góp ý không? Hiện không; góp ý chỉ qua nhận xét báo cáo tiến độ.

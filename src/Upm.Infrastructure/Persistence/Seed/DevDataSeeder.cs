@@ -48,6 +48,7 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
         ("tbm.cau.hn", "TruongBoMon", ["HN/CT/CAU"], "GV001", null),
         ("giaovu.ct.hn", "GiaoVu", ["HN/CT"], null, null),
         ("gv001", "GiangVien", ["HN/CT"], "GV001", null),
+        ("gv002", "GiangVien", ["HN/CT"], "GV002", null),
         ("gv003", "GiangVien", ["HN/KT"], "GV003", null),
         ("gv004", "GiangVien", ["HCM/CT"], "GV004", null),
         ("sv.65hn001", "SinhVien", ["HN"], null, "65HN001"),

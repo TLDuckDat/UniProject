@@ -54,6 +54,9 @@ public class BaoCaoTienDo : AuditableEntity
     public long? FileId { get; set; }
     public decimal TyLeHoanThanhPct { get; set; }
     public string? GVHDNhanXet { get; set; }
+
+    /// <summary>Nhận xét của đồng hướng dẫn (không có quyền chấm điểm; không ghi đè nhận xét GVHD).</summary>
+    public string? DongHDNhanXet { get; set; }
     public decimal? DiemTienDo { get; set; }
     public KetQuaTienDo KetQua { get; set; }
     public DateTime? CanhBaoGuiLuc { get; set; }

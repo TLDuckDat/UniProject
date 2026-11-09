@@ -152,6 +152,10 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(3, 1)
                         .HasColumnType("decimal(3,1)");
 
+                    b.Property<string>("DongHDNhanXet")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<long?>("FileId")
                         .HasColumnType("bigint");
 

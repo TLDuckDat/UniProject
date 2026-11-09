@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 
 import { NETWORK_ERROR_MESSAGE } from './problem-details';
@@ -78,5 +79,29 @@ describe('problemDetailsInterceptor', () => {
 
     expect(messageError).not.toHaveBeenCalled();
     expect(received).toBe(true);
+  });
+
+  it('403: hiển thị câu cố định, không lộ detail, và interceptor không điều hướng sang /403', () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl');
+    const createTree = vi.spyOn(router, 'createUrlTree');
+    http.get('/api/v1/svtrongdot/9/quyen/lich-su').subscribe({ error: () => undefined });
+
+    httpTesting.expectOne('/api/v1/svtrongdot/9/quyen/lich-su').flush(
+      {
+        status: 403,
+        title: 'Forbidden',
+        detail: 'Bạn không có quyền xem quyển của hồ sơ này.',
+        code: 'UPM_PERMISSION_DENIED',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    expect(messageError).toHaveBeenCalledWith(
+      'Bạn không có quyền thực hiện thao tác này.',
+      expect.anything(),
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    expect(createTree).not.toHaveBeenCalled();
   });
 });
