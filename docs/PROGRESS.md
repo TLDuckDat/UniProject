@@ -1,0 +1,724 @@
+# Tiến độ dự án
+
+## Đã xong
+
+### Phần 1 – Khung dự án (2026-11-08)
+
+- Solution `Upm.sln` (định dạng `.sln`): `src/Upm.Domain`, `Upm.Application`, `Upm.Infrastructure`, `Upm.Api`,
+  `tests/Upm.Domain.Tests`, `tests/Upm.Api.IntegrationTests`. Tham chiếu một chiều Api → Infrastructure → Application → Domain.
+- `global.json` ghim .NET SDK 10.0.4xx; `Directory.Build.props` (net10.0, nullable, version 0.1.0);
+  `Directory.Packages.props` quản lý version NuGet tập trung; `dotnet-tools.json` (dotnet-ef 10.0.14).
+- **Upm.Api**: Swagger (`/swagger`), ProblemDetails cho mọi lỗi (exception, 404/405 qua status code pages,
+  validation) có `code` + `traceId`, tiêu đề tiếng Việt; Serilog (console + file `logs/upm-.log`);
+  CORS `http://localhost:4200`; health check `/health` (kiểm tra kết nối DB); `GET /api/v1/ping` trả
+  `{ message: "pong", version, serverTime }` với thời gian lấy qua `IClock` (giờ Asia/Ho_Chi_Minh).
+  Dashboard Hangfire `/hangfire` chỉ ở Development.
+- **Upm.Domain**: `DomainException(code, message)` – mã lỗi bắt buộc tiền tố `UPM_`; thư mục `Rules/`, `Workflow/` để trống.
+- **Upm.Application**: `IClock`, `ISystemInfoService` + `PingResponse`.
+- **Upm.Infrastructure**: `UpmDbContext` rỗng (SQL Server), migration `KhoiTao` rỗng, `SystemClock`,
+  Hangfire (storage SQL Server, schema `HangFire`, chưa có job), tự migrate khi `Database:MigrateOnStartup = true`.
+- **docker-compose.yml**: SQL Server 2022 (volume `upm-sqlserver-data`, healthcheck), Mailpit (SMTP 1025, UI 8025); `.env.example`.
+- **web/** (Angular 21.2, standalone, zoneless, TS strict): ESLint (angular-eslint + eslint-config-prettier,
+  bắt buộc OnPush, `inject()`, control flow mới), Prettier; NG-ZORRO 21 (`vi_VN`, icon đăng ký tĩnh ở `core/icons.ts`),
+  `LOCALE_ID = 'vi'`; cấu trúc `core/ shared/ features/ api/`; `proxy.conf.json` (/api, /health → :5080);
+  `provideHttpClient(withFetch(), withInterceptors([problemDetailsInterceptor]))` hiển thị `nz-message` tiếng Việt
+  (bỏ qua được bằng `SKIP_ERROR_MESSAGE`); trang chủ (`features/home`, lazy-load) gọi `SystemService.ping()` sinh tự động,
+  state bằng `toSignal`; script `gen:api` (tải swagger.json từ API → `openapi/swagger.json` → ng-openapi-gen → `src/app/api`).
+- **Test**: Domain 5 test (`DomainExceptionTests`); Integration 4 test (ping, health, 404 ProblemDetails, swagger.json)
+  chạy trên SQL Server thật bằng Testcontainers; Frontend 7 test Vitest (interceptor, trang chủ, app shell).
+- `.editorconfig`, `.gitignore` (dotnet + node), `README.md` tiếng Việt.
+
+Kiểm chứng: `docker compose up -d`, `dotnet build`, `dotnet test` (9/9), `npm run build`, `npm run lint`,
+`npm test` (7/7) đều xanh; chạy API + `npm start` → trang chủ hiện "pong", version 0.1.0, giờ máy chủ.
+
+### Phần 2 – Cơ sở dữ liệu (2026-11-08)
+
+- **Entity** (Upm.Domain/Entities, 7 file theo ERD-01…07) cho đủ 46 bảng; tên lớp/thuộc tính = tên bảng/cột thiet-ke.md.
+  Enum ở `Upm.Domain/Enums` (lưu chuỗi); `TrangThaiSVTrongDot` đúng 17 trạng thái mục 2.
+- **Cấu hình EF** (Upm.Infrastructure/Persistence/Configurations): mỗi bảng một `IEntityTypeConfiguration`; độ dài chuỗi,
+  `HasPrecision` cho mọi decimal, FK `DeleteBehavior.Restrict` (96 FK, 0 cascade), unique index theo UK, index lọc
+  (CoSoId, DotId, SVTrongDotId, TrangThai…), `SVTrongDot.RowVersion` = rowversion, CHECK `QuyetDinhDoiTuong` chỉ một đối tượng.
+- **Convention** (`UpmDbContext.ConfigureConventions`): enum → nvarchar(30) chuỗi; `DateTime` → datetime2 UTC
+  (`UtcDateTimeConverter`, đọc ra Kind = Utc); `DateOnly` → date.
+- **`AuditFieldsInterceptor`**: tự điền NgayTao/NguoiTao (thêm) và NgaySua (sửa), chặn sửa NgayTao/NguoiTao – chỉ áp
+  cho bảng CÓ các cột này (hiện chưa bảng nào có, xem Câu hỏi cho BA). `ICurrentUser` + `SystemCurrentUser` (null) tạm thời.
+- **Migration `InitialSchema`** (thay migration rỗng `KhoiTao` của Phần 1 – đã drop DB dev để tạo lại).
+  Seed `HasData` (mọi môi trường): CoSo HN/HCM; 8 VaiTro; RuleSet UTC-2021, UTC-2026; RuleSetKhoaHoc K≤65, K66 (CanXacNhan), K≥67.
+- **`DevDataSeeder`** (chỉ khi `Database:SeedSampleData = true` – bật ở appsettings.Development.json, idempotent):
+  mỗi cơ sở khoa Công trình (Kỹ thuật) + Kinh tế vận tải, 2 bộ môn/khoa; 6 GV (có 1 GV ngoài trường); 4 CTĐT (Kỹ sư 15 HP /
+  Cử nhân 16 HP có 2 HP thay thế ĐATN); 29 học phần; ThamSoBoMon (8 BM × 2 RuleSet, 30/70); ThamSoDaoVan; 20 SV với
+  bảng điểm theo kịch bản: đủ ĐK, A01, A02, A03 (đúng 10 TC), A04, A05, A06, A07, A08, A09, chuyển HP thay thế (T02),
+  G1 đình chỉ, G1 hình sự, G2 nghỉ tạm thời, G2 quá thời gian tối đa (K55), GPA thấp, học lại, K66 (O2), K67, nợ + chưa TTTN.
+  Mô tả từng SV nằm ở `DevDataSeeder.Scenarios`.
+- **Test**: Domain +2 (enum trạng thái). Integration +22: migration đã áp & không còn pending; đủ 46 bảng đúng tên;
+  không có cột float/real; MỌI cột decimal đúng precision/scale (so khớp toàn bộ 32 cột); unique index theo UK; rowversion;
+  không FK cascade ở dbo; trùng MaHP bị chặn (SqlException 2601); dữ liệu tham chiếu RuleSet/khóa học; seeder (số lượng,
+  idempotent, số TC nợ từng kịch bản, I/X/đang học không có điểm); interceptor (DB riêng). Các lớp test dùng chung 1 container
+  (`SharedApiFixture`).
+
+Kiểm chứng: `dotnet ef database update` tạo 46 bảng; `dotnet build` 0 cảnh báo; `dotnet test` 38/38 (7 domain + 31 integration);
+API Development khởi động, seed dữ liệu mẫu và `/api/v1/ping` hoạt động.
+
+### Phần 3 – Xác thực, phân quyền theo phạm vi, audit log, khung giao diện (2026-11-08)
+
+**Backend**
+- **Schema bổ sung** (migration `XacThuc`; thiet-ke.md không có): cột `TaiKhoan.MatKhauHash nvarchar(200) null`;
+  bảng `RefreshToken` (Id, TaiKhoanId FK, TokenHash char(64) UK, HoToken uniqueidentifier, TaoLuc, HetHanLuc, ThuHoiLuc null,
+  LyDoThuHoi nvarchar(50) null, ThayTheBoiId FK tự tham chiếu null, TaoTuIp nvarchar(45) null).
+- **Đăng nhập** `POST /api/v1/auth/login` (PasswordHasher&lt;TaiKhoan&gt; của ASP.NET Identity; thông báo lỗi chung;
+  kiểm băm "giả" khi tài khoản không tồn tại để không lộ qua thời gian phản hồi; rate limit 10 lần/phút/IP → 429),
+  `refresh` (xoay vòng; dùng lại token đã thu hồi → thu hồi cả họ; ân hạn 30 giây cho nhiều tab), `logout`, `me`
+  (vai trò + phạm vi có tên cơ sở/khoa/bộ môn, danh sách quyền, các cơ sở được làm việc).
+- **JWT** HS256 15 phút (claims `sub`, `name`, `gv`, `sv`, `jti`); `Jwt:SigningKey` bắt buộc ≥ 32 byte (ValidateOnStart).
+- **Phân quyền lớp a** – vai trò + phạm vi: `PhamViTruyCap` (Domain, thuần, unit test) dựng biểu thức lọc;
+  `IQuyenHienTai` nạp TaiKhoanVaiTro mỗi request (thu hồi quyền có hiệu lực ngay); `IScopeFilter.LocAsync<T>()` lọc
+  theo bảng (cơ sở, khoa, bộ môn) khai báo cho CoSo, Khoa, BoMon, GiangVien, CTĐT, SinhVien, SVTrongDot, DotDATN,
+  HoiDong, PhongBaoVe, QuyetDinh, DeTai – entity chưa khai báo → `NotSupportedException` (không lọt dữ liệu).
+  Cơ sở đang làm việc: header `X-CoSo-Id`, chỉ có hiệu lực nếu nằm trong phạm vi (không mở rộng quyền).
+- **Phân quyền lớp b** – `IQuyenTrenSV` (LaGVHD, LaGVDD, LaThanhVienHoiDong, LaChinhSV) dựa trên PhanCong (còn hiệu lực),
+  LichBaoVe + ThanhVienHoiDong, SVTrongDot.
+- **Policy-based**: `[CoQuyen(Quyen.X)]` → policy động "Quyen:X" (`QuyenPolicyProvider` + `QuyenHandler`);
+  minimal API dùng `.RequireQuyen(...)`. Fallback policy: MỌI endpoint bắt buộc đăng nhập, trừ `[AllowAnonymous]`
+  (ping, health, login/refresh/logout).
+- **AuditLogInterceptor**: INSERT/UPDATE/DELETE → AuditLog (bảng, Id, JSON giá trị cũ/mới – UPDATE chỉ cột đổi, người dùng,
+  IP, CoSoId của entity, `SoQDBatBuoc` qua `IAuditContext`); ghi trong CÙNG transaction với dữ liệu; che `MatKhauHash`;
+  bỏ qua AuditLog, RefreshToken, LichSuTrangThai.
+- `GET /api/v1/sinh-vien` (chỉ đọc, phân trang, lọc phạm vi, quyền `SinhVien.Xem`) – dùng để kiểm thử phạm vi.
+- Seeder thêm 12 tài khoản dev (README), tách thành bước độc lập để DB đã có danh mục vẫn nhận tài khoản.
+
+**Frontend**
+- `AuthService` (signal `nguoiDung`, `quyen`, `coSoDuocPhep`, `coSoDangLamViec`); `authInterceptor` gắn Bearer + `X-CoSo-Id`,
+  401 → refresh MỘT lần (shareReplay), request đồng thời xếp hàng chờ, refresh lỗi → hết phiên về `/dang-nhap?returnUrl=`.
+  `provideAppInitializer` khôi phục phiên từ cookie khi tải lại trang.
+- Trang đăng nhập (Typed Reactive Form, chặn open redirect của returnUrl), `MainLayout` (nz-layout + nz-menu sinh từ
+  `data.menu` của route, lọc theo `data.quyen`; header hiển thị cơ sở HN/UTC2, có ô chọn nếu nhiều cơ sở; menu người dùng),
+  `authGuard`, `khachGuard`, `roleGuard`, trang 403/404, trang "Tài khoản của tôi", trang tạm "Đang xây dựng" cho các module sau.
+- `*coQuyen="'Quyen'"` (structural directive, phản ứng theo signal) + `auth.coQuyen()` cho `@if`.
+
+**Test**: Domain +13 (lọc phạm vi, BangQuyen). Integration +23: đăng nhập/sai mật khẩu/cookie HttpOnly; token hết hạn → 401
+→ refresh → dùng được; dùng lại refresh token sau ân hạn → thu hồi cả họ; nhiều tab trong ân hạn; logout; me; GV khoa A không
+thấy SV khoa B; PĐT theo cơ sở; admin toàn hệ thống; header cơ sở hợp lệ/ngoài quyền; 403 theo quyền; audit log
+cũ/mới/insert/delete/SoQĐ/che mật khẩu/rollback/không log RefreshToken. Frontend +17 (interceptor, guard, menu, directive, login).
+
+Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 74/74 (20 domain + 54 integration); `npm run build`, `npm run lint`,
+`npm run format:check` xanh; `npm test` 24/24. Chạy thật: đăng nhập qua proxy → cookie `upm_rt` HttpOnly, Secure,
+Path=/api/v1/auth; refresh OK; gv001 thấy 12 SV; giao diện sau đăng nhập hiển thị menu theo vai trò và ô chọn cơ sở.
+
+### Phần 3b – Hoàn thiện & xử lý việc tồn (2026-11-08)
+
+- **A1 CoSoId** (quyết định BA): CLAUDE.md §5.8 + thiet-ke.md mục 1 ghi quy tắc bảng gốc/bảng con. `ScopeFilter` viết lại
+  qua navigation: bảng gốc lọc trực tiếp; bảng con đi qua bảng gốc (DeTai/MocTienDo → DotDATN; PhanCong, DonTu,
+  PhienBanQuyen, BaoCaoTienDo, DiemDATN → SVTrongDot; ThanhVienHoiDong, LichBaoVe → HoiDong; PhieuDiem → LichBaoVe → HoiDong).
+  Tổng 22 loại entity; test chạy thật mọi loại trên SQL Server.
+- **A2 Cột audit** (quyết định BA): `IAuditable` + `AuditableEntity` (Domain); NgayTao (datetime2, mặc định SYSUTCDATETIME()
+  cho dòng cũ), NguoiTaoId, NgaySua, NguoiSuaId (FK TaiKhoan, Restrict) trên 41 bảng; trừ AuditLog, LichSuTrangThai,
+  RefreshToken, BangDiem, KyLuatSV, ThongTinTienDoSV. `AuditFieldsInterceptor` viết lại theo IAuditable (chặn sửa thông tin
+  tạo). AuditLog bỏ cột audit khỏi JSON cũ/mới. Migration `AuditColumns`. Dữ liệu HasData có NgayTao cố định 2026-01-01.
+- **B3 Navigation**: tham chiếu many-to-one cho MỌI FK nghiệp vụ; collection chỉ 7 chỗ (HoiDong.ThanhViens,
+  SVTrongDot.LichSuTrangThais/PhanCongs, DeTai.SVTrongDots, XetDieuKien.ChiTiets, LichBaoVe.PhieuDiems, QuyetDinh.DoiTuongs).
+  Không lazy loading. Migration AuditColumns chỉ có AddColumn/AddForeignKey/CreateIndex/UpdateData (không đổi schema cũ);
+  `has-pending-model-changes` → không còn thay đổi.
+- **B4 DB sạch**: drop `Upm` → chạy API → 3 migration áp xong, Hangfire tạo 11 bảng, seed OK, `/health` Healthy.
+  Integration test tự động: host thứ hai trên database mới (cùng container) – migrations đủ, schema HangFire có, health xanh.
+- **C5 Đăng nhập**: `DangNhapSaiTracker` khóa tạm cặp (tài khoản, IP) sau 5 lần sai/15 phút → 429 `UPM_AUTH_TAM_KHOA`
+  + Retry-After; giới hạn IP nới lên 300/phút; tham số `XacThuc:*`. `ForwardedHeaders` (KnownProxies/KnownNetworks từ cấu hình).
+  Hash mật khẩu hỏng trong DB → coi như sai (không 500).
+- **C6 CSRF**: `[KiemTraOrigin]` trên refresh/logout – Origin ngoài `XacThuc:AllowedOrigins` (rỗng → Cors:AllowedOrigins) → 403
+  `UPM_CSRF_ORIGIN`; cookie giữ HttpOnly, Secure, SameSite=Strict, Path=/api/v1/auth (đã có từ Phần 3).
+- **C7**: `AuditLogInterceptor.LaCotNhayCam` che mọi cột mật khẩu/token/secret/*Hash (trừ PhienBanQuyen.HashSHA256 – dấu vân tay file).
+- **C8 Hangfire**: `HangfireQuanTriFilter` (chỉ QuanTri, dùng JWT hiện có; mở bằng `?access_token=` → cookie HttpOnly
+  `upm_hf` Path=/hangfire); bật/tắt `Hangfire:DashboardEnabled` (mặc định chỉ Development).
+- **D9** `docs/PHAN-QUYEN.md`: ma trận 8 vai trò × 18 quyền, phạm vi, use case, ô ⚠; unit test `MaTranPhanQuyenTests` so khớp
+  với `BangQuyen` (đã thử cố tình lệch → test đỏ). `.gitignore`: `docs/*` + `!docs/PHAN-QUYEN.md` để test chạy được ở mọi bản clone.
+- **E10 Angular 22**: BỎ QUA – `node -v` = v22.21.0 < 22.22.3.
+
+Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 99/99 (22 domain + 77 integration); `has-pending-model-changes` không còn
+thay đổi; `npm run build`, `lint`, `format:check` xanh, `npm test` 24/24; chạy thật qua proxy: refresh Origin localhost:4200 → 200,
+Origin lạ → 403; đăng nhập giao diện OK.
+
+### Phần 4 – Rule engine nghiệp vụ (2026-11-08)
+
+Toàn bộ ở `src/Upm.Domain/Rules` (namespace `Upm.Domain.Rules`): hàm tĩnh thuần, không EF/DB/IO; đầu vào là record,
+tham số đọc từ `RuleSet`/`ThamSoBoMon` qua `ThamSoQuyChe.Tu(...)` / `ThamSoTinhDiem.Tu(...)`.
+
+| File | Nội dung |
+|---|---|
+| `KetQuaLuat.cs` | `IKetQuaLuat { MaLuat, Dat, LyDo, MaNgoaiLe }` – mọi kết quả đều cài; `KetQuaLuat` (luật đơn), `KetQuaTongHop`, hằng `MaLuat` |
+| `LamTron.cs` | Helper làm tròn duy nhất: `Gpa` (2 số), `Diem` (1 số), `AwayFromZero`, chỉ `decimal` |
+| `QuyDoiDiem.cs` | Thang 10 → chữ → hệ 4 (Sổ tay UTC2), làm tròn 1 số trước khi tra; thang truyền vào được |
+| `HocKy.cs` | Value object `"2024.1"`, so sánh, `KeTiep()` (kỳ chính liền kề); `ILichHocKy` (ngày kết thúc kỳ) |
+| `ThamSo.cs` | `ThamSoQuyChe`, `ThamSoTinhDiem` (kiểm a + b = 1), `ChonRuleSet.TheoKhoa` (T17, A15/A16) |
+| `DuLieuDauVao.cs` | `HocPhanCTDT`, `DiemHocPhan` (một lần học), `DuLieuHocTapSV`, `KyLuat`, `MucKyLuat` |
+| `TinhTCChuaTichLuy.cs` | Mục 6: tổng TC + chi tiết từng HP (`LoaiNo`, `BiLoaiTru`, mã ngoại lệ) = dòng `XetDieuKienChiTiet` |
+| `XetGiao.cs` | G1–G3 → `DU_DK` (cờ `NO_TIN_CHI`, `CHUA_QUA_TTTN`) / `KHONG_DU_DK` / `KHONG_DU_DK_CHUYEN_THAY_THE`; `TinhHanToiDa` (A12) |
+| `XetBaoVe.cs` | K1–K6 + bảng quyết định → `DUOC_BAO_VE` / `HOAN_BAO_VE` (+ học kỳ & ngày hạn) / `PHAI_LAM_LAI` / `YEU_CAU_CHINH_SUA`; `KiemTraSuaGap` (D06/D08/T16); `KiemTraHanHoan` (D01) |
+| `TinhDiemDATN.cs` | QT/BV/ĐATN, chữ, hệ 4, cờ chênh lệch ≥ ngưỡng (O9); `KiemTraMoPhien` (E01, E02); `KiemTraChotDiem` (+ F04, E08, E10) |
+| `XetTotNghiep.cs` | `KiemTraGpa` (T10, ≥ 2,00); `HaHang` (học lại > ngưỡng %, kỷ luật ≥ cảnh cáo, vi phạm liêm chính – theo cờ RuleSet) |
+
+**Test**: Domain +175 (`tests/Upm.Domain.Tests/Rules`, dữ liệu dựng bằng `HocTap`/`HoSo`/`RuleSetMau` trong `DuLieuMau.cs`).
+**Phủ test** `Upm.Domain/Rules` (coverlet.collector): **dòng 577/584 = 98,80 %, nhánh 293/302 = 97,02 %**. Chạy lại:
+`dotnet test tests/Upm.Domain.Tests --collect:"XPlat Code Coverage" --results-directory TestResults/coverage-domain`
+rồi đọc `coverage.cobertura.xml` (lọc `filename` bắt đầu `Rules\`). Dòng chưa phủ là khai báo tham số positional record và
+một nhánh guard.
+
+Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain + 77 integration).
+
+#### Bảng mã luật ↔ tên test
+
+| Mã | Test (lớp) |
+|---|---|
+| T01 | `T01_No_6_TC_dang_hoc_4_TC_bang_10_duoc_giao_co_NO_TIN_CHI` (XetGiaoTests) |
+| T02 | `T02_No_6_TC_dang_hoc_5_TC_bang_11_khong_du_DK` (XetGiaoTests) |
+| T03 | `T03_Dung_tien_do_no_8_TC_chua_hoc_TTTN_duoc_giao_co_CHUA_QUA_TTTN` (XetGiaoTests) |
+| T04 | `T04_Tre_tien_do_no_8_TC_chua_co_diem_TTTN_13_TC_khong_du_DK` (XetGiaoTests) |
+| T05 | `T05_Tre_tien_do_no_8_TC_da_dat_TTTN_duoc_giao` (XetGiaoTests) |
+| T06 | `T06_No_GDQP_8_TC_va_GDTC_3_TC_duoc_giao_va_K4_khong_anh_huong` (XetGiaoTests) |
+| T07 | `T07_Diem_I_3_TC_cong_no_8_TC_bang_11_khong_du_DK` (XetGiaoTests) |
+| T08 | `T08_GPA_tho_1_895_lam_tron_1_90_K5_dat` (XetBaoVeTests); `LamTron_Gpa_2_chu_so_half_up` |
+| T09 | `T09_GPA_tho_1_8949_lam_tron_1_89_K5_truot_HOAN_BAO_VE` (XetBaoVeTests) |
+| T10 | `T10_GPA_1_90_bao_ve_dat_1_95_xet_tot_nghiep_khong_dat` (XetTotNghiepVaRuleSetTests) |
+| T11 | `T11_Diem_DATN_5_4_D_cong_KHONG_DAT` (TinhDiemDATNTests) |
+| T12 | `T12_QT_7_HD_5_trong_so_30_70_bang_5_6_dat_C` (TinhDiemDATNTests) |
+| T13 | `T13_QT_7_HD_5_trong_so_40_60_bang_5_8_dat_khac_T12` (TinhDiemDATNTests) |
+| T14 | `T14_HD_5_nguoi_co_mat_CT_TK_1_UV_khong_du_nguoi_chan_mo_phien` (TinhDiemDATNTests) |
+| T15 | `T15_HD_3_nguoi_truc_tuyen_1_nguoi_chua_dong_y_chan_chot_diem` (TinhDiemDATNTests) |
+| T16 | `T16_Nop_ban_sua_qua_han_GVDD_phai_quyet_khong_mo_vong_2`, `T16_Da_doc_lai_1_vong_thi_khong_mo_vong_2_va_xet_bao_ve_tu_choi_sua_gap` (XetBaoVeTests) |
+| T17 | `T17_RuleSet_theo_khoa_SV_khong_theo_dot`, `T17_K64_lam_lai_va_K67_cung_dot_ap_RuleSet_rieng_va_luu_RuleVersion` (XetTotNghiepVaRuleSetTests) |
+| T18 | `T18_Nhom_3_SV_1_SV_no_TC_HOAN_2_SV_con_lai_van_DUOC_BAO_VE` (XetBaoVeTests) |
+| A01 | `A01_No_trong_nguong_duoc_giao_co_NO_TIN_CHI` |
+| A02 | `A02_No_qua_10_TC_khong_du_DK_va_liet_ke_hoc_phan_no` |
+| A03 | `A03_No_dung_10_TC_van_duoc_giao` (Theory 9/10/11 TC) |
+| A04 | `A04_Mon_dang_hoc_chua_co_diem_tinh_la_chua_tich_luy` |
+| A05 | `A05_No_GDQP_GDTC_DATN_khong_cong_vao_gioi_han` (Theory 3 loại) |
+| A06 | `A06_Dung_tien_do_chua_hoc_TTTN_khong_cong_va_gan_co_CHUA_QUA_TTTN`, `A06_Dung_tien_do_dang_hoc_TTTN_dau_ky_cung_khong_cong` |
+| A07 | `A07_Tre_tien_do_chua_co_diem_TTTN_bi_cong_TC_TTTN` |
+| A08 | `A08_Diem_I_va_X_chua_tich_luy` |
+| A09 | `A09_Hoc_phan_R_tinh_la_da_tich_luy` |
+| A10 | `A10_Dang_dinh_chi_hoc_tap_khong_du_DK_du_tin_chi_du`, `A10_Truy_cuu_hinh_su_khong_du_DK`, `A10_Dinh_chi_da_het_han_thi_khong_chan` |
+| A11 | `A11_Dang_nghi_hoc_tam_thoi_khong_du_DK` |
+| A12 | `A12_Trang_thai_hoc_tap_khong_hop_le_khong_du_DK`, `A12_Vuot_thoi_gian_hoc_toi_da_khong_du_DK`, `A12_Tinh_han_toi_da_bang_2_lan_thoi_gian_chuan` |
+| A13 | `A13_Khoi_Ky_thuat_khong_co_HP_thay_the_khong_du_DK` |
+| A14 | `A14_Khoi_Kinh_te_co_HP_thay_the_chuyen_thay_the`, `A14_Ky_luat_uu_tien_hon_chuyen_thay_the` |
+| A15, A16 | `T17_RuleSet_theo_khoa_SV_khong_theo_dot` (K66 → `CanXacNhan`, mã A16) |
+| C06 | `C06_Ky_luat_phat_sinh_kiem_tra_lai_K1_tai_ngay_bao_ve` |
+| D01 | `D01_No_TC_luc_xet_bao_ve_HOAN_den_het_hoc_ky_lien_ke`, `D01_Qua_han_hoan_chuyen_PHAI_LAM_LAI` |
+| D02 | `D02_GPA_duoi_1_90_HOAN_BAO_VE` |
+| D03 | `D03_Chua_qua_TTTN_xu_ly_nhu_K4_HOAN_BAO_VE` (O3) |
+| D04 | `D04_GPA_dung_bien_1_895_dat_nho_lam_tron_decimal` |
+| D05 | `D05_GVHD_khong_dong_y_PHAI_LAM_LAI_va_bat_buoc_ly_do` |
+| D06 | `D06_GVDD_loi_nho_YEU_CAU_CHINH_SUA`, `D06_So_ngay_sua_gap_ngoai_1_den_3_bi_tu_choi` |
+| D07 | `D07_GVDD_khong_dong_y_PHAI_LAM_LAI` |
+| D08 | `D08_Chua_nop_ban_sua_het_han_GVDD_phai_quyet` (+ 2 test T16) |
+| Bảng quyết định mục 7 | `Bang_quyet_dinh_muc_7` (Theory 9 dòng) |
+| E01 / E02 / E08 | `E01_Hoi_dong_ngoai_3_den_5_thanh_vien`, `E02_Mo_phien_can_CT_TK_va_du_UV`, `E08_Truc_tuyen_hop_le_cho_phep_chot`, `E08_Truc_tuyen_thieu_link_va_duoi_3_nguoi_co_mat` |
+| E10 / O9 | `O9_E10_Chenh_lech_tu_2_diem_canh_bao_va_can_Chu_tich_xac_nhan`, `O9_Nguong_chenh_lech_lay_tu_tham_so` |
+| F01 / O1 | `F01_Trong_so_khong_hop_le_bi_tu_choi`, `Tham_so_bo_mon_ghi_de_trong_so_RuleSet` |
+| F02 | `F02_Tach_diem_khac_QT_bang_TBC_3_phan_moi_phan_10_phan_tram`, `F02_Khong_tach_diem_khac_bo_qua_diem_khac`, `F02_Tach_diem_khac_nhung_thieu_diem_khac_bi_tu_choi` |
+| F03 | `F03_Diem_4_0_den_5_4_KHONG_DAT_voi_DATN` |
+| F04 | `F04_Thieu_phieu_thanh_vien_co_mat_khong_tinh_va_khong_chot` |
+| UTC-2021 ↔ UTC-2026 | `Cung_du_lieu_UTC_2021_va_UTC_2026_khac_trong_so_cho_ket_qua_khac` (trọng số), `Cung_ho_so_hoc_lai_8_tren_150_TC_UTC_2021_ha_hang_UTC_2026_khong`, `Ha_hang_tot_nghiep_theo_RuleSet` (Theory 10 dòng) |
+| Làm tròn / quy đổi | `LamTron_Gpa_2_chu_so_half_up`, `LamTron_Diem_1_chu_so_half_up`, `QuyDoiDiem_thang_10_sang_chu_va_thang_4` (20 biên) |
+
+## Quyết định thiết kế
+
+### Phần 4 – rule engine
+
+- **Hàm tĩnh thuần + record đầu vào riêng** (không nhận entity EF trực tiếp, trừ factory `ThamSoQuyChe.Tu(RuleSet)` /
+  `ThamSoTinhDiem.Tu(RuleSet, ThamSoBoMon?)`): Application tự nạp dữ liệu và dựng record → luật test được không cần DB.
+- **Luôn đánh giá đủ G1–G3 / K1–K6** (kể cả khi luật trước đã trượt) để snapshot có đầy đủ giải thích; kết luận theo thứ tự
+  ưu tiên của pseudo-code / bảng quyết định. `KetQuaXetBaoVe[MaLuat.K4]` tra từng luật để ghi cột `K*_` của `XetDieuKien`.
+- **Đúng tiến độ** = kỳ xét ≤ `KyCuoiKeHoach` (tính từ kỳ xét như pseudo-code `dungTienDo(kyXet)`), không đọc cờ
+  `ThongTinTienDoSV.DungTienDo` (cờ đồng bộ có thể cũ so với kỳ xét).
+- **Đã tích lũy** = có BẤT KỲ lần học `Dat` hoặc `R`; chưa tích lũy thì loại nợ lấy theo: có lần `DangHoc` → DangHoc, còn lại
+  theo lần học mới nhất (I → DiemI, X → DiemX, khác → No). Trễ tiến độ & chưa đạt TTTN → `TTTNCong`.
+- **Học phần thay thế ĐATN** (`CTDTHocPhan.LaHPThayTheDATN`) bị loại trừ khỏi G3 và K4 (SV làm ĐATN không phải học chúng).
+  Học phần `TinhDiem = false` không xét (không xuất hiện trong chi tiết).
+- **K4 không tính TTTN**: TTTN xét riêng ở K6 để lý do rõ (D03 thay vì D01); kết luận vẫn HOAN_BAO_VE như O3.
+- **K5 – mã D04** gắn khi GPA thô < ngưỡng nhưng làm tròn thì đạt (vd 1,895) để UI giải thích vì sao đạt.
+- **Thiếu ý kiến** (GVHD không đồng ý mà không có lý do; GVĐD "sửa gấp" khi đã hết vòng) → `DomainException`
+  (`UPM_D05_THIEU_LY_DO_GVHD`, `UPM_D08_KHONG_MO_VONG_2`) thay vì kết luận – đây là dữ liệu sai, không phải kết quả xét.
+- **Hạn HOAN_BAO_VE** = ngày kết thúc của `kyXet.KeTiep()` (kỳ chính: kỳ 1 → kỳ 2, kỳ 2/hè → kỳ 1 năm sau) lấy qua
+  `ILichHocKy` (Application cài từ lịch đào tạo). Hạn sửa gấp = ngày yêu cầu + `SoNgaySuaGapToiDa` (1–3), nộp đúng ngày hạn vẫn hợp lệ.
+- **Quorum**: số UV có mặt tối thiểu = ⌊(n − 1) / 2⌋ (HĐ 3 → 1, HĐ 5 → 2 đúng đặc tả; HĐ 4 → 1 – xem Câu hỏi cho BA).
+  Trực tuyến: ≥ 3 TV **có mặt**, mọi TV có mặt `DongYTrucTuyen = true`, có link ghi hình.
+- **Chênh lệch điểm** ≥ ngưỡng (mặc định 2,0, ⚠O9) chỉ là cảnh báo khi tính điểm; nhưng CHẶN chốt cho tới khi Chủ tịch xác nhận
+  (khớp `BienBan.ChuTichXacNhan`). `KetQuaDiemDATN.ChenhLechMax` dùng cho `BienBan.ChenhLechMax`.
+- **Thiếu phiếu / điểm ngoài 0–10 / trọng số sai** khi tính điểm → `DomainException` (`UPM_F04_THIEU_PHIEU_DIEM`,
+  `UPM_DIEM_NGOAI_THANG_10`, `UPM_F01_TRONG_SO_KHONG_HOP_LE`); `KiemTraChotDiem` thì trả kết quả có lý do (không ném).
+- **Hạ hạng**: tỉ lệ học lại so sánh **VƯỢT** ngưỡng (> 5 % / > 10 %, đúng bằng ngưỡng không hạ), hạ đúng một mức và chỉ áp cho
+  Giỏi/Xuất sắc. Kỷ luật xét mọi quyết định từ mức cảnh cáo trong quá trình học (không chỉ đang hiệu lực).
+- **Thang điểm chữ** để trong code (`QuyDoiDiem.ThangSoTayUTC2`) nhưng hàm nhận thang khác – khi quy chế mới đổi thang chỉ cần
+  truyền thang mới (chưa có bảng DB).
+- **Test**: thêm `coverlet.collector 6.0.4` vào Upm.Domain.Tests; chưa thêm reportgenerator (báo cáo đọc thẳng cobertura).
+
+- **Swagger**: dùng Swashbuckle 10 (UI `/swagger`, JSON `/swagger/v1/swagger.json`) thay vì OpenAPI tích hợp của
+  .NET 10 để có Swagger UI sẵn và `swagger.json` cho ng-openapi-gen. Bật `NonNullableReferenceTypesAsRequired`
+  để model TS sinh ra không bị `?`/`| null` thừa; `JsonOnlyContentFilter` chỉ giữ `application/json` để mỗi endpoint
+  sinh đúng một hàm. `operationId` lấy từ `Name` của route (`[HttpGet(Name = "ping")]`) – đặt tên cho mọi action.
+- **ProblemDetails**: `DomainException` → HTTP **422** + `code` nghiệp vụ (vd. `UPM_A02_NO_QUA_10_TC`); lỗi kỹ thuật
+  có mã chung `UPM_BAD_REQUEST`, `UPM_VALIDATION`, `UPM_NOT_FOUND`, `UPM_FORBIDDEN`, `UPM_INTERNAL_ERROR`…
+  (`Upm.Api/Errors/ErrorCodes.cs`). Lỗi 500 chỉ lộ `detail` ở Development.
+- **Migration khi khởi động**: chạy trước `app.Run()` vì Hangfire cần database đã tồn tại để tạo schema. Chỉ bật ở
+  Development/test (`Database:MigrateOnStartup`); production chạy migration bằng script riêng.
+- **Thư mục migration**: `src/Upm.Infrastructure/Persistence/Migrations` (luôn truyền `-o Persistence/Migrations`).
+- **IClock** trả `DateTimeOffset` theo múi giờ `Clock:TimeZone` (mặc định Asia/Ho_Chi_Minh, UTC+7) – mọi
+  hạn nộp/ngày nghiệp vụ tính theo giờ Việt Nam.
+- **Port dev**: API `http://localhost:5080` (chỉ HTTP ở dev), web `http://localhost:4200`.
+- **ng-openapi-gen**: `services: true`, `promises: false` → service `@Injectable` trả `Observable` (dùng với `toSignal`).
+  `openapi/swagger.json` và `src/app/api/` được commit để build FE không cần API đang chạy.
+- **Angular 21 thay vì 22**: Angular CLI 22 yêu cầu Node ≥ 22.22.3, máy dev hiện có Node 22.21.0 → dùng Angular 21.2
+  (bản ổn định trước) + NG-ZORRO 21.3. Xem Nợ kỹ thuật.
+- **Test runner FE**: Vitest (mặc định của Angular CLI 21); `npm test` chạy một lần (`--watch=false`), `npm run test:watch` để theo dõi.
+- **NuGet**: bật `CentralPackageTransitivePinningEnabled` để ghim `Newtonsoft.Json 13.0.4` (Hangfire kéo bản 11 có lỗ hổng)
+  và `System.Security.Cryptography.Pkcs 10.0.14`.
+- **Phân tích code**: `AnalysisLevel = latest-recommended`; tắt CA1848 (LoggerMessage) và CA1707 (tên test có gạch dưới theo mã luật).
+- **Budget bundle FE**: initial cảnh báo 1,5 MB / lỗi 2 MB do CSS đầy đủ của NG-ZORRO (~624 KB thô, ~56 KB gzip).
+
+### Phần 3b
+
+- **Cột audit không có navigation** (NguoiTaoId/NguoiSuaId chỉ là FK): là metadata, không phải quan hệ nghiệp vụ; tránh 82
+  navigation thừa. EF vẫn tạo index cho 82 FK này (convention) – chấp nhận để tra "ai tạo/sửa" và xóa TaiKhoan không quét bảng.
+- **Navigation tên = tên cột FK bỏ "Id"** (CTDTId → CTDT, DotId → Dot, GVDDId → GVDD, HoSoTruocId → HoSoTruoc…).
+- **Khóa tạm theo (tài khoản, IP)** chứ không khóa cả tài khoản: kẻ xấu không thể cố tình khóa tài khoản người khác từ IP khác;
+  lưu trong IMemoryCache (một instance).
+- **Thiếu header Origin** ở refresh/logout → cho qua (trình duyệt luôn gửi Origin với POST; client không phải trình duyệt
+  không có cookie của nạn nhân). Origin "null" → chặn.
+- **Dashboard Hangfire nhận token qua query** (lần đầu) vì trình duyệt không gửi Bearer khi mở trang; token đổi sang cookie
+  HttpOnly ngay, Serilog không log query string.
+- **docs/PHAN-QUYEN.md được commit** (ngoại lệ trong .gitignore) vì unit test đọc nó.
+
+### Phần 3 – xác thực & phân quyền
+
+- **Lưu token phía trình duyệt**: access token chỉ trong bộ nhớ JS (biến private của AuthService) – không localStorage
+  vì script độc (XSS) đọc được; mất khi tải lại trang nhưng sống ngắn (15 phút). Refresh token (7 ngày) trong cookie
+  **HttpOnly** (JS không đọc được), **SameSite=Strict** (không gửi kèm request từ site khác → chống CSRF cho /refresh),
+  **Secure**, **Path=/api/v1/auth** (chỉ gửi tới endpoint xác thực). Tải lại trang → gọi /refresh để khôi phục phiên.
+  Đổi lại: không dùng được khi FE và API khác "site" (SameSite) – hiện cùng origin qua proxy/triển khai chung.
+- **Refresh token**: chỉ lưu SHA-256 (token 256 bit ngẫu nhiên nên không cần băm chậm); xoay vòng mỗi lần dùng;
+  phát hiện dùng lại → thu hồi cả họ; ân hạn 30 giây để nhiều tab cùng refresh không bị đăng xuất.
+- **Quyền chức năng (permission) cố định trong code** (`Upm.Domain.PhanQuyen.Quyen` + `BangQuyen` vai trò → quyền),
+  không lưu DB – đủ cho 8 vai trò cố định; FE có bản sao mã quyền (`core/auth/quyen.ts`), danh sách thực lấy từ `/me`.
+- **Vai trò/phạm vi nạp từ DB mỗi request**, không nhúng vào JWT → thu hồi quyền có hiệu lực ngay (đổi lại 1–2 truy vấn/request).
+- **Mặc định khóa** (fallback policy): endpoint mới quên khai báo quyền vẫn bắt buộc đăng nhập. Route không tồn tại khi
+  chưa đăng nhập trả 401 (không lộ route), đã đăng nhập trả 404.
+- **Phạm vi lưu ở mức cụ thể nhất** trong TaiKhoanVaiTro (vd. phạm vi khoa: chỉ KhoaId), CoSoId suy ra khi nạp.
+  Phạm vi bộ môn KHÔNG thấy SV qua bộ lọc phạm vi (SV gắn khoa qua CTĐT, không gắn bộ môn) – Trưởng BM thấy SV qua PhanCong.
+- **Lỗi xác thực** dùng `XacThucException` (kế thừa DomainException) → 401 thay vì 422.
+- **AuditLog ghi sau SaveChanges trong cùng transaction** (interceptor tự mở nếu chưa có) để INSERT có Id thật.
+  ExecuteUpdate/ExecuteDelete KHÔNG đi qua interceptor – use case dùng chúng phải tự ghi log.
+- **Thứ tự interceptor HTTP (FE)**: `[problemDetailsInterceptor, authInterceptor]` – 401 được refresh trước khi hiển thị lỗi.
+- **Đổi cơ sở trên header**: lưu localStorage (chỉ là tùy chọn hiển thị), tải lại route hiện tại.
+
+### Phần 2 – chỗ thiet-ke.md không nói rõ, đã tự quyết
+
+- **Kiểu**: bigint → `long`; int → `int`; tinyint → `byte`; bit → `bool`; date → `DateOnly`; datetime2 → `DateTime` UTC;
+  char(64) → `string` fixed-length non-unicode; nvarchar(max) → `string` không giới hạn; enum → chuỗi nvarchar(30).
+- **Không có navigation property**: entity chỉ có cột FK (Domain mỏng, tránh lazy-load ngầm); quan hệ khai báo ở cấu hình
+  (`HasOne<T>().WithMany()`). Thêm navigation khi use case cần.
+- **Thuộc tính `DiemDATN.DiemTong`** map vào cột `DiemDATN` (C# cấm thuộc tính trùng tên lớp).
+- **Tên enum** khi thiết kế ghi chung `enum(...)`: đặt tên riêng để không trùng (TrangThaiDot, TrangThaiHoiDong,
+  TrangThaiLichBaoVe, TrangThaiDonTu, TrangThaiNguyenVong, KetQuaTienDo, KetQuaDocDuyetLoai, VaiTroPhanCong, LoaiChuongTrinh…).
+- **`LichSuTrangThai.TuTrangThai/DenTrangThai`**: kiểu enum `TrangThaiSVTrongDot` lưu nvarchar(30) như thiết kế;
+  `TuTrangThai` nullable (lúc tạo hồ sơ chưa có trạng thái trước).
+- **Cột cho phép NULL ngoài các cột thiết kế ghi `null`** (theo quan hệ 0..1 hoặc ý nghĩa nghiệp vụ):
+  TaiKhoan.GiangVienId/SinhVienId; TaiKhoanVaiTro.CoSoId/KhoaId/BoMonId (NULL = phạm vi rộng); ThamSoDaoVan.RuleSetId;
+  SVTrongDot.DeTaiId/QuyetDinhGiaoId/HoSoTruocId; XetDieuKien.NguoiChayId (job hệ thống); DeTai.GVDeXuatId/SVDeXuatId/NguoiDuyetId;
+  PhanCong.QuyetDinhId; HoiDong.QuyetDinhId; ThanhVienHoiDong.ThayTheChoId; DiemDATN.ChotBoiId/QuyetDinhSuaDiemId;
+  QuyetDinhDoiTuong.SVTrongDotId; DonTu.NguoiXuLyId/QuyetDinhId; LichSuTrangThai.NguoiThucHienId/QuyetDinhId;
+  AuditLog.NguoiDungId/CoSoId/DoiTuongId; BaoCaoTienDo.FileId; BangDiem.DiemChu/Diem4 (điểm I/X/R/đang học không có điểm);
+  các cột chữ mang tính mô tả (HocHam, HocVi, Email, MoTa, GhiChu, LyDo…, NhanXet, NguoiKy, CanCuPhapLy, KetQuaXuLy, GiaTriCu/Moi…).
+- **FK bổ sung** cho cột *Id có bảng đích rõ ràng nhưng thiết kế không vẽ quan hệ**: TaiKhoanVaiTro → CoSo/Khoa/BoMon;
+  DeTai.SVDeXuatId → SinhVien; người thao tác (DeTai.NguoiDuyetId, XetDieuKien.NguoiChayId, PhanCong.VuotQuotaDuyetBoiId,
+  PhieuDiem.NguoiNhapId, DiemDATN.ChotBoiId, LichSuTrangThai.NguoiThucHienId) → TaiKhoan; LichSuTrangThai.QuyetDinhId → QuyetDinh;
+  QuyetDinhDoiTuong.HoiDongId/PhanCongId/DiemDATNId; ThanhVienHoiDong.ThayTheChoId → ThanhVienHoiDong; HoiDong.KhoaId → Khoa;
+  BienBan.ThuKyId → ThanhVienHoiDong.
+- **Không FK**: các cột *FileId (chưa có bảng File – sẽ do IFileStorage quản lý); AuditLog.CoSoId (log không phụ thuộc dữ liệu gốc).
+- **Unique bổ sung** (ngoài UK thiết kế): Khoa(CoSoId, MaKhoa), BoMon(KhoaId, MaBM), ChuongTrinhDaoTao.MaCTDT, RuleSet.MaRuleSet,
+  ThamSoBoMon(BoMonId, RuleSetId), CTDTHocPhan(CTDTId, HocPhanId), ThongTinTienDoSV.SinhVienId (1:1), DiemDATN.SVTrongDotId (1:1),
+  BangDiem(SinhVienId, HocPhanId, HocKy, LanHoc), MocTienDo(DotId, MaMoc), DangKyNguyenVong(SVTrongDotId, ThuTu) và
+  (SVTrongDotId, DeTaiId), PhienBanQuyen(SVTrongDotId, SoPhienBan), HoiDong(DotId, MaHD), PhongBaoVe(CoSoId, TenPhong),
+  PhieuDiem(LichBaoVeId, ThanhVienHoiDongId), QuyetDinh(CoSoId, SoQuyetDinh).
+  KHÔNG đặt unique cho TaiKhoanVaiTro (SQL Server coi NULL trùng nhau → chặn nhầm phạm vi rộng), ThanhVienHoiDong, LichBaoVe (bảo vệ bù).
+- **CHECK** `CK_QuyetDinhDoiTuong_MotDoiTuong`: đúng 1 trong 4 cột đối tượng có giá trị (thiết kế ghi "chỉ 1 cột có giá trị").
+- **RuleSet**: TrongSoQT mặc định 0,30 (⚠O1); NguongHaHangHocLaiPct UTC-2021 = 5,0, UTC-2026 = 10,0 (⚠O6);
+  HaHangKhiKyLuat = true cả hai; HieuLucTu UTC-2021 = 2021-09-01, UTC-2026 = 2026-09-01 (đặc tả không ghi ngày – cần BA xác nhận);
+  RuleSetKhoaHoc "khóa cũ" bắt đầu từ KhoaHocTu = 1.
+- **Mã cơ sở** `HN` (Id 1), `HCM` (Id 2) – Id cố định để dữ liệu tham chiếu ổn định giữa các môi trường.
+- **Định dạng học kỳ** (BangDiem.HocKy, ThongTinTienDoSV.KyCuoiKeHoach, nvarchar(10)): `"2024.1"` = năm học bắt đầu 2024, kỳ 1.
+  Cần thống nhất với định dạng QLĐT khi làm đồng bộ (Phần 6).
+- **Năm nhập học mẫu** = 1959 + Khóa (K67 → 2026 theo đặc tả).
+- **Ánh xạ điểm chữ** dùng trong seeder theo thang Sổ tay UTC2 (dac-ta mục 8); điểm R lưu DiemChu = "R", I/X lưu "I"/"X".
+
+### Phần 5 – Máy trạng thái DATNWorkflow (2026-11-08)
+
+- `Upm.Domain/Workflow/DATNWorkflow`: bảng khai báo T01–T22 gồm trạng thái nguồn/đích, vai trò hoặc quyền hệ thống,
+  guard dạng điều kiện; `Transition` hỗ trợ mã T hoặc trạng thái đích, kiểm tra quyền/guard/lý do, cập nhật trạng thái
+  và tạo `LichSuTrangThai`. Hồ sơ kết thúc không có chuyển tiếp; `TaoHoSoLamLai` tạo hồ sơ `CHO_XET` liên kết
+  `HoSoTruocId`, tăng `LanLamLai`.
+- `WorkflowService` chạy qua `IWorkflowRepository` trong một transaction, kiểm RowVersion trước và lúc ghi, chuyển xung đột
+  thành mã nghiệp vụ; lưu lịch sử và để `AuditLogInterceptor` ghi audit trong cùng transaction. Guard đọc snapshot
+  `XetDieuKien` và dữ liệu quyết định, quyển, lịch bảo vệ, phiếu điểm, điểm ĐATN, thư viện đã lưu.
+- API: GET định nghĩa, lịch sử trạng thái, chuyển hợp lệ (kèm RowVersion); POST chuyển trạng thái và tạo hồ sơ làm lại.
+  Actor hệ thống chỉ được tạo từ service nội bộ, không có cờ actor hệ thống trên HTTP.
+- Angular standalone: `TrangThaiTagComponent` và `LichSuTrangThaiTimelineComponent` dùng nz-tag/nz-timeline, màu theo nhóm.
+- Test: mỗi T01–T22 có ca thành công + sai quyền; thêm kiểm tra nhảy trạng thái, actor hệ thống, trạng thái cuối và liên kết
+  hồ sơ làm lại. Test tích hợp API kiểm RowVersion stale, audit và history.
+
+Kiểm chứng: `dotnet build Upm.sln --no-restore` 0 cảnh báo; Domain 258/258, Integration 78/78 (dùng SQL Server 2022 CU17);
+Angular build thành công, test 26/26, lint và `format:check` xanh. Fixture Testcontainers được pin từ `2022-latest` sang
+`2022-CU17-ubuntu-22.04` vì image `2022-latest` thoát khi khởi động với lỗi `sqlservr.sfp` archive invalid.
+
+## Phần 10b – Hoàn thiện Phần 8–10
+
+Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một commit khi build/test xanh).
+
+- **Mục 2 – T04 hệ thống-job**: ĐÃ XONG. `docs/thiet-ke.md` §2 ghi "Hệ thống – job"; câu hỏi BA đã đóng.
+- **Mục 3 – Ma trận phân quyền trên hồ sơ SV + IDOR**: ĐÃ XONG.
+  - Mã từ chối quyền (`UPM_PERMISSION_DENIED`, `UPM_CHI_*`, `*_PERMISSION_DENIED`) trả **403** (`DomainException.LaLoiTuChoiQuyen`). Mã nghiệp vụ khác vẫn 422.
+  - Hồ sơ tồn tại nhưng không thuộc người gọi (SV khác, GV ngoài phạm vi) → 403, không 404/422.
+  - Phiếu/báo cáo: SV chính chủ, GVHD, PĐT/Trưởng BM trong cơ sở. Quyển: thêm GVĐD. Đồng HD không xem phiếu/quyển.
+  - Đồng HD nhận xét báo cáo qua cột mới `DongHDNhanXet` (migration `DongHDNhanXet`), không ghi đè nhận xét GVHD; không chấm điểm.
+  - Test: `PhanQuyenHoSoMatrixTests` (ma trận vai trò × thao tác trên một hồ sơ), thêm tài khoản dev `gv002` (GVĐD).
+  - Tài liệu: `docs/PHAN-QUYEN.md` mục 4 + câu hỏi BA 4–5.
+  - Frontend: 403 hiển thị `nz-message` cố định "Bạn không có quyền thực hiện thao tác này.", không điều hướng; chỉ `roleGuard` mới dẫn tới `/403`. Test interceptor đã thêm.
+  - Kiểm: domain 323/323, integration 110/110, npm test 42/42, lint và build xanh.
+- **Mục 4 – FK FileId → TepDinhKem + kiểm truy cập file theo đối tượng**: ĐÃ XONG.
+  - 7 cột tệp có khóa ngoại tới `TepDinhKem` (Restrict), cấu hình ở `KhoaNgoaiTepDinhKem`, migration `TepDinhKemForeignKeys`: BaoCaoTienDo.FileId, PhieuGiaoNhiemVu.FileId, PhienBanQuyen.FileId, KetQuaKiemTraDaoVan.FileBaoCaoId, DonTu.FileMinhChungId, BienBan.FileId, QuyetDinh.FileScanId.
+  - `ITruyCapTepService` (Application) + `TruyCapTepService` (Infrastructure): tìm đối tượng sở hữu của tệp rồi áp quy tắc theo loại tệp. Dùng cho `GET api/v1/tep/{id}` (mới) và `GET api/v1/quyen/{id}/tai`.
+  - Test: `FK_cot_tep_chan_tham_chieu_toi_tep_khong_ton_tai`, `Tep_bao_cao_chi_mo_cho_nguoi_co_quyen_tren_ho_so` (SV, GVHD, đồng HD, GVĐD, SV khác, GV ngoài, PĐT, TBM), `Tai_phien_ban_quyen_chi_mo_cho_GVHD_GVDD_va_SV_chinh_chu`.
+  - Chưa làm: các endpoint JSON phiếu/quyển vẫn dùng `KiemTraXemHoSoAsync` riêng trong từng service (cùng quy tắc, chưa hợp nhất).
+- **Mục 5 – ChiChapNhanPdfBanChinhThuc + kiểm magic byte**: ĐÃ XONG.
+  - `QuyenOptions.ChiChapNhanPdfBanChinhThuc` (mặc định true): bản chính nộp quyển phải là PDF (`UPM_QUYEN_BAN_CHINH_PHAI_PDF`). DOCX chỉ đính kèm qua `FileDinhKem` (cột `PhienBanQuyen.FileDinhKemId`, migration `PhienBanFileDinhKem`).
+  - Mọi nơi nhận file người dùng (báo cáo tiến độ, quyển, đính kèm) kiểm nội dung trước khi lưu (`KiemTraTepUpload` + `DinhDangTepRules`): PDF bắt đầu bằng `%PDF-`, DOCX là zip có `word/document.xml`. Sai → `UPM_TEP_NOI_DUNG_KHONG_KHOP_DUOI`.
+  - FE nộp quyển chỉ nhận PDF.
+  - Test: `DinhDangTepRulesTests` (Domain), `Ban_chinh_DOCX_bi_tu_choi_khi_bat_chi_chap_nhan_PDF`, `File_gia_mao_duoi_pdf_bi_tu_choi_theo_noi_dung`, `Ban_chinh_PDF_kem_DOCX_dinh_kem_duoc_luu_rieng`.
+- **Mục 1 – Thay QuestPDF bằng PDFsharp-MigraDoc (IPdfRenderer, font Noto OFL nhúng)**: ĐÃ XONG.
+  - Lý do: QuestPDF Community loại trừ khu vực công (UTC là trường công lập). Chọn PDFsharp-MigraDoc **6.2.4 (MIT)**. Không dùng 6.5.0 vì NuGet khai báo AGPL-3.0-only (cả PDFsharp và PDFsharp-MigraDoc 6.5.0).
+  - `IPdfRenderer` và `PhieuGiaoPdfDuLieu` ở Application; `MigraDocPdfRenderer` ở Infrastructure/Pdf; `NotoFontResolver` nạp font từ resource `Upm.Fonts.*`.
+  - Font: Noto Sans Regular/Bold (SIL OFL 1.1, bản quyền The Noto Project Authors), nằm ở `src/Upm.Infrastructure/Assets/Fonts/` cùng `OFL.txt`. Gói npm `@expo-google-fonts/noto-sans@0.4.2` (ghi MIT) chỉ là nguồn đóng gói; giấy phép của font là OFL.
+  - Test: `PhieuGiaoPdfTests` trích xuất text bằng PdfPig 0.1.16 (Apache-2.0, chỉ dùng cho test) và kiểm chữ có dấu tiếng Việt.
+  - QuestPDF đã gỡ khỏi `Directory.Packages.props`, csproj và `PhieuGiaoPdfBuilder.cs`.
+- **Mục 6 – FE: sửa mốc tiến độ, nhập đạo văn thủ công (gate ThamSoDaoVan.Bat)**: CHƯA LÀM. Đang dở ở bước lập kế hoạch.
+  - (a) Sửa mốc: dùng `tienDoMocDanhSach` và `tienDoMocCapNhat` (đã có API), hiển thị cho PhanCongQuanLy/DotQuanLy.
+  - (b) Nhập đạo văn thủ công: API `quyenNhapTayDaoVan` đã có, còn thiếu `GET svtrongdot/{id}/dao-van/cau-hinh` (Bat, ngưỡng) để FE ẩn/hiện. Cần thêm endpoint, sinh lại `web/openapi/swagger.json`, rồi chạy `npm run gen:api`.
+  - (c) FE test cho cả hai phần.
+- **Mục 7 – Ghi nhận việc dời sang Phần 13**: ĐÃ XONG (xem "Việc dời sang Phần 13").
+
+## Việc dời sang Phần 13
+
+- **C03 tạm dừng**: tạm dừng có thời hạn chưa làm. Hiện chỉ có xin dừng → RUT (Phần 9). Phần 13 làm luồng tạm dừng qua `DonTu` (loại tạm dừng) để BM/khoa duyệt, có ngày hết hạn và tự quay lại đúng trạng thái.
+- **Hồ sơ liêm chính (D11)**: khi điểm đạo văn vượt ngưỡng, hiện chỉ ghi nhận kết quả kiểm tra. Hồ sơ liêm chính (biểu mẫu, người mở, quy trình khoa/Phòng ĐT/hội đồng) chưa xây dựng, chờ BA trả lời câu hỏi Phần 10 về D11.
+
+## Nợ kỹ thuật
+- [Phần 10b] ĐÃ XỬ LÝ: `FileDinhKem` đã có trong client sau khi chạy gen:api (mục 6b). Còn lại: UI SV chưa cho chọn file đính kèm DOCX.
+- [Phần 10b] Migration `TepDinhKemForeignKeys` thêm FK: DB dev/UAT đã có `FileId` mồ côi sẽ làm `database update` lỗi. Chạy truy vấn kiểm tra trước khi áp migration.
+- [Phần 10b] Cột `DongHDNhanXet` chưa có trong DTO `BaoCaoTienDoItem`: FE chưa hiển thị nhận xét đồng HD. Cần thêm vào DTO, chạy `npm run gen:api` rồi làm hiển thị trên tab GV. (Còn mở.)
+
+- Nâng Node.js lên ≥ 22.22.3 (hoặc 24 LTS) rồi `ng update @angular/core@22 @angular/cli@22` và `ng-zorro-antd@22`.
+- npm 10.9.4 lỗi `edgesOut` khi dựng cây phụ thuộc từ đầu (peer deps của vitest) – lần cài đầu dùng `npx npm@11 install`.
+  Khi nâng Node/npm thì bỏ ghi chú trong README.
+- CSS NG-ZORRO đang nạp toàn bộ (`ng-zorro-antd.min.css`); tối ưu bằng cách chỉ import style các component dùng (Less) và hạ budget.
+- Chưa có `IFileStorage`, `IQldtGateway`, gửi email (Mailpit mới chỉ có trong docker-compose) – làm ở các phần tương ứng.
+- Chưa cấu hình FluentValidation (chưa có request nào cần validate) – thêm khi có use case đầu tiên.
+- ~~Cảnh báo EF "No instantiatable types implementing IEntityTypeConfiguration"~~ – đã hết ở Phần 2.
+- ~~`SystemCurrentUser` luôn trả null~~ – đã thay bằng `HttpCurrentUser` ở Phần 3.
+- Chưa có màn hình quản lý tài khoản/phân quyền, đổi mật khẩu, quên mật khẩu – làm cùng Phần 6 (danh mục/quản trị).
+- Bộ đếm đăng nhập sai (`DangNhapSaiTracker`) và rate limiter nằm trong bộ nhớ một instance – chạy nhiều instance API
+  cần chuyển sang distributed cache (Redis/SQL Server) và rate limiter phân tán.
+- Chưa có màn hình Hangfire riêng trong FE (admin mở `/hangfire?access_token=` thủ công).
+- Chưa có job dọn RefreshToken hết hạn/thu hồi (Hangfire) – bảng sẽ lớn dần.
+- Chưa có SSO/LDAP của trường; `LoaiTK = HeThongNgoai` chưa có cơ chế xác thực (API key / client credentials).
+- `IScopeFilter` đã khai báo 22 loại entity; các bảng con còn lại (YKienGVHD, KetQuaDocDuyet, BienBan, LichNhacViec…)
+  khai báo khi có màn hình dùng tới.
+- AuditLog chưa có màn hình xem và chưa phân vùng/lưu trữ dài hạn.
+- Đổi cơ sở trên header đang "tải lại route"; các trang dữ liệu sau này nên phản ứng theo signal `coSoDangLamViec`.
+- Chưa có bảng File (metadata file đính kèm) – các cột *FileId chưa có FK; thêm khi làm IFileStorage.
+- Luật "GVHD ≠ GVĐD", "LyDoKhongDongY bắt buộc khi DongY = 0", "VongDoc ≤ 2", "MaxSV ≤ 3" chưa có CHECK ở DB – sẽ chặn ở
+  tầng nghiệp vụ (Phần 4–10); cân nhắc thêm CHECK/trigger sau.
+- Chưa có CI (GitHub Actions/Azure DevOps) chạy build + test.
+- **[Phần 4]** `RuleSet` chưa có cột cho: hạ hạng khi vi phạm liêm chính (UTC-2026 – đang là tham số
+  `haHangKhiViPhamLiemChinh` của `ThamSoQuyChe.Tu`, mặc định false), ngưỡng chênh lệch điểm HĐ (⚠O9 – đang mặc định 2,0 ở
+  `ThamSoTinhDiem`), thang điểm chữ. Thêm cột + migration khi BA chốt (Phần 5+).
+- **[Phần 4]** `KyLuatSV.MucKyLuat` là chuỗi từ CTSV – Application cần ánh xạ sang enum `MucKyLuat` (khi làm đồng bộ CTSV).
+- **[Phần 4]** Chưa cài `ILichHocKy` (ngày kết thúc học kỳ) ở Infrastructure; chưa có O4/D14 (dừng đếm hạn hoãn khi nghỉ
+  tạm thời – `ThamSoBoMon.DungHanKhiNghiTamThoi`) – làm cùng job HOAN_BAO_VE.
+- **[Phần 4]** Chưa có luật: trừ điểm vi phạm khi bảo vệ (F07, `LichBaoVe.TruDiemViPhamPct`), vắng không lý do → điểm BV 0
+  (E07), đạo văn vượt ngưỡng (D11), GVĐD đồng ý nhưng chưa nhập điểm (D10), quota GVHD, tính GPA từ bảng điểm (đang nhận GPA
+  thô từ QLĐT), xếp loại tốt nghiệp từ GPA (`HaHang` nhận xếp loại có sẵn).
+- **[Phần 4]** K4 hiện = "không còn học phần bắt buộc tính điểm nào chưa tích lũy"; chưa so tổng TC tích lũy với
+  `ChuongTrinhDaoTao.TongTCYeuCau` (cần dữ liệu nhóm tự chọn của CTĐT).
+
+- **[Phần 7]** QĐ giao chưa upload file scan (`FileScanId` nhận id nhưng chưa có `IFileStorage` / bảng File).
+- **[Phần 7]** Chưa có API/màn hình `MocTienDo` (mốc tiến độ chi tiết của đợt) – làm cùng UC-3.
+- **[Phần 7]** Chưa chặn thêm SV vào đợt mới khi SV còn hồ sơ đang thực hiện ở đợt khác (chờ BA).
+- **[Phần 7]** `GpaTichLuy` của snapshot xét giao = 0 (chưa có nguồn GPA); `MucKyLuat` chuỗi CTSV vẫn chưa ánh xạ.
+- **[Phần 7]** `WorkflowController` (Phần 5) chưa đặt `Name` cho route → hàm sinh có tên dài (`apiV1SvtrongdotIdLichSuTrangThaiGet`).
+- **[Phần 7]** `quan-tri/` (Phần 6) vẫn dùng service HttpClient viết tay thay vì client sinh từ OpenAPI (đã có sau khi sinh lại).
+- **[Phần 7]** Trang đợt chưa tự tải lại khi đổi cơ sở ở header (đang dựa vào tải lại route).
+
+## Câu hỏi cho BA
+
+- ✅ **ĐÃ GIẢI QUYẾT (Phần 3b)** – ~~[Phần 2] Cột audit NgayTao/NguoiTao/NgaySua~~: BA quyết định thêm NgayTao, NguoiTaoId,
+  NgaySua, NguoiSuaId cho mọi bảng nghiệp vụ trừ log và bảng đồng bộ có DongBoLuc (migration `AuditColumns`).
+- ✅ **ĐÃ GIẢI QUYẾT (Phần 3b)** – ~~[Phần 2] CoSoId trên mọi bảng nghiệp vụ~~: BA quyết định chỉ bảng gốc có CoSoId, bảng con
+  lọc qua bảng gốc (CLAUDE.md §5.8 đã sửa).
+- **[Phần 2] Ngày hiệu lực RuleSet** (HieuLucTu) của UTC-2021 và UTC-2026 – đang tạm 01/09/2021 và 01/09/2026.
+- **[Phần 2] Định dạng mã học kỳ** từ QLĐT (đang giả định `"2024.1"`, tối đa 10 ký tự).
+- **[Phần 2] BangDiem.DiemChu / Diem4** thiết kế không ghi `null` nhưng điểm I, X, R, đang học không có điểm số →
+  đang cho phép NULL. Xác nhận cách QLĐT trả các trường hợp này.
+- **[Phần 2] ThanhVienHoiDong**: một GV có thể xuất hiện 2 lần trong cùng HĐ (bị thay rồi quay lại)? Hiện không đặt unique.
+- **[Phần 3] Ma trận phân quyền** để BA rà: xem `docs/PHAN-QUYEN.md` (các ô ⚠). Câu hỏi cụ thể bên dưới.
+- **[Phần 3] Bảng vai trò → quyền** (`BangQuyen`) suy từ mục Actor của đặc tả – cần BA rà: Giáo vụ có xem báo cáo?
+  Lãnh đạo Khoa có phân công GVHD? GV thường có xem danh sách SV cả khoa hay chỉ SV mình hướng dẫn/đọc duyệt?
+- **[Phần 3] Đăng nhập**: trường có SSO (CAS/LDAP/Microsoft 365) cần tích hợp không? Chính sách mật khẩu, khóa tài khoản?
+- **[Phần 3] Trưởng Bộ môn** có được xem toàn bộ SV của khoa (để phân công) hay chỉ SV đã được gán vào bộ môn?
+- **[Phần 4] Hội đồng 4 thành viên**: đặc tả chỉ nêu quorum HĐ 3 (CT + TK + 1 UV) và HĐ 5 (CT + TK + 2 UV). Đang tạm
+  ⌊(n − 1)/2⌋ → HĐ 4 cần CT + TK + 1 UV. Xác nhận?
+- **[Phần 4] UTC-2026 hạ hạng**: có giữ "kỷ luật ≥ cảnh cáo" như UTC-2021 không (seed đang `HaHangKhiKyLuat = true`), và
+  "vi phạm liêm chính" xác định từ nguồn nào (CTSV, kết quả đạo văn, quyết định của HĐ)?
+- **[Phần 4] Bảo vệ trực tuyến**: "tất cả đồng ý" là mọi thành viên có mặt hay mọi thành viên trong quyết định thành lập HĐ?
+  Đang dùng: mọi thành viên có mặt.
+- **[Phần 4] Chênh lệch ≥ 2,0 (O9)**: đang CHẶN chốt điểm đến khi Chủ tịch xác nhận – hay chỉ cảnh báo, vẫn cho chốt?
+- **[Phần 4] Học kỳ liền kề** khi xét bảo vệ ở học kỳ hè: đang lấy kỳ 1 năm học kế tiếp. Xác nhận?
+- **[Phần 7] A19 sau KHONG_DU_DK**: đã thêm T01R/T02R cho hồ sơ không đủ ĐK được xét lại (trước QĐ) mà đủ điều kiện → quay về
+  CHO_XET trong CÙNG đợt. Hay SV phải chờ đợt sau (tạo hồ sơ làm lại)?
+- **[Phần 7] A21**: hồ sơ KHONG_DU_DK ở đợt trước (chưa từng được giao ĐATN) có tính là "làm lại" (LanLamLai + 1, ảnh hưởng
+  hạ hạng) không? Đang theo thiet-ke.md: có.
+- **[Phần 7]** Có chặn thêm SV vào đợt mới khi SV còn hồ sơ đang thực hiện ở đợt khác? Kết quả xét có cần "công bố" trước khi
+  SV thấy không (đang hiển thị ngay sau khi xét)?
+
+### Phần 6 – Danh mục, RuleSet, tham số và đồng bộ (2026-11-09)
+
+- Thêm API danh mục có phân trang, tìm kiếm, sắp xếp và áp dụng `IScopeFilter` cho Cơ sở, Khoa, Bộ môn, Giảng viên, Phòng bảo vệ, CTĐT, Học phần và liên kết CTĐT–Học phần. Giảng viên nhận `QuotaToiDa`/`LoaiGV`; xóa danh mục có dữ liệu được xử lý theo trạng thái sử dụng.
+- Thêm quản lý tài khoản và gán nhiều vai trò theo một phạm vi cấp Cơ sở/Khoa/Bộ môn; mật khẩu được băm qua `PasswordHasher`.
+- Thêm API RuleSet xem/tạo/sửa/nhân bản, gán khoảng khóa học, cấu hình `ThamSoBoMon` và `ThamSoDaoVan`. RuleSet cùng tham số/gán khóa bị khóa sau khi đã có snapshot `XetDieuKien` hoặc `DiemDATN`; các guard trả mã lỗi nghiệp vụ.
+- Thêm `IQldtGateway` và import CSV/XLSX cho SinhVien, BangDiem, KyLuatSV, ThongTinTienDoSV. Preview kiểm tra từng dòng và khóa tự nhiên trùng, chỉ xác nhận mới ghi; upsert ghi `NguonDongBo`/`DongBoLuc`. Migration `ImportSyncProvenance` bổ sung dấu nguồn cho SinhVien, KyLuatSV và ThongTinTienDoSV.
+- Thêm bảng `BangServerComponent`, trang danh mục và tài khoản dùng typed reactive forms, trang RuleSet so sánh phiên bản/hiển thị cảnh báo O1/O2 và chỉnh tham số, cùng quy trình import ba bước.
+- Kiểm chứng: `dotnet build Upm.sln --no-restore` thành công, 0 warning; `dotnet test tests/Upm.Domain.Tests/Upm.Domain.Tests.csproj --no-restore` 262 pass; `npm run build` thành công; `npm test` 26 pass. Integration tests đã biên dịch nhưng không thể chạy do máy hiện tại không kết nối được Docker Engine (Testcontainers báo không kết nối `npipe://./pipe/docker_engine`).
+- Giới hạn hiện tại: test preview import với database và test khóa RuleSet ở tầng service nằm trong integration test nên cần chạy lại khi Docker khả dụng. Parser Excel đọc worksheet đầu tiên của `.xlsx`; không hỗ trợ định dạng `.xls`.
+
+### Phần 7 – UC-1: Quản lý đợt & xét điều kiện giao ĐATN (2026-11-09)
+
+**Backend**
+- `DotDATN`: tạo / sửa / đóng theo cơ sở (kiểm phạm vi), mã đợt duy nhất, năm học `YYYY-YYYY`, HK 1–3, 12–13 tuần,
+  hạn nộp quyển ≥ ngày bắt đầu; không đổi năm học / học kỳ khi đợt đã có kết quả xét (kỳ xét quyết định đúng/trễ tiến độ).
+- Thêm SV vào đợt: chọn từng hồ sơ hoặc **theo lọc** (khóa, ngành, từ khóa) → `SVTrongDot` CHO_XET; chặn trùng
+  (UK DotId + SinhVienId + CTDTId → `UPM_DOT_HO_SO_DA_TON_TAI`); SV học 2 CTĐT = 2 hồ sơ (A18); **A11** nghỉ học tạm thời
+  không vào đợt (luật `DuaVaoDot` ở Domain; thêm trực tiếp → `UPM_A11_NGHI_TAM_THOI`, thêm theo lọc → bỏ qua + báo lý do);
+  **A21** tự liên kết hồ sơ PHAI_LAM_LAI/KHONG_DU_DK gần nhất (đợt trước, chưa được làm lại) qua `DATNWorkflow.TaoHoSoLamLai`
+  (HoSoTruocId, LanLamLai + 1). Danh sách ứng viên báo `CoTheThem`, `LyDoKhongThem`, `HoSoTruocId`.
+- `XetGiaoBatchRunner`: RuleSet theo KHÓA qua `ChonRuleSet.TheoKhoa` (A15/A16) → `XetGiao.Xet` (kỳ xét = năm học + HK của đợt,
+  ngày xét = `IClock.Today`) → snapshot `XetDieuKien` (+ `MaNgoaiLe`, RuleVersion) + `XetDieuKienChiTiet` → T01/T02 qua
+  `IWorkflowService.TransitionHeThongAsync`; DU_DK giữ CHO_XET chờ đề tài + QĐ. Xử lý theo lô 50 hồ sơ, mỗi hồ sơ một
+  transaction + `sp_getapplock` → **idempotent** (chỉ xét hồ sơ CHO_XET chưa có snapshot; chạy 2 lần / song song không nhân đôi).
+  Lỗi dữ liệu của một SV (thiếu tiến độ, RuleSet…) không dừng cả đợt – ghi vào danh sách lỗi của job.
+- Job Hangfire `XetGiaoDotHangfireJob` (chỉ chạy theo lệnh, không tự retry); `IXetGiaoJobScheduler` nhớ job gần nhất của đợt
+  (hash Hangfire), chặn chạy khi lượt trước chưa xong (`UPM_XET_GIAO_DANG_CHAY`), đọc tiến độ / lỗi từ job parameter.
+- **A19 xét lại**: chỉ khi chưa có QĐ giao (`UPM_A19_DA_CO_QUYET_DINH_GIAO`); lưu snapshot `LoaiXet = XetLai`, giữ snapshot cũ;
+  kết quả đổi KHONG_DU_DK* → DU_DK thì chuyển **T01R/T02R** (mới) về CHO_XET. Fact workflow lấy snapshot Giao/XetLai mới nhất.
+- **A20 khiếu nại**: SV gửi `DonTu` loại `KhieuNaiXetGiao` (một đơn chờ xử lý / hồ sơ; không khiếu nại khi đã có QĐ);
+  Phòng ĐT chấp nhận → xét lại; từ chối → bắt buộc lý do (`UPM_KHIEU_NAI_LY_DO_TU_CHOI_BAT_BUOC`).
+- **QĐ giao**: số QĐ (duy nhất theo cơ sở), ngày ký, người ký, FileScanId (chưa có upload) + danh sách hồ sơ CHO_XET có kết quả
+  gần nhất DU_DK và ĐÃ có đề tài (`UPM_QUYET_DINH_CHUA_CO_DE_TAI`) → `QuyetDinh` (`DaKhoaDuLieu = 1`) + `QuyetDinhDoiTuong` →
+  T03 qua workflow (LichSuTrangThai.QuyetDinhId, AuditLog có số QĐ), tất cả trong một transaction.
+- API `/api/v1`: `dot-datn` (CRUD, đóng, `sinh-vien` phân trang + lọc trạng thái/cờ/kết quả + thống kê, `sinh-vien/theo-loc`,
+  `sinh-vien-ung-vien`, `xet-giao/chay`, `xet-giao/jobs/{jobId}`, `xet-giao/jobs/gan-nhat`, `khieu-nai`, `quyet-dinh-giao`),
+  `svtrongdot/{id}/xet-giao`, `svtrongdot/{id}/xet-lai`, `ho-so-cua-toi/xet-giao`, `ho-so-cua-toi/{id}/khieu-nai-xet-giao`,
+  `don-tu/{id}/xu-ly-khieu-nai-xet-giao`. Mọi action có `Name` (operationId).
+- **JSON enum dạng chuỗi** cho toàn API (`JsonStringEnumConverter`, vẫn nhận số khi đọc).
+- Migration `XetGiaoSnapshotExplanation` (XetDieuKienChiTiet.MaNgoaiLe, LyDo) và `XetGiaoKetLuanMaNgoaiLe` (XetDieuKien.MaNgoaiLe).
+- Seeder: SV kịch bản trễ tiến độ (A07, `DungTienDo = false`) có `KyCuoiKeHoach` = HK2 năm học trước kỳ xét mẫu 2026.1
+  (trước đây trùng SV đúng tiến độ nên A06 và A07 không thể cùng đúng trong một đợt). **DB dev cũ cần seed lại** (drop DB) để thấy A07.
+
+**Frontend**
+- Sinh lại client `ng-openapi-gen` (thêm service DotDATN, XetGiao, HoSoCuaToi, DonTu, Workflow, DanhMuc…).
+- `features/dot-datn`: danh sách đợt (tìm kiếm, phân trang, drawer mở/sửa đợt – Typed Reactive Form); chi tiết đợt có tab
+  **Sinh viên & xét giao** (lọc theo trạng thái kèm số lượng, kết quả xét, cờ nợ TC / chưa qua TTTN, tìm kiếm; nút chạy xét +
+  thanh tiến độ poll 1 giây, khôi phục lượt gần nhất khi tải lại, danh sách lỗi từng SV; drawer thêm SV), **Khiếu nại** (chấp nhận /
+  từ chối có lý do), **Quyết định giao** (chỉ chọn được hồ sơ đủ ĐK đã có đề tài). Drawer kết quả xét: snapshot + lịch sử trạng thái + nút xét lại.
+- `shared/components/snapshot-xet-giao`: bảng dễ đọc cho người không phải dev – kết luận, mã ngoại lệ (tooltip giải thích A01–A21),
+  G1/G2/G3, TTTN, cờ (giải thích bằng lời), từng học phần chưa tích lũy (tình trạng, có tính vào giới hạn hay không, lý do), tổng TC;
+  chọn được các lần xét cũ (A19).
+- `features/ho-so`: SV xem "Kết quả xét giao ĐATN" từng hồ sơ, gửi khiếu nại, xem phản hồi.
+- ESLint: khai báo control NG-ZORRO cho `label-has-associated-control`; sửa 12 lỗi lint tồn từ Phần 6 (`quan-tri/`).
+
+**Test**: Domain +15 (`DuaVaoDotTests` A11/A12; T01R/T02R A19). Integration +8 (`XetGiaoDotTests`): seed HN cho đúng A01–A08,
+A10, A13, A14 (+A09, A16), chạy lại runner + job Hangfire không nhân đôi snapshot / lịch sử, bộ lọc tab SV; seed HCM A10 (hình sự),
+A11, A12, **A15 K64 + K67 cùng đợt** áp UTC-2021 / UTC-2026; A19 + QĐ giao (chặn chưa đề tài, T03, khóa, chặn xét lại, trùng số QĐ);
+QĐ chặn hồ sơ không đủ ĐK; A20 khiếu nại; A18; A21; phạm vi cơ sở + đóng đợt. Frontend +7 (component snapshot, trang SV).
+
+Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 367/367 (277 domain + 90 integration, SQL Server thật qua Testcontainers);
+`npm run build`, `npm run lint` (0 lỗi), `npm run format:check` xanh; `npm test` 33/33. Chạy thật trên API dev: mở đợt HN, thêm
+12 SV K65 theo lọc, job Hangfire 12/12, kết quả đúng từng kịch bản (trừ A07 do DB dev seed trước khi sửa seeder).
+
+#### Quyết định thiết kế (Phần 7)
+
+- **T01R/T02R** (KHONG_DU_DK / KHONG_DU_DK_CHUYEN_THAY_THE → CHO_XET) thêm vào bảng workflow để A19 "cho xét lại" có hiệu lực
+  trước QĐ; thiết kế T01–T22 coi KHONG_DU_DK là trạng thái kết thúc. Theo đặc tả (A19) – xem Câu hỏi cho BA.
+- Snapshot xét giao dùng lại cột K* của `XetDieuKien`: K1 = G1, K2 = G2, K4 = G3, K6 = đã đạt TTTN; K3, K5 null; `GpaTichLuy = 0`
+  (xét giao không dùng GPA, cột NOT NULL). DTO đặt tên rõ G1/G2/G3.
+- Kết quả xét có hiệu lực = snapshot Giao/XetLai mới nhất. Xét lại do người dùng → `TransitionAsync` (ghi người thực hiện);
+  job → `TransitionHeThongAsync`.
+- Chạy lại job chỉ xét hồ sơ **chưa có kết quả**; hồ sơ đã có kết quả mà điểm thay đổi thì dùng "Xét lại" từng hồ sơ (A19).
+- Trang kết quả của SV lọc theo `SinhVienId` của chính mình (không qua IScopeFilter).
+- Integration test cố định "hôm nay" = 09/11/2026 (kỷ luật mẫu hiệu lực 01/09/2026–30/06/2027) và đăng nhập TRƯỚC khi dịch
+  đồng hồ, vì JwtBearer kiểm hạn token theo giờ thật.
+
+### Phần 8 – UC-2: Đề tài & phân công (2026-11-09)
+
+**Backend** (`Upm.Domain/Rules/DeTaiRules.cs`, `Upm.Infrastructure/DeTaiPhanCong/DeTaiService.cs`, `DeTaiController`)
+- **B01/B02**: đề tài mặc định 1 SV; 2–3 SV chỉ với đề tài chế tạo / hệ thống, và chờ Bộ môn duyệt (`UPM_B01_SO_SV_KHONG_HOP_LE`, `UPM_B02_NHOM_KHONG_HOP_LE`).
+- **B04**: SV tự đề xuất (`sv-de-xuat`) → trạng thái `Nhap` chờ GV được đề nghị xác nhận → `ChoDuyet` → Bộ môn duyệt → `DaDuyet`.
+- **B10**: cảnh báo trùng sau khi chuẩn hóa không dấu (`ChuanHoa`) và độ giống Dice bigram ≥ 0,85 trên tên, hoặc mô tả khi tên đã ≥ 0,6; so với đề tài các đợt khác cùng cơ sở; trả danh sách `trungVoi`.
+- **Nguyện vọng**: SV đăng ký 1–5 đề tài có thứ tự; GV duyệt trúng/trượt; đề tài **khóa khi đủ MaxSV** (`UPM_DE_TAI_DA_DU_SV`); trúng thì gắn `SVTrongDot.DeTaiId`.
+- **B05**: `goi-y-phan-cong` chỉ **gợi ý** (GV tải thấp nhất còn chỗ, cùng bộ môn đề tài), không ghi dữ liệu; Trưởng BM xác nhận bằng `phan-cong`.
+- **B03**: quota GV = `GiangVien.QuotaToiDa`, đếm số SV/đợt có GV còn hiệu lực; vượt → chặn, trừ khi **Trưởng BM** xác nhận ngoại lệ (`VuotQuotaXacNhan`), khi đó `VuotQuotaDuyetBoiId` ghi người duyệt (có audit log).
+- **B06**: GVĐD ≠ GVHD, đồng HD không trùng (chặn cứng).
+- **B07**: GV tự khai báo xung đột với SV (`giang-vien/xung-dot`, bảng mới `KhaiBaoXungDot`); phân công bị chặn nếu có xung đột.
+- **B11**: GV ngoài trường chỉ được tham gia khi có GV cơ hữu cùng đứng tên.
+- **B08**: SV xin đổi GVHD sau QĐ (`DonTu` loại `DoiGVHD`); Trưởng BM duyệt → QĐ điều chỉnh (`DieuChinh`), **dòng GVHD cũ đóng `NgayKetThuc` + lý do, dòng mới gắn `QuyetDinhId`** (giữ lịch sử, không xóa; xem `lich-su-phan-cong`).
+- **B09**: đổi tên/nội dung đề tài (`DonTu` `DoiDeTai`) chỉ trước hạn = mốc M1 tuần 3–4 nếu có `MocTienDo`, không thì `NgayBatDau + 27 ngày`; quá hạn → `UPM_B09_QUA_HAN_DOI_DE_TAI`.
+- **T03 hoàn thiện** (Phần 7): ghi nhận QĐ giao yêu cầu thêm **GVHD còn hiệu lực** (`UPM_QUYET_DINH_CHUA_CO_GVHD`).
+- Phạm vi Trưởng BM: hồ sơ SV được lọc theo **khoa của các bộ môn** mà BM quản lý (vì `PhamViTruyCap` không mang khoa cho vai trò gắn bộ môn).
+- Migration `DeTaiKhaiBaoXungDot` (bảng `KhaiBaoXungDot`); `LoaiDon.DoiGVHD` (lưu chuỗi, không đổi cột).
+
+**Frontend**: `features/de-tai` – chọn đợt; tab GV (đề tài của tôi, xác nhận đề xuất SV, đề xuất đề tài + cảnh báo trùng, duyệt SV đăng ký); tab SV (danh mục đề tài mở, nguyện vọng theo thứ tự, tự đề xuất, xin đổi GVHD/đề tài); tab Trưởng BM (duyệt đề tài, bảng tải GV x/quota màu theo `MucTaiGiangVien`, phân công chọn nhanh + gợi ý, đơn điều chỉnh, lịch sử phân công). Thêm endpoint đọc `de-tai/dot`, `de-tai/bo-mon`, `de-tai/gv-de-nghi`.
+
+**Test**
+- Domain: `DeTaiRulesTests` – B01…B11 (mỗi mã ≥ 1 test), kèm mức tải GV.
+- Integration `DeTaiPhanCongTests` (6): B01/B02/B10 (đề xuất GV, cảnh báo trùng năm trước), B04 (SV tự đề xuất → GV xác nhận → BM duyệt), B05 + khóa đề tài khi đủ SV + gợi ý không ghi, B03/B06/B07/B11 (gồm Trưởng BM duyệt ngoại lệ quota và ghi lịch sử), B08 (đổi GVHD giữ lịch sử, T03 sau phân công), B09 (trong hạn đổi được / quá hạn bị chặn).
+- Frontend: `de-tai-nhan.spec.ts` (3 test).
+
+**Kiểm chứng**: `dotnet build` 0 cảnh báo; `dotnet test` 304/304 domain + 96/96 integration; `npm run lint`, `format:check`, `npm run build` xanh; `npm test` 36/36.
+
+**Nợ kỹ thuật (Phần 8)**
+- **Kéo-thả CDK** cho bảng phân công chưa làm; đang dùng chọn nhanh (select) + gợi ý.
+- **B08/B09** đặc tả ghi "GVHD + BM duyệt": mới có bước Trưởng BM duyệt, chưa có bước GVHD đồng ý trước.
+- **Khung thời gian nguyện vọng** chưa cấu hình (hiện mở khi đợt đang `Mo`).
+- **Phạm vi Trưởng BM theo khoa** (không theo bộ môn) với hồ sơ SV – xem BA.
+- **KhaiBaoXungDot** không có trong thiet-ke.md: bổ sung để thực thi B07.
+- Phần 7 `quan-tri` vẫn dùng service viết tay (đã có client sinh tự động để chuyển dần).
+
+**Câu hỏi cho BA (Phần 8)**
+- B08/B09: có bắt buộc GVHD đồng ý trước khi Trưởng BM duyệt đơn đổi GVHD / đổi tên đề tài?
+- B09: hạn đổi đề tài có phải đúng mốc M1 (tuần 3–4) hay theo cấu hình riêng?
+- Nguyện vọng: khung thời gian đăng ký (ngày mở / đóng) do ai cấu hình?
+- B02: đề tài nhóm có cần Bộ môn duyệt riêng cho từng nhóm, hay chỉ cần duyệt đề tài?
+- B07: người thân / đồng HD làm GVĐD – danh sách khai báo do GV tự nhập hay do khoa rà soát?
+
+### Phần 9 – UC-3a: Phiếu giao nhiệm vụ & tiến độ 3 mốc (2026-11-09)
+
+**Backend**
+- **Mốc tiến độ** (`MocTienDo`): tự sinh khi tạo đợt (M1 cuối tuần 4, M2 cuối tuần 9 yêu cầu 60%, M3 = ngày nộp quyển); đợt cũ được sinh bù khi truy cập. Sửa hạn / yêu cầu % (60–70, chỉ M2) qua `PUT tien-do/moc/{id}` cho Phòng ĐT hoặc Trưởng BM (có audit log).
+- **Phiếu giao nhiệm vụ** (`PhieuGiaoNhiemVu`): GVHD còn hiệu lực lập cho **từng hồ sơ** (nhóm có phiếu riêng, test `Nhom_2_SV_co_phieu_rieng_va_PDF_dung_dinh_dang`); xuất PDF bằng QuestPDF (`PhieuGiaoPdfBuilder`).
+- **Báo cáo tiến độ** (`BaoCaoTienDo`): SV nộp file (PDF/DOCX, giới hạn `Files:..`/`TepOptions.KichThuocToiDaMB`) + % hoàn thành + **cam kết AI (C07)** (cột mới `CamKetAI`, `ThoiDiemCamKetAI`). `KetQua` = Dat / CanhBao (dưới yêu cầu M2, C02) theo luật `TienDoRules`. GVHD nhận xét và chấm điểm tiến độ.
+- **Trạng thái mốc**: đã nộp → kết quả báo cáo; quá hạn chưa nộp → `KhongNop` (C01, tính khi đọc, không lưu).
+- **T04** (DA_GIAO → DANG_THUC_HIEN) chuyển **tự động** khi đến ngày bắt đầu đợt (job hằng ngày); `DATNWorkflow.T04` đổi thành chuyển hệ thống (`HeThongDuocPhep = true`).
+- **Job nhắc việc hằng ngày** (`NhacViecService`, Hangfire `IRecurringJobManager` 01:00 theo `Clock:TimeZone`): nhắc trước hạn 3 ngày; cảnh báo C01 (quá hạn) và C02 (dưới yêu cầu) cho SV + GVHD + Trưởng BM của bộ môn GVHD. Gửi **thông báo trong app** (`ThongBao`, bảng mới) và **email** (MailKit → SMTP; dev: Mailpit `localhost:1025`).
+- **Chống gửi trùng**: dùng lại bảng `LichNhacViec` của ERD-07 với **UK (SVTrongDotId, LoaiNhac, HanNgay)**; bản ghi được tạo trước khi gửi nên chạy lại trong ngày không gửi lại. Thêm hai giá trị `LoaiNhac`: `QuaHanMocTienDo` (C01), `CanhBaoBaoCaoTienDo` (C02).
+- **Đơn** (`DonTu`): gia hạn (GiaHan) do GVHD (hoặc Trưởng BM) duyệt, **hạn mới phải sau hạn cũ (C05)**, áp cho mốc chưa nộp đầu tiên; xin dừng (XinDung) do Trưởng BM duyệt → **T06 RUT** qua máy trạng thái (C04).
+- **Gợi ý RUT (C04)**: bỏ từ 2 mốc trở lên (`KhongNop`) → cờ `canNhacRut` cho Bộ môn; **không tự chuyển trạng thái**.
+- **Tạm dừng (C03)**: Phòng ĐT chuyển T05 qua `POST svtrongdot/{id}/tam-dung` (điều kiện: SV nghỉ học tạm thời).
+- Thông báo: `GET thong-bao`, `POST thong-bao/{id}/doc`.
+- Migration `TienDoTepThongBao` (bảng `TepDinhKem`, `ThongBao`, cột cam kết AI, UK `LichNhacViec`).
+
+**Frontend**: `features/tien-do` – chọn đợt; tab SV (timeline 3 mốc có màu, nộp báo cáo kèm cam kết AI, tải phiếu PDF, xin gia hạn / xin dừng, thông báo); tab GVHD (bảng SV × 3 mốc, nhận xét và chấm điểm, duyệt đơn gia hạn); tab Bộ môn (SV chậm C01/C02, gợi ý RUT, bảng 3 mốc, duyệt đơn xin dừng).
+
+**Test**: Domain `TienDoRulesTests` (C02, C01, C04, C05, C07 và tuần/hạn mặc định) 11/11; Integration `TienDoTests` (6): mốc tự sinh; nhóm 2 SV có phiếu riêng + PDF hợp lệ + GVHD khác bị chặn; nộp báo cáo (thiếu cam kết → 422, file exe → 422, dưới 60% → CanhBao, nhận xét GVHD); **job không gửi trùng** (chạy hai lần, lần hai 0 email) và T04 tự động; bỏ 2 mốc → gợi ý RUT, không tự chuyển, C01 gửi SV; gia hạn C05 (hạn mới không sau hạn cũ bị chặn) và xin dừng → RUT.
+
+**Quyết định thiết kế (Phần 9)**
+- `LichNhacViec` của ERD-07 được dùng lại (không tạo bảng mới trùng nghĩa); dedupe theo **hồ sơ + loại + hạn** (ERD không có người nhận) → cả nhóm người nhận cùng một lần gửi, mỗi người nhận một thông báo.
+- Email ưu tiên địa chỉ nghiệp vụ của SV/GV (`@st.utc.edu.vn`, `@utc.edu.vn`), sau đó mới tới email tài khoản.
+- `RecurringJob` tĩnh không dùng được với DI (lỗi `JobStorage.Current`): đăng ký qua `IRecurringJobManager` (đã sửa khi chạy API thật).
+- Gia hạn áp dụng cho **mốc chưa nộp đầu tiên** (không gắn mốc cụ thể trong đơn).
+- Phạm vi Trưởng BM: hồ sơ được lọc theo khoa của các bộ môn (đồng bộ Phần 8).
+
+**Giấy phép & phụ thuộc (cần xác nhận)**
+- **[Đã thay ở Phần 10b mục 1 – không còn dùng] QuestPDF 2026.9.1 (gói Community)**: miễn phí cho tổ chức có doanh thu năm dưới 1 triệu USD. CLAUDE.md cấm thư viện có giấy phép thương mại **bắt buộc**; Community không bắt buộc nhưng có điều kiện. Cần xác nhận hoặc thay bằng bộ dựng PDF khác.
+- **MailKit 4.18.2** (MIT): đạt yêu cầu.
+
+**Nợ kỹ thuật (Phần 9)**
+- `BaoCaoTienDo.FileId` và `PhienBanQuyen.FileId` **chưa có FK** tới `TepDinhKem` (dữ liệu đã lưu đúng; thêm FK khi làm dọn dữ liệu).
+- Chưa có giao diện chỉnh mốc tiến độ (chỉ API `PUT tien-do/moc/{id}`).
+- Chưa có giao diện tạm dừng (C03) – chỉ API; chưa đi qua đơn DonTu + duyệt như đặc tả.
+- Thông báo trong app: danh sách đơn giản, chưa có chuông/đếm chưa đọc.
+- Email dev gửi qua Mailpit; chưa cấu hình SMTP thật.
+- `LuuTruThuVien` và các thay đổi phiên bản sau bảo vệ thuộc Phần 13.
+
+**Câu hỏi cho BA (Phần 9)**
+- Mốc M2 yêu cầu tối thiểu 60% hay 70%? Có cho cấu hình theo khoa / bộ môn không?
+- C03 tạm dừng: Phòng ĐT chuyển trực tiếp (hiện tại) hay phải qua đơn DonTu + duyệt như đặc tả?
+- Email Trưởng BM lấy từ đâu (tài khoản hay danh bạ của khoa)?
+- Gia hạn mốc: áp cho mốc nào (mốc chưa nộp đầu tiên, hay mốc chỉ định trong đơn)?
+
+### Phần 10 – UC-3b: Nộp quyển, ý kiến GVHD, đọc duyệt, sửa gấp, đạo văn (2026-11-09)
+
+**Backend**
+- **Nộp quyển** (`PhienBanQuyen`): SV nộp PDF/DOCX; lưu qua `IFileStorage` (ổ đĩa, khóa GUID, không dùng tên client), SHA-256 ghi vào `PhienBanQuyen.HashSHA256`; `SoPhienBan` tăng dần; `LoaiBan` = NopQuyen (trạng thái đang thực hiện → **T07**) hoặc BanSuaGap (đang yêu cầu chỉnh sửa → **T09**).
+- **D12**: nộp quyển sau hạn `Dot.NgayNopQuyenHan` bị chặn trừ khi có đơn gia hạn đã duyệt có hạn mới (cờ `NopQuaHan`).
+- **Ý kiến GVHD** (`YKienGVHD`): bắt buộc lý do khi không đồng ý (D05) → **T12** (PHAI_LAM_LAI); điểm GVHD; điểm khác chỉ khi `ThamSoBoMon.TachDiemKhac` (O8).
+- **Đọc duyệt GVĐD** (`KetQuaDocDuyet`): đồng ý cần **điểm riêng** (D10); sửa gấp cần hạn 1…`SoNgaySuaGapToiDa` ngày (D06, từ `ThamSoBoMon`) → **T08**; không đồng ý cần nhận xét → **T12**. **Tối đa 1 vòng sửa gấp** (D08): vòng 2 chỉ đồng ý / không đồng ý. Vòng đọc tính theo lần đọc trước.
+- **Hàng đợi GVĐD** (`GET quyen/can-doc`): quyển chưa có kết luận, hạn đọc = ngày nộp + `Quyen:SoNgayGVDDDoc` (mặc định 7), có số ngày còn lại.
+- **Đạo văn** (`IPlagiarismChecker`): cài đặt giả lập `SimulatedPlagiarismChecker` (tỉ lệ 0–40% xác định theo SHA-256, có seed) và nhập tay kết quả từ phần mềm ngoài (`POST svtrongdot/{id}/dao-van/nhap-tay`). Chỉ chạy khi `ThamSoDaoVan.Bat` cho khoa × chương trình; **vượt ngưỡng → chặn bảo vệ (D11)**, ghi `KetQuaKiemTraDaoVan.VuotNguong`.
+- **Bản bảo vệ & D13**: Trưởng BM / Phòng ĐT đánh dấu `LaBanBaoVe` cho **bản GVĐD đã đọc và đồng ý** (chỉ một bản được đánh dấu); `GET svtrongdot/{id}/kiem-tra-bao-ve` tổng hợp: D11, GVĐD chưa đồng ý, chưa đánh dấu, và hash bản bảo vệ phải khớp bản mới nhất (D13).
+- **GVĐD trễ hạn** (D09): `GET quyen/gvdd-tre-han` cho Trưởng BM (trong khoa các bộ môn quản lý); `POST svtrongdot/{id}/thay-gvdd` đóng GVĐD cũ, mở GVĐD mới (B06 kiểm tra); **không đổi trạng thái SV** (SV không bị tính lỗi).
+- **Sửa phân quyền workflow**: GV đang là GVHD/GVĐD/đồng HD của hồ sơ được thao tác qua máy trạng thái dù thuộc khoa khác (CLAUDE.md §5.7). Trước đây GVĐD khoa Kinh tế bị `UPM_WORKFLOW_HO_SO_NOT_FOUND`.
+- Không có migration mới (dùng các entity ERD-05 đã có).
+
+**Frontend**: `features/quyen` – chọn đợt; tab SV (kéo-thả hoặc chọn file, nộp, lịch sử phiên bản kèm hash rút gọn); tab GV (GVHD ghi ý kiến; GVĐD hàng đợi có đếm ngược và màu hạn, xem PDF trong trình duyệt, kết luận ba lựa chọn đúng ràng buộc D06/D10); tab Bộ môn (GVĐD trễ hạn, thay GVĐD).
+
+**Test**: Domain `QuyenRulesTests` (D05, D06, D08, D09, D10, D11, D12, D13) 8/8; Integration `QuyenDocDuyetTests` (7): nộp quyển + hash + T07, không nộp lại; D05 (lý do bắt buộc → PHAI_LAM_LAI); D06/D08/D10 (một vòng sửa gấp, vòng 2 không sửa gấp, điểm riêng); D11 (vượt ngưỡng chặn bảo vệ, bằng/dưới ngưỡng qua); D13 (hash đổi khi nộp bản khác, đánh dấu đúng bản GVĐD đồng ý, đủ điều kiện bảo vệ); D12 (nộp muộn bị chặn, có gia hạn thì nộp được); D09 (chưa quá hạn không thay được; quá hạn BM thay, SV không đổi trạng thái).
+
+**Quyết định thiết kế (Phần 10)**
+- `Quyen:DaoVanTuDong` (mặc định bật): khi nộp quyển và khoa bật kiểm tra, giả lập tự quét. Test tắt cấu hình này để kết quả không phụ thuộc nội dung file.
+- Namespace `Upm.*.Quyen` đổi thành `QuyenDocDuyet` vì trùng lớp mã quyền `Quyen` (lỗi biên dịch khi tra cứu).
+- Tải PDF cho GVĐD: `blob` qua HttpClient (service của feature) rồi `iframe` tới blob URL, vì iframe không gửi Bearer.
+- Kéo-thả file dùng sự kiện HTML gốc, không dùng CDK.
+
+**Nợ kỹ thuật (Phần 10)**
+- **Hồ sơ liêm chính** (D11): hiện mới ghi kết quả `VuotNguong` và chặn bảo vệ; chưa mở hồ sơ/luồng xử lý liêm chính.
+- **PDF viewer**: dùng `iframe` gốc, chưa dùng `ngx-extended-pdf-viewer` (không thêm phụ thuộc); DOCX không xem trực tiếp được trên trình duyệt (chỉ tải về).
+- **Đạo văn nhập tay**: chỉ có API; chưa có form UI cho Phòng ĐT / Bộ môn.
+- **Kiểm tra bảo vệ** chưa gắn vào T10/T11 (bảng quyết định K1–K6 đầy đủ thuộc phần bảo vệ).
+- `LuuTruThuVien` (Phần 13) chưa làm.
+- `Quyen:SoNgayGVDDDoc` là cấu hình tạm (7 ngày), chờ BA xác nhận quy định; không đặt trong `ThamSoBoMon` vì bảng không có cột này.
+- Đơn gia hạn nộp quyển: dùng chung đơn GiaHan của tiến độ; chưa có quy trình "mở lại riêng" có ghi log riêng.
+
+**Câu hỏi cho BA (Phần 10)**
+- Hạn GVĐD đọc quyển: 7 ngày kể từ khi nộp có đúng không? Có khác theo bộ môn hoặc theo vòng sửa gấp?
+- D11: khi vượt ngưỡng đạo văn, ai mở hồ sơ liêm chính và quy trình xử lý ra sao (khoa, Phòng ĐT, hội đồng)?
+- D12: "mở lại riêng" nộp quyển có cần cơ chế riêng (đơn riêng, người duyệt riêng) hay dùng đơn gia hạn?
+- Khi GVĐD trễ hạn và bị thay, có cần thông báo cho GVĐD cũ không?
+- ✅ **ĐÃ GIẢI QUYẾT (Phần 10b)** – [Phần 8] **T04** (DA_GIAO → DANG_THUC_HIEN): BA đồng ý chuyển tự động bằng job hằng ngày khi đến ngày bắt đầu đợt. Đã cập nhật `docs/thiet-ke.md` §2 và `DATNWorkflow.T04` (`HeThongDuocPhep = true`).
+- **[Phần 10b] DOCX làm bản chính quyển** (mục 5): hiện chỉ PDF là bản chính (`ChiChapNhanPdfBanChinhThuc = true`), DOCX chỉ là đính kèm phụ. Trường có cần nộp DOCX làm bản chính khi không có PDF không? Nếu có, bản chính DOCX phải được chuyển PDF trước khi duyệt.
+
+## Phần 10b – Tóm tắt commit (nhánh main)
+
+| Mục | Trạng thái | Commit |
+|---|---|---|
+| 1. QuestPDF → PDFsharp-MigraDoc 6.2.4 (MIT), IPdfRenderer, font Noto OFL | Xong | `a90e2c4` |
+| 2. T04 "Hệ thống – job" (docs) | Xong (docs/* không theo dõi bởi git) | – |
+| 3. Ma trận quyền hồ sơ SV, 403 cho IDOR, FE 403 không điều hướng | Xong | `cffb3ef` |
+| 4. FK cột tệp → TepDinhKem, ITruyCapTepService, IDOR test | Xong | `c949beb` |
+| 5. ChiChapNhanPdfBanChinhThuc, kiểm magic byte | Xong | `eaa1324` |
+| 6a. Sửa hạn 3 mốc (PĐT/BM): thứ tự mốc, mốc đã qua chỉ PĐT sửa, cảnh báo SV đã nộp | Xong | `1abcfff` |
+| 6b. Nhập tay đạo văn: GET dao-van/cau-hinh (PĐT/BM), form chỉ khi Bat, cảnh báo đỏ D11 | Xong | `8a05327` (backend), `d6dd444` + `0906ab1` (FE) |
+| 7. Kiểm giấy phép tự động (scripts/check-licenses) | Xong | `9778136` |
+
+**Phần 10b: HOÀN TẤT** (mọi mục 1–7 đã commit, build 0 cảnh báo, test xanh).
+
+Ghi chú: `docs/*` nằm trong `.gitignore`, nên PROGRESS.md và thiet-ke.md chỉ có trên máy. CLAUDE.md cũng bị gitignore nhưng đã cập nhật §3 theo yêu cầu.
+
+## Mục 7 – Kiểm tra giấy phép tự động
+
+- Công cụ: `scripts/check-licenses.cmd` (gọi `scripts/check-licenses.ps1`, chạy được trên Windows PowerShell 5.1). Chính sách: `scripts/license-policy.json`.
+- NuGet: `dotnet nuget-license` (local tool trong `dotnet-tools.json`), gồm phụ thuộc gián tiếp. npm: `license-checker` (devDependency trong `web/`), gồm cả công cụ build.
+- Cho phép: MIT, MIT-0, Apache-2.0, BSD-2/3-Clause, ISC, OFL-1.1, MS-PL, 0BSD, Unlicense; thêm **BlueOak-1.0.0, CC0-1.0, CC-BY-3.0, CC-BY-4.0, Python-2.0** (permissive hoặc giấy phép dữ liệu, xuất hiện ở công cụ dev npm). **Cần BA/người phụ trách xác nhận việc mở rộng này.**
+- Cấm: `*GPL*` (AGPL, GPL, LGPL), SSPL, BUSL, thương mại, độc quyền, UNLICENSED (trừ chính `upm-web`).
+- Ngoại lệ có ghi lý do (hiện hiển thị khi chạy, **cần người phụ trách duyệt**):
+  - **Hangfire 1.8.25** (4 gói) – LGPL-3.0, dùng nguyên bản, không sửa mã. Phương án thay thế nếu không được duyệt: nâng cấp hoặc thay gói job nền (ảnh hưởng nhắc việc, C01/C02).
+  - **Microsoft.Data.SqlClient.SNI.runtime**, **Microsoft.Identity.Client.NativeInterop** – giấy phép riêng "Microsoft Software License Terms" (đi kèm Microsoft.Data.SqlClient / MSAL).
+- Kết quả hiện tại: 142 gói NuGet, 614 gói npm, mọi gói đạt (mã thoát 0).
+- **Mô phỏng**: nâng PDFsharp-MigraDoc lên 6.5.0 → **bị chặn** (`PDFsharp` và `PDFsharp-MigraDoc` 6.5.0 khai báo `AGPL-3.0-only`), mã thoát 1. Đã trả lại 6.2.4 và check đạt lại.
+- Kiểm nhánh npm: chính sách tạm thiếu `CC-BY-4.0` → báo `caniuse-lite` vi phạm (mã thoát 1), đúng như kỳ vọng.
+- Ghi lệnh vào README (bảng lệnh) và CLAUDE.md mục 7.

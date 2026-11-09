@@ -1,7 +1,4 @@
-# ---------- Tài liệu nội bộ (chỉ đưa source lên repo) ----------
-docs/*
-!docs/PHAN-QUYEN.md
-CLAUDE.md
+# ---------- Tài liệu: docs/ và CLAUDE.md được theo dõi; chỉ bản nháp kế hoạch bị bỏ qua ----------
 KE-HOACH-PROMPT.md
 .claude/
 web/.vscode/mcp.json
