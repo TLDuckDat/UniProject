@@ -12,12 +12,12 @@ import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
 const hoSo = { svTrongDotId: 7, maSV: '65HN005', hoTen: 'Trần Thị Bình' } as HoSoTienDoItem;
 
 /** Truy cập các thành phần protected để điều khiển form trong test (không đổi hành vi). */
-type FormNoi = {
+interface FormNoi {
   chonSv(id: number | null): void;
   tyLe: { set(v: number | null): void };
   phanMem: { set(v: string): void };
   luu(): void;
-};
+}
 
 describe('FormDaoVanThuCongComponent', () => {
   function setup(cauHinh: CauHinhDaoVanItem, ketQuaLuu = { vuotNguong: false, tyLeTrungPct: 10, nguongApDungPct: 20 }) {
