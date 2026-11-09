@@ -69,6 +69,9 @@ public static class DependencyInjection
         services.AddScoped<ILichHocKy, CauHinhLichHocKy>();
         services.AddOptions<LichHocKyOptions>().BindConfiguration(LichHocKyOptions.Section);
         services.AddScoped<XetGiaoDotHangfireJob>();
+        services.AddScoped<XetBaoVeDotHangfireJob>();
+        services.AddScoped<IXetBaoVeJobScheduler, XetBaoVeJobScheduler>();
+        services.AddScoped<XetBaoVeHangNgayHangfireJob>();
         services.AddScoped<IXetGiaoJobScheduler, XetGiaoJobScheduler>();
         services.AddScoped<IDeTaiService, Upm.Infrastructure.DeTaiPhanCong.DeTaiService>();
         // UC-3a: tiến độ, phiếu giao nhiệm vụ, nhắc việc, lưu file, email
@@ -105,6 +108,7 @@ public static class DependencyInjection
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseFilter(new XetGiaoJobMetadataFilter())
+            .UseFilter(new XetBaoVeJobMetadataFilter())
             .UseSqlServerStorage(
                 () => new SqlConnection(GetConnectionString(sp)),
                 new SqlServerStorageOptions

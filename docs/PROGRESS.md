@@ -751,7 +751,15 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - GPA: công thức Σ(Diem4×SoTC)/ΣSoTC trên học phần TÍNH ĐIỂM đã ĐẠT (không R, GDQP, GDTC, không tính điểm); học lại theo `RuleSet.CachLayDiemHocLai` (LanGanNhat mặc định | CaoNhat) – `GpaRules.GpaTinhLai`. Có GPA chính thức (`ThongTinTienDoSV.GpaChinhThuc`) thì ƯU TIÊN; snapshot lưu `GpaChinhThuc`, `GpaTinhLai`, `GpaTichLuy` (dùng cho K5) và `CanhBaoGpa` khi lệch > 0,01.
   - SoVongSuaGap: `RuleSet.SoVongSuaGap` (mặc định 1); `XetBaoVe.DaHetVongSuaGap(vongDoc, soVong)`. Test biên SoVongSuaGap = 0 → GVĐD không được chọn sửa gấp ngay lần đọc đầu (D08).
   - Test: GpaRulesTests (cả 2 cách học lại, học lại trượt, R/GDQP), XetBaoVeTests biên, XetBaoVeTests tích hợp (có/không GPA chính thức, cảnh báo lệch).
-- **11.2 Job hoãn / hết hạn (T13, T14, D01)**: CHƯA LÀM.
+- **11.2 Job nền xét bảo vệ + job hằng ngày (T13, T14, D01)**: ĐÃ XONG.
+  - `POST api/v1/dot-datn/{id}/xet-bao-ve` đưa job Hangfire vào hàng đợi (202, `jobId`); 422 `UPM_XET_BAO_VE_DANG_CHAY` nếu lượt trước chưa xong. Tiến độ `GET …/xet-bao-ve/jobs/{jobId}` (đã xử lý/tổng/lỗi, kết quả khi xong); `GET …/xet-bao-ve/jobs/gan-nhat` (204 nếu chưa chạy).
+  - Idempotent: chạy lại không chuyển lại hồ sơ đã chuyển trạng thái (chỉ hồ sơ DA_NOP_QUYEN/HOAN_BAO_VE được xét).
+  - Job hằng ngày `upm-xet-bao-ve-hang-ngay` (02:00): xét lại hồ sơ HOAN_BAO_VE → T13 khi K4–K6 đạt; quá hạn hoãn (`NgayHanHoanBaoVe` < hôm nay) → T14 PHAI_LAM_LAI + thông báo (ThongBao) cho SV và GVHD còn hiệu lực.
+  - T11 lưu `NgayHanHoanBaoVe` = hết học kỳ liền kề (D01).
+  - T12 chuyển bằng `TransitionHeThongAsync` (định nghĩa T12 đã cho phép hệ thống) vì job nền không có người dùng HTTP.
+  - Sửa lỗi workflow: guard T10–T16 đọc snapshot BaoVe mới nhất (trước đây hồ sơ HOAN_BAO_VE đọc nhầm snapshot XetLai nên không bao giờ qua T13).
+  - Test: XetBaoVeTests (10): job có tiến độ và gan-nhat, chạy lại idempotent, T13, T14 + thông báo, DUOC/HOAN/PHAI/thiếu ý kiến, GPA chính thức và cảnh báo.
+  - Nợ kỹ thuật: thông báo mới trong ứng dụng (chưa gửi email); job hằng ngày xét lại mọi hồ sơ đang mở → mỗi ngày thêm một snapshot (lịch sử), chưa có cơ chế bỏ qua khi dữ liệu không đổi.
 - **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
 - **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
 - **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.

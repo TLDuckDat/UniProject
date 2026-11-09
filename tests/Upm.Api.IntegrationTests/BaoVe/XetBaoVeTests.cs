@@ -239,10 +239,92 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         return (dotId, hoSo);
     }
 
-    private async Task<XetBaoVeTongKet> ChayXetBaoVeAsync(long dotId)
+    /// <summary>POST đưa job vào hàng đợi (202) → poll tiến độ đến khi xong (tối đa 60 giây). Trả về kết quả của job.</summary>
+    private async Task<XetBaoVeJobItem> ChayXetBaoVeJobAsync(long dotId)
     {
         var pdt = await Login("pdt.hn");
-        return await Doc<XetBaoVeTongKet>(await pdt.PostAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve", null, Ct));
+        var res = await pdt.PostAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve", null, Ct);
+        Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
+        var job = (await res.Content.ReadFromJsonAsync<XetBaoVeJobItem>(Json, Ct))!;
+        var han = DateTime.UtcNow.AddSeconds(60);
+        while (job.TrangThai is not ("Succeeded" or "Failed" or "Deleted"))
+        {
+            Assert.True(DateTime.UtcNow < han, $"Job xét bảo vệ {job.JobId} chưa xong sau 60 giây (trạng thái {job.TrangThai}).");
+            await Task.Delay(200, Ct);
+            job = (await pdt.GetFromJsonAsync<XetBaoVeJobItem>($"/api/v1/dot-datn/{dotId}/xet-bao-ve/jobs/{job.JobId}", Json, Ct))!;
+        }
+        Assert.Equal("Succeeded", job.TrangThai);
+        return job;
+    }
+
+    private async Task<XetBaoVeTongKet> ChayXetBaoVeAsync(long dotId) => (await ChayXetBaoVeJobAsync(dotId)).KetQua!;
+
+    [Fact]
+    public async Task Job_xet_bao_ve_co_tien_do_gan_nhat_va_chay_lai_khong_chuyen_lai()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+
+        var job = await ChayXetBaoVeJobAsync(dotId);
+        Assert.Equal(1, job.TongSo);
+        Assert.Equal(1, job.DaXuLy);
+        Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
+
+        // Lượt gần nhất của đợt là chính job này.
+        var pdt = await Login("pdt.hn");
+        var ganNhat = await Doc<XetBaoVeJobItem>(await pdt.GetAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve/jobs/gan-nhat", Ct));
+        Assert.Equal(job.JobId, ganNhat.JobId);
+
+        // Chạy lại: hồ sơ đã DUOC_BAO_VE không còn trong danh sách xét → không chuyển trạng thái lần nữa.
+        var chayLai = await ChayXetBaoVeJobAsync(dotId);
+        Assert.Equal(0, chayLai.TongSo);
+        Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
+    }
+
+    [Fact]
+    public async Task HOAN_BAO_VE_khi_du_K4_K6_chuyen_T13_DUOC_BAO_VE()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId);
+        Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, await TrangThaiAsync(hoSo));
+
+        // Điểm được cập nhật (GPA chính thức đạt) → xét lại trong job tiếp theo → T13.
+        await DatGpaChinhThucAsync(hoSo, 3.00m);
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        Assert.Empty(kq.Loi);
+        Assert.Equal("DUOC_BAO_VE", Assert.Single(kq.KetQua, x => x.SVTrongDotId == hoSo).KetLuan);
+        Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
+    }
+
+    [Fact]
+    public async Task Qua_han_hoan_chuyen_T14_PHAI_LAM_LAI_va_thong_bao_SV_va_GVHD()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId);
+        Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, await TrangThaiAsync(hoSo));
+        await DatHanHoanAsync(hoSo, Today(-1));
+
+        await using (var scope = factory.CreateScope())
+        {
+            var dem = await scope.ServiceProvider.GetRequiredService<IXetBaoVeBatchRunner>().ChuyenQuaHanHoanAsync(factory.Clock.Today, Ct);
+            Assert.True(dem >= 1);
+        }
+
+        Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await TrangThaiAsync(hoSo));
+        await using var check = factory.CreateScope();
+        var db = check.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var svId = await db.SVTrongDot.Where(x => x.Id == hoSo).Select(x => x.SinhVienId).SingleAsync(Ct);
+        var svTk = await db.TaiKhoan.AsNoTracking().Where(x => x.SinhVienId == svId).Select(x => x.Id).SingleAsync(Ct);
+        Assert.True(await db.ThongBao.AnyAsync(x => x.TaiKhoanId == svTk && x.TieuDe.Contains("hoãn"), Ct));
+    }
+
+    private async Task DatHanHoanAsync(long hoSoId, DateOnly han)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var hoSo = await db.SVTrongDot.SingleAsync(x => x.Id == hoSoId, Ct);
+        hoSo.NgayHanHoanBaoVe = han;
+        await db.SaveChangesAsync(Ct);
     }
 
     private async Task DatDiem4Async(long svId, decimal diem4)

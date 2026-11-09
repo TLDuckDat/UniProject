@@ -190,9 +190,6 @@ public sealed class WorkflowRepository(
         var baoVe = await db.XetDieuKien.Where(x => x.SVTrongDotId == hoSo.Id && x.LoaiXet == LoaiXet.BaoVe)
             .OrderByDescending(x => x.ThoiDiemXet)
             .FirstOrDefaultAsync(ct);
-        var xetLai = await db.XetDieuKien.Where(x => x.SVTrongDotId == hoSo.Id && x.LoaiXet == LoaiXet.XetLai)
-            .OrderByDescending(x => x.ThoiDiemXet)
-            .FirstOrDefaultAsync(ct);
 
         if (hoSo.NgayHanHoanBaoVe is { } deadline && clock.Today > deadline)
         {
@@ -250,7 +247,8 @@ public sealed class WorkflowRepository(
             }
         }
 
-        var snapshot = hoSo.TrangThai == TrangThaiSVTrongDot.HOAN_BAO_VE ? xetLai : baoVe;
+        // Guard T10–T16 đọc K1–K6 từ snapshot xét bảo vệ mới nhất (kể cả hồ sơ đang HOAN_BAO_VE: xét lại → T13).
+        var snapshot = baoVe;
         return new WorkflowEvidence(facts, KetQua(snapshot));
     }
 

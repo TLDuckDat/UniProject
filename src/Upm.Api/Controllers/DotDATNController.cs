@@ -12,7 +12,7 @@ namespace Upm.Api.Controllers;
 [ApiController]
 [Route("api/v1/dot-datn")]
 [Tags("DotDATN")]
-public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobScheduler jobScheduler, IXetBaoVeBatchRunner xetBaoVe, ICurrentUser currentUser) : ControllerBase
+public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobScheduler jobScheduler, IXetBaoVeJobScheduler xetBaoVeJobs, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet(Name = "dotDatnDanhSach")]
     [CoQuyen(Quyen.DotQuanLy)]
@@ -64,13 +64,35 @@ public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobSchedu
     public Task<ThemHoSoKetQua> ThemHoSoTheoLoc(long id, ThemHoSoTheoLocRequest request, CancellationToken ct) =>
         service.ThemHoSoTheoLocAsync(id, request, ct);
 
-    /// <summary>UC-4: chạy xét điều kiện bảo vệ K1–K6 cho các hồ sơ đã nộp quyển của đợt (đồng bộ, Phòng ĐT).</summary>
+    /// <summary>UC-4: đưa job xét điều kiện bảo vệ K1–K6 của đợt vào hàng đợi (nền). 422 nếu lượt trước chưa xong.</summary>
     [HttpPost("{id:long}/xet-bao-ve", Name = "dotDatnXetBaoVe")]
     [CoQuyen(Quyen.XetDieuKienChay)]
-    public async Task<ActionResult<XetBaoVeTongKet>> XetBaoVe(long id, CancellationToken ct)
+    [ProducesResponseType<XetBaoVeJobItem>(StatusCodes.Status202Accepted)]
+    public async Task<ActionResult<XetBaoVeJobItem>> ChayXetBaoVe(long id, CancellationToken ct)
     {
-        _ = await service.LayDotAsync(id, ct); // kiểm tra phạm vi trước khi xét
-        return await xetBaoVe.ChayAsync(id, currentUser.TaiKhoanId, ct);
+        _ = await service.LayDotAsync(id, ct); // kiểm tra phạm vi trước khi đưa job vào hàng đợi
+        var job = xetBaoVeJobs.DuaVaoHangDoi(id, currentUser.TaiKhoanId);
+        return AcceptedAtRoute("dotDatnTienDoXetBaoVe", new { id, jobId = job.JobId }, job);
+    }
+
+    /// <summary>Tiến độ và kết quả của một lượt xét bảo vệ (theo jobId).</summary>
+    [HttpGet("{id:long}/xet-bao-ve/jobs/{jobId}", Name = "dotDatnTienDoXetBaoVe")]
+    [CoQuyen(Quyen.XetDieuKienChay)]
+    public async Task<ActionResult<XetBaoVeJobItem>> TienDoXetBaoVe(long id, string jobId, CancellationToken ct)
+    {
+        _ = await service.LayDotAsync(id, ct);
+        return xetBaoVeJobs.Lay(id, jobId) is { } job ? job : NotFound();
+    }
+
+    /// <summary>Lượt xét bảo vệ gần nhất của đợt (204 nếu chưa chạy).</summary>
+    [HttpGet("{id:long}/xet-bao-ve/jobs/gan-nhat", Name = "dotDatnXetBaoVeGanNhat")]
+    [CoQuyen(Quyen.XetDieuKienChay)]
+    [ProducesResponseType<XetBaoVeJobItem>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<XetBaoVeJobItem>> XetBaoVeGanNhat(long id, CancellationToken ct)
+    {
+        _ = await service.LayDotAsync(id, ct);
+        return xetBaoVeJobs.LayGanNhat(id) is { } job ? job : NoContent();
     }
 
     /// <summary>Đưa job xét giao của đợt vào hàng đợi (Hangfire). 422 <c>UPM_XET_GIAO_DANG_CHAY</c> nếu lượt trước chưa xong.</summary>

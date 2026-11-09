@@ -18,6 +18,7 @@ using Upm.Infrastructure;
 using Upm.Infrastructure.Identity;
 using Upm.Infrastructure.Persistence;
 using Upm.Infrastructure.TienDo;
+using Upm.Infrastructure.Workflow;
 
 const string WebCorsPolicy = "web";
 
@@ -175,6 +176,12 @@ if (!app.Environment.IsEnvironment("Testing"))
         NhacViecHangfireJob.IdLich,
         job => job.ChayAsync(CancellationToken.None),
         Cron.Daily(1),
+        new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(app.Configuration["Clock:TimeZone"] ?? "Asia/Ho_Chi_Minh") });
+    // UC-4: xét lại bảo vệ (T13) và chuyển quá hạn hoãn (T14) mỗi ngày.
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<XetBaoVeHangNgayHangfireJob>(
+        XetBaoVeHangNgayHangfireJob.IdLich,
+        job => job.ChayAsync(CancellationToken.None),
+        Cron.Daily(2),
         new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(app.Configuration["Clock:TimeZone"] ?? "Asia/Ho_Chi_Minh") });
 }
 
