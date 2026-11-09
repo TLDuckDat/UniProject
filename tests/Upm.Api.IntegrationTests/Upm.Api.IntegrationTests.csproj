@@ -12,6 +12,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

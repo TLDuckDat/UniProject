@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddSingleton<Upm.Application.TienDo.IPdfRenderer, Upm.Infrastructure.Pdf.MigraDocPdfRenderer>();
         services.AddScoped<Upm.Application.Files.ITruyCapTepService, Upm.Infrastructure.Files.TruyCapTepService>();
         services.AddScoped<IAuditContext, AuditContext>();
         services.AddScoped<AuditFieldsInterceptor>();

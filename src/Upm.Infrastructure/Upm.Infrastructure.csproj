@@ -9,7 +9,11 @@
     <PackageReference Include="Hangfire.AspNetCore" />
     <PackageReference Include="Hangfire.SqlServer" />
     <PackageReference Include="MailKit" />
-    <PackageReference Include="QuestPDF" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Fonts/*.ttf" LogicalName="Upm.Fonts.%(Filename)%(Extension)" />
+    <None Include="Assets/Fonts/OFL.txt" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Upm.Application\Upm.Application.csproj" />

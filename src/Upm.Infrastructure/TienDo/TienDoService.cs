@@ -27,7 +27,8 @@ public sealed class TienDoService(
     IClock clock,
     IWorkflowService workflow,
     IFileStorage files,
-    IOptions<TepOptions> tepOptions) : ITienDoService
+    IOptions<TepOptions> tepOptions,
+    IPdfRenderer pdf) : ITienDoService
 {
     private static readonly string[] DinhDangTepCho = [".pdf", ".docx"];
 
@@ -103,7 +104,7 @@ public sealed class TienDoService(
             .Select(x => new { x.Dot.MaDot, x.Dot.NamHoc, DotTen = x.Dot.TenDot, x.CTDT.TenCTDT }).SingleAsync(ct);
         var gvhd = await db.PhanCong.AsNoTracking().Where(x => x.SVTrongDotId == svTrongDotId && x.VaiTro == VaiTroPhanCong.GVHD && x.NgayKetThuc == null)
             .Select(x => x.GiangVien.HoTen).FirstOrDefaultAsync(ct) ?? string.Empty;
-        var noi = PhieuGiaoPdfBuilder.Dung(new PhieuGiaoPdfDuLieu(
+        var noi = pdf.DungPhieuGiaoNhiemVu(new PhieuGiaoPdfDuLieu(
             item.MaSV, item.HoTen, dot.TenCTDT, dot.DotTen, dot.NamHoc, gvhd, item.NoiDungNhiemVu, item.YeuCauSanPham, item.NgayGiao));
         return (noi, $"phieu-giao-nhiem-vu-{item.MaSV}.pdf");
     }
