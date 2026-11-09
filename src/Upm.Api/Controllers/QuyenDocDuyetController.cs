@@ -54,6 +54,11 @@ public sealed class QuyenHoSoController(IQuyenService service) : ControllerBase
     public Task<KiemTraDaoVanItem> NhapTayDaoVan(long id, NhapTayDaoVanRequest request, CancellationToken ct) =>
         service.NhapTayDaoVanAsync(id, request, ct);
 
+    /// <summary>Cấu hình đạo văn của hồ sơ: có bật kiểm tra không, ngưỡng áp dụng, có cho nhập tay không.</summary>
+    [HttpGet("{id:long}/dao-van/cau-hinh", Name = "quyenCauHinhDaoVan")]
+    public Task<CauHinhDaoVanItem> CauHinhDaoVan(long id, CancellationToken ct) =>
+        service.CauHinhDaoVanAsync(id, ct);
+
     /// <summary>Kiểm tra điều kiện bảo vệ liên quan quyển: đạo văn (D11), đánh dấu bản bảo vệ và hash (D13).</summary>
     [HttpGet("{id:long}/kiem-tra-bao-ve", Name = "quyenKiemTraBaoVe")]
     public Task<KiemTraBaoVeItem> KiemTraBaoVe(long id, CancellationToken ct) => service.KiemTraBaoVeAsync(id, ct);

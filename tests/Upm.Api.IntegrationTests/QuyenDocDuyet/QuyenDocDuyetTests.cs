@@ -125,6 +125,37 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     // ================================================================= D11: đạo văn vượt ngưỡng
 
     [Fact]
+    public async Task Cau_hinh_dao_van_chi_PDT_va_BM_xem_va_khop_ThamSoDaoVan()
+    {
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
+        var ctdtId = await CtdtIdAsync("65HN005");
+
+        // Giá trị kỳ vọng lấy từ chính ThamSoDaoVan của khoa × chương trình (không đổi dữ liệu dùng chung).
+        CauHinhDaoVanItem kyVong;
+        await using (var scope = factory.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+            var ct = await db.ChuongTrinhDaoTao.AsNoTracking().Where(x => x.Id == ctdtId).Select(x => new { x.KhoaId, x.ChuongTrinh }).SingleAsync(Ct);
+            var ts = await db.ThamSoDaoVan.AsNoTracking().SingleAsync(x => x.KhoaId == ct.KhoaId && x.ChuongTrinh == ct.ChuongTrinh, Ct);
+            kyVong = new CauHinhDaoVanItem(ts.Bat, ts.NguongPhanTram, ts.Bat);
+        }
+
+        var cauHinh = await Doc<CauHinhDaoVanItem>(await pdt.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct));
+        Assert.Equal(kyVong, cauHinh);
+
+        // Trưởng BM (cùng cơ sở) được xem; GVHD, GVĐD, SV đều bị 403.
+        var tbm = await Login("tbm.cau.hn");
+        Assert.Equal(HttpStatusCode.OK, (await tbm.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct)).StatusCode);
+        foreach (var tk in new[] { "gv001", "gv003", "sv.65hn005" })
+        {
+            var res = await (await Login(tk)).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct);
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task D11_Dao_van_vuot_nguong_chan_bao_ve()
     {
         var pdt = await Login("pdt.hn");

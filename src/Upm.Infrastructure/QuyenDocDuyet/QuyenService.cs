@@ -281,6 +281,18 @@ public sealed class QuyenService(
         return kq;
     }
 
+    /// <summary>Cấu hình đạo văn để FE quyết định hiện form nhập tay. Chỉ PĐT hoặc Trưởng BM (như nhập tay).</summary>
+    public async Task<CauHinhDaoVanItem> CauHinhDaoVanAsync(long svTrongDotId, CancellationToken ct = default)
+    {
+        await KiemTraQuyenPhanCongAsync(ct);
+        var hoSo = await db.SVTrongDot.AsNoTracking().SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
+            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        var ts = await ThamSoDaoVanAsync(hoSo, ct);
+        return ts is null
+            ? new CauHinhDaoVanItem(false, null, false)
+            : new CauHinhDaoVanItem(ts.Bat, ts.NguongPhanTram, ts.Bat);
+    }
+
     public async Task<KiemTraBaoVeItem> KiemTraBaoVeAsync(long svTrongDotId, CancellationToken ct = default)
     {
         await KiemTraXemHoSoAsync(svTrongDotId, ct);

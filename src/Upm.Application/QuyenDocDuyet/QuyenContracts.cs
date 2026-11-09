@@ -58,6 +58,9 @@ public sealed record QuyenCanDocItem(
 
 public sealed record NhapTayDaoVanRequest(string PhanMemQuet, decimal TyLeTrungPct);
 
+/// <summary>Cấu hình đạo văn của hồ sơ (khoa × chương trình). NguongApDungPct null nếu chưa có ThamSoDaoVan.</summary>
+public sealed record CauHinhDaoVanItem(bool Bat, decimal? NguongApDungPct, bool ChoPhepNhapTay);
+
 public sealed record KiemTraDaoVanItem(
     long Id,
     long PhienBanQuyenId,
@@ -94,6 +97,7 @@ public interface IQuyenService
     Task<DocDuyetItem> DocDuyetAsync(long svTrongDotId, DocDuyetRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<QuyenCanDocItem>> QuyenCanDocAsync(long dotId, CancellationToken ct = default);
     Task<KiemTraDaoVanItem> NhapTayDaoVanAsync(long svTrongDotId, NhapTayDaoVanRequest request, CancellationToken ct = default);
+    Task<CauHinhDaoVanItem> CauHinhDaoVanAsync(long svTrongDotId, CancellationToken ct = default);
     Task<KiemTraBaoVeItem> KiemTraBaoVeAsync(long svTrongDotId, CancellationToken ct = default);
     Task<BanBaoVeItem> DanhDauBanBaoVeAsync(long svTrongDotId, CancellationToken ct = default);
     Task<IReadOnlyList<GvddTreHanItem>> GvddTreHanAsync(long dotId, CancellationToken ct = default);
