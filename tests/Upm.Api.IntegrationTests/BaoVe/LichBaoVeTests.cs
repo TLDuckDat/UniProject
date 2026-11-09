@@ -91,6 +91,46 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
         Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(bytes, 0, 5));
     }
 
+    [Fact]
+    public async Task Luu_lich_kiem_quy_che_theo_khoa_cua_tung_SV()
+    {
+        // SV mẫu 65HN001 thuộc khóa 65 → RuleSet UTC-2021. HĐ 4 thành viên hợp lệ với RuleSet khóa mới nhất (3–5).
+        var c = await ChuanBiAsync(soSV: 1);
+        var hd = await TaoHoiDongCoQuyetDinhAsync(c, "HD-LICH-QC", ["GV001", "GV002", "GV006", "GV003"]);
+        var phong = await TaoPhongAsync("LB-QC");
+        var goiY = await Doc<LichGoiYKetQua>(await c.GiaoVu.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/lich-bao-ve/goi-y",
+            new CauHinhGoiYRequest([hd.Id], [phong], Today(7), 1, 1, 2), Json, Ct));
+        var yeuCau = new LuuLichBaoVeRequest(goiY.Suats.Select(s => new SuatLichRequest(s.HoiDongId, s.SVTrongDotId,
+            s.PhongBaoVeId, s.NgayBaoVe, s.Ca, s.ThuTu)).ToList());
+
+        // Quy chế khóa 65 chỉ cho tối đa 3 thành viên → lưu bị chặn theo quy chế của SV.
+        var maxGoc = await DatMaxTvAsync("UTC-2021", 3);
+        try
+        {
+            await AssertLoiAsync(await c.GiaoVu.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/lich-bao-ve", yeuCau, Json, Ct),
+                "UPM_E01_RULESET_SV");
+        }
+        finally
+        {
+            await DatMaxTvAsync("UTC-2021", maxGoc);
+        }
+
+        // Sau khi khôi phục quy chế, lưu thành công.
+        var luu = await Doc<List<LichBaoVeItem>>(await c.GiaoVu.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/lich-bao-ve", yeuCau, Json, Ct));
+        Assert.Single(luu);
+    }
+
+    private async Task<int> DatMaxTvAsync(string maRuleSet, int max)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var rs = await db.RuleSet.SingleAsync(x => x.MaRuleSet == maRuleSet, Ct);
+        var cu = rs.MaxTVHoiDong;
+        rs.MaxTVHoiDong = max;
+        await db.SaveChangesAsync(Ct);
+        return cu;
+    }
+
     // ------------------------------------------------------------------ Chuẩn bị
 
     private sealed record Ngu(HttpClient GiaoVu, HttpClient Pdt, HttpClient Ldk, long DotId, long KhoaId, long[] SVIds);

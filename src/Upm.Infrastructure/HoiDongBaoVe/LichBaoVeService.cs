@@ -81,7 +81,7 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
 
         var svIds = r.Suats.Select(x => x.SVTrongDotId).ToList();
         var svRows = await db.SVTrongDot.AsNoTracking().Where(x => x.DotId == dot.Id && svIds.Contains(x.Id))
-            .Select(x => new { x.Id, x.TrangThai, x.SinhVien.MaSV }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.TrangThai, x.SinhVien.MaSV, x.SinhVien.KhoaHoc }).ToListAsync(ct);
         if (svRows.Count != svIds.Count) throw Loi("UPM_LICH_SV_KHONG_THUOC_DOT", "Có sinh viên không thuộc đợt.");
         var sai = svRows.FirstOrDefault(x => x.TrangThai != TrangThaiSVTrongDot.DUOC_BAO_VE);
         if (sai is not null) throw Loi("UPM_LICH_SV_CHUA_DU_DIEU_KIEN", $"Sinh viên {sai.MaSV} chưa ở trạng thái đủ điều kiện bảo vệ.");
@@ -90,7 +90,10 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
 
         // E05 theo buổi: lịch đã có của đợt + các suất trong yêu cầu.
         var gvTheoHd = await GiangVienTheoHoiDongAsync(dot.Id, ct);
-        var dangCo = (await db.LichBaoVe.AsNoTracking().Where(x => x.HoiDong.DotId == dot.Id)
+        var thanhVienTheo = await ThanhVienChucDanhTheoHoiDongAsync(dot.Id, ct);
+        var svTheoId = svRows.ToDictionary(x => x.Id);
+        var thamSoTheoKhoa = new Dictionary<int, ThamSoQuyChe>();
+        var dangCo =(await db.LichBaoVe.AsNoTracking().Where(x => x.HoiDong.DotId == dot.Id)
                 .Select(x => new { x.HoiDongId, x.PhongBaoVeId, x.NgayBaoVe, x.Ca }).Distinct().ToListAsync(ct))
             .Select(x => new SlotBaoVe(x.HoiDongId, x.PhongBaoVeId, x.NgayBaoVe, x.Ca, gvTheoHd[x.HoiDongId]))
             .ToList();
@@ -101,6 +104,17 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
             if (s.Ca < 1 || s.ThuTu < 1) throw Loi("UPM_LICH_CA_KHONG_HOP_LE", "Ca và thứ tự phải từ 1 trở lên.");
             var buoiKhacPhong = dangCo.Any(x => x.HoiDongId == s.HoiDongId && x.Ngay == s.NgayBaoVe && x.Ca == s.Ca && x.PhongBaoVeId != s.PhongBaoVeId);
             if (buoiKhacPhong) throw Loi("UPM_E05_HOI_DONG_NHIEU_PHONG", $"Hội đồng {hds[s.HoiDongId].MaHD} đã có buổi khác phòng trong ca {s.Ca} ngày {s.NgayBaoVe:dd/MM/yyyy}.");
+
+            // Quy chế theo KHÓA của từng SV (khóa khác có thể khác RuleSet): thành phần HĐ phải thỏa RuleSet của SV.
+            var sv = svTheoId[s.SVTrongDotId];
+            if (!thamSoTheoKhoa.TryGetValue(sv.KhoaHoc, out var thamSo))
+            {
+                thamSo = await ThamSoTheoKhoaAsync(sv.KhoaHoc, ct);
+                thamSoTheoKhoa[sv.KhoaHoc] = thamSo;
+            }
+            var e01 = HoiDongRules.KiemTraThanhPhan(thanhVienTheo[s.HoiDongId], thamSo);
+            if (!e01.Dat)
+                throw Loi("UPM_E01_RULESET_SV", $"Hội đồng {hds[s.HoiDongId].MaHD} không đạt quy chế của sinh viên {sv.MaSV} (khóa {sv.KhoaHoc}): {e01.LyDo}");
 
             var moi = new SlotBaoVe(s.HoiDongId, s.PhongBaoVeId, s.NgayBaoVe, s.Ca, gvTheoHd[s.HoiDongId]);
             var kq = LichBaoVeRules.KiemTraTrungLich(moi, dangCo);
@@ -185,6 +199,27 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
                     .Select(p => (long?)p.GiangVien.BoMonId).FirstOrDefault()))
             .ToListAsync(ct);
         return rows.Select(x => new SVChoXepLich(x.SVTrongDotId, x.MaSV, x.BoMonGVHDId)).ToList();
+    }
+
+    /// <summary>Thành viên còn hiệu lực (GV + chức danh) của mọi Hội đồng trong đợt – để kiểm E01 theo RuleSet của SV.</summary>
+    private async Task<Dictionary<long, IReadOnlyList<(long GiangVienId, ChucDanhHoiDong ChucDanh)>>> ThanhVienChucDanhTheoHoiDongAsync(long dotId, CancellationToken ct)
+    {
+        var tvs = await db.ThanhVienHoiDong.AsNoTracking().Where(x => x.HoiDong.DotId == dotId)
+            .Select(x => new { x.Id, x.HoiDongId, x.GiangVienId, x.ChucDanh, x.ThayTheChoId }).ToListAsync(ct);
+        var thayThe = tvs.Where(x => x.ThayTheChoId is not null).Select(x => x.ThayTheChoId!.Value).ToHashSet();
+        return tvs.Where(x => !thayThe.Contains(x.Id)).GroupBy(x => x.HoiDongId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<(long, ChucDanhHoiDong)>)g.Select(x => (x.GiangVienId, x.ChucDanh)).ToList());
+    }
+
+    /// <summary>RuleSet của một khóa (theo RuleSetKhoaHoc, cùng cách chọn như xét bảo vệ) → ngưỡng số thành viên.</summary>
+    private async Task<ThamSoQuyChe> ThamSoTheoKhoaAsync(int khoaHoc, CancellationToken ct)
+    {
+        var rows = await db.RuleSetKhoaHoc.AsNoTracking()
+            .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan }).ToListAsync(ct);
+        var anhXa = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToList();
+        var maRuleSet = ChonRuleSet.TheoKhoa(khoaHoc, anhXa).MaRuleSet;
+        var ruleSet = await db.RuleSet.AsNoTracking().SingleAsync(x => x.MaRuleSet == maRuleSet, ct);
+        return ThamSoQuyChe.Tu(ruleSet);
     }
 
     /// <summary>Giảng viên còn hiệu lực của MỌI Hội đồng trong đợt (để kiểm trùng GV với các buổi đã có lịch).</summary>

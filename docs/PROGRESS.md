@@ -488,7 +488,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **[Phần 7]** Có chặn thêm SV vào đợt mới khi SV còn hồ sơ đang thực hiện ở đợt khác? Kết quả xét có cần "công bố" trước khi
   SV thấy không (đang hiển thị ngay sau khi xét)?
 
-- **[Phần 11.3] Thành phần Hội đồng theo khóa hay theo đợt?** E01 đặc tả ghi "Hội đồng 5 thành viên", còn RuleSet ghi Min 3 – Max 5. Đang lấy ngưỡng từ RuleSet khóa mới nhất vì `HoiDong` không gắn khóa. Cần BA xác nhận: (a) số TV cố định 5, 3–5 hay theo khóa; (b) Hội đồng có cần gắn khóa/RuleSet không.
+- ~~[Phần 11.3] Thành phần Hội đồng~~ – ĐÃ TRẢ LỜI: 3–5 thành viên (Điều 14 QĐ 2006). Ngưỡng lấy từ RuleSet khóa mới nhất khi đề xuất/ghi QĐ; khi lưu lịch kiểm lại theo RuleSet của TỪNG SV (P2).
 - **[Phần 11.3] Sửa cấu hình trực tuyến sau khi có QĐ thành lập?** Hiện chỉ sửa được khi HĐ còn Nhap. Nếu sau QĐ cần đổi hình thức/link/đồng ý trực tuyến thì cần QĐ điều chỉnh hay chỉ cần ghi nhận?
 
 ### Phần 6 – Danh mục, RuleSet, tham số và đồng bộ (2026-11-09)
@@ -815,3 +815,4 @@ Nợ kỹ thuật (Phần 11):
 
 - **P1 Phạm vi DotDATN (ĐÃ XONG)**: `ScopeFilter` nhận thêm `UpmDbContext`. Với `DotDATN`, người có phạm vi KHOA thấy đợt của CƠ SỞ chứa khoa đó (tra `Khoa.CoSoId`). Đã gỡ phần vá riêng theo `CoSoDuocPhep` trong `HoiDongService` và `LichBaoVeService` (cả hai quay về `scope.LocAsync`).
   - Test: `DotDATNPhamViTests` (PĐT cơ sở HN thấy đợt, PĐT HCM không thấy; Lãnh đạo Khoa CT-HN xem được HĐ của đợt HN; đợt không tồn tại bị chặn). `KhungDuLieuTests` chạy lại với `ScopeFilter(quyen, db)`.
+- **P2 E01 theo quy chế của từng SV (ĐÃ XONG)**: `LuuAsync` lịch bảo vệ kiểm thành phần HĐ theo RuleSet của khóa của từng SV được xếp (`ChonRuleSet.TheoKhoa`); vi phạm → `UPM_E01_RULESET_SV`. Test `Luu_lich_kiem_quy_che_theo_khoa_cua_tung_SV` (đặt tạm MaxTV của UTC-2021 = 3, khôi phục sau test).
