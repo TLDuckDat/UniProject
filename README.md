@@ -89,6 +89,8 @@ Khóa ký JWT dev nằm trong `appsettings.Development.json`; môi trường kh�
 | `cd web && npm run gen:api` | Tải `swagger.json` từ API đang chạy rồi sinh service/model TS vào `src/app/api` |
 | `cd web && npm run build` / `npm run lint` / `npm test` | Build / lint / unit test frontend |
 | `cd web && npm run format` | Format code frontend bằng Prettier |
+| `scripts\check-licenses.cmd` | Kiểm giấy phép mọi gói NuGet (kể cả gián tiếp) và npm theo `scripts\license-policy.json`. Mã thoát 1 nếu có vi phạm. Chạy sau `dotnet restore` và `npm install` |
+| `scriptseck-licenses.cmd` | Kiểm giấy phép mọi gói NuGet (kể cả gián tiếp) và npm theo `scriptsicense-policy.json`. Mã thoát 1 nếu có vi phạm. Chạy sau `dotnet restore` và `npm install` |
 
 ## Cấu trúc thư mục
 

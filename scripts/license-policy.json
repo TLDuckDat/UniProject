@@ -1,0 +1,54 @@
+{
+  "_ghiChu": "Chính sách giấy phép cho UPM (trường công lập: chỉ dùng giấy phép cho phép và không copyleft mạnh/thương mại). Sửa file này khi có quyết định mới, rồi chạy scripts/check-licenses.ps1.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "OFL-1.1",
+    "MS-PL",
+    "0BSD",
+    "Unlicense",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "CC-BY-3.0",
+    "CC-BY-4.0",
+    "Python-2.0"
+  ],
+  "denied": [
+    "*GPL*",
+    "SSPL*",
+    "BUSL*",
+    "*Commercial*",
+    "*Proprietary*",
+    "UNLICENSED"
+  ],
+  "npmBoQua": [
+    "upm-web"
+  ],
+  "ngoaiLe": [
+    {
+      "nguon": "nuget",
+      "id": "Hangfire*",
+      "phienBan": "*",
+      "giayPhep": "LGPL-3.0",
+      "lyDo": "Hangfire 1.8.25 dùng nguyên bản qua NuGet (liên kết động, không sửa mã). LGPL-3.0 chỉ yêu cầu giữ nguyên thư viện và cho phép thay thế. CHƯA CÓ XÁC NHẬN PHÁP LÝ: cần người phụ trách duyệt, hoặc thay bằng gói khác."
+    },
+    {
+      "nguon": "nuget",
+      "id": "Microsoft.Data.SqlClient.SNI.runtime",
+      "phienBan": "*",
+      "giayPhep": "Microsoft-Software-License-Terms",
+      "lyDo": "Thư viện native đi kèm Microsoft.Data.SqlClient (driver SQL Server). Giấy phép riêng của Microsoft, cho phép dùng/phân phối cùng sản phẩm Microsoft. Không phải OSS nhưng không thương mại bắt buộc."
+    },
+    {
+      "nguon": "nuget",
+      "id": "Microsoft.Identity.Client.NativeInterop",
+      "phienBan": "*",
+      "giayPhep": "Microsoft-Software-License-Terms",
+      "lyDo": "Thư viện native đi kèm MSAL (đăng nhập Microsoft). Giấy phép riêng của Microsoft. Chỉ kéo vào qua phụ thuộc gián tiếp."
+    }
+  ]
+}
