@@ -88,3 +88,4 @@ scripts\check-licenses.cmd                # kiểm giấy phép NuGet + npm theo
 - Bắt đầu mỗi phần: đọc `docs/PROGRESS.md`, rồi lập kế hoạch ngắn (file sẽ tạo/sửa, test sẽ viết) **trước khi** sửa code.
 - Kết thúc mỗi phần: `dotnet build` + `dotnet test` (+ `npm run build`, `npm run lint`, `npm test` nếu đụng FE) đều xanh; cập nhật `docs/PROGRESS.md` (đã xong / quyết định thiết kế / nợ kỹ thuật); đề xuất commit message.
 - Gặp mâu thuẫn giữa đặc tả và thiết kế: theo `dac-ta-nghiep-vu.html`, ghi lại vào PROGRESS.md mục "Câu hỏi cho BA".
+- Kiểm tra kết quả lệnh (build, test, lint, format, check-licenses) bằng **EXIT CODE**, không bằng grep hoặc đọc output. Chỉ commit khi mọi lệnh trả exit code 0.

@@ -410,6 +410,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Hồ sơ liêm chính (D11)**: khi điểm đạo văn vượt ngưỡng, hiện chỉ ghi nhận kết quả kiểm tra. Hồ sơ liêm chính (biểu mẫu, người mở, quy trình khoa/Phòng ĐT/hội đồng) chưa xây dựng, chờ BA trả lời câu hỏi Phần 10 về D11.
 
 ## Nợ kỹ thuật
+- Màn hình PĐT chưa có chỗ nhập tay kết quả đạo văn (API `quyenNhapTayDaoVan` và `dao-van/cau-hinh` đã hỗ trợ; hiện form chỉ có ở tab Bộ môn).
 - [Phần 10b] ĐÃ XỬ LÝ: `FileDinhKem` đã có trong client sau khi chạy gen:api (mục 6b). Còn lại: UI SV chưa cho chọn file đính kèm DOCX.
 - [Phần 10b] Migration `TepDinhKemForeignKeys` thêm FK: DB dev/UAT đã có `FileId` mồ côi sẽ làm `database update` lỗi. Chạy truy vấn kiểm tra trước khi áp migration.
 - [Phần 10b] Cột `DongHDNhanXet` chưa có trong DTO `BaoCaoTienDoItem`: FE chưa hiển thị nhận xét đồng HD. Cần thêm vào DTO, chạy `npm run gen:api` rồi làm hiển thị trên tab GV. (Còn mở.)
