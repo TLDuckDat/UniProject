@@ -1,6 +1,8 @@
 using System.Linq.Expressions;
 using Upm.Application.PhanQuyen;
+using Microsoft.EntityFrameworkCore;
 using Upm.Domain.Entities;
+using Upm.Infrastructure.Persistence;
 
 namespace Upm.Infrastructure.Identity;
 
@@ -10,7 +12,7 @@ namespace Upm.Infrastructure.Identity;
 /// (vd PhieuDiem → LichBaoVe → HoiDong.CoSoId). EF dịch navigation thành JOIN.
 /// Entity chưa khai báo → <see cref="NotSupportedException"/> (thà lỗi còn hơn lộ dữ liệu ngoài phạm vi).
 /// </summary>
-public sealed class ScopeFilter(IQuyenHienTai quyen) : IScopeFilter
+public sealed class ScopeFilter(IQuyenHienTai quyen, UpmDbContext db) : IScopeFilter
 {
     public async Task<IQueryable<T>> LocAsync<T>(IQueryable<T> query, IEnumerable<string>? chiVaiTro = null, CancellationToken ct = default)
         where T : class
@@ -19,6 +21,18 @@ public sealed class ScopeFilter(IQuyenHienTai quyen) : IScopeFilter
         if (!Bang.TryGetValue(typeof(T), out var selector))
         {
             throw new NotSupportedException($"Chưa khai báo phạm vi dữ liệu cho {typeof(T).Name} trong ScopeFilter.");
+        }
+
+        // DotDATN chỉ có CoSoId. Người có phạm vi KHOA thấy đợt của CƠ SỞ chứa khoa đó (Phần 11.5).
+        if (typeof(T) == typeof(DotDATN) && !phamVi.ToanHeThong)
+        {
+            var khoaIds = phamVi.KhoaIds.ToArray();
+            var coSoTuKhoa = khoaIds.Length == 0
+                ? Array.Empty<long>()
+                : await db.Khoa.AsNoTracking().Where(k => khoaIds.Contains(k.Id)).Select(k => k.CoSoId).ToArrayAsync(ct);
+            var coSoIds = phamVi.CoSoIds.Concat(coSoTuKhoa).Distinct().ToArray();
+            var dot = (IQueryable<DotDATN>)(object)query;
+            return (IQueryable<T>)(object)dot.Where(x => coSoIds.Contains(x.CoSoId));
         }
 
         var s = (ScopeSelector<T>)selector;

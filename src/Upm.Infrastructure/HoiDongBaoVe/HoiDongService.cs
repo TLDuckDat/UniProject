@@ -264,13 +264,13 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
     }
 
     /// <summary>
-    /// Đợt là dữ liệu cấp CƠ SỞ (CoSoId): Lãnh đạo Khoa không có phạm vi khoa trên DotDATN nên lọc theo cơ sở được phép.
+    /// Đợt lọc qua IScopeFilter (người có phạm vi khoa thấy đợt của cơ sở chứa khoa).
     /// Phạm vi khoa áp lên chính Hội đồng (<see cref="LayHoiDongAsync"/>).
     /// </summary>
     private async Task<DotDATN> LayDotAsync(long dotId, CancellationToken ct)
     {
-        var coSoDuocPhep = (await quyen.LayAsync(ct)).CoSoDuocPhep.ToArray();
-        return await db.DotDATN.AsNoTracking().SingleOrDefaultAsync(x => x.Id == dotId && coSoDuocPhep.Contains(x.CoSoId), ct)
+        var query = await scope.LocAsync(db.DotDATN.AsNoTracking(), ct: ct);
+        return await query.SingleOrDefaultAsync(x => x.Id == dotId, ct)
             ?? throw Loi("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt trong phạm vi được phép.");
     }
 

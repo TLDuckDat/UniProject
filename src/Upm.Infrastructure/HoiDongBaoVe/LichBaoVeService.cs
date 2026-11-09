@@ -197,11 +197,11 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
             .ToDictionary(g => g.Key, g => (IReadOnlyCollection<long>)g.Select(x => x.GiangVienId).ToList());
     }
 
-    /// <summary>Đợt là dữ liệu cấp cơ sở: lọc theo cơ sở được phép (xem HoiDongService).</summary>
+    /// <summary>Đợt lọc qua IScopeFilter.</summary>
     private async Task<DotDATN> LayDotAsync(long dotId, CancellationToken ct)
     {
-        var coSoDuocPhep = (await quyen.LayAsync(ct)).CoSoDuocPhep.ToArray();
-        return await db.DotDATN.AsNoTracking().SingleOrDefaultAsync(x => x.Id == dotId && coSoDuocPhep.Contains(x.CoSoId), ct)
+        var query = await scope.LocAsync(db.DotDATN.AsNoTracking(), ct: ct);
+        return await query.SingleOrDefaultAsync(x => x.Id == dotId, ct)
             ?? throw Loi("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt trong phạm vi được phép.");
     }
 

@@ -99,7 +99,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
                 new PhamViVaiTro(VaiTroMa.TruongBoMon, khoa.CoSoId, bm.KhoaId, bm.Id),
             ],
             new HashSet<string>(), [khoa.CoSoId], khoa.CoSoId));
-        var filter = new ScopeFilter(quyen);
+        var filter = new ScopeFilter(quyen, db);
 
         var method = typeof(KhungDuLieuTests).GetMethod(nameof(ChayLocAsync), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         foreach (var loai in ScopeFilter.LoaiDaKhaiBao)

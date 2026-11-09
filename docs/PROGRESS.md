@@ -810,3 +810,8 @@ Nợ kỹ thuật (Phần 11):
 - `ILichHocKy` đọc ngày kết thúc học kỳ từ cấu hình `LichHocKy` (chưa có bảng lịch học kỳ). Thiếu học kỳ → lỗi `UPM_LICH_HOC_KY_THIEU`.
 - Xét bảo vệ hiện chạy đồng bộ qua API; chưa có job Hangfire hằng ngày (sẽ làm ở 11.2).
 - Chưa đồng bộ điểm/GPA từ QLĐT trước khi xét (đặc tả: "Đồng bộ điểm, GPA" include).
+
+## Phần 11 – Phiên 3: việc bổ sung (sau 11.4)
+
+- **P1 Phạm vi DotDATN (ĐÃ XONG)**: `ScopeFilter` nhận thêm `UpmDbContext`. Với `DotDATN`, người có phạm vi KHOA thấy đợt của CƠ SỞ chứa khoa đó (tra `Khoa.CoSoId`). Đã gỡ phần vá riêng theo `CoSoDuocPhep` trong `HoiDongService` và `LichBaoVeService` (cả hai quay về `scope.LocAsync`).
+  - Test: `DotDATNPhamViTests` (PĐT cơ sở HN thấy đợt, PĐT HCM không thấy; Lãnh đạo Khoa CT-HN xem được HĐ của đợt HN; đợt không tồn tại bị chặn). `KhungDuLieuTests` chạy lại với `ScopeFilter(quyen, db)`.
