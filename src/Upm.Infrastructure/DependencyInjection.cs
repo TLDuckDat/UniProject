@@ -1,3 +1,4 @@
+using Upm.Domain.Rules;
 using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Identity;
@@ -64,6 +65,9 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowRepository, WorkflowRepository>();
         services.AddScoped<IDotDATNService, DotDATNService>();
         services.AddScoped<IXetGiaoBatchRunner, XetGiaoBatchRunner>();
+        services.AddScoped<IXetBaoVeBatchRunner, XetBaoVeBatchRunner>();
+        services.AddScoped<ILichHocKy, CauHinhLichHocKy>();
+        services.AddOptions<LichHocKyOptions>().BindConfiguration(LichHocKyOptions.Section);
         services.AddScoped<XetGiaoDotHangfireJob>();
         services.AddScoped<IXetGiaoJobScheduler, XetGiaoJobScheduler>();
         services.AddScoped<IDeTaiService, Upm.Infrastructure.DeTaiPhanCong.DeTaiService>();

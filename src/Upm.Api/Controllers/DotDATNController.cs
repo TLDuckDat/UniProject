@@ -12,7 +12,7 @@ namespace Upm.Api.Controllers;
 [ApiController]
 [Route("api/v1/dot-datn")]
 [Tags("DotDATN")]
-public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobScheduler jobScheduler, ICurrentUser currentUser) : ControllerBase
+public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobScheduler jobScheduler, IXetBaoVeBatchRunner xetBaoVe, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet(Name = "dotDatnDanhSach")]
     [CoQuyen(Quyen.DotQuanLy)]
@@ -63,6 +63,15 @@ public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobSchedu
     [CoQuyen(Quyen.DotQuanLy)]
     public Task<ThemHoSoKetQua> ThemHoSoTheoLoc(long id, ThemHoSoTheoLocRequest request, CancellationToken ct) =>
         service.ThemHoSoTheoLocAsync(id, request, ct);
+
+    /// <summary>UC-4: chạy xét điều kiện bảo vệ K1–K6 cho các hồ sơ đã nộp quyển của đợt (đồng bộ, Phòng ĐT).</summary>
+    [HttpPost("{id:long}/xet-bao-ve", Name = "dotDatnXetBaoVe")]
+    [CoQuyen(Quyen.XetDieuKienChay)]
+    public async Task<ActionResult<XetBaoVeTongKet>> XetBaoVe(long id, CancellationToken ct)
+    {
+        _ = await service.LayDotAsync(id, ct); // kiểm tra phạm vi trước khi xét
+        return await xetBaoVe.ChayAsync(id, currentUser.TaiKhoanId, ct);
+    }
 
     /// <summary>Đưa job xét giao của đợt vào hàng đợi (Hangfire). 422 <c>UPM_XET_GIAO_DANG_CHAY</c> nếu lượt trước chưa xong.</summary>
     [HttpPost("{id:long}/xet-giao/chay", Name = "dotDatnChayXetGiao")]

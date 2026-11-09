@@ -1,0 +1,276 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Upm.Api.IntegrationTests.Infrastructure;
+using Upm.Application.Common;
+using Upm.Application.DeTaiPhanCong;
+using Upm.Application.QuyenDocDuyet;
+using Upm.Application.TienDo;
+using Upm.Application.Workflow;
+using Upm.Domain.Entities;
+using Upm.Domain.Enums;
+using Upm.Infrastructure.Persistence;
+
+namespace Upm.Api.IntegrationTests.BaoVe;
+
+/// <summary>
+/// UC-4 · Job xét điều kiện bảo vệ K1–K6 trên SQL Server thật: DUOC_BAO_VE (T10), HOAN_BAO_VE (T11, có hạn học kỳ liền kề),
+/// PHAI_LAM_LAI (T12 do Phòng ĐT chạy lượt xét), thiếu ý kiến GVHD → lỗi theo SV, không dừng cả đợt.
+/// </summary>
+[Collection(SharedApiFixture.Name)]
+public sealed class XetBaoVeTests(UpmApiFactory factory)
+{
+    private const long HN = 1;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Du_dieu_kien_bao_ve_chuyen_T10_va_luu_snapshot_K1_K6()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        var ketLuan = Assert.Single(kq.KetQua, x => x.SVTrongDotId == hoSo);
+        Assert.Equal("DUOC_BAO_VE", ketLuan.KetLuan);
+        Assert.Empty(kq.Loi);
+        Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
+
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var snap = await db.XetDieuKien.AsNoTracking().Where(x => x.SVTrongDotId == hoSo && x.LoaiXet == LoaiXet.BaoVe)
+            .OrderByDescending(x => x.Id).FirstAsync(Ct);
+        Assert.Equal("DUOC_BAO_VE", snap.KetQua);
+        Assert.Equal(true, snap.K1_KyLuat);
+        Assert.Equal(true, snap.K2_GVHD);
+        Assert.Equal(true, snap.K3_GVDD);
+        Assert.Equal(true, snap.K4_DuTC);
+        Assert.Equal(true, snap.K5_Gpa);
+        Assert.Equal(true, snap.K6_TTTN);
+    }
+
+    [Fact]
+    public async Task GPA_duoi_1_90_chuyen_T11_HOAN_BAO_VE_kem_han_hoc_ky_lien_ke()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        var ketLuan = Assert.Single(kq.KetQua, x => x.SVTrongDotId == hoSo);
+        Assert.Equal("HOAN_BAO_VE", ketLuan.KetLuan);
+        Assert.Contains("2026.2", ketLuan.LyDo); // hết học kỳ liền kề (D01)
+        Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, await TrangThaiAsync(hoSo));
+    }
+
+    [Fact]
+    public async Task GVHD_khong_dong_y_da_chuyen_T12_ngay_khi_ghi_y_kien_nen_job_bo_qua()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: false);
+
+        Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await TrangThaiAsync(hoSo));
+        var kq = await ChayXetBaoVeAsync(dotId);
+        Assert.DoesNotContain(kq.KetQua, x => x.SVTrongDotId == hoSo);
+        Assert.DoesNotContain(kq.Loi, x => x.SVTrongDotId == hoSo);
+    }
+
+    [Fact]
+    public async Task Ky_luat_dang_hieu_luc_lam_K1_truot_va_job_chuyen_T12_PHAI_LAM_LAI()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+        await ThemKyLuatDinhChiAsync(hoSo);
+
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        var ketLuan = Assert.Single(kq.KetQua, x => x.SVTrongDotId == hoSo);
+        Assert.Equal("PHAI_LAM_LAI", ketLuan.KetLuan);
+        Assert.Equal("C06", ketLuan.MaNgoaiLe);
+        Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await TrangThaiAsync(hoSo));
+    }
+
+    private async Task ThemKyLuatDinhChiAsync(long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var svId = await db.SVTrongDot.Where(x => x.Id == hoSoId).Select(x => x.SinhVienId).SingleAsync(Ct);
+        db.KyLuatSV.Add(new KyLuatSV
+        {
+            SinhVienId = svId, MucKyLuat = "DinhChi", TuNgay = Today(-30), DenNgay = null, DinhChiHocTap = true,
+            TruyCuuHinhSu = false, NguonCTSV = "TEST",
+        });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Thieu_y_kien_GVHD_bao_loi_cho_SV_do_con_SV_khac_van_xet()
+    {
+        var (dotId, hoSoCoYKien) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
+        var (_, hoSoThieu) = await DuaDenDaNopQuyenAsync(gvhdDongY: null, dotIdDaCo: dotId, maSVMau: "65HN004");
+
+        var kq = await ChayXetBaoVeAsync(dotId);
+
+        Assert.Equal(2, kq.TongSo);
+        Assert.Contains(kq.KetQua, x => x.SVTrongDotId == hoSoCoYKien);
+        var loi = Assert.Single(kq.Loi);
+        Assert.Equal(hoSoThieu, loi.SVTrongDotId);
+        Assert.Equal("UPM_BAO_VE_THIEU_Y_KIEN_GVHD", loi.Code);
+        Assert.Equal(TrangThaiSVTrongDot.DA_NOP_QUYEN, await TrangThaiAsync(hoSoThieu));
+    }
+
+    // ================================================================= Chuẩn bị dữ liệu
+
+    /// <summary>
+    /// Đưa một SV (mẫu 65HN001 hoặc mẫu khác) tới DA_NOP_QUYEN: đề tài, GVHD/GVĐD, QĐ giao, nộp quyển, GVĐD đồng ý.
+    /// gvhdDongY = null → không tạo ý kiến GVHD (kịch bản thiếu K2).
+    /// </summary>
+    private async Task<(long DotId, long HoSo)> DuaDenDaNopQuyenAsync(bool? gvhdDongY, bool gpaLaTi = false,
+        long? dotIdDaCo = null, string maSVMau = "65HN001")
+    {
+        var pdt = await Login("pdt.hn");
+        var dotId = dotIdDaCo ?? (await TaoDotAsync(pdt, Today(-1))).Id;
+
+        var svId = await SinhVienMau.TaoAsync(factory, maSVMau, Array.Empty<string>(), Ct);
+        var maSV = await MaSVAsync(svId);
+        var hoSo = (await ThemAsync(pdt, dotId, maSV)).Single();
+        var gv = await Login("gv001");
+        var tbm = await Login("tbm.cau.hn");
+        var de = await Doc<DeTaiItem>(await gv.PostAsJsonAsync("/api/v1/de-tai", new
+        {
+            dotId, boMonId = await BoMonIdAsync("CAU"), tenDeTai = $"Đề tài BV {Guid.NewGuid():N}"[..24], loaiDeTai = "LyThuyet",
+        }, Json, Ct));
+        await tbm.PostAsJsonAsync($"/api/v1/de-tai/{de.Id}/duyet", new { dongY = true }, Json, Ct);
+        var pc = await tbm.PostAsJsonAsync("/api/v1/de-tai/phan-cong", new
+        {
+            svTrongDotId = hoSo, gvhdId = await GiangVienIdAsync("GV001"), gvddId = (long?)await GiangVienIdAsync("GV003"),
+            dongHDIds = Array.Empty<long>(), deTaiId = de.Id, vuotQuotaXacNhan = false,
+        }, Json, Ct);
+        Assert.Equal(HttpStatusCode.OK, pc.StatusCode);
+
+        await using (var scope = factory.CreateScope())
+        {
+            var kq = await scope.ServiceProvider.GetRequiredService<IXetGiaoBatchRunner>().ChayAsync(dotId, null, ct: Ct);
+            Assert.DoesNotContain(kq.Loi, x => x.SVTrongDotId == hoSo);
+        }
+        var qd = await pdt.PostAsJsonAsync($"/api/v1/dot-datn/{dotId}/quyet-dinh-giao",
+            new QuyetDinhGiaoRequest($"QD-BV-{Guid.NewGuid():N}"[..20], Today(0), null, [hoSo], "Hiệu trưởng"), Json, Ct);
+        Assert.Equal(HttpStatusCode.OK, qd.StatusCode);
+        await using (var scope = factory.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<INhacViecService>().ChayAsync(factory.Clock.Today, Ct);
+        }
+
+        if (gpaLaTi) await DatDiem4Async(svId, 1.0m);
+
+        var svClient = (await factory.DangNhapAsync(await SinhVienMau.TenDangNhapAsync(factory, svId, Ct), Ct)).Client;
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new ByteArrayContent("%PDF-1.4 quyen bao ve"u8.ToArray()), "File", "quyen.pdf");
+            await Doc<PhienBanQuyenItem>(await svClient.PostAsync($"/api/v1/svtrongdot/{hoSo}/quyen", form, Ct));
+        }
+
+        var gvNhanXet = await Login("gv001");
+        if (gvhdDongY is { } dongY)
+        {
+            await Doc<YKienGvhdItem>(await gvNhanXet.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/y-kien-gvhd",
+                new YKienGvhdRequest(dongY, dongY ? null : "Đề tài chưa đạt yêu cầu.", dongY ? 8m : null, null), Json, Ct));
+        }
+        // GVHD không đồng ý: T12 do chính ý kiến GVHD (D05) → không còn ở DA_NOP_QUYEN, không đọc duyệt nữa.
+        if (gvhdDongY is false) return (dotId, hoSo);
+
+        var gvdd = await Login("gv003");
+        await Doc<DocDuyetItem>(await gvdd.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/doc-duyet",
+            new DocDuyetRequest(KetQuaDocDuyetLoai.DongY, null, 8m, null), Json, Ct));
+
+        Assert.Equal(TrangThaiSVTrongDot.DA_NOP_QUYEN, await TrangThaiAsync(hoSo));
+        return (dotId, hoSo);
+    }
+
+    private async Task<XetBaoVeTongKet> ChayXetBaoVeAsync(long dotId)
+    {
+        var pdt = await Login("pdt.hn");
+        return await Doc<XetBaoVeTongKet>(await pdt.PostAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve", null, Ct));
+    }
+
+    private async Task DatDiem4Async(long svId, decimal diem4)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        foreach (var d in await db.BangDiem.Where(x => x.SinhVienId == svId).ToListAsync(Ct)) d.Diem4 = diem4;
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task<HttpClient> Login(string tk)
+    {
+        var (client, _, _) = await factory.DangNhapAsync(tk, Ct);
+        return client;
+    }
+
+    private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
+    {
+        var req = new DotDATNRequest(HN, $"BV{Guid.NewGuid():N}"[..14], "Đợt bảo vệ", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
+    }
+
+    private async Task<List<long>> ThemAsync(HttpClient pdt, long dotId, string maSV)
+    {
+        await factory.SeedAsync(Ct);
+        long svId, ctdtId;
+        await using (var scope = factory.CreateScope())
+        {
+            var sv = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SinhVien
+                .Where(x => x.MaSV == maSV).Select(x => new { x.Id, x.CTDTId }).SingleAsync(Ct);
+            (svId, ctdtId) = (sv.Id, sv.CTDTId);
+        }
+        var res = await pdt.PostAsJsonAsync($"/api/v1/dot-datn/{dotId}/sinh-vien", new[] { new HoSoTrongDotRequest(svId, ctdtId) }, Json, Ct);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        await using var sc = factory.CreateScope();
+        return await sc.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot
+            .Where(x => x.DotId == dotId && x.SinhVienId == svId).Select(x => x.Id).ToListAsync(Ct);
+    }
+
+    private async Task<string> MaSVAsync(long svId)
+    {
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SinhVien
+            .Where(x => x.Id == svId).Select(x => x.MaSV).SingleAsync(Ct);
+    }
+
+    private async Task<long> BoMonIdAsync(string maBM)
+    {
+        await factory.SeedAsync(Ct);
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+    }
+
+    private async Task<long> GiangVienIdAsync(string maGV)
+    {
+        await factory.SeedAsync(Ct);
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().GiangVien
+            .Where(x => x.MaGV == maGV).Select(x => x.Id).SingleAsync(Ct);
+    }
+
+    private async Task<TrangThaiSVTrongDot> TrangThaiAsync(long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot
+            .Where(x => x.Id == hoSoId).Select(x => x.TrangThai).SingleAsync(Ct);
+    }
+
+    private static DateOnly Today(int offset) => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(offset);
+
+    private static async Task<T> Doc<T>(HttpResponseMessage res)
+    {
+        var body = await res.Content.ReadAsStringAsync(Ct);
+        Assert.True(res.IsSuccessStatusCode, $"HTTP {(int)res.StatusCode}: {body}");
+        return JsonSerializer.Deserialize<T>(body, Json)!;
+    }
+}

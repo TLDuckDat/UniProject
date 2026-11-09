@@ -733,3 +733,28 @@ Thay thế các quy định "Cho phép / Cấm / Ngoại lệ" ở trên bằng 
 - **dev** (`devDependencies` npm, chỉ công cụ build/test): thêm BlueOak-1.0.0, CC0-1.0, CC-BY-3.0, CC-BY-4.0, Python-2.0.
 - **Cấm ở cả hai mức**: GPL/LGPL/AGPL (trừ ngoại lệ Hangfire ở trên), SSPL, BUSL, thương mại, độc quyền, UNLICENSED (trừ chính `upm-web`).
 - Kiểm bằng `scripts/check-licenses.cmd`. Báo cáo ghi rõ mức `[runtime]` hoặc `[dev]` cho từng gói vi phạm. Mã thoát 1 khi có vi phạm.
+
+## Phần 11 – UC-4: Xét bảo vệ, Hội đồng, lịch bảo vệ
+
+Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exit 0.
+
+- **11.1 Job xét điều kiện bảo vệ K1–K6**: ĐÃ XONG.
+  - `XetBaoVeBatchRunner` (Infrastructure/Workflow): hồ sơ DA_NOP_QUYEN → `XetBaoVe.Xet` → snapshot `LoaiXet.BaoVe` (K1–K6, chi tiết TC) → chuyển T10 (DUOC_BAO_VE), T11 (HOAN_BAO_VE) bằng `TransitionHeThongAsync`; T12 (PHAI_LAM_LAI) bằng `TransitionAsync` do Phòng ĐT chạy lượt xét. YEU_CAU_CHINH_SUA: không chuyển, chờ T08/T09.
+  - Endpoint: `POST api/v1/dot-datn/{id}/xet-bao-ve` (CoQuyen XetDieuKienChay). Lỗi từng SV (thiếu ý kiến GVHD, thiếu đọc duyệt, thiếu tiến độ) ghi vào `loi`, không dừng đợt.
+  - Quyết định (cần BA xác nhận): GPA tích lũy thô tự tính = Σ(Diem4 × SoTC)/Σ SoTC trên học phần TinhDiem đã Đạt, lấy lần học gần nhất (`GpaRules`). QLĐT chưa đồng bộ cột GPA.
+  - Quyết định: `DaHetVongSuaGap` = VongDoc > SoVongSuaGapToiDa (đã đọc lại vượt số vòng cho phép).
+  - Quyết định: ý kiến GVHD không đồng ý đã chuyển T12 ngay khi ghi ý kiến (D05); job không xử lý lại hồ sơ đó.
+  - Test: `GpaRulesTests` (4), `XetBaoVeTests` (5): DUOC_BAO_VE + snapshot K1–K6; GPA < 1,90 → HOAN_BAO_VE kèm học kỳ liền kề; GVHD không đồng ý → T12; kỷ luật đình chỉ → K1 trượt → job T12 (C06); thiếu ý kiến GVHD → lỗi theo SV, SV khác vẫn xét.
+  - Helper dùng chung: `Infrastructure/SinhVienMau` (tạo SV kiểm thử từ SV mẫu + tài khoản đăng nhập), chuyển từ XetGiaoDotTests.
+
+- **11.2 Job hoãn / hết hạn (T13, T14, D01)**: CHƯA LÀM.
+- **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
+- **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
+- **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.
+- **11.6 Frontend**: CHƯA LÀM.
+- Thêm vào ma trận quyền (thành viên HĐ: Chủ tịch, Thư ký, Ủy viên) và docs/PHAN-QUYEN.md: CHƯA LÀM.
+
+Nợ kỹ thuật (Phần 11):
+- `ILichHocKy` đọc ngày kết thúc học kỳ từ cấu hình `LichHocKy` (chưa có bảng lịch học kỳ). Thiếu học kỳ → lỗi `UPM_LICH_HOC_KY_THIEU`.
+- Xét bảo vệ hiện chạy đồng bộ qua API; chưa có job Hangfire hằng ngày (sẽ làm ở 11.2).
+- Chưa đồng bộ điểm/GPA từ QLĐT trước khi xét (đặc tả: "Đồng bộ điểm, GPA" include).

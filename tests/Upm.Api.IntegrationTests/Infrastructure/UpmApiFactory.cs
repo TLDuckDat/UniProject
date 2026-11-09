@@ -62,6 +62,8 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Files:Root", TepThuMuc);
         // Test kiểm soát đạo văn bằng nhập tay; không để giả lập tự quét (kết quả phụ thuộc nội dung file).
         builder.UseSetting("Quyen:DaoVanTuDong", "false");
+        // Lịch học kỳ cho hạn hoãn bảo vệ (D01): học kỳ liền kề 2026.2 kết thúc 15/02/2027.
+        builder.UseSetting("LichHocKy:NgayKetThuc:2026.2", "2027-02-15");
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));

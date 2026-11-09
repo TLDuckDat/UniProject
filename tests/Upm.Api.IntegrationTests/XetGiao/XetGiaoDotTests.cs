@@ -513,55 +513,8 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     }
 
     /// <summary>SV mới chép từ SV mẫu (CTĐT, tiến độ, bảng điểm) – các học phần <paramref name="truot"/> đổi thành rớt.</summary>
-    private async Task<long> TaoSinhVienTuMauAsync(string maMau, IReadOnlyCollection<string> truot)
-    {
-        await factory.SeedAsync(Ct);
-        await using var scope = factory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-        var mau = await db.SinhVien.AsNoTracking().SingleAsync(x => x.MaSV == maMau, Ct);
-        var sv = new SinhVien
-        {
-            MaSV = $"T7{Guid.NewGuid():N}"[..12].ToUpperInvariant(),
-            HoTen = "Sinh viên kiểm thử UC-1",
-            NgaySinh = mau.NgaySinh,
-            KhoaHoc = mau.KhoaHoc,
-            CTDTId = mau.CTDTId,
-            CoSoId = mau.CoSoId,
-            TrangThaiHocTap = TrangThaiHocTap.DangHoc,
-            NgayNhapHoc = mau.NgayNhapHoc,
-        };
-        db.SinhVien.Add(sv);
-        await db.SaveChangesAsync(Ct);
-        var tienDo = await db.ThongTinTienDoSV.AsNoTracking().SingleAsync(x => x.SinhVienId == mau.Id, Ct);
-        db.ThongTinTienDoSV.Add(new ThongTinTienDoSV
-        {
-            SinhVienId = sv.Id,
-            KyCuoiKeHoach = tienDo.KyCuoiKeHoach,
-            HanToiDa = tienDo.HanToiDa,
-            DungTienDo = tienDo.DungTienDo,
-            DongBoLuc = tienDo.DongBoLuc,
-        });
-        var hpTruot = await db.HocPhan.Where(x => truot.Contains(x.MaHP)).Select(x => x.Id).ToListAsync(Ct);
-        foreach (var d in await db.BangDiem.AsNoTracking().Where(x => x.SinhVienId == mau.Id).ToListAsync(Ct))
-        {
-            var rot = hpTruot.Contains(d.HocPhanId);
-            db.BangDiem.Add(new BangDiem
-            {
-                SinhVienId = sv.Id,
-                HocPhanId = d.HocPhanId,
-                HocKy = d.HocKy,
-                LanHoc = d.LanHoc,
-                Diem10 = rot ? 3.0m : d.Diem10,
-                DiemChu = rot ? "F" : d.DiemChu,
-                Diem4 = rot ? 0m : d.Diem4,
-                TrangThaiDiem = rot ? TrangThaiDiem.Rot : d.TrangThaiDiem,
-                NguonDongBo = "TEST",
-                DongBoLuc = d.DongBoLuc,
-            });
-        }
-        await db.SaveChangesAsync(Ct);
-        return sv.Id;
-    }
+    private async Task<long> TaoSinhVienTuMauAsync(string maMau, IReadOnlyCollection<string> truot) =>
+        await SinhVienMau.TaoAsync(factory, maMau, truot, Ct);
 
     /// <summary>Mô phỏng QLĐT đồng bộ điểm mới (cải thiện / phúc khảo) cho các học phần.</summary>
     private async Task DoiDiemAsync(long sinhVienId, string[] maHP, TrangThaiDiem trangThai)
