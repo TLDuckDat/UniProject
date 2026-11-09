@@ -539,7 +539,8 @@ public sealed class TienDoService(
         if (!DinhDangTepCho.Contains(ext)) throw Loi("UPM_TEP_DINH_DANG", "Chỉ nhận file PDF hoặc DOCX.");
         var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
         if (file.CanSeek && file.Length > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
-        var luu = await files.LuuAsync(file, tenFile, contentType, ct);
+        await using var noi = await Upm.Infrastructure.Files.KiemTraTepUpload.DocVaKiemTraAsync(file, tenFile, gioiHan, ct);
+        var luu = await files.LuuAsync(noi, tenFile, contentType, ct);
         if (luu.KichThuocByte > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
         var tep = new TepDinhKem
         {

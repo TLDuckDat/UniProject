@@ -1,0 +1,49 @@
+using Upm.Domain.Common;
+using Upm.Domain.Rules;
+
+namespace Upm.Infrastructure.Files;
+
+/// <summary>
+/// Đọc file upload có chặn kích thước rồi kiểm <b>nội dung</b> khớp đuôi (PDF/DOCX).
+/// Mọi nơi nhận file người dùng (báo cáo, quyển, file đính kèm) đều dùng hàm này trước khi lưu.
+/// </summary>
+internal static class KiemTraTepUpload
+{
+    /// <summary>Trả về một MemoryStream đã kiểm (vị trí = 0). Người gọi dispose.</summary>
+    public static async Task<MemoryStream> DocVaKiemTraAsync(Stream file, string tenFile, long gioiHanByte, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        var ext = Path.GetExtension(tenFile).ToLowerInvariant();
+
+        var mem = new MemoryStream();
+        try
+        {
+            var dem = new byte[81920];
+            int doc;
+            while ((doc = await file.ReadAsync(dem.AsMemory(), ct)) > 0)
+            {
+                if (mem.Length + doc > gioiHanByte)
+                    throw new DomainException("UPM_TEP_QUA_DUNG_LUONG", "File vượt dung lượng cho phép.");
+                await mem.WriteAsync(dem.AsMemory(0, doc), ct);
+            }
+            mem.Position = 0;
+
+            var hopLe = ext switch
+            {
+                ".pdf" => DinhDangTepRules.LaPdf(mem.GetBuffer().AsSpan(0, (int)Math.Min(mem.Length, 16))),
+                ".docx" => DinhDangTepRules.LaDocx(mem),
+                _ => false,
+            };
+            if (!hopLe)
+                throw new DomainException("UPM_TEP_NOI_DUNG_KHONG_KHOP_DUOI", $"Nội dung file không đúng định dạng {ext}.");
+
+            mem.Position = 0;
+            return mem;
+        }
+        catch
+        {
+            await mem.DisposeAsync();
+            throw;
+        }
+    }
+}

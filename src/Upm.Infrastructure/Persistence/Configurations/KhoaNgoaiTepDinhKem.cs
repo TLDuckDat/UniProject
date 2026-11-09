@@ -15,6 +15,7 @@ internal static class KhoaNgoaiTepDinhKem
         Fk<BaoCaoTienDo>(modelBuilder, x => x.FileId);
         Fk<PhieuGiaoNhiemVu>(modelBuilder, x => x.FileId);
         Fk<PhienBanQuyen>(modelBuilder, x => x.FileId);
+        Fk<PhienBanQuyen>(modelBuilder, x => x.FileDinhKemId);
         Fk<KetQuaKiemTraDaoVan>(modelBuilder, x => x.FileBaoCaoId);
         Fk<DonTu>(modelBuilder, x => x.FileMinhChungId);
         Fk<BienBan>(modelBuilder, x => x.FileId);

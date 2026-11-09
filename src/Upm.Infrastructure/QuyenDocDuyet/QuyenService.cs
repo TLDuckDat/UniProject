@@ -24,6 +24,8 @@ public sealed class QuyenOptions
     public int SoNgayGVDDDoc { get; set; } = 7;
     /// <summary>Tự quét đạo văn khi nộp quyển (chỉ khi ThamSoDaoVan.Bat cho khoa × chương trình).</summary>
     public bool DaoVanTuDong { get; set; } = true;
+    /// <summary>Bản chính quyển (NopQuyen/BanSuaGap) bắt buộc PDF thật; DOCX chỉ là file đính kèm. Chờ BA xác nhận (PROGRESS).</summary>
+    public bool ChiChapNhanPdfBanChinhThuc { get; set; } = true;
 }
 
 /// <summary>
@@ -47,7 +49,8 @@ public sealed class QuyenService(
 
     // ------------------------------------------------------------------ Nộp quyển
 
-    public async Task<PhienBanQuyenItem> NopQuyenAsync(long svTrongDotId, Stream file, string tenFile, string contentType, CancellationToken ct = default)
+    public async Task<PhienBanQuyenItem> NopQuyenAsync(long svTrongDotId, Stream file, string tenFile, string contentType,
+        Stream? fileDinhKem = null, string? tenFileDinhKem = null, string? contentTypeDinhKem = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(file);
         var sv = SinhVienHienTai();
@@ -63,26 +66,25 @@ public sealed class QuyenService(
 
         var ext = Path.GetExtension(tenFile).ToLowerInvariant();
         if (!DinhDangQuyenCho.Contains(ext)) throw Loi("UPM_TEP_DINH_DANG", "Quyển chỉ nhận PDF hoặc DOCX.");
+        // Bản chính luôn là PDF thật; DOCX chỉ là đính kèm thêm (ChiChapNhanPdfBanChinhThuc, mặc định bật).
+        if (quyenOptions.Value.ChiChapNhanPdfBanChinhThuc && ext != ".pdf")
+            throw Loi("UPM_QUYEN_BAN_CHINH_PHAI_PDF", "Bản chính quyển phải là file PDF. DOCX chỉ đính kèm thêm.");
 
         var now = clock.Now.UtcDateTime;
         var hanGiaHan = await HanGiaHanAsync(hoSo.Id, ct);
         var kqHan = QuyenRules.KiemTraHanNopQuyen(clock.Today, hoSo.Dot.NgayNopQuyenHan, hanGiaHan);
         if (loai == LoaiBanQuyen.NopQuyen && !kqHan.Dat) throw Loi("UPM_D12_QUA_HAN_NOP", kqHan.LyDo);
 
-        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
-        if (file.CanSeek && file.Length > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
-        var luu = await files.LuuAsync(file, tenFile, contentType, ct);
-        if (luu.KichThuocByte > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
-        var tep = new TepDinhKem
+        var tep = await LuuTepMoiAsync(file, tenFile, contentType, ct);
+
+        long? fileDinhKemId = null;
+        if (fileDinhKem is not null)
         {
-            TenGoc = Path.GetFileName(tenFile),
-            ContentType = contentType,
-            KichThuocByte = luu.KichThuocByte,
-            DuongDan = luu.DuongDan,
-            HashSHA256 = luu.HashSHA256,
-        };
-        db.TepDinhKem.Add(tep);
-        await db.SaveChangesAsync(ct);
+            var extDk = Path.GetExtension(tenFileDinhKem ?? string.Empty).ToLowerInvariant();
+            if (extDk != ".docx") throw Loi("UPM_TEP_DINH_DANG", "File đính kèm của quyển chỉ nhận DOCX.");
+            var tepDk = await LuuTepMoiAsync(fileDinhKem, tenFileDinhKem!, contentTypeDinhKem ?? "application/octet-stream", ct);
+            fileDinhKemId = tepDk.Id;
+        }
 
         var soPhienBan = (await db.PhienBanQuyen.Where(x => x.SVTrongDotId == hoSo.Id).Select(x => (int?)x.SoPhienBan).MaxAsync(ct) ?? 0) + 1;
         var pb = new PhienBanQuyen
@@ -91,8 +93,9 @@ public sealed class QuyenService(
             SoPhienBan = soPhienBan,
             LoaiBan = loai,
             FileId = tep.Id,
-            HashSHA256 = luu.HashSHA256,
-            KichThuocByte = luu.KichThuocByte,
+            FileDinhKemId = fileDinhKemId,
+            HashSHA256 = tep.HashSHA256,
+            KichThuocByte = tep.KichThuocByte,
             NgayNop = now,
             NopQuaHan = clock.Today > hoSo.Dot.NgayNopQuyenHan,
             LaBanBaoVe = false,
@@ -107,7 +110,7 @@ public sealed class QuyenService(
 
         if (quyenOptions.Value.DaoVanTuDong && await ThamSoDaoVanAsync(hoSo, ct) is { Bat: true } tsAuto)
         {
-            var quet = await checker.QuetAsync(await files.DocAsync(luu.DuongDan, ct), ct);
+            var quet = await checker.QuetAsync(await files.DocAsync(tep.DuongDan, ct), ct);
             await GhiDaoVanAsync(pb.Id, quet.PhanMemQuet, quet.TyLeTrungPct, tsAuto.NguongPhanTram, ct);
         }
         return ToPhienBan(pb, tep.TenGoc, hoSo.Id);
@@ -423,6 +426,25 @@ public sealed class QuyenService(
         db.KetQuaKiemTraDaoVan.Add(row);
         await db.SaveChangesAsync(ct);
         return new KiemTraDaoVanItem(row.Id, phienBanId, phanMem, tyLe, nguong, row.VuotNguong, row.NgayQuet);
+    }
+
+    /// <summary>Kiểm nội dung + dung lượng, lưu kho tệp, tạo bản ghi TepDinhKem (dùng chung cho bản chính và file đính kèm).</summary>
+    private async Task<TepDinhKem> LuuTepMoiAsync(Stream noi, string tenFile, string contentType, CancellationToken ct)
+    {
+        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
+        await using var noiDaKiem = await Upm.Infrastructure.Files.KiemTraTepUpload.DocVaKiemTraAsync(noi, tenFile, gioiHan, ct);
+        var luu = await files.LuuAsync(noiDaKiem, tenFile, contentType, ct);
+        var tep = new TepDinhKem
+        {
+            TenGoc = Path.GetFileName(tenFile),
+            ContentType = contentType,
+            KichThuocByte = luu.KichThuocByte,
+            DuongDan = luu.DuongDan,
+            HashSHA256 = luu.HashSHA256,
+        };
+        db.TepDinhKem.Add(tep);
+        await db.SaveChangesAsync(ct);
+        return tep;
     }
 
     private static PhienBanQuyenItem ToPhienBan(PhienBanQuyen pb, string tenFile, long hoSoId) => new(pb.Id, hoSoId, pb.SoPhienBan,

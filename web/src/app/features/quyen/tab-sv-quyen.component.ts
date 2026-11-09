@@ -43,9 +43,9 @@ import { hashRutGon, nhanLoaiBan } from './quyen-nhan';
         (click)="chonFile.click()"
         (keydown.enter)="chonFile.click()"
       >
-        <div>Kéo file PDF / DOCX vào đây, hoặc bấm để chọn</div>
+        <div>Kéo file PDF vào đây, hoặc bấm để chọn</div>
         <div class="phu">Tối đa 50 MB</div>
-        <input #chonFile type="file" accept=".pdf,.docx" hidden (change)="chon($event)" />
+        <input #chonFile type="file" accept=".pdf" hidden (change)="chon($event)" />
       </div>
       @if (fileDaChon(); as f) {
         <div class="chon">
@@ -143,7 +143,7 @@ export class TabSvQuyenComponent implements OnInit {
   protected readonly dangKeo = signal(false);
   protected readonly dangNop = signal(false);
   protected readonly huongDan = signal(
-    'Nộp quyển (PDF hoặc DOCX). Nộp đúng hạn để tránh quá hạn; bản sửa gấp chỉ nộp khi GVĐD yêu cầu.',
+    'Nộp bản chính quyển ở dạng PDF. Nộp đúng hạn để tránh quá hạn; bản sửa gấp chỉ nộp khi GVĐD yêu cầu.',
   );
 
   ngOnInit(): void {
@@ -174,8 +174,8 @@ export class TabSvQuyenComponent implements OnInit {
 
   private chonTep(f: File | null): void {
     if (!f) return;
-    if (!/\.(pdf|docx)$/i.test(f.name)) {
-      this.message.warning('Chỉ nhận file PDF hoặc DOCX.');
+    if (!/\.pdf$/i.test(f.name)) {
+      this.message.warning('Bản chính quyển chỉ nhận file PDF.');
       return;
     }
     this.fileDaChon.set(f);

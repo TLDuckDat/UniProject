@@ -11,6 +11,9 @@ public class PhienBanQuyen : AuditableEntity
     public int SoPhienBan { get; set; }
     public LoaiBanQuyen LoaiBan { get; set; }
     public long FileId { get; set; }
+
+    /// <summary>File DOCX đính kèm (phụ), không phải bản chính. Null nếu không đính kèm.</summary>
+    public long? FileDinhKemId { get; set; }
     /// <summary>SHA-256 dạng hex (64 ký tự) của file quyển – dùng đối chiếu bản bảo vệ, không phải bí mật.</summary>
     public string HashSHA256 { get; set; } = string.Empty;
     public long KichThuocByte { get; set; }

@@ -9,6 +9,9 @@ namespace Upm.Api.Controllers;
 public sealed class NopQuyenForm
 {
     public IFormFile? File { get; set; }
+
+    /// <summary>File DOCX đính kèm (tùy chọn, phụ cho bản chính PDF).</summary>
+    public IFormFile? FileDinhKem { get; set; }
 }
 
 /// <summary>UC-3b · Nộp quyển, ý kiến GVHD, đọc duyệt GVĐD, đạo văn, bảo vệ, GVĐD trễ hạn.</summary>
@@ -26,7 +29,9 @@ public sealed class QuyenHoSoController(IQuyenService service) : ControllerBase
         if (form.File is null || form.File.Length == 0)
             return Problem(title: "Thiếu file quyển.", statusCode: StatusCodes.Status400BadRequest);
         await using var stream = form.File.OpenReadStream();
-        var pb = await service.NopQuyenAsync(id, stream, form.File.FileName, form.File.ContentType ?? "application/octet-stream", ct);
+        await using var streamDk = form.FileDinhKem?.OpenReadStream();
+        var pb = await service.NopQuyenAsync(id, stream, form.File.FileName, form.File.ContentType ?? "application/octet-stream",
+            streamDk, form.FileDinhKem?.FileName, form.FileDinhKem?.ContentType, ct);
         return Ok(pb);
     }
 

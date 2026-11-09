@@ -86,7 +86,8 @@ public sealed record ThayGvddRequest(long GiangVienMoiId, string LyDo);
 
 public interface IQuyenService
 {
-    Task<PhienBanQuyenItem> NopQuyenAsync(long svTrongDotId, Stream file, string tenFile, string contentType, CancellationToken ct = default);
+    Task<PhienBanQuyenItem> NopQuyenAsync(long svTrongDotId, Stream file, string tenFile, string contentType,
+        Stream? fileDinhKem = null, string? tenFileDinhKem = null, string? contentTypeDinhKem = null, CancellationToken ct = default);
     Task<IReadOnlyList<PhienBanQuyenItem>> LichSuPhienBanAsync(long svTrongDotId, CancellationToken ct = default);
     Task<(Stream Noi, string ContentType, string TenFile)> TaiPhienBanAsync(long phienBanId, CancellationToken ct = default);
     Task<YKienGvhdItem> YKienGvhdAsync(long svTrongDotId, YKienGvhdRequest request, CancellationToken ct = default);

@@ -1756,6 +1756,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("FileDinhKemId")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("FileId")
                         .HasColumnType("bigint");
 
@@ -1804,6 +1807,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FileDinhKemId");
 
                     b.HasIndex("FileId");
 
@@ -4058,6 +4063,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Upm.Domain.Entities.PhienBanQuyen", b =>
                 {
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("FileDinhKemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
                         .WithMany()
                         .HasForeignKey("FileId")
