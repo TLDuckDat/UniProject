@@ -488,6 +488,9 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **[Phần 7]** Có chặn thêm SV vào đợt mới khi SV còn hồ sơ đang thực hiện ở đợt khác? Kết quả xét có cần "công bố" trước khi
   SV thấy không (đang hiển thị ngay sau khi xét)?
 
+- **[Phần 11.3] Thành phần Hội đồng theo khóa hay theo đợt?** E01 đặc tả ghi "Hội đồng 5 thành viên", còn RuleSet ghi Min 3 – Max 5. Đang lấy ngưỡng từ RuleSet khóa mới nhất vì `HoiDong` không gắn khóa. Cần BA xác nhận: (a) số TV cố định 5, 3–5 hay theo khóa; (b) Hội đồng có cần gắn khóa/RuleSet không.
+- **[Phần 11.3] Sửa cấu hình trực tuyến sau khi có QĐ thành lập?** Hiện chỉ sửa được khi HĐ còn Nhap. Nếu sau QĐ cần đổi hình thức/link/đồng ý trực tuyến thì cần QĐ điều chỉnh hay chỉ cần ghi nhận?
+
 ### Phần 6 – Danh mục, RuleSet, tham số và đồng bộ (2026-11-09)
 
 - Thêm API danh mục có phân trang, tìm kiếm, sắp xếp và áp dụng `IScopeFilter` cho Cơ sở, Khoa, Bộ môn, Giảng viên, Phòng bảo vệ, CTĐT, Học phần và liên kết CTĐT–Học phần. Giảng viên nhận `QuotaToiDa`/`LoaiGV`; xóa danh mục có dữ liệu được xử lý theo trạng thái sử dụng.
@@ -773,7 +776,15 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - T13 trước đây KHÔNG có thông báo; nay thêm thông báo trong app + email (đặc tả coi T13 là chuyển trạng thái cần báo).
   - Chưa làm: email cho T10/T11/T12 (không có thông báo trong app từ trước, nằm ngoài phạm vi 11.2c – cần BA xác nhận). Email đã ghi nhưng SMTP lỗi thì không gửi lại (cùng hành vi nhắc việc Phần 9).
   - Test: `XetBaoVeTests` – `T13_gui_email_va_thong_bao_mot_lan`, `T14_gui_email_va_ghi_lich_nhac_mot_lan` (RecordingEmailSender thay Mailpit).
-- **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
+- **11.3 Hội đồng + QĐ thành lập (E01–E04, E08 cấu hình)**: ĐÃ XONG.
+  - API (`HoiDongController`, `IHoiDongService` / `HoiDongService`): `GET|POST api/v1/dot-datn/{dotId}/hoi-dong` (đề xuất – HoiDong.DeXuat), `PUT api/v1/hoi-dong/{id}/truc-tuyen` (E08, chỉ khi Nhap), `POST api/v1/hoi-dong/{id}/quyet-dinh` (Phòng ĐT ghi nhận QĐ thành lập → DaDuyet, QuyetDinh LoaiQD=ThanhLapHD), `POST api/v1/hoi-dong/{id}/thay-thanh-vien` (E04).
+  - Domain `HoiDongRules`: `KiemTraThanhPhan` (E01: số TV trong [Min, Max] của RuleSet, đúng 1 Chủ tịch + 1 Thư ký, không trùng GV); `KiemTraCauHinhTrucTuyen` (E08: ≥ 3 TV, tất cả đồng ý, có link ghi hình).
+  - E01 chặn khi tạo HĐ (`UPM_E01_THANH_PHAN_HOI_DONG`) và khi ghi nhận QĐ. E08 không chặn lưu: DTO trả về `KiemTra` (MaLuat, Dat, MaNgoaiLe) để giao diện cảnh báo; chặn thật ở chốt điểm (đã có từ Phần 8–10b).
+  - E04: thay thành viên tạo DÒNG MỚI với `ThayTheChoId` và `LyDoThayThe`; dòng cũ giữ lại (lịch sử, AuditLog tự ghi). "Còn hiệu lực" = không có dòng nào thay thế nó. Khi HĐ đã có QĐ: bắt buộc QĐ thay thế (`UPM_E04_CAN_QUYET_DINH_THAY_THE`, LoaiQD=DieuChinh) và quyền QuyetDinh.GhiNhan.
+  - E03 (GVHD ngồi HĐ của SV mình): cho phép, không có luật chặn. Chấm phiếu độc lập là việc của bước chấm điểm (chưa làm – xem nợ).
+  - Quyết định (tạm, chờ BA – xem Câu hỏi cho BA Phần 11.3): ngưỡng số TV lấy từ RuleSet của khóa mới nhất (`RuleSetKhoaHoc`, KhoaHocTu lớn nhất) vì HĐ không gắn khóa; `LayDotAsync` lọc đợt theo CƠ SỞ được phép (DotDATN không có phạm vi khoa, nên Lãnh đạo Khoa không thấy đợt qua bộ lọc cũ); phạm vi khoa áp lên chính HĐ, và HĐ vừa tạo được kiểm lại qua bộ lọc (`UPM_PERMISSION_DENIED`).
+  - Test: `HoiDongRulesTests` (11, Domain – E01 biên 2/3/5/6 TV, thiếu Thư ký, hai Chủ tịch, trùng GV; E08 truc tiếp / thiếu link / thiếu đồng ý / <3 TV / đủ); `HoiDongTests` (5, tích hợp: E01 chặn tạo, tạo Nhap, ghi QĐ → DaDuyet và không ghi lại, E04 cần QĐ thay thế + chỉ một người hiệu lực, E08 thiếu link → chưa đạt rồi đạt).
+  - Chưa làm (để 11.5/ma trận quyền): ma trận quyền thành viên HĐ (Chủ tịch/Thư ký/Ủy viên) và `docs/PHAN-QUYEN.md`; trạng thái DaMoPhien/DaChot chưa có luồng chuyển (11.5); chưa có màn hình FE (11.6).
 - **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
 - **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.
 - **11.6 Frontend**: CHƯA LÀM.

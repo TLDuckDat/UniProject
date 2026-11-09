@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Mvc;
+using Upm.Api.Authorization;
+using Upm.Application.HoiDongBaoVe;
+using Upm.Domain.PhanQuyen;
+
+namespace Upm.Api.Controllers;
+
+/// <summary>UC-4 · Hội đồng bảo vệ: đề xuất (Khoa), cấu hình trực tuyến (E08), QĐ thành lập (E01), thay thành viên (E04).</summary>
+[ApiController]
+[Route("api/v1")]
+[Tags("HoiDong")]
+public sealed class HoiDongController(IHoiDongService service) : ControllerBase
+{
+    [HttpGet("dot-datn/{dotId:long}/hoi-dong", Name = "hoiDongDanhSach")]
+    [CoQuyen(Quyen.HoiDongDeXuat, Quyen.DotQuanLy, Quyen.QuyetDinhGhiNhan)]
+    public Task<IReadOnlyList<HoiDongItem>> DanhSach(long dotId, CancellationToken ct) =>
+        service.DanhSachAsync(dotId, ct);
+
+    [HttpPost("dot-datn/{dotId:long}/hoi-dong", Name = "hoiDongTao")]
+    [CoQuyen(Quyen.HoiDongDeXuat)]
+    public Task<HoiDongItem> Tao(long dotId, HoiDongTaoRequest request, CancellationToken ct) =>
+        service.TaoAsync(dotId, request, ct);
+
+    [HttpPut("hoi-dong/{id:long}/truc-tuyen", Name = "hoiDongCauHinhTrucTuyen")]
+    [CoQuyen(Quyen.HoiDongDeXuat)]
+    public Task<HoiDongItem> CauHinhTrucTuyen(long id, HoiDongTrucTuyenRequest request, CancellationToken ct) =>
+        service.CapNhatTrucTuyenAsync(id, request, ct);
+
+    [HttpPost("hoi-dong/{id:long}/quyet-dinh", Name = "hoiDongGhiNhanQuyetDinh")]
+    [CoQuyen(Quyen.QuyetDinhGhiNhan)]
+    public Task<HoiDongItem> GhiNhanQuyetDinh(long id, GhiNhanQuyetDinhHoiDongRequest request, CancellationToken ct) =>
+        service.GhiNhanQuyetDinhAsync(id, request, ct);
+
+    [HttpPost("hoi-dong/{id:long}/thay-thanh-vien", Name = "hoiDongThayThanhVien")]
+    [CoQuyen(Quyen.HoiDongDeXuat, Quyen.QuyetDinhGhiNhan)]
+    public Task<HoiDongItem> ThayThanhVien(long id, ThayThanhVienRequest request, CancellationToken ct) =>
+        service.ThayThanhVienAsync(id, request, ct);
+}
