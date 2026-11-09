@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IXetBaoVeJobScheduler, XetBaoVeJobScheduler>();
         services.AddScoped<XetBaoVeHangNgayHangfireJob>();
         services.AddScoped<ThongBaoHoSoService>();
+        services.AddScoped<Upm.Application.DanhMucPhong.IPhongBaoVeService, Upm.Infrastructure.DanhMucPhong.PhongBaoVeService>();
         services.AddScoped<Upm.Infrastructure.TienDo.EmailChoService>();
         services.AddScoped<Upm.Infrastructure.TienDo.GuiLaiEmailHangfireJob>();
         services.AddScoped<Upm.Application.HoiDongBaoVe.IHoiDongService, Upm.Infrastructure.HoiDongBaoVe.HoiDongService>();

@@ -825,3 +825,4 @@ Nợ kỹ thuật (Phần 11):
   - `SmtpEmailSender` không còn nuốt lỗi; lỗi được ném ra để hàng đợi ghi nhận.
   - Quyết định: đếm lần thử theo từng thư, `LichNhacViec.SoLanThu` là lần thử lỗi lớn nhất. Không gửi lại cho người đã nhận.
   - Test: `EmailChoRetryTests` (SMTP lỗi → thư chờ, SMTP khôi phục → gửi lại; SMTP lỗi liên tục → dừng ở 5 lần, giữ lỗi cuối). Test đếm SV và cột audit được cập nhật (đếm SV seed loại trừ SV kiểm thử `T7…`).
+- **P5 Danh mục PhongBaoVe – API (ĐÃ XONG; màn hình FE: xem dưới)**: `GET api/v1/phong-bao-ve?coSoId=` (lọc theo cơ sở, qua IScopeFilter), `POST`, `PUT {id}`. Quyền `DanhMuc.QuanLy` (Quản trị). Tên phòng duy nhất trong cơ sở (`UPM_PHONG_TRUNG_TEN`). Ngừng sử dụng bằng `ConSuDung = false`, không xóa (lịch đã tham chiếu). Không đổi cơ sở của phòng. Test `PhongBaoVeTests` (2).
