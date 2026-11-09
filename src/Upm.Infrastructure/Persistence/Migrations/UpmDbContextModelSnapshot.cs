@@ -3135,6 +3135,10 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)");
 
+                    b.Property<string>("InputHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<bool?>("K1_KyLuat")
                         .HasColumnType("bit");
 

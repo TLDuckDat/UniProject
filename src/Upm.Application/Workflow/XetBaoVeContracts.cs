@@ -32,7 +32,10 @@ public sealed record XetBaoVeJobItem(
 /// </summary>
 public interface IXetBaoVeBatchRunner
 {
-    Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default);
+    /// <param name="boQuaNeuDauVaoKhongDoi">true (job hằng ngày): hồ sơ có InputHash trùng lần xét BaoVe gần nhất thì không ghi snapshot mới.
+    /// false (Phòng ĐT bấm chạy): luôn ghi snapshot.</param>
+    Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default,
+        bool boQuaNeuDauVaoKhongDoi = false);
 
     /// <summary>T14: hồ sơ HOAN_BAO_VE đã quá hạn hoãn (hết học kỳ liền kề) → PHAI_LAM_LAI, thông báo SV và GVHD. Trả về số hồ sơ chuyển.</summary>
     Task<int> ChuyenQuaHanHoanAsync(DateOnly homNay, CancellationToken ct = default);

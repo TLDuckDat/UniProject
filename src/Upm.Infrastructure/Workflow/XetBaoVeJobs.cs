@@ -67,7 +67,7 @@ public sealed class XetBaoVeHangNgayHangfireJob(IXetBaoVeBatchRunner runner, Upm
             .OrderBy(x => x.Id).Select(x => x.Id).ToListAsync(ct);
         foreach (var dotId in dotIds)
         {
-            await runner.ChayAsync(dotId, null, null, ct);
+            await runner.ChayAsync(dotId, null, null, ct, boQuaNeuDauVaoKhongDoi: true);
         }
         await runner.ChuyenQuaHanHoanAsync(clock.Today, ct);
     }

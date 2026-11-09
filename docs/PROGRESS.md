@@ -759,7 +759,15 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - T12 chuyển bằng `TransitionHeThongAsync` (định nghĩa T12 đã cho phép hệ thống) vì job nền không có người dùng HTTP.
   - Sửa lỗi workflow: guard T10–T16 đọc snapshot BaoVe mới nhất (trước đây hồ sơ HOAN_BAO_VE đọc nhầm snapshot XetLai nên không bao giờ qua T13).
   - Test: XetBaoVeTests (10): job có tiến độ và gan-nhat, chạy lại idempotent, T13, T14 + thông báo, DUOC/HOAN/PHAI/thiếu ý kiến, GPA chính thức và cảnh báo.
-  - Nợ kỹ thuật: thông báo mới trong ứng dụng (chưa gửi email); job hằng ngày xét lại mọi hồ sơ đang mở → mỗi ngày thêm một snapshot (lịch sử), chưa có cơ chế bỏ qua khi dữ liệu không đổi.
+  - Nợ kỹ thuật: thông báo mới trong ứng dụng (chưa gửi email); job hằng ngày xét lại mọi hồ sơ đang mở → mỗi ngày thêm một snapshot (lịch sử), chưa có cơ chế bỏ qua khi dữ liệu không đổi. (→ đã xử lý ở 11.2b; email còn mở ở 11.2c.)
+- **11.2b Nợ snapshot trùng (InputHash)**: ĐÃ XONG.
+  - `XetDieuKien.InputHash` (nvarchar(64), migration `XetDieuKienInputHash`) = SHA-256 của dữ liệu đầu vào đã chuẩn hóa: `Domain.Rules.XetBaoVeDauVaoHash` (học phần CTĐT + TC + tính điểm, từng lần học, GPA chính thức/tính lại, kỷ luật, TTTN, kỳ cuối kế hoạch, ý kiến GVHD, đọc duyệt GVĐD, RuleVersion).
+  - `IXetBaoVeBatchRunner.ChayAsync(..., boQuaNeuDauVaoKhongDoi)`: job hằng ngày = true → hash trùng lần BaoVe gần nhất thì KHÔNG ghi snapshot; vẫn chạy DongBoTrangThai và T14 (`ChuyenQuaHanHoanAsync`) bình thường. Phòng ĐT bấm chạy = false → luôn ghi snapshot.
+  - Quyết định: kỷ luật đưa vào hash kèm cờ "đang hiệu lực tại ngày xét", để kỷ luật bắt đầu/hết hiệu lực theo ngày vẫn tạo snapshot mới (không bỏ sót).
+  - Snapshot cũ (trước 11.2b) có InputHash = null → lần xét hằng ngày đầu tiên sau khi nâng cấp sẽ ghi một snapshot.
+  - Test: `XetBaoVeTests` – `Job_hang_ngay_2_ngay_khong_doi_du_lieu_chi_co_1_snapshot`, `Job_hang_ngay_thay_1_diem_tao_snapshot_moi`, `Phong_DT_bam_chay_luon_tao_snapshot_ke_ca_khi_du_lieu_khong_doi`.
+  - Chưa có unit test riêng cho `XetBaoVeDauVaoHash` (thuần Domain) – nợ.
+- **11.2c Email T13/T14 và mọi thông báo chuyển trạng thái**: CHƯA LÀM (đang làm).
 - **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
 - **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
 - **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.

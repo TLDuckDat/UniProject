@@ -14,6 +14,7 @@ using Upm.Application.Workflow;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
 using Upm.Infrastructure.Persistence;
+using Upm.Infrastructure.Workflow;
 
 namespace Upm.Api.IntegrationTests.BaoVe;
 
@@ -316,6 +317,88 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         var svId = await db.SVTrongDot.Where(x => x.Id == hoSo).Select(x => x.SinhVienId).SingleAsync(Ct);
         var svTk = await db.TaiKhoan.AsNoTracking().Where(x => x.SinhVienId == svId).Select(x => x.Id).SingleAsync(Ct);
         Assert.True(await db.ThongBao.AnyAsync(x => x.TaiKhoanId == svTk && x.TieuDe.Contains("hoãn"), Ct));
+    }
+
+    [Fact]
+    public async Task Job_hang_ngay_2_ngay_khong_doi_du_lieu_chi_co_1_snapshot()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId); // Phòng ĐT bấm chạy: luôn ghi snapshot
+        Assert.Equal(1, await DemSnapshotBaoVeAsync(hoSo));
+        Assert.Equal(64, (await SnapshotBaoVeAsync(hoSo)).InputHash?.Length);
+
+        try
+        {
+            for (var ngay = 1; ngay <= 2; ngay++)
+            {
+                factory.Clock.Lech = TimeSpan.FromDays(ngay);
+                await ChayJobHangNgayAsync();
+            }
+        }
+        finally
+        {
+            factory.Clock.Lech = TimeSpan.Zero;
+        }
+
+        Assert.Equal(1, await DemSnapshotBaoVeAsync(hoSo));
+        Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, await TrangThaiAsync(hoSo));
+    }
+
+    [Fact]
+    public async Task Job_hang_ngay_thay_1_diem_tao_snapshot_moi()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId);
+
+        try
+        {
+            factory.Clock.Lech = TimeSpan.FromDays(1);
+            await ChayJobHangNgayAsync();
+            Assert.Equal(1, await DemSnapshotBaoVeAsync(hoSo));
+
+            await DoiMotDiemAsync(hoSo);
+            await ChayJobHangNgayAsync();
+        }
+        finally
+        {
+            factory.Clock.Lech = TimeSpan.Zero;
+        }
+
+        Assert.Equal(2, await DemSnapshotBaoVeAsync(hoSo));
+    }
+
+    [Fact]
+    public async Task Phong_DT_bam_chay_luon_tao_snapshot_ke_ca_khi_du_lieu_khong_doi()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId);
+        await ChayXetBaoVeAsync(dotId);
+
+        Assert.Equal(2, await DemSnapshotBaoVeAsync(hoSo));
+    }
+
+    private async Task ChayJobHangNgayAsync()
+    {
+        await using var scope = factory.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<XetBaoVeHangNgayHangfireJob>().ChayAsync(Ct);
+    }
+
+    private async Task<int> DemSnapshotBaoVeAsync(long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().XetDieuKien
+            .CountAsync(x => x.SVTrongDotId == hoSoId && x.LoaiXet == LoaiXet.BaoVe, Ct);
+    }
+
+    /// <summary>Đổi điểm hệ 4 của đúng MỘT lần học (lần học đầu tiên) – dữ liệu đầu vào thay đổi → hash khác.</summary>
+    private async Task DoiMotDiemAsync(long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var svId = await db.SVTrongDot.Where(x => x.Id == hoSoId).Select(x => x.SinhVienId).SingleAsync(Ct);
+        var diem = await db.BangDiem.Where(x => x.SinhVienId == svId).OrderBy(x => x.Id).FirstAsync(Ct);
+        diem.Diem4 = (diem.Diem4 ?? 0m) == 4.0m ? 3.0m : 4.0m;
+        await db.SaveChangesAsync(Ct);
     }
 
     private async Task DatHanHoanAsync(long hoSoId, DateOnly han)

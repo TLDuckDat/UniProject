@@ -86,6 +86,8 @@ public class XetDieuKien : AuditableEntity
     /// đọc snapshot không cần suy luận lại. Với LoaiXet Giao/XetLai: K1_KyLuat = G1, K2_GVHD = G2, K4_DuTC = G3, K6_TTTN = đã đạt TTTN.
     /// </summary>
     public string? MaNgoaiLe { get; set; }
+    /// <summary>SHA-256 dữ liệu đầu vào đã chuẩn hóa (Domain.Rules.XetBaoVeDauVaoHash); null với snapshot tạo trước Phần 11.</summary>
+    public string? InputHash { get; set; }
 
     public ICollection<XetDieuKienChiTiet> ChiTiets { get; set; } = [];
 }

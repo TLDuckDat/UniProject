@@ -26,7 +26,8 @@ public sealed class XetBaoVeBatchRunner(
 
     private const int SoLoiGhiLaiToiDa = 200;
 
-    public async Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default)
+    public async Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default,
+        bool boQuaNeuDauVaoKhongDoi = false)
     {
         var dot = await db.DotDATN.AsNoTracking().SingleOrDefaultAsync(x => x.Id == dotId, ct)
             ?? throw new DomainException("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt để xét bảo vệ.");
@@ -47,7 +48,7 @@ public sealed class XetBaoVeBatchRunner(
                 ct.ThrowIfCancellationRequested();
                 try
                 {
-                    ketQua.Add(await XetMotHoSoAsync(id, dot, nguoiChayId, ct));
+                    ketQua.Add(await XetMotHoSoAsync(id, dot, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct));
                 }
                 catch (DomainException ex)
                 {
@@ -92,7 +93,8 @@ public sealed class XetBaoVeBatchRunner(
         return dem;
     }
 
-    private async Task<XetBaoVeKetQuaItem> XetMotHoSoAsync(long svTrongDotId, DotDATN dot, long? nguoiChayId, CancellationToken ct)
+    private async Task<XetBaoVeKetQuaItem> XetMotHoSoAsync(long svTrongDotId, DotDATN dot, long? nguoiChayId, bool boQuaNeuDauVaoKhongDoi,
+        CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         try
@@ -130,8 +132,9 @@ public sealed class XetBaoVeBatchRunner(
                 .ToArray();
 
             // GPA: ưu tiên GPA chính thức của QLĐT; nếu chưa có thì tự tính theo CachLayDiemHocLai (BA xác nhận).
+            var lanHocDiem = bangDiem.Select(x => new LanHocDiem(x.HocPhanId, x.LanHoc, x.Diem4 ?? 0m, x.SoTC, x.TrangThaiDiem, x.TinhDiem)).ToList();
             var gpaTinhLai = GpaRules.GpaTinhLai(
-                bangDiem.Select(x => new LanHocDiem(x.HocPhanId, x.LanHoc, x.Diem4 ?? 0m, x.SoTC, x.TrangThaiDiem, x.TinhDiem)).ToList(),
+                lanHocDiem,
                 ruleSet.CachLayDiemHocLai);
             var gpaChinhThuc = tienDo.GpaChinhThuc;
             var canhBaoGpa = CanhBaoLechGpa(gpaChinhThuc, gpaTinhLai);
@@ -155,8 +158,17 @@ public sealed class XetBaoVeBatchRunner(
 
             var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), KyXetCuaDot(dot), clock.Today, lichHocKy);
 
-            db.XetDieuKien.Add(TaoSnapshot(hoSo.Id, ruleSet, ketLuan, nguoiChayId, gpaChinhThuc, gpaTinhLai, canhBaoGpa));
-            await db.SaveChangesAsync(ct);
+            // Job hằng ngày: dữ liệu đầu vào không đổi so với lần xét gần nhất → không ghi snapshot trùng (nợ Phần 11).
+            // Phòng ĐT bấm chạy (boQua = false) luôn ghi snapshot.
+            var inputHash = XetBaoVeDauVaoHash.Tinh(hoSoXet, lanHocDiem, ketLuan.RuleVersion, gpaChinhThuc, gpaTinhLai, clock.Today);
+            var hashLanTruoc = await db.XetDieuKien.AsNoTracking()
+                .Where(x => x.SVTrongDotId == hoSo.Id && x.LoaiXet == LoaiXet.BaoVe)
+                .OrderByDescending(x => x.Id).Select(x => x.InputHash).FirstOrDefaultAsync(ct);
+            if (!boQuaNeuDauVaoKhongDoi || hashLanTruoc != inputHash)
+            {
+                db.XetDieuKien.Add(TaoSnapshot(hoSo.Id, ruleSet, ketLuan, nguoiChayId, gpaChinhThuc, gpaTinhLai, canhBaoGpa, inputHash));
+                await db.SaveChangesAsync(ct);
+            }
 
             await DongBoTrangThaiAsync(hoSo, ketLuan, ct);
             await db.SaveChangesAsync(ct);
@@ -232,7 +244,7 @@ public sealed class XetBaoVeBatchRunner(
     }
 
     private static XetDieuKien TaoSnapshot(long svTrongDotId, RuleSet ruleSet, KetQuaXetBaoVe ketLuan, long? nguoiChayId,
-        decimal? gpaChinhThuc, decimal gpaTinhLai, string? canhBaoGpa)
+        decimal? gpaChinhThuc, decimal gpaTinhLai, string? canhBaoGpa, string inputHash)
     {
         var luat = ketLuan.CacLuat.ToDictionary(x => x.MaLuat);
         var snapshot = new XetDieuKien
@@ -257,6 +269,7 @@ public sealed class XetBaoVeBatchRunner(
             K5_Gpa = luat[MaLuat.K5].Dat,
             K6_TTTN = luat[MaLuat.K6].Dat,
             LyDo = Cat(ketLuan.LyDo, 500),
+            InputHash = inputHash,
         };
         foreach (var c in ketLuan.TCConThieu)
         {
