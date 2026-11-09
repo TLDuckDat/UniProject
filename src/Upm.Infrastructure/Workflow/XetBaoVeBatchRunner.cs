@@ -19,7 +19,8 @@ public sealed class XetBaoVeBatchRunner(
     UpmDbContext db,
     IWorkflowService workflow,
     IClock clock,
-    ILichHocKy lichHocKy) : IXetBaoVeBatchRunner
+    ILichHocKy lichHocKy,
+    ThongBaoHoSoService thongBao) : IXetBaoVeBatchRunner
 {
     /// <summary>Số hồ sơ mỗi lô: sau mỗi lô dọn ChangeTracker để job dài không phình bộ nhớ.</summary>
     internal const int KichThuocLo = 50;
@@ -84,10 +85,11 @@ public sealed class XetBaoVeBatchRunner(
             var request = new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion), MaChuyen: "T14",
                 LyDo: $"Quá hạn hoãn bảo vệ ({han:dd/MM/yyyy}) → làm lại (D01).");
             await workflow.TransitionHeThongAsync(hoSo.Id, request, ct);
-            await ThongBaoAsync(hoSo.Id, "Quá hạn hoãn bảo vệ ĐATN",
+            var thu = await thongBao.GhiAsync(hoSo.Id, LoaiNhac.QuaHanHoanBaoVe, han, "Quá hạn hoãn bảo vệ ĐATN",
                 $"Đã quá hạn hoãn bảo vệ ({han:dd/MM/yyyy}). Hồ sơ chuyển sang phải làm lại ĐATN (D01).", ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            await thongBao.GuiEmailAsync(thu, ct);
             dem++;
         }
         return dem;
@@ -170,9 +172,11 @@ public sealed class XetBaoVeBatchRunner(
                 await db.SaveChangesAsync(ct);
             }
 
-            await DongBoTrangThaiAsync(hoSo, ketLuan, ct);
+            var thu = new List<EmailChoGui>();
+            await DongBoTrangThaiAsync(hoSo, ketLuan, thu, ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            await thongBao.GuiEmailAsync(thu, ct);
             return new XetBaoVeKetQuaItem(hoSo.Id, hoSo.SinhVien.MaSV, ketLuan.KetLuan.ToString(), ketLuan.MaNgoaiLe, ketLuan.LyDo, canhBaoGpa);
         }
         catch
@@ -186,13 +190,15 @@ public sealed class XetBaoVeBatchRunner(
     /// DA_NOP_QUYEN: DUOC → T10, HOAN → T11 (kèm hạn hoãn), PHAI_LAM_LAI → T12 (Phòng ĐT chạy).
     /// HOAN_BAO_VE: DUOC → T13. Còn lại không chuyển (YEU_CAU_CHINH_SUA chờ T08/T09; HOAN vẫn HOAN chờ hạn T14).
     /// </summary>
-    private async Task DongBoTrangThaiAsync(SVTrongDot hoSo, KetQuaXetBaoVe ketLuan, CancellationToken ct)
+    private async Task DongBoTrangThaiAsync(SVTrongDot hoSo, KetQuaXetBaoVe ketLuan, List<EmailChoGui> thu, CancellationToken ct)
     {
         if (hoSo.TrangThai == TrangThaiSVTrongDot.HOAN_BAO_VE)
         {
             if (ketLuan.KetLuan != KetLuanXetBaoVe.DUOC_BAO_VE) return;
             await workflow.TransitionHeThongAsync(hoSo.Id,
                 new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion), MaChuyen: "T13", LyDo: Cat(ketLuan.LyDo, 500)), ct);
+            thu.AddRange(await thongBao.GhiAsync(hoSo.Id, LoaiNhac.DuDieuKienBaoVe, clock.Today, "Đủ điều kiện bảo vệ ĐATN",
+                "Hồ sơ ĐATN đã đủ điều kiện bảo vệ sau khi hoãn (K4–K6 đạt) (T13).", ct));
             return;
         }
 
@@ -213,23 +219,6 @@ public sealed class XetBaoVeBatchRunner(
         var request = new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion), MaChuyen: maChuyen, LyDo: Cat(ketLuan.LyDo, 500));
         // T12 cho phép chuyển hệ thống (HeThongDuocPhep): job nền không có người dùng HTTP.
         await workflow.TransitionHeThongAsync(hoSo.Id, request, ct);
-    }
-
-    /// <summary>Thông báo SV và GVHD còn hiệu lực (D01/T14).</summary>
-    private async Task ThongBaoAsync(long hoSoId, string tieuDe, string noiDung, CancellationToken ct)
-    {
-        var hoSo = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == hoSoId)
-            .Select(x => new { x.SinhVienId, x.Id }).SingleAsync(ct);
-        var gvIds = await db.PhanCong.AsNoTracking()
-            .Where(p => p.SVTrongDotId == hoSo.Id && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null)
-            .Select(p => p.GiangVienId).ToListAsync(ct);
-        var taiKhoan = await db.TaiKhoan.AsNoTracking()
-            .Where(t => t.SinhVienId == hoSo.SinhVienId || (t.GiangVienId != null && gvIds.Contains(t.GiangVienId.Value)))
-            .Select(t => t.Id).ToListAsync(ct);
-        foreach (var tk in taiKhoan)
-        {
-            db.ThongBao.Add(new ThongBao { TaiKhoanId = tk, TieuDe = tieuDe, NoiDung = noiDung });
-        }
     }
 
     /// <summary>Cảnh báo khi GPA chính thức và GPA tính lại lệch > 0,01 (so trên giá trị đã làm tròn 2 số).</summary>

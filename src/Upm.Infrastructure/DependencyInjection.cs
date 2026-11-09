@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<XetBaoVeDotHangfireJob>();
         services.AddScoped<IXetBaoVeJobScheduler, XetBaoVeJobScheduler>();
         services.AddScoped<XetBaoVeHangNgayHangfireJob>();
+        services.AddScoped<ThongBaoHoSoService>();
         services.AddScoped<IXetGiaoJobScheduler, XetGiaoJobScheduler>();
         services.AddScoped<IDeTaiService, Upm.Infrastructure.DeTaiPhanCong.DeTaiService>();
         // UC-3a: tiến độ, phiếu giao nhiệm vụ, nhắc việc, lưu file, email

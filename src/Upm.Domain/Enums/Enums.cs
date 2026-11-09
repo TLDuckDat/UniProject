@@ -70,4 +70,4 @@ public enum TrangThaiDonTu { ChoXuLy, DaDuyet, TuChoi }
 
 public enum HanhDongAudit { Insert, Update, Delete, Transition }
 
-public enum LoaiNhac { MocTienDo, HanDocDuyet, HanSuaGap, HanHocKyLienKe, HanBanCuoi, QuaHanMocTienDo, CanhBaoBaoCaoTienDo }
+public enum LoaiNhac { MocTienDo, HanDocDuyet, HanSuaGap, HanHocKyLienKe, HanBanCuoi, QuaHanMocTienDo, CanhBaoBaoCaoTienDo, DuDieuKienBaoVe, QuaHanHoanBaoVe }

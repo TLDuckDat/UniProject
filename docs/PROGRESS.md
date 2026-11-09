@@ -767,7 +767,12 @@ Chia thành mục nhỏ, mỗi mục một commit khi build/test/lint đều exi
   - Snapshot cũ (trước 11.2b) có InputHash = null → lần xét hằng ngày đầu tiên sau khi nâng cấp sẽ ghi một snapshot.
   - Test: `XetBaoVeTests` – `Job_hang_ngay_2_ngay_khong_doi_du_lieu_chi_co_1_snapshot`, `Job_hang_ngay_thay_1_diem_tao_snapshot_moi`, `Phong_DT_bam_chay_luon_tao_snapshot_ke_ca_khi_du_lieu_khong_doi`.
   - Chưa có unit test riêng cho `XetBaoVeDauVaoHash` (thuần Domain) – nợ.
-- **11.2c Email T13/T14 và mọi thông báo chuyển trạng thái**: CHƯA LÀM (đang làm).
+- **11.2c Email T13/T14**: ĐÃ XONG.
+  - `ThongBaoHoSoService` (Infrastructure/Workflow): ghi `ThongBao` cho SV + GVHD còn hiệu lực trong transaction, ghi `LichNhacViec` (UK hồ sơ + loại + hạn) để không gửi trùng, rồi gửi email qua `IEmailSender` (kênh Phần 9, Mailpit/SMTP) SAU khi commit. Lỗi gửi chỉ ghi log.
+  - Loại nhắc mới: `LoaiNhac.DuDieuKienBaoVe` (T13, hạn = ngày chuyển) và `LoaiNhac.QuaHanHoanBaoVe` (T14, hạn = NgayHanHoanBaoVe). Không cần migration (cột LoaiNhac lưu chuỗi, UK không đổi).
+  - T13 trước đây KHÔNG có thông báo; nay thêm thông báo trong app + email (đặc tả coi T13 là chuyển trạng thái cần báo).
+  - Chưa làm: email cho T10/T11/T12 (không có thông báo trong app từ trước, nằm ngoài phạm vi 11.2c – cần BA xác nhận). Email đã ghi nhưng SMTP lỗi thì không gửi lại (cùng hành vi nhắc việc Phần 9).
+  - Test: `XetBaoVeTests` – `T13_gui_email_va_thong_bao_mot_lan`, `T14_gui_email_va_ghi_lich_nhac_mot_lan` (RecordingEmailSender thay Mailpit).
 - **11.3 Hội đồng + QĐ thành lập (E01–E04)**: CHƯA LÀM.
 - **11.4 Lịch bảo vệ (E05, gợi ý xếp)**: CHƯA LÀM.
 - **11.5 Mở phiên + vắng mặt (E06, E07, E08, E12)**: CHƯA LÀM.

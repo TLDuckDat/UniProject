@@ -377,6 +377,55 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         Assert.Equal(2, await DemSnapshotBaoVeAsync(hoSo));
     }
 
+    [Fact]
+    public async Task T13_gui_email_va_thong_bao_mot_lan()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId); // T11 HOAN_BAO_VE
+        var truoc = factory.Email.DaGui.Count;
+
+        await DatGpaChinhThucAsync(hoSo, 3.00m);
+        await ChayXetBaoVeAsync(dotId); // T13
+        Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
+        var thuT13 = factory.Email.DaGui.Skip(truoc).ToArray();
+        Assert.Contains(thuT13, x => x.Subject.Contains("Đủ điều kiện bảo vệ"));
+        Assert.All(thuT13, x => Assert.False(string.IsNullOrWhiteSpace(x.To)));
+
+        // Đã ở DUOC_BAO_VE: job hằng ngày không xử lý lại → không gửi thêm.
+        factory.Clock.Lech = TimeSpan.FromDays(1);
+        try
+        {
+            await ChayJobHangNgayAsync();
+        }
+        finally
+        {
+            factory.Clock.Lech = TimeSpan.Zero;
+        }
+        Assert.Equal(truoc + thuT13.Length, factory.Email.DaGui.Count);
+    }
+
+    [Fact]
+    public async Task T14_gui_email_va_ghi_lich_nhac_mot_lan()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await ChayXetBaoVeAsync(dotId);
+        await DatHanHoanAsync(hoSo, Today(-1));
+        var truoc = factory.Email.DaGui.Count;
+
+        await using (var scope = factory.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IXetBaoVeBatchRunner>().ChuyenQuaHanHoanAsync(factory.Clock.Today, Ct);
+        }
+
+        Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await TrangThaiAsync(hoSo));
+        var thuT14 = factory.Email.DaGui.Skip(truoc).ToArray();
+        Assert.Contains(thuT14, x => x.Subject.Contains("Quá hạn hoãn"));
+
+        await using var check = factory.CreateScope();
+        var db = check.ServiceProvider.GetRequiredService<UpmDbContext>();
+        Assert.Equal(1, await db.LichNhacViec.CountAsync(x => x.SVTrongDotId == hoSo && x.LoaiNhac == LoaiNhac.QuaHanHoanBaoVe, Ct));
+    }
+
     private async Task ChayJobHangNgayAsync()
     {
         await using var scope = factory.CreateScope();
