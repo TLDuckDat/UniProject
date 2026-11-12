@@ -424,6 +424,26 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Chưa kiểm được**: toàn bộ integration test (`Upm.Api.IntegrationTests`) – máy không có Docker nên Testcontainers không chạy. Build integration test đạt (0 lỗi).
 - **Việc dời sang Phần 12** (đã ghi ở trên): E07 điểm 0.
 
+## Phần 11 – Phiên 5 (kiểm chứng, quyền HĐ, SV nộp minh chứng, FE phòng bảo vệ)
+
+- **Kiểm chứng**: Docker đã chạy. `dotnet test Upm.sln`: domain 360/360, integration 167/167 (Testcontainers). `npm test` 64/64 (20 file), `npm run build` 0, `npm run lint` 0, `scripts\check-licenses.cmd` exit 0.
+- **Lỗi đã sửa**: test IDOR E06 dùng SVTrongDotId làm SinhVienId (sai). Đã sửa. Spec phòng bảo vệ import `@angular/animations` (chưa cài) làm hỏng cả bộ test – đã bỏ.
+- **Commit**: các phần phiên trước đã được commit (5 commit) trước khi phiên này bắt đầu; commit sửa test là `9446cbb`.
+- **Quyền Hội đồng (BA trả lời)**:
+  - Mở phiên: Chủ tịch và Thư ký còn hiệu lực của CHÍNH HĐ được mở; PĐT/Giáo vụ vẫn mở; Ủy viên và thành viên HĐ khác bị `UPM_PERMISSION_DENIED`. Endpoint `mo-phien` bỏ `[CoQuyen]`, quyền kiểm trong `MoPhienService.LayHoiDongMoPhienAsync`.
+  - Quyền mới `LichBaoVe.Xem` (PĐT, LĐK, Giáo vụ) cho `GET dot-datn/{id}/lich-bao-ve`. Thành viên HĐ dùng `GET lich-bao-ve/cua-toi` (lịch đầy đủ của các HĐ còn hiệu lực của họ).
+  - Test: `Mo_phien_Chu_tich_…`, `Mo_phien_Thu_ky_…`, `Lich_toan_dot_…`, `Lich_cua_toi_…`. Helper `ChuanBiAsync` đổi Ủy viên từ GV006 (không có tài khoản) sang GV003.
+  - `docs/PHAN-QUYEN.md` §1 có dòng `LichBaoVe.Xem` (khớp `MaTranPhanQuyenTests`), §5 viết lại. Câu hỏi BA 6, 7 đã đóng.
+- **SV nộp minh chứng vắng (đã làm)**:
+  - `POST api/v1/lich-bao-ve/{id}/minh-chung` (multipart: `LyDo`, `File`): chỉ SV chính chủ của lịch; lịch phải DuKien và chưa có minh chứng; kiểm hạn theo `RuleSet.SoNgayNopMinhChungVang` với `NgayNopMinhChung` = ngày nộp thực tế; lưu tệp qua `TepUploadHelper` (kiểm đuôi PDF/DOCX và magic bytes). Lịch vẫn DuKien, chờ duyệt.
+  - `POST api/v1/lich-bao-ve/{id}/duyet-minh-chung` (quyền HoiDong.MoPhien): tệp phải có `NguoiTaoId` là TaiKhoan của SV (`UPM_TEP_KHONG_DUNG_NGUOI_NOP`). Đồng ý → VangCoLyDo + T16 (bảo vệ bù). Từ chối → giữ E07 (điểm 0 → KHONG_DAT → PHAI_LAM_LAI), dùng chung `GhiVangKhongLyDoAsync`.
+  - `GhiVang` E06 của PĐT bị chặn (`UPM_MINH_CHUNG_DANG_CHO_DUYET`) khi đã có minh chứng SV nộp.
+  - Test (6 mới trong `MoPhienTests`): nộp đúng người/sai người/sai định dạng/nộp lại; duyệt đồng ý → HOAN_BAO_VE; từ chối → PHAI_LAM_LAI; nộp quá hạn (đồng hồ test +60 ngày); duyệt tệp không do SV tải lên.
+  - Nợ: `GhiVang` E07 vẫn không lập PhieuDiem điểm 0 (Phần 12). Chưa có màn hình FE cho SV nộp và PĐT duyệt (thuộc 11.6).
+- **Màn hình phòng bảo vệ dùng `bang-server`**: `bang-server` có thêm `coXoa` (mặc định true) và `thaoTacKhac` (kèm `khi(row)`, output `chonThaoTac`). Trang phòng bảo vệ tắt Xóa, có "Ngừng sử dụng" cho phòng đang dùng. Lọc, sắp xếp và phân trang phía client (API trả toàn bộ phòng của cơ sở).
+- **Chưa làm**: 11.6 Frontend (màn hình xếp lịch, mở phiên, ghi vắng, lịch của tôi, nộp và duyệt minh chứng). Chưa bắt đầu trong phiên này, do ngữ cảnh.
+- **Nợ mới**: `scripts/check-licenses.cmd` in rất ít (chỉ kiểm exit code); FE `npm test` cần kiểm tra lại khi thêm spec dùng `@angular/animations`.
+
 ## Việc dời sang Phần 12
 
 - **E07: tạo PhieuDiem/DiemDATN với điểm bảo vệ 0 cho SV vắng không lý do.** Hiện E07 chỉ đổi trạng thái (T17 → T19 → T20), chưa có bản ghi điểm. Rà dữ liệu SV đã KHONG_DAT do E07 mà chưa có DiemDATN.
