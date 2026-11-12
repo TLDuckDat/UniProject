@@ -132,10 +132,10 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         var svKhac = await lt.Login("sv.65hn004");
         Assert.Equal(HttpStatusCode.Forbidden, (await svKhac.GetAsync(url, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("pdt.hcm")).GetAsync(url, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv003")).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv004")).GetAsync(url, Ct)).StatusCode);
 
         // Cùng một tệp qua đường chung /tep/{id} cũng bị chặn đúng quy tắc.
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv003")).GetAsync($"/api/v1/tep/{tepId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv004")).GetAsync($"/api/v1/tep/{tepId}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await (await lt.Login("gv001")).GetAsync($"/api/v1/tep/{tepId}", Ct)).StatusCode);
 
         // Lịch không tồn tại hoặc chưa có minh chứng → cùng một lỗi, không lộ thông tin.
@@ -163,6 +163,60 @@ public sealed class MoPhienTests(UpmApiFactory factory)
             new MoPhienRequest(hdItem.ThanhViens.Select(x => new ThamDuRequest(x.Id, true)).ToList()), Json, Ct), "UPM_E08_TRUC_TUYEN_CHUA_DU");
     }
 
+    /// <summary>BA: Chủ tịch mở được phiên của CHÍNH HĐ; Ủy viên và GV ngoài HĐ thì không.</summary>
+    [Fact]
+    public async Task Mo_phien_Chu_tich_duoc_Uy_vien_va_GV_ngoai_HD_bi_chan()
+    {
+        var (lt, _, hd, _) = await ChuanBiAsync(soSV: 1);
+        var url = $"/api/v1/hoi-dong/{hd.Id}/mo-phien";
+        var body = new MoPhienRequest(ThamDu(hd, uyVienCoMat: true));
+
+        // GV003 là Ủy viên của HĐ (xem ChuanBiAsync); GV004 không thuộc HĐ.
+        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("gv003")).PostAsJsonAsync(url, body, Json, Ct), "UPM_PERMISSION_DENIED");
+        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("gv004")).PostAsJsonAsync(url, body, Json, Ct), "UPM_PERMISSION_DENIED");
+
+        await lt.Doc<MoPhienKetQua>(await (await lt.Login("gv001")).PostAsJsonAsync(url, body, Json, Ct));
+        await using var scope = factory.CreateScope();
+        var trangThai = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().HoiDong.AsNoTracking()
+            .Where(x => x.Id == hd.Id).Select(x => x.TrangThai).SingleAsync(Ct);
+        Assert.Equal(TrangThaiHoiDong.DaMoPhien, trangThai);
+    }
+
+    [Fact]
+    public async Task Mo_phien_Thu_ky_cua_HD_duoc()
+    {
+        var (lt, _, hd, _) = await ChuanBiAsync(soSV: 1);
+        var url = $"/api/v1/hoi-dong/{hd.Id}/mo-phien";
+        await lt.Doc<MoPhienKetQua>(await (await lt.Login("gv002")).PostAsJsonAsync(url, new MoPhienRequest(ThamDu(hd, uyVienCoMat: true)), Json, Ct));
+    }
+
+    /// <summary>BA: lịch toàn đợt chỉ PĐT, Lãnh đạo Khoa, Giáo vụ. Thành viên HĐ bị 403 (dùng "Lịch của tôi").</summary>
+    [Fact]
+    public async Task Lich_toan_dot_chi_PDT_LDK_GiaoVu_thanh_vien_HD_bi_403()
+    {
+        var (lt, c, hd, _) = await ChuanBiAsync(soSV: 1);
+        var url = $"/api/v1/dot-datn/{c.DotId}/lich-bao-ve";
+
+        Assert.Contains(await lt.Doc<List<LichBaoVeItem>>(await c.Ldk.GetAsync(url, Ct)), x => x.HoiDongId == hd.Id);
+        await lt.Doc<List<LichBaoVeItem>>(await c.Pdt.GetAsync(url, Ct));
+        await lt.Doc<List<LichBaoVeItem>>(await c.GiaoVu.GetAsync(url, Ct));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv001")).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv003")).GetAsync(url, Ct)).StatusCode);
+    }
+
+    /// <summary>"Lịch của tôi": Chủ tịch và Ủy viên thấy lịch HĐ của mình; GV ngoài HĐ không thấy.</summary>
+    [Fact]
+    public async Task Lich_cua_toi_chi_gom_HD_con_hieu_luc_cua_nguoi_dung()
+    {
+        var (lt, _, hd, _) = await ChuanBiAsync(soSV: 1);
+        var url = "/api/v1/lich-bao-ve/cua-toi";
+
+        Assert.Contains(await lt.Doc<List<LichBaoVeItem>>(await (await lt.Login("gv001")).GetAsync(url, Ct)), x => x.HoiDongId == hd.Id);
+        Assert.Contains(await lt.Doc<List<LichBaoVeItem>>(await (await lt.Login("gv003")).GetAsync(url, Ct)), x => x.HoiDongId == hd.Id);
+        Assert.DoesNotContain(await lt.Doc<List<LichBaoVeItem>>(await (await lt.Login("gv004")).GetAsync(url, Ct)), x => x.HoiDongId == hd.Id);
+    }
+
     private async Task<long> GvIdAsync(string maGV)
     {
         await using var scope = factory.CreateScope();
@@ -181,7 +235,7 @@ public sealed class MoPhienTests(UpmApiFactory factory)
     {
         var lt = new LichBaoVeTests(factory);
         var c = await lt.ChuanBiAsync(soSV);
-        var hd = await lt.TaoHoiDongCoQuyetDinhAsync(c, $"HD-MP-{Guid.NewGuid():N}"[..12], ["GV001", "GV002", "GV006"]);
+        var hd = await lt.TaoHoiDongCoQuyetDinhAsync(c, $"HD-MP-{Guid.NewGuid():N}"[..12], ["GV001", "GV002", "GV003"]);
         var phong = await lt.TaoPhongAsync("MP");
         var ngay = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(7);
         var goiY = await lt.Doc<LichGoiYKetQua>(await c.GiaoVu.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/lich-bao-ve/goi-y",

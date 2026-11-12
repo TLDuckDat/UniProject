@@ -17,10 +17,16 @@ public sealed class LichBaoVeController(
     ITruyCapTepService truyCap,
     IFileStorage files) : ControllerBase
 {
+    /// <summary>Lịch toàn đợt: PĐT, Lãnh đạo Khoa, Giáo vụ (phạm vi theo vai trò).</summary>
     [HttpGet("dot-datn/{dotId:long}/lich-bao-ve", Name = "lichBaoVeDanhSach")]
-    [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy)]
+    [CoQuyen(Quyen.LichBaoVeXem)]
     public Task<IReadOnlyList<LichBaoVeItem>> DanhSach(long dotId, CancellationToken ct) =>
         service.DanhSachAsync(dotId, ct);
+
+    /// <summary>"Lịch của tôi": đầy đủ lịch các Hội đồng mà người dùng là thành viên còn hiệu lực. Không cần quyền vai trò.</summary>
+    [HttpGet("lich-bao-ve/cua-toi", Name = "lichBaoVeCuaToi")]
+    public Task<IReadOnlyList<LichBaoVeItem>> CuaToi(CancellationToken ct) =>
+        service.DanhSachCuaToiAsync(ct);
 
     /// <summary>Gợi ý xếp lịch – chưa lưu. Giáo vụ xem, sửa rồi mới gọi lưu.</summary>
     [HttpPost("dot-datn/{dotId:long}/lich-bao-ve/goi-y", Name = "lichBaoVeGoiY")]

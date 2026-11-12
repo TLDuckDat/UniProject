@@ -25,15 +25,13 @@ public sealed class MoPhienService(
     IClock clock,
     ILichHocKy lichHocKy,
     ITruyCapTepService truyCap,
-    IHoiDongService hoiDong) : IMoPhienService
+    IHoiDongService hoiDong,
+    ICurrentUser currentUser) : IMoPhienService
 {
     public async Task<MoPhienKetQua> MoPhienAsync(long hoiDongId, MoPhienRequest r, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(r);
-        await KiemTraQuyenAsync(Quyen.HoiDongMoPhien, ct);
-        var hdQuery = await scope.LocAsync(db.HoiDong.AsQueryable(), ct: ct);
-        var hd = await hdQuery.SingleOrDefaultAsync(x => x.Id == hoiDongId, ct)
-            ?? throw Loi("UPM_HOI_DONG_NOT_FOUND", "Không tìm thấy Hội đồng trong phạm vi được phép.");
+        var hd = await LayHoiDongMoPhienAsync(hoiDongId, ct);
         if (hd.TrangThai == TrangThaiHoiDong.DaMoPhien) throw Loi("UPM_HOI_DONG_DA_MO_PHIEN", "Hội đồng đã mở phiên.");
         if (hd.TrangThai != TrangThaiHoiDong.DaDuyet)
             throw Loi("UPM_HOI_DONG_CHUA_CO_QUYET_DINH", "Hội đồng cần có quyết định thành lập trước khi mở phiên.");
@@ -206,6 +204,35 @@ public sealed class MoPhienService(
             .Select(x => x.RuleSet).FirstOrDefaultAsync(ct)
             ?? throw Loi("UPM_RULESET_THIEU", "Chưa cấu hình RuleSet cho khóa học.");
         return ThamSoQuyChe.Tu(ruleSet);
+    }
+
+    /// <summary>
+    /// Mở phiên (BA 11.6): PĐT/Giáo vụ trong phạm vi (quyền HoiDong.MoPhien), hoặc Chủ tịch/Thư ký còn hiệu lực
+    /// của CHÍNH Hội đồng đó. Ủy viên và thành viên HĐ khác không mở được phiên.
+    /// </summary>
+    private async Task<HoiDong> LayHoiDongMoPhienAsync(long hoiDongId, CancellationToken ct)
+    {
+        var q = await quyen.LayAsync(ct);
+        if (q.CoQuyen(Quyen.HoiDongMoPhien))
+        {
+            var hdQuery = await scope.LocAsync(db.HoiDong.AsQueryable(), ct: ct);
+            var trongPhamVi = await hdQuery.SingleOrDefaultAsync(x => x.Id == hoiDongId, ct);
+            if (trongPhamVi is not null) return trongPhamVi;
+        }
+
+        if (!await LaChuTichHoacThuKyAsync(hoiDongId, ct))
+            throw Loi("UPM_PERMISSION_DENIED", "Bạn không có quyền mở phiên của Hội đồng này.");
+        return await db.HoiDong.SingleOrDefaultAsync(x => x.Id == hoiDongId, ct)
+            ?? throw Loi("UPM_HOI_DONG_NOT_FOUND", "Không tìm thấy Hội đồng.");
+    }
+
+    /// <summary>Chủ tịch hoặc Thư ký của HĐ này, còn hiệu lực (không bị thay thế theo E04).</summary>
+    private async Task<bool> LaChuTichHoacThuKyAsync(long hoiDongId, CancellationToken ct)
+    {
+        if (currentUser.GiangVienId is not { } gv) return false;
+        return await db.ThanhVienHoiDong.AnyAsync(t => t.HoiDongId == hoiDongId && t.GiangVienId == gv
+            && (t.ChucDanh == ChucDanhHoiDong.ChuTich || t.ChucDanh == ChucDanhHoiDong.ThuKy)
+            && !db.ThanhVienHoiDong.Any(r => r.ThayTheChoId == t.Id), ct);
     }
 
     private async Task KiemTraQuyenAsync(string permission, CancellationToken ct)

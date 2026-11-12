@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Upm.Application.Abstractions;
 using Upm.Application.HoiDongBaoVe;
 using Upm.Application.PhanQuyen;
 using Upm.Application.TienDo;
@@ -15,8 +16,26 @@ namespace Upm.Infrastructure.HoiDongBaoVe;
 /// UC-4 · Lịch bảo vệ (Phần 11.4): gợi ý xếp (không lưu), lưu lịch sau khi kiểm E05 (trùng phòng/GV/SV),
 /// danh sách lịch của đợt và PDF lịch theo Hội đồng (IPdfRenderer). Chỉ SV DUOC_BAO_VE, Hội đồng đã có QĐ.
 /// </summary>
-public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyenHienTai quyen, IPdfRenderer pdf) : ILichBaoVeService
+public sealed class LichBaoVeService(
+    UpmDbContext db,
+    IScopeFilter scope,
+    IQuyenHienTai quyen,
+    IPdfRenderer pdf,
+    ICurrentUser currentUser) : ILichBaoVeService
 {
+    public async Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaToiAsync(CancellationToken ct = default)
+    {
+        if (currentUser.GiangVienId is not { } gv) return [];
+        var hoiDongIds = await db.ThanhVienHoiDong.AsNoTracking()
+            .Where(t => t.GiangVienId == gv && !db.ThanhVienHoiDong.Any(r => r.ThayTheChoId == t.Id))
+            .Select(t => t.HoiDongId).Distinct().ToListAsync(ct);
+        return await db.LichBaoVe.AsNoTracking().Where(x => hoiDongIds.Contains(x.HoiDongId))
+            .OrderBy(x => x.NgayBaoVe).ThenBy(x => x.Ca).ThenBy(x => x.HoiDongId).ThenBy(x => x.ThuTu)
+            .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai))
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default)
     {
         var dot = await LayDotAsync(dotId, ct);

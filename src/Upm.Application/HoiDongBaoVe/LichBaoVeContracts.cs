@@ -42,6 +42,8 @@ public sealed record LichGoiYKetQua(IReadOnlyList<LichBaoVeItem> Suats, IReadOnl
 public interface ILichBaoVeService
 {
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
+    /// <summary>"Lịch của tôi": đầy đủ lịch của các HĐ mà người dùng là thành viên còn hiệu lực (BA).</summary>
+    Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaToiAsync(CancellationToken ct = default);
     Task<LichGoiYKetQua> GoiYAsync(long dotId, CauHinhGoiYRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<LichBaoVeItem>> LuuAsync(long dotId, LuuLichBaoVeRequest request, CancellationToken ct = default);
     Task<byte[]> XuatPdfHoiDongAsync(long hoiDongId, CancellationToken ct = default);

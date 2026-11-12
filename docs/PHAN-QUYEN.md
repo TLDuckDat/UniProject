@@ -25,6 +25,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `PhanCong.QuanLy` | | | ⚠ | ✔ | | | | | Bộ môn | UC-2 Phân công GVHD/GVĐD, duyệt vượt quota, đổi GVHD |
 | `HoiDong.DeXuat` | | | ✔ | | | | | | Khoa | UC-4 Đề xuất Hội đồng |
 | `LichBaoVe.Xep` | | | | | ✔ | | | | Khoa | UC-4 Xếp lịch bảo vệ (phòng, ca) |
+| `LichBaoVe.Xem` | | ✔ | ✔ | | ✔ | | | | PĐT: cơ sở · LĐK: khoa · Giáo vụ: khoa | UC-4 Xem lịch bảo vệ TOÀN ĐỢT (thành viên HĐ dùng "Lịch của tôi", mục 5) |
 | `HoiDong.MoPhien` | | ✔ | | | ✔ | | | | Cơ sở | UC-4 Mở phiên, điểm danh, quorum, K1 tại ngày bảo vệ (E02, E12), ghi vắng (E06, E07) |
 | `Diem.Chot` | | ✔ | | | | | | | Cơ sở | UC-5 Chốt điểm ĐATN |
 | `Diem.SuaSauChot` | | ✔ | | | | | | | Cơ sở (bắt buộc số QĐ + log) | UC-5 Sửa điểm sau khi chốt |
@@ -82,26 +83,25 @@ Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và 
 ⚠ Câu hỏi cho BA (bổ sung mục 2):
 4. GVĐD có cần xem phiếu giao nhiệm vụ không? Hiện không.
 5. Đồng hướng dẫn có cần đọc quyển để góp ý không? Hiện không; góp ý chỉ qua nhận xét báo cáo tiến độ.
-6. (Phần 11) Đặc tả UC-4 ghi "Mở / chốt phiên: Thành viên Hội đồng", nhưng code chỉ cho `HoiDong.MoPhien` ở PĐT và Giáo vụ (vai trò GV không có quyền này). Chủ tịch/Thư ký/Ủy viên có cần tự mở phiên không, hay PĐT/Giáo vụ mở thay?
-7. (Phần 11) Thành viên HĐ có cần xem LỊCH BẢO VỆ của cả đợt/HĐ mình không? Hiện `LichBaoVe.Xep` chỉ cho Giáo vụ, nên thành viên HĐ không thấy lịch qua API danh sách.
+6. ~~(Phần 11) Mở phiên~~ – ĐÃ TRẢ LỜI (BA): Chủ tịch và Thư ký của HĐ được mở phiên của CHÍNH HĐ đó; PĐT và Giáo vụ vẫn được; Ủy viên thì không.
+7. ~~(Phần 11) Xem lịch~~ – ĐÃ TRẢ LỜI (BA): thành viên HĐ xem đầy đủ lịch của các HĐ mình là thành viên còn hiệu lực ("Lịch của tôi"). Lịch toàn đợt chỉ PĐT, Lãnh đạo Khoa, Giáo vụ.
 
 ## 5. Phần 11 – thành viên Hội đồng trên từng lịch bảo vệ
 
-Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`) và `IQuyenHienTai` (không nằm trong ma trận §1). Thành viên HĐ là thành viên **còn hiệu lực** của Hội đồng của lịch (không bị thay thế theo E04); cả Chủ tịch, Thư ký và Ủy viên đều được tính như nhau khi kiểm quyền xem tệp.
+Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`), `HoiDongService`/`MoPhienService` (mở phiên) và `LichBaoVeService` (lịch). Thành viên HĐ là thành viên **còn hiệu lực** của Hội đồng (không bị thay thế theo E04). Ký hiệu như §4.
 
-Ký hiệu như §4. Cột "Hiện tại" là hành vi đang có trong code; "Đặc tả" là ý BA đã ghi.
-
-| Thao tác (Phần 11) | SV chính chủ | SV khác | Chủ tịch | Thư ký | Ủy viên | GV ngoài HĐ | PĐT cùng cơ sở | PĐT khác cơ sở | Giáo vụ |
-|---|---|---|---|---|---|---|---|---|---|
-| Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ |
-| Mở phiên (`POST api/v1/hoi-dong/{id}/mo-phien`) – hiện tại | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
-| Mở phiên – đặc tả: thành viên HĐ | — | — | ⚠ | ⚠ | ⚠ | ✘ | ✔ | ✘ | ✔ |
-| Ghi vắng E06/E07 (`POST api/v1/lich-bao-ve/{id}/vang`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
-| Xem lịch bảo vệ (danh sách đợt) – hiện tại | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
-| Chấm phiếu điểm, biên bản (sau 11.6 / Phần 12) | — | — | chưa làm | chưa làm | chưa làm | ✘ | — | — | — |
+| Thao tác (Phần 11) | SV chính chủ | SV khác | Chủ tịch (HĐ đó) | Thư ký (HĐ đó) | Ủy viên (HĐ đó) | GV ngoài HĐ | PĐT cùng cơ sở | PĐT khác cơ sở | Giáo vụ | LĐK cùng khoa |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mở phiên (`POST api/v1/hoi-dong/{id}/mo-phien`) | — | — | ✔ | ✔ | ✘ | ✘ | ✔ | ✘ | ✔ | ✘ |
+| Ghi vắng E06/E07 (`POST api/v1/lich-bao-ve/{id}/vang`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✘ |
+| Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ | ✘ |
+| Xem lịch toàn đợt (`GET api/v1/dot-datn/{id}/lich-bao-ve`, quyền `LichBaoVe.Xem`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✔ |
+| "Lịch của tôi" (`GET api/v1/lich-bao-ve/cua-toi`) – đầy đủ lịch các HĐ còn hiệu lực của mình | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ (không thấy HĐ khác) | — | — | — | — |
+| Chấm phiếu điểm, biên bản (Phần 12) | — | — | chưa làm | chưa làm | chưa làm | ✘ | — | — | — | — |
 
 Ghi chú:
-- "✘" với PĐT/Giáo vụ ở cột "Mở phiên", "Ghi vắng" là do quyền chức năng (vai trò), không do phạm vi; PĐT khác cơ sở bị chặn bởi phạm vi cơ sở của đợt/HĐ.
-- Thành viên HĐ đã có quyền xem minh chứng và xem tệp theo đối tượng (không cần vai trò hệ thống); các thao tác ghi vẫn theo vai trò PĐT/Giáo vụ.
-- Ô "⚠" là đang chờ BA trả lời câu hỏi 6. Không đổi code cho đến khi BA chốt.
-- Kiểm thử: quyền xem minh chứng được kiểm trong `MoPhienTests.E06_minh_chung_IDOR_chi_chinh_chu_PDT_cung_co_so_va_thanh_vien_HD` (tích hợp, cần Docker). Phần ma trận theo vai trò hệ thống (§1) vẫn do `MaTranPhanQuyenTests` kiểm.
+- "✘" với PĐT/Giáo vụ ở cột "Mở phiên", "Ghi vắng" do quyền vai trò; PĐT khác cơ sở bị chặn bởi phạm vi cơ sở.
+- Mở phiên: Chủ tịch/Thư ký được mở chỉ khi còn hiệu lực trong đúng HĐ đó. Ủy viên hoặc người thuộc HĐ khác bị `UPM_PERMISSION_DENIED`.
+- Ghi vắng vẫn chỉ PĐT/Giáo vụ (BA không yêu cầu thay đổi).
+- Xem minh chứng: theo đối tượng, không phụ thuộc vai trò hệ thống. Thành viên HĐ đọc được; tệp của lịch khác bị 403.
+- Kiểm thử tích hợp: `BaoVe/MoPhienTests` (`Mo_phien_Chu_tich_…`, `Mo_phien_Thu_ky_…`, `Lich_toan_dot_…`, `Lich_cua_toi_…`, `E06_minh_chung_IDOR_…`).

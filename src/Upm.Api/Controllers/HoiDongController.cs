@@ -36,8 +36,8 @@ public sealed class HoiDongController(IHoiDongService service, IMoPhienService m
     public Task<HoiDongItem> ThayThanhVien(long id, ThayThanhVienRequest request, CancellationToken ct) =>
         service.ThayThanhVienAsync(id, request, ct);
 
+    /// <summary>Mở phiên: quyền do service kiểm (PĐT/Giáo vụ trong phạm vi, hoặc Chủ tịch/Thư ký của chính HĐ).</summary>
     [HttpPost("hoi-dong/{id:long}/mo-phien", Name = "hoiDongMoPhien")]
-    [CoQuyen(Quyen.HoiDongMoPhien)]
     public Task<MoPhienKetQua> MoPhien(long id, MoPhienRequest request, CancellationToken ct) =>
         mo.MoPhienAsync(id, request, ct);
 }
