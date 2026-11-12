@@ -64,8 +64,10 @@ export interface TruyVanBang {
               <td>{{ row[cot.key] ?? '—' }}</td>
             }
             <td>
-              <button nz-button nzType="link" (click)="sua(row)">Sửa</button
-              >@if (coXoa()) {
+              @if (coSua()) {
+                <button nz-button nzType="link" (click)="sua(row)">Sửa</button>
+              }
+              @if (coXoa()) {
                 <button nz-button nzType="link" nzDanger (click)="xoa(row)">Xóa</button>
               }@for (t of thaoTacKhac(); track t.ma) {
                 @if (!t.khi || t.khi(row)) {
@@ -97,6 +99,8 @@ export class BangServerComponent {
   readonly resetToken = input<string | number>();
   /** Mặc định có nút Xóa. Đặt false khi nghiệp vụ không cho xóa (ví dụ phòng bảo vệ: chỉ ngừng sử dụng). */
   readonly coXoa = input(true);
+  /** Mặc định có nút Sửa (mở form). Đặt false khi dòng chỉ xem (ví dụ bảng kết quả xét). */
+  readonly coSua = input(true);
   readonly thaoTacKhac = input<ThaoTacBang[]>([]);
   readonly chonThaoTac = output<{ ma: string; row: Record<string, unknown> }>();
   readonly truyVan = output<TruyVanBang>();

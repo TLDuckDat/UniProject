@@ -117,6 +117,8 @@ export type { LichBaoVeDanhSach$Params as LichBaoVeDanhSach$Params } from './fn/
 export { lichBaoVeDanhSach as lichBaoVeDanhSach } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-ve/lich-bao-ve-luu';
 export { lichBaoVeLuu as lichBaoVeLuu } from './fn/lich-bao-ve/lich-bao-ve-luu';
+export type { LichBaoVeCuaToi$Params as LichBaoVeCuaToi$Params } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
+export { lichBaoVeCuaToi as lichBaoVeCuaToi } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export type { LichBaoVeGoiY$Params as LichBaoVeGoiY$Params } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export { lichBaoVeGoiY as lichBaoVeGoiY } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export type { LichBaoVePdfHoiDong$Params as LichBaoVePdfHoiDong$Params } from './fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
@@ -125,6 +127,10 @@ export type { LichBaoVeGhiVang$Params as LichBaoVeGhiVang$Params } from './fn/li
 export { lichBaoVeGhiVang as lichBaoVeGhiVang } from './fn/lich-bao-ve/lich-bao-ve-ghi-vang';
 export type { LichBaoVeMinhChungVang$Params as LichBaoVeMinhChungVang$Params } from './fn/lich-bao-ve/lich-bao-ve-minh-chung-vang';
 export { lichBaoVeMinhChungVang as lichBaoVeMinhChungVang } from './fn/lich-bao-ve/lich-bao-ve-minh-chung-vang';
+export type { LichBaoVeNopMinhChung$Params as LichBaoVeNopMinhChung$Params } from './fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
+export { lichBaoVeNopMinhChung as lichBaoVeNopMinhChung } from './fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
+export type { LichBaoVeDuyetMinhChung$Params as LichBaoVeDuyetMinhChung$Params } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
+export { lichBaoVeDuyetMinhChung as lichBaoVeDuyetMinhChung } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 export type { PhongBaoVeDanhSach$Params as PhongBaoVeDanhSach$Params } from './fn/phong-bao-ve/phong-bao-ve-danh-sach';
 export { phongBaoVeDanhSach as phongBaoVeDanhSach } from './fn/phong-bao-ve/phong-bao-ve-danh-sach';
 export type { PhongBaoVeTao$Params as PhongBaoVeTao$Params } from './fn/phong-bao-ve/phong-bao-ve-tao';
@@ -191,6 +197,8 @@ export type { ApiV1TaiKhoanQuanLyIdDelete$Params as ApiV1TaiKhoanQuanLyIdDelete$
 export { apiV1TaiKhoanQuanLyIdDelete as apiV1TaiKhoanQuanLyIdDelete } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-delete';
 export type { TepTai$Params as TepTai$Params } from './fn/tep-dinh-kem/tep-tai';
 export { tepTai as tepTai } from './fn/tep-dinh-kem/tep-tai';
+export type { TepTaiLen$Params as TepTaiLen$Params } from './fn/tep-dinh-kem/tep-tai-len';
+export { tepTaiLen as tepTaiLen } from './fn/tep-dinh-kem/tep-tai-len';
 export type { TienDoMocDanhSach$Params as TienDoMocDanhSach$Params } from './fn/tien-do/tien-do-moc-danh-sach';
 export { tienDoMocDanhSach as tienDoMocDanhSach } from './fn/tien-do/tien-do-moc-danh-sach';
 export type { TienDoMocCapNhat$Params as TienDoMocCapNhat$Params } from './fn/tien-do/tien-do-moc-cap-nhat';
@@ -243,6 +251,8 @@ export type { DangXuat$Params as DangXuat$Params } from './fn/xac-thuc/dang-xuat
 export { dangXuat as dangXuat } from './fn/xac-thuc/dang-xuat';
 export type { Toi$Params as Toi$Params } from './fn/xac-thuc/toi';
 export { toi as toi } from './fn/xac-thuc/toi';
+export type { XetBaoVeHoSoDanhSach$Params as XetBaoVeHoSoDanhSach$Params } from './fn/xet-bao-ve/xet-bao-ve-ho-so-danh-sach';
+export { xetBaoVeHoSoDanhSach as xetBaoVeHoSoDanhSach } from './fn/xet-bao-ve/xet-bao-ve-ho-so-danh-sach';
 export type { XetGiaoSnapshot$Params as XetGiaoSnapshot$Params } from './fn/xet-giao/xet-giao-snapshot';
 export { xetGiaoSnapshot as xetGiaoSnapshot } from './fn/xet-giao/xet-giao-snapshot';
 export type { XetGiaoXetLai$Params as XetGiaoXetLai$Params } from './fn/xet-giao/xet-giao-xet-lai';

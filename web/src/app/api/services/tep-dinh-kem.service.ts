@@ -12,6 +12,9 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { tepTai } from '../fn/tep-dinh-kem/tep-tai';
 import { TepTai$Params } from '../fn/tep-dinh-kem/tep-tai';
+import { tepTaiLen } from '../fn/tep-dinh-kem/tep-tai-len';
+import { TepTaiLen$Params } from '../fn/tep-dinh-kem/tep-tai-len';
+import { TepTaiLenKetQua } from '../models/tep-tai-len-ket-qua';
 
 @Injectable({ providedIn: 'root' })
 export class TepDinhKemService extends BaseService {
@@ -43,6 +46,41 @@ export class TepDinhKemService extends BaseService {
     const resp = this.tepTai$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `tepTaiLen()` */
+  static readonly TepTaiLenPath = '/api/v1/tep';
+
+  /**
+   * Phòng ĐT tải tệp (vd scan QĐ thành lập) rồi gắn id vào đối tượng ở bước sau. Kiểm đuôi + magic bytes.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `tepTaiLen()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  tepTaiLen$Response(params?: TepTaiLen$Params, context?: HttpContext): Observable<StrictHttpResponse<TepTaiLenKetQua>> {
+    const obs = tepTaiLen(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Phòng ĐT tải tệp (vd scan QĐ thành lập) rồi gắn id vào đối tượng ở bước sau. Kiểm đuôi + magic bytes.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `tepTaiLen$Response()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  tepTaiLen(params?: TepTaiLen$Params, context?: HttpContext): Observable<TepTaiLenKetQua> {
+    const resp = this.tepTaiLen$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<TepTaiLenKetQua>): TepTaiLenKetQua => r.body)
     );
   }
 

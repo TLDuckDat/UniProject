@@ -170,6 +170,10 @@ export class HoiDongService extends BaseService {
   static readonly HoiDongMoPhienPath = '/api/v1/hoi-dong/{id}/mo-phien';
 
   /**
+   * Mở phiên: quyền do service kiểm (PĐT/Giáo vụ trong phạm vi, hoặc Chủ tịch/Thư ký của chính HĐ).
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `hoiDongMoPhien()` instead.
    *
@@ -181,6 +185,10 @@ export class HoiDongService extends BaseService {
   }
 
   /**
+   * Mở phiên: quyền do service kiểm (PĐT/Giáo vụ trong phạm vi, hoặc Chủ tịch/Thư ký của chính HĐ).
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `hoiDongMoPhien$Response()` instead.
    *

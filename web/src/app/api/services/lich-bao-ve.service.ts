@@ -10,8 +10,12 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { lichBaoVeCuaToi } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
+import { LichBaoVeCuaToi$Params } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { lichBaoVeDanhSach } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
 import { LichBaoVeDanhSach$Params } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
+import { lichBaoVeDuyetMinhChung } from '../fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
+import { LichBaoVeDuyetMinhChung$Params } from '../fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 import { lichBaoVeGhiVang } from '../fn/lich-bao-ve/lich-bao-ve-ghi-vang';
 import { LichBaoVeGhiVang$Params } from '../fn/lich-bao-ve/lich-bao-ve-ghi-vang';
 import { lichBaoVeGoiY } from '../fn/lich-bao-ve/lich-bao-ve-goi-y';
@@ -21,6 +25,8 @@ import { lichBaoVeLuu } from '../fn/lich-bao-ve/lich-bao-ve-luu';
 import { LichBaoVeLuu$Params } from '../fn/lich-bao-ve/lich-bao-ve-luu';
 import { lichBaoVeMinhChungVang } from '../fn/lich-bao-ve/lich-bao-ve-minh-chung-vang';
 import { LichBaoVeMinhChungVang$Params } from '../fn/lich-bao-ve/lich-bao-ve-minh-chung-vang';
+import { lichBaoVeNopMinhChung } from '../fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
+import { LichBaoVeNopMinhChung$Params } from '../fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
 import { lichBaoVePdfHoiDong } from '../fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
 import { LichBaoVePdfHoiDong$Params } from '../fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
 import { LichGoiYKetQua } from '../models/lich-goi-y-ket-qua';
@@ -36,6 +42,10 @@ export class LichBaoVeService extends BaseService {
   static readonly LichBaoVeDanhSachPath = '/api/v1/dot-datn/{dotId}/lich-bao-ve';
 
   /**
+   * Lịch toàn đợt: PĐT, Lãnh đạo Khoa, Giáo vụ (phạm vi theo vai trò).
+   *
+   *
+   *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `lichBaoVeDanhSach()` instead.
    *
@@ -47,6 +57,10 @@ export class LichBaoVeService extends BaseService {
   }
 
   /**
+   * Lịch toàn đợt: PĐT, Lãnh đạo Khoa, Giáo vụ (phạm vi theo vai trò).
+   *
+   *
+   *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `lichBaoVeDanhSach$Response()` instead.
    *
@@ -81,6 +95,41 @@ export class LichBaoVeService extends BaseService {
    */
   lichBaoVeLuu(params: LichBaoVeLuu$Params, context?: HttpContext): Observable<Array<LichBaoVeItem>> {
     const resp = this.lichBaoVeLuu$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<LichBaoVeItem>>): Array<LichBaoVeItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeCuaToi()` */
+  static readonly LichBaoVeCuaToiPath = '/api/v1/lich-bao-ve/cua-toi';
+
+  /**
+   * "Lịch của tôi": đầy đủ lịch các Hội đồng mà người dùng là thành viên còn hiệu lực. Không cần quyền vai trò.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeCuaToi()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeCuaToi$Response(params?: LichBaoVeCuaToi$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<LichBaoVeItem>>> {
+    const obs = lichBaoVeCuaToi(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * "Lịch của tôi": đầy đủ lịch các Hội đồng mà người dùng là thành viên còn hiệu lực. Không cần quyền vai trò.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeCuaToi$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeCuaToi(params?: LichBaoVeCuaToi$Params, context?: HttpContext): Observable<Array<LichBaoVeItem>> {
+    const resp = this.lichBaoVeCuaToi$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Array<LichBaoVeItem>>): Array<LichBaoVeItem> => r.body)
     );
@@ -215,6 +264,76 @@ export class LichBaoVeService extends BaseService {
     const resp = this.lichBaoVeMinhChungVang$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeNopMinhChung()` */
+  static readonly LichBaoVeNopMinhChungPath = '/api/v1/lich-bao-ve/{id}/minh-chung';
+
+  /**
+   * E06: SV chính chủ nộp minh chứng vắng có lý do (lịch của mình). Chờ PĐT duyệt.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeNopMinhChung()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  lichBaoVeNopMinhChung$Response(params: LichBaoVeNopMinhChung$Params, context?: HttpContext): Observable<StrictHttpResponse<MoPhienSvItem>> {
+    const obs = lichBaoVeNopMinhChung(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * E06: SV chính chủ nộp minh chứng vắng có lý do (lịch của mình). Chờ PĐT duyệt.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeNopMinhChung$Response()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  lichBaoVeNopMinhChung(params: LichBaoVeNopMinhChung$Params, context?: HttpContext): Observable<MoPhienSvItem> {
+    const resp = this.lichBaoVeNopMinhChung$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<MoPhienSvItem>): MoPhienSvItem => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeDuyetMinhChung()` */
+  static readonly LichBaoVeDuyetMinhChungPath = '/api/v1/lich-bao-ve/{id}/duyet-minh-chung';
+
+  /**
+   * E06: PĐT duyệt minh chứng SV đã nộp (đồng ý → T16; từ chối → giữ E07).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeDuyetMinhChung()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  lichBaoVeDuyetMinhChung$Response(params: LichBaoVeDuyetMinhChung$Params, context?: HttpContext): Observable<StrictHttpResponse<MoPhienSvItem>> {
+    const obs = lichBaoVeDuyetMinhChung(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * E06: PĐT duyệt minh chứng SV đã nộp (đồng ý → T16; từ chối → giữ E07).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeDuyetMinhChung$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  lichBaoVeDuyetMinhChung(params: LichBaoVeDuyetMinhChung$Params, context?: HttpContext): Observable<MoPhienSvItem> {
+    const resp = this.lichBaoVeDuyetMinhChung$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<MoPhienSvItem>): MoPhienSvItem => r.body)
     );
   }
 

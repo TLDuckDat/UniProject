@@ -19,4 +19,5 @@ export { TepDinhKemService } from './services/tep-dinh-kem.service';
 export { TienDoService } from './services/tien-do.service';
 export { WorkflowService } from './services/workflow.service';
 export { XacThucService } from './services/xac-thuc.service';
+export { XetBaoVeService } from './services/xet-bao-ve.service';
 export { XetGiaoService } from './services/xet-giao.service';
