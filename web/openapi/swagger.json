@@ -1996,6 +1996,7 @@
         "tags": [
           "HoiDong"
         ],
+        "summary": "Mở phiên: quyền do service kiểm (PĐT/Giáo vụ trong phạm vi, hoặc Chủ tịch/Thư ký của chính HĐ).",
         "operationId": "hoiDongMoPhien",
         "parameters": [
           {
@@ -2099,6 +2100,7 @@
         "tags": [
           "LichBaoVe"
         ],
+        "summary": "Lịch toàn đợt: PĐT, Lãnh đạo Khoa, Giáo vụ (phạm vi theo vai trò).",
         "operationId": "lichBaoVeDanhSach",
         "parameters": [
           {
@@ -2152,6 +2154,30 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LichBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/cua-toi": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "\"Lịch của tôi\": đầy đủ lịch các Hội đồng mà người dùng là thành viên còn hiệu lực. Không cần quyền vai trò.",
+        "operationId": "lichBaoVeCuaToi",
         "responses": {
           "200": {
             "description": "OK",
@@ -2276,6 +2302,62 @@
       }
     },
     "/api/v1/lich-bao-ve/{id}/minh-chung": {
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "E06: SV chính chủ nộp minh chứng vắng có lý do (lịch của mình). Chờ PĐT duyệt.",
+        "operationId": "lichBaoVeNopMinhChung",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "LyDo": {
+                    "type": "string"
+                  },
+                  "File": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "LyDo": {
+                  "style": "form"
+                },
+                "File": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoPhienSvItem"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
           "LichBaoVe"
@@ -2296,6 +2378,47 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/duyet-minh-chung": {
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "E06: PĐT duyệt minh chứng SV đã nộp (đồng ý → T16; từ chối → giữ E07).",
+        "operationId": "lichBaoVeDuyetMinhChung",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuyetMinhChungRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoPhienSvItem"
+                }
+              }
+            }
           }
         }
       }
@@ -3434,6 +3557,47 @@
         }
       }
     },
+    "/api/v1/tep": {
+      "post": {
+        "tags": [
+          "TepDinhKem"
+        ],
+        "summary": "Phòng ĐT tải tệp (vd scan QĐ thành lập) rồi gắn id vào đối tượng ở bước sau. Kiểm đuôi + magic bytes.",
+        "operationId": "tepTaiLen",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "File": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TepTaiLenKetQua"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tien-do/moc": {
       "get": {
         "tags": [
@@ -4296,6 +4460,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NguoiDungResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{id}/xet-bao-ve/ho-so": {
+      "get": {
+        "tags": [
+          "XetBaoVe"
+        ],
+        "operationId": "xetBaoVeHoSoDanhSach",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/XetBaoVeHoSoItem"
+                  }
                 }
               }
             }
@@ -5636,6 +5834,22 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DuyetMinhChungRequest": {
+        "required": [
+          "dongY"
+        ],
+        "type": "object",
+        "properties": {
+          "dongY": {
+            "type": "boolean"
           },
           "lyDo": {
             "type": "string",
@@ -8138,6 +8352,23 @@
         },
         "additionalProperties": false
       },
+      "TepTaiLenKetQua": {
+        "required": [
+          "tenGoc",
+          "tepId"
+        ],
+        "type": "object",
+        "properties": {
+          "tepId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenGoc": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ThamDuRequest": {
         "required": [
           "coMat",
@@ -8919,6 +9150,101 @@
         },
         "additionalProperties": false
       },
+      "XetBaoVeHoSoItem": {
+        "required": [
+          "hoTen",
+          "maSV",
+          "svTrongDotId",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "trangThai": {
+            "type": "string"
+          },
+          "ketLuan": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNgoaiLe": {
+            "type": "string",
+            "nullable": true
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          },
+          "canhBaoGpa": {
+            "type": "string",
+            "nullable": true
+          },
+          "k1": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "k2": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "k3": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "k4": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "k5": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "k6": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "tcChuaTichLuy": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "gpaTichLuy": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "gpaChinhThuc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "gpaTinhLai": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "thoiDiemXet": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ngayHanHoanBaoVe": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "XetBaoVeJobItem": {
         "required": [
           "daXuLy",
@@ -9351,6 +9677,9 @@
     },
     {
       "name": "XacThuc"
+    },
+    {
+      "name": "XetBaoVe"
     },
     {
       "name": "XetGiao"
