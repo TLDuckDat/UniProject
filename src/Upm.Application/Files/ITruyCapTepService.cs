@@ -10,4 +10,13 @@ namespace Upm.Application.Files;
 public interface ITruyCapTepService
 {
     Task<TepDinhKem> KiemTraTruyCapAsync(long tepId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Quyền trên một lịch bảo vệ: SV chính chủ của lịch, PĐT/Trưởng BM trong cơ sở của SV, hoặc thành viên HĐ
+    /// còn hiệu lực của Hội đồng của lịch (Chủ tịch, Thư ký, Ủy viên).
+    /// </summary>
+    Task KiemTraQuyenLichBaoVeAsync(long lichBaoVeId, CancellationToken ct = default);
+
+    /// <summary>Minh chứng vắng có lý do (E06) của lịch, kiểm theo <see cref="KiemTraQuyenLichBaoVeAsync"/>.</summary>
+    Task<TepDinhKem> KiemTraTruyCapMinhChungVangAsync(long lichBaoVeId, CancellationToken ct = default);
 }

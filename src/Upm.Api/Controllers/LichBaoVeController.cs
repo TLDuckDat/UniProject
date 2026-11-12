@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Upm.Api.Authorization;
+using Upm.Application.Files;
 using Upm.Application.HoiDongBaoVe;
+using Upm.Application.TienDo;
 using Upm.Domain.PhanQuyen;
 
 namespace Upm.Api.Controllers;
@@ -9,7 +11,11 @@ namespace Upm.Api.Controllers;
 [ApiController]
 [Route("api/v1")]
 [Tags("LichBaoVe")]
-public sealed class LichBaoVeController(ILichBaoVeService service, IMoPhienService mo) : ControllerBase
+public sealed class LichBaoVeController(
+    ILichBaoVeService service,
+    IMoPhienService mo,
+    ITruyCapTepService truyCap,
+    IFileStorage files) : ControllerBase
 {
     [HttpGet("dot-datn/{dotId:long}/lich-bao-ve", Name = "lichBaoVeDanhSach")]
     [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy)]
@@ -40,4 +46,13 @@ public sealed class LichBaoVeController(ILichBaoVeService service, IMoPhienServi
     [CoQuyen(Quyen.HoiDongMoPhien)]
     public Task<MoPhienSvItem> GhiVang(long id, GhiVangRequest request, CancellationToken ct) =>
         mo.GhiVangAsync(id, request, ct);
+
+    /// <summary>E06: tải minh chứng vắng có lý do. Quyền theo lịch (SV chính chủ, PĐT/BM trong cơ sở, thành viên HĐ của phiên).</summary>
+    [HttpGet("lich-bao-ve/{id:long}/minh-chung", Name = "lichBaoVeMinhChungVang")]
+    public async Task<IActionResult> MinhChungVang(long id, CancellationToken ct)
+    {
+        var tep = await truyCap.KiemTraTruyCapMinhChungVangAsync(id, ct);
+        var noi = await files.DocAsync(tep.DuongDan, ct);
+        return File(noi, tep.ContentType, tep.TenGoc, enableRangeProcessing: true);
+    }
 }

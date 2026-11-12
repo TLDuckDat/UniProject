@@ -30,6 +30,9 @@ public sealed record ThamSoQuyChe
     /// <summary>Số vòng đọc lại sau sửa gấp (0 = không cho sửa gấp ở lần đọc đầu).</summary>
     public int SoVongSuaGap { get; init; } = 1;
 
+    /// <summary>E06: số ngày làm việc nộp minh chứng vắng có lý do (mặc định 5, lấy từ RuleSet).</summary>
+    public int SoNgayNopMinhChungVang { get; init; } = 5;
+
     public required int MinTVHoiDong { get; init; }
 
     public required int MaxTVHoiDong { get; init; }
@@ -61,6 +64,7 @@ public sealed record ThamSoQuyChe
             HaHangKhiKyLuat = ruleSet.HaHangKhiKyLuat,
             CachLayDiemHocLai = ruleSet.CachLayDiemHocLai,
             SoVongSuaGap = ruleSet.SoVongSuaGap,
+            SoNgayNopMinhChungVang = ruleSet.SoNgayNopMinhChungVang,
             HaHangKhiViPhamLiemChinh = haHangKhiViPhamLiemChinh,
         };
     }

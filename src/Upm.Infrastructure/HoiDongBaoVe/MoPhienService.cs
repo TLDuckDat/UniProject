@@ -109,16 +109,24 @@ public sealed class MoPhienService(
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (r.CoLyDo)
         {
-            // E06: lý do + minh chứng (qua kiểm quyền tệp), nộp trong 5 ngày làm việc kể từ ngày bảo vệ → T16.
+            // E06: lý do + minh chứng (qua kiểm quyền tệp), nộp trong N ngày làm việc (RuleSet của khóa SV) kể từ ngày bảo vệ → T16.
             if (string.IsNullOrWhiteSpace(r.LyDo) || r.MinhChungTepId is null)
                 throw Loi("UPM_E06_THIEU_MINH_CHUNG", "Vắng có lý do cần ghi lý do và tệp minh chứng.");
-            await truyCap.KiemTraTruyCapAsync(r.MinhChungTepId.Value, ct);
-            var han = MoPhienRules.HanNopMinhChung(lich.NgayBaoVe);
+            await truyCap.KiemTraQuyenLichBaoVeAsync(lich.Id, ct);
+            var tepId = r.MinhChungTepId.Value;
+            if (!await db.TepDinhKem.AnyAsync(x => x.Id == tepId, ct))
+                throw Loi("UPM_TEP_NOT_FOUND", "Không tìm thấy tệp minh chứng.");
+            if (await db.LichBaoVe.AnyAsync(x => x.MinhChungVangFileId == tepId && x.Id != lich.Id, ct))
+                throw Loi("UPM_TEP_DA_GAN", "Tệp minh chứng này đã gắn với lịch bảo vệ khác.");
+            var ts = await RuleSetTheoKhoa.ThamSoAsync(db, hoSo.SinhVien.KhoaHoc, ct);
+            var han = MoPhienRules.HanNopMinhChung(lich.NgayBaoVe, ts.SoNgayNopMinhChungVang);
             if (clock.Today > han)
-                throw Loi("UPM_E06_QUA_HAN_MINH_CHUNG", $"Quá hạn nộp minh chứng (5 ngày làm việc, đến {han:dd/MM/yyyy}).");
+                throw Loi("UPM_E06_QUA_HAN_MINH_CHUNG", $"Quá hạn nộp minh chứng ({ts.SoNgayNopMinhChungVang} ngày làm việc, đến {han:dd/MM/yyyy}).");
 
             lich.TrangThai = TrangThaiLichBaoVe.VangCoLyDo;
-            lich.GhiChu = Cat($"Vắng có lý do: {r.LyDo} (minh chứng #{r.MinhChungTepId})");
+            lich.LyDoVang = Cat(r.LyDo.Trim());
+            lich.MinhChungVangFileId = tepId;
+            lich.NgayNopMinhChung = clock.Today;
             hoSo.NgayHanHoanBaoVe = HanHoanBaoVe(dot);
             await db.SaveChangesAsync(ct);
             await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),

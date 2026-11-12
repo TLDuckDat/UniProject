@@ -52,6 +52,7 @@ internal sealed class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoV
         b.ToUpmTable("LichBaoVe");
         b.Property(x => x.TruDiemViPhamPct).HasPrecision(4, 1);
         b.Property(x => x.GhiChu).Str(300);
+        b.Property(x => x.LyDoVang).Str(500);
         b.HasFk(x => x.HoiDong, x => x.HoiDongId);
         b.HasFk(x => x.SVTrongDot, x => x.SVTrongDotId);
         b.HasFk(x => x.PhongBaoVe, x => x.PhongBaoVeId);

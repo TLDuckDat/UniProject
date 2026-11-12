@@ -28,6 +28,8 @@ public class RuleSet : AuditableEntity
     public CachLayDiemHocLai CachLayDiemHocLai { get; set; } = CachLayDiemHocLai.LanGanNhat;
     /// <summary>Số vòng đọc lại sau sửa gấp (K3/D08). 0 = GVĐD không được chọn sửa gấp ở lần đọc đầu.</summary>
     public int SoVongSuaGap { get; set; } = 1;
+    /// <summary>E06: số ngày làm việc để nộp minh chứng vắng có lý do, tính từ ngày bảo vệ. Mặc định 5 (BA xác nhận là hạn nộp).</summary>
+    public int SoNgayNopMinhChungVang { get; set; } = 5;
 }
 
 public class RuleSetKhoaHoc : AuditableEntity

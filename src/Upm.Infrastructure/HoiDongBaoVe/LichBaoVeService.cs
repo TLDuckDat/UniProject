@@ -212,15 +212,8 @@ public sealed class LichBaoVeService(UpmDbContext db, IScopeFilter scope, IQuyen
     }
 
     /// <summary>RuleSet của một khóa (theo RuleSetKhoaHoc, cùng cách chọn như xét bảo vệ) → ngưỡng số thành viên.</summary>
-    private async Task<ThamSoQuyChe> ThamSoTheoKhoaAsync(int khoaHoc, CancellationToken ct)
-    {
-        var rows = await db.RuleSetKhoaHoc.AsNoTracking()
-            .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan }).ToListAsync(ct);
-        var anhXa = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToList();
-        var maRuleSet = ChonRuleSet.TheoKhoa(khoaHoc, anhXa).MaRuleSet;
-        var ruleSet = await db.RuleSet.AsNoTracking().SingleAsync(x => x.MaRuleSet == maRuleSet, ct);
-        return ThamSoQuyChe.Tu(ruleSet);
-    }
+    private Task<ThamSoQuyChe> ThamSoTheoKhoaAsync(int khoaHoc, CancellationToken ct) =>
+        RuleSetTheoKhoa.ThamSoAsync(db, khoaHoc, ct);
 
     /// <summary>Giảng viên còn hiệu lực của MỌI Hội đồng trong đợt (để kiểm trùng GV với các buổi đã có lịch).</summary>
     private async Task<Dictionary<long, IReadOnlyCollection<long>>> GiangVienTheoHoiDongAsync(long dotId, CancellationToken ct)

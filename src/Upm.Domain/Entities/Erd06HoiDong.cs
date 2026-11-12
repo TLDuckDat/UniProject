@@ -61,6 +61,12 @@ public class LichBaoVe : AuditableEntity
     public TrangThaiLichBaoVe TrangThai { get; set; }
     public decimal TruDiemViPhamPct { get; set; }
     public string? GhiChu { get; set; }
+    /// <summary>E06: tệp minh chứng vắng có lý do (FK TepDinhKem). Chỉ có khi TrangThai = VangCoLyDo.</summary>
+    public long? MinhChungVangFileId { get; set; }
+    /// <summary>E06: lý do vắng có lý do (đơn).</summary>
+    public string? LyDoVang { get; set; }
+    /// <summary>E06: ngày ghi nhận nộp minh chứng (null với dữ liệu cũ trước khi có cột).</summary>
+    public DateOnly? NgayNopMinhChung { get; set; }
 
     public ICollection<PhieuDiem> PhieuDiems { get; set; } = [];
 }

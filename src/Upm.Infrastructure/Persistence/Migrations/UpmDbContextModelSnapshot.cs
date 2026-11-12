@@ -1475,7 +1475,17 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<long>("HoiDongId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("LyDoVang")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long?>("MinhChungVangFileId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateOnly>("NgayBaoVe")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("NgayNopMinhChung")
                         .HasColumnType("date");
 
                     b.Property<DateTime?>("NgaySua")
@@ -1513,6 +1523,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("HoiDongId");
+
+                    b.HasIndex("MinhChungVangFileId");
 
                     b.HasIndex("NguoiSuaId");
 
@@ -2312,6 +2324,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("decimal(4,1)");
 
+                    b.Property<int>("SoNgayNopMinhChungVang")
+                        .HasColumnType("int");
+
                     b.Property<int>("SoVongSuaGap")
                         .HasColumnType("int");
 
@@ -2353,6 +2368,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 5.0m,
+                            SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2021 (K64, K65 và các khóa cũ)",
                             TrongSoQT = 0.30m
@@ -2374,6 +2390,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 10.0m,
+                            SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2026 (K67 trở đi)",
                             TrongSoQT = 0.30m
@@ -4016,6 +4033,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasForeignKey("HoiDongId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Upm.Domain.Entities.TepDinhKem", null)
+                        .WithMany()
+                        .HasForeignKey("MinhChungVangFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
                         .WithMany()

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -5,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Upm.Api.IntegrationTests.Infrastructure;
 using Upm.Application.HoiDongBaoVe;
+using Upm.Application.TienDo;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
 using Upm.Infrastructure.Persistence;
@@ -85,7 +87,7 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         await LichBaoVeTests.AssertLoiAsync(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/vang",
             new GhiVangRequest(CoLyDo: true, LyDo: "Ốm có giấy bác sĩ"), Json, Ct), "UPM_E06_THIEU_MINH_CHUNG");
 
-        var tepId = await TaoMinhChungAsync(hd.Id);
+        var tepId = await TaoTepAsync("minh-chung-om.pdf");
         await lt.Doc<MoPhienSvItem>(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/vang",
             new GhiVangRequest(CoLyDo: true, LyDo: "Ốm có giấy bác sĩ", MinhChungTepId: tepId), Json, Ct));
 
@@ -94,6 +96,47 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         var hs = await db.SVTrongDot.AsNoTracking().SingleAsync(x => x.Id == svIds[0], Ct);
         Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, hs.TrangThai);
         Assert.NotNull(hs.NgayHanHoanBaoVe);
+
+        // E06 (11.5b): minh chứng và lý do nằm ở cột riêng, không còn trong GhiChu.
+        var lich = await db.LichBaoVe.AsNoTracking().SingleAsync(x => x.Id == lichId, Ct);
+        Assert.Equal(tepId, lich.MinhChungVangFileId);
+        Assert.Equal("Ốm có giấy bác sĩ", lich.LyDoVang);
+        Assert.NotNull(lich.NgayNopMinhChung);
+        Assert.Null(lich.GhiChu);
+    }
+
+    [Fact]
+    public async Task E06_minh_chung_IDOR_chi_chinh_chu_PDT_cung_co_so_va_thanh_vien_HD()
+    {
+        var (lt, c, hd, svIds) = await ChuanBiAsync(soSV: 1);
+        await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
+            new MoPhienRequest(ThamDu(hd, uyVienCoMat: true)), Json, Ct));
+        var lichId = await LichIdAsync(svIds[0]);
+        var tepId = await TaoTepAsync("minh-chung-idor.pdf");
+        await lt.Doc<MoPhienSvItem>(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/vang",
+            new GhiVangRequest(CoLyDo: true, LyDo: "Ốm", MinhChungTepId: tepId), Json, Ct));
+
+        var tenSv = await SinhVienMau.TenDangNhapAsync(factory, svIds[0], Ct);
+        var url = $"/api/v1/lich-bao-ve/{lichId}/minh-chung";
+
+        // Được xem: SV chính chủ, PĐT cùng cơ sở, Chủ tịch/Thư ký/Ủy viên của phiên.
+        Assert.Equal(HttpStatusCode.OK, (await (await lt.Login(tenSv)).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.Pdt.GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await lt.Login("gv001")).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await lt.Login("gv002")).GetAsync(url, Ct)).StatusCode);
+
+        // Không được xem: SV khác, PĐT khác cơ sở, GV không thuộc Hội đồng, Giáo vụ không có quyền trên HĐ.
+        var svKhac = await lt.Login("sv.65hn004");
+        Assert.Equal(HttpStatusCode.Forbidden, (await svKhac.GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("pdt.hcm")).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv003")).GetAsync(url, Ct)).StatusCode);
+
+        // Cùng một tệp qua đường chung /tep/{id} cũng bị chặn đúng quy tắc.
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv003")).GetAsync($"/api/v1/tep/{tepId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await lt.Login("gv001")).GetAsync($"/api/v1/tep/{tepId}", Ct)).StatusCode);
+
+        // Lịch không tồn tại hoặc chưa có minh chứng → cùng một lỗi, không lộ thông tin.
+        await LichBaoVeTests.AssertLoiAsync(await c.Pdt.GetAsync("/api/v1/lich-bao-ve/999999999/minh-chung", Ct), "UPM_TEP_NOT_FOUND");
     }
 
     [Fact]
@@ -153,23 +196,22 @@ public sealed class MoPhienTests(UpmApiFactory factory)
             .Where(x => x.SVTrongDotId == svId).Select(x => x.Id).SingleAsync(Ct);
     }
 
-    /// <summary>Tệp minh chứng gắn vào QĐ thành lập của Hội đồng (PĐT có quyền xem theo cơ sở).</summary>
-    private async Task<long> TaoMinhChungAsync(long hoiDongId)
+    /// <summary>Tệp minh chứng vắng (chưa gắn đối tượng nào – việc gắn vào lịch làm khi ghi vắng E06).</summary>
+    private async Task<long> TaoTepAsync(string tenGoc)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var luu = await scope.ServiceProvider.GetRequiredService<IFileStorage>()
+            .LuuAsync(new MemoryStream("%PDF-1.4 minh chung"u8.ToArray()), tenGoc, "application/pdf", Ct);
         var tep = new TepDinhKem
         {
-            TenGoc = "minh-chung.pdf",
+            TenGoc = tenGoc,
             ContentType = "application/pdf",
-            KichThuocByte = 16,
-            DuongDan = $"test/{Guid.NewGuid():N}.pdf",
-            HashSHA256 = new string('a', 64),
+            KichThuocByte = luu.KichThuocByte,
+            DuongDan = luu.DuongDan,
+            HashSHA256 = luu.HashSHA256,
         };
         db.TepDinhKem.Add(tep);
-        await db.SaveChangesAsync(Ct);
-        var qd = await db.QuyetDinh.SingleAsync(x => x.DoiTuongs.Any(d => d.HoiDongId == hoiDongId), Ct);
-        qd.FileScanId = tep.Id;
         await db.SaveChangesAsync(Ct);
         return tep.Id;
     }

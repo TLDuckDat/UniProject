@@ -20,6 +20,7 @@ internal static class KhoaNgoaiTepDinhKem
         Fk<DonTu>(modelBuilder, x => x.FileMinhChungId);
         Fk<BienBan>(modelBuilder, x => x.FileId);
         Fk<QuyetDinh>(modelBuilder, x => x.FileScanId);
+        Fk<LichBaoVe>(modelBuilder, x => x.MinhChungVangFileId);
     }
 
     private static void Fk<T>(ModelBuilder modelBuilder, Expression<Func<T, object?>> cot) where T : class =>
