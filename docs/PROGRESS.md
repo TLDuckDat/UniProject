@@ -444,6 +444,27 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Chưa làm**: 11.6 Frontend (màn hình xếp lịch, mở phiên, ghi vắng, lịch của tôi, nộp và duyệt minh chứng). Chưa bắt đầu trong phiên này, do ngữ cảnh.
 - **Nợ mới**: `scripts/check-licenses.cmd` in rất ít (chỉ kiểm exit code); FE `npm test` cần kiểm tra lại khi thêm spec dùng `@angular/animations`.
 
+## Phần 11 – 11.6a (frontend chuẩn bị bảo vệ)
+
+- **0. Ghi nhớ git**: đã cập nhật – TỰ commit khi mọi kiểm tra exit 0, không Co-Authored-By.
+- **0b. Node/Angular 22**: BỎ QUA. `node -v` = v22.21.0 < 22.22.3.
+- **Backend hỗ trợ (commit `fd1a00f`)**:
+  - `GET api/v1/dot-datn/{id}/xet-bao-ve/ho-so`: hồ sơ trong đợt + snapshot xét bảo vệ MỚI NHẤT (K1–K6, GPA tích lũy/chính thức/tính lại, cảnh báo lệch, lý do, mã ngoại lệ, hạn hoãn). Quyền `XetDieuKien.Chay`.
+  - `POST api/v1/tep` (multipart): Phòng ĐT tải file scan QĐ, kiểm đuôi + magic bytes, trả `TepId`, gắn vào `fileScanId` của QĐ/QĐ thay thế. Quyền `QuyetDinh.GhiNhan`. Chưa kiểm tệp có do người này tải lên khi gắn QĐ (nợ).
+  - Test: `XetBaoVeHoSoTests` (2).
+- **1. Xét điều kiện bảo vệ** (commit `da23560`): `features/dot-datn/xet-bao-ve.page.ts`, route `dot-datn/:id/xet-bao-ve`. Chạy job (POST → jobId), poll tiến độ mỗi giây, khôi phục job gần nhất, 3 tab Được bảo vệ / Hoãn / Phải làm lại (bang-server), drawer K1–K6 + GPA + cảnh báo lệch + hạn hoãn, danh sách lỗi từng SV của lượt chạy. Nút chạy ẩn theo `*coQuyen`. Test 6 (helper + page).
+- **2. Hội đồng** (commit `c07ab69`): `features/dot-datn/hoi-dong.page.ts`, route `dot-datn/:id/hoi-dong`. Đề xuất HĐ (chọn khoa, hình thức, thành viên + chức danh; lỗi server, gồm E01, hiện ngay trên form). Ghi nhận QĐ (số, ngày, người ký, file scan qua `POST api/v1/tep`). Trực tuyến: trạng thái E08 (≥3 TV, đồng ý, link), xác nhận đồng ý từng thành viên. Thay thành viên (E04, có QĐ thay thế nếu HĐ đã có QĐ). Test 6.
+  - Nợ: cảnh báo GV khác cơ sở và lỗi E01 chỉ hiện SAU khi bấm lưu (chưa kiểm trực tiếp khi chọn thành viên – cần endpoint kiểm trước hoặc danh sách RuleSet phía client).
+  - Nợ: danh sách GV lấy từ `danh-muc/giang-vien` (pageSize 500, chưa phân trang đủ).
+- **3. Xếp lịch** (commit `10384af`): `features/dot-datn/xep-lich.page.ts`, route `dot-datn/:id/xep-lich`. Lưới ngày × ca × phòng; kéo SV DUOC_BAO_VE từ danh sách chờ (CDK drag-drop) vào ô, cần chọn HĐ đang xếp; gợi ý xếp (chỉ hiển thị, đưa vào lưới khi xác nhận); lưu chỉ gửi suất mới; kiểm xung đột phía client (trùng phòng, HĐ dùng 2 phòng, trùng GV) đánh dấu ô, server vẫn là nguồn chuẩn; xuất PDF theo HĐ (`LichBaoVeTaiService`, responseType blob). Test 7.
+  - Nợ: lưới chỉ hiện ca 1..N, không gắn giờ. Danh sách SV chờ lấy một trang 500 (chưa phân trang). Kéo ngược suất đã lưu về chờ chưa làm (chỉ bỏ suất mới bằng nút ✕).
+  - Nợ: `LichBaoVeController.DanhSach` chưa trả tên phòng theo cơ sở của đợt khi lọc; phòng lấy theo cơ sở của đợt.
+- **Chưa làm (để 11.6b)**: mở phiên, ghi vắng, nộp/duyệt minh chứng (FE), "Lịch của tôi" (FE).
+- **Kiểm chứng**: `dotnet test Upm.sln` (domain 360, integration 169 — gồm 2 test mới) đạt; `npm run build`, `npm run lint`, `npm test` (83 test) đạt. `check-licenses` không chạy lại trong mục này (chưa đổi dependency).
+- **Ghi chú test**: một lần spec mới làm Vitest báo "failed to find the runner" cho toàn bộ bộ test; cô lập được (spec helper + spec trang chạy cùng `new Error` trong describe helper). Đã sửa bằng cách bỏ `new Error`; nguyên nhân gốc chưa rõ.
+
+## Việc dời sang Phần 12
+
 ## Việc dời sang Phần 12
 
 - **E07: tạo PhieuDiem/DiemDATN với điểm bảo vệ 0 cho SV vắng không lý do.** Hiện E07 chỉ đổi trạng thái (T17 → T19 → T20), chưa có bản ghi điểm. Rà dữ liệu SV đã KHONG_DAT do E07 mà chưa có DiemDATN.
