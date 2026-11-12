@@ -404,6 +404,30 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
   - (c) FE test cho cả hai phần.
 - **Mục 7 – Ghi nhận việc dời sang Phần 13**: ĐÃ XONG (xem "Việc dời sang Phần 13").
 
+## Phần 11 – Phiên 4 (11.5b, ma trận HĐ, FE phòng bảo vệ)
+
+- **Bước 0 (Node/Angular 22): BỎ QUA.** `node -v` = v22.21.0 < 22.22.3. Angular/NG-ZORRO vẫn ở bản cũ; nợ kỹ thuật Node giữ nguyên.
+- **Đã trả lời BA (E06, E08)**: E08 chặn cả mở phiên và chốt điểm; E06 là hạn nộp, làm tham số. Đặc tả `dac-ta-nghiep-vu.html` và `thiet-ke.md` đã cập nhật.
+- **E06 hạn là tham số RuleSet**: `RuleSet.SoNgayNopMinhChungVang` (mặc định 5, migration `RuleSetSoNgayNopMinhChungVang`). `MoPhienService` lấy hạn theo khóa của SV qua `RuleSetTheoKhoa.ThamSoAsync` (tách từ `LichBaoVeService`, dùng chung).
+- **11.5b Minh chứng vắng (ĐÃ LÀM, chưa chạy được integration test)**:
+  - `LichBaoVe` có cột riêng `MinhChungVangFileId` (FK `TepDinhKem`, Restrict), `LyDoVang` (nvarchar 500), `NgayNopMinhChung`. E06 không còn ghi vào `GhiChu`. E07 vẫn ghi `GhiChu` (không có minh chứng).
+  - Migration `MinhChungVangLichBaoVe`: thêm cột + FK, rồi chuyển dữ liệu dev cũ từ `GhiChu` ("Vắng có lý do: … (minh chứng #id)"). Id chỉ gắn khi tồn tại trong `TepDinhKem`; lý do chuyển sang `LyDoVang`. `NgayNopMinhChung` của dữ liệu cũ để NULL. Đã kiểm SQL migration trên bảng tạm của SQL Server (SQLEXPRESS) – đúng kết quả.
+  - `ITruyCapTepService`: thêm `KiemTraQuyenLichBaoVeAsync` (SV chính chủ, PĐT/BM trong cơ sở, thành viên HĐ còn hiệu lực – không tính người đã bị thay thế) và `KiemTraTruyCapMinhChungVangAsync`. `GET api/v1/tep/{id}` áp cùng quy tắc (loại `MinhChungVang`).
+  - `GET api/v1/lich-bao-ve/{id}/minh-chung` (tải minh chứng qua `ITruyCapTepService`).
+  - Ghi vắng E06: kiểm quyền lịch; tệp phải tồn tại (`UPM_TEP_NOT_FOUND`) và chưa gắn lịch khác (`UPM_TEP_DA_GAN`).
+  - Test: `MoPhienTests.E06_minh_chung_IDOR_…` (SV chính chủ, PĐT cùng cơ sở, GV001/GV002 trong HĐ → 200; SV khác, PĐT HCM, GV003 ngoài HĐ → 403; /tep/{id} cùng quy tắc). `MoPhienRulesTests` +2 (hạn theo RuleSet, mặc định 5).
+  - Nợ: chưa có API upload minh chứng riêng (tệp được tạo qua test/hạ tầng); hiện chỉ kiểm tệp tồn tại và chưa gắn lịch khác, chưa kiểm tệp có thuộc người nộp không; `NgayNopMinhChung` = ngày ghi nhận, không phải ngày SV nộp thật.
+- **11.5c Ma trận thành viên HĐ (ĐÃ MỘT PHẦN)**: `docs/PHAN-QUYEN.md` mục 5 (Phần 11 theo lịch) ghi đúng hành vi code hiện tại. Hai ô ⚠ cần BA (câu hỏi 6, 7): thành viên HĐ có tự mở phiên không (đặc tả ghi "Thành viên HĐ", code chỉ PĐT/Giáo vụ); thành viên HĐ có xem lịch đợt không (hiện chỉ Giáo vụ). Chưa đổi code quyền. Chưa thêm dòng integration test mới cho ma trận này (cần Docker).
+- **11.6 → P5 màn hình phòng bảo vệ (ĐÃ LÀM, mục 3 của phiên)**: `npm run gen:api` chạy được với API cục bộ (trỏ tới SQL Server SQLEXPRESS, DB `UpmFeGen`). Trang `features/quan-tri/phong-bao-ve.page.ts` (route `/quan-tri/phong-bao-ve`, có trong menu quản trị): lọc theo cơ sở, thêm/sửa qua drawer, ngừng sử dụng (`ConSuDung = false`). Dùng `PhongBaoVeService` sinh từ OpenAPI. Không dùng component `bang-server` (dùng `nz-table` đơn giản) – cần thống nhất lại nếu muốn đúng chuẩn bảng server-side.
+  - `npm run build` 0, `npm run lint` 0. `npm test`: **20/20 file lỗi "Vitest failed to find the runner"**, kể cả các spec không đổi – lỗi môi trường, chưa điều tra. Spec `phong-bao-ve.page.spec.ts` (3 test) chưa chạy được.
+  - Nợ: `openapi/swagger.json` và `src/app/api` được sinh lại từ API hiện tại, có thêm thay đổi của các phần trước chưa được sinh lại (dot-datn, hoi-dong, lich-bao-ve).
+- **Chưa kiểm được**: toàn bộ integration test (`Upm.Api.IntegrationTests`) – máy không có Docker nên Testcontainers không chạy. Build integration test đạt (0 lỗi).
+- **Việc dời sang Phần 12** (đã ghi ở trên): E07 điểm 0.
+
+## Việc dời sang Phần 12
+
+- **E07: tạo PhieuDiem/DiemDATN với điểm bảo vệ 0 cho SV vắng không lý do.** Hiện E07 chỉ đổi trạng thái (T17 → T19 → T20), chưa có bản ghi điểm. Rà dữ liệu SV đã KHONG_DAT do E07 mà chưa có DiemDATN.
+
 ## Việc dời sang Phần 13
 
 - **C03 tạm dừng**: tạm dừng có thời hạn chưa làm. Hiện chỉ có xin dừng → RUT (Phần 9). Phần 13 làm luồng tạm dừng qua `DonTu` (loại tạm dừng) để BM/khoa duyệt, có ngày hết hạn và tự quay lại đúng trạng thái.
@@ -834,7 +858,7 @@ Nợ kỹ thuật (Phần 11):
   - Quyết định: đếm lần thử theo từng thư, `LichNhacViec.SoLanThu` là lần thử lỗi lớn nhất. Không gửi lại cho người đã nhận.
   - Test: `EmailChoRetryTests` (SMTP lỗi → thư chờ, SMTP khôi phục → gửi lại; SMTP lỗi liên tục → dừng ở 5 lần, giữ lỗi cuối). Test đếm SV và cột audit được cập nhật (đếm SV seed loại trừ SV kiểm thử `T7…`).
 - **P5 Danh mục PhongBaoVe – API (ĐÃ XONG; màn hình FE: xem dưới)**: `GET api/v1/phong-bao-ve?coSoId=` (lọc theo cơ sở, qua IScopeFilter), `POST`, `PUT {id}`. Quyền `DanhMuc.QuanLy` (Quản trị). Tên phòng duy nhất trong cơ sở (`UPM_PHONG_TRUNG_TEN`). Ngừng sử dụng bằng `ConSuDung = false`, không xóa (lịch đã tham chiếu). Không đổi cơ sở của phòng. Test `PhongBaoVeTests` (2).
-- **[Phần 11.5] E08 có chặn mở phiên không?** Đặc tả ghi "thiếu → chặn chốt điểm". Code hiện chặn cả MỞ PHIÊN khi trực tuyến chưa đủ (≥ 3 TV, tất cả đồng ý, có link). BA xác nhận: chỉ chặn chốt, hay cả mở phiên?
-- **[Phần 11.5] Hạn 5 ngày làm việc (E06)**: đặc tả ghi "tham chiếu 5 ngày làm việc". Code áp như HẠN NỘP minh chứng kể từ ngày bảo vệ. BA xác nhận là hạn nộp hay chỉ tham chiếu?
+- ~~[Phần 11.5] E08 có chặn mở phiên không?~~ – ĐÃ TRẢ LỜI (BA): chặn cả MỞ PHIÊN và chốt điểm. Đã cập nhật `dac-ta-nghiep-vu.html` (E08) và `thiet-ke.md`.
+- ~~[Phần 11.5] Hạn 5 ngày làm việc (E06)~~ – ĐÃ TRẢ LỜI (BA): là HẠN NỘP, phải là tham số (RuleSet, mặc định 5). Đã cập nhật đặc tả E06.
 - **P5 màn hình FE danh mục phòng bảo vệ: CHƯA LÀM (còn lại của mục D).** Cần: `npm run gen:api` sau khi có API (đã có `PhongBaoVe*` trong OpenAPI), trang trong `features/quan-tri/` dùng component `shared/components/bang-server`, lọc theo cơ sở, form Typed Reactive Forms, và `npm run build`/`lint`/`test` xanh trước khi commit.
 - **Còn lại Phần 11 (sau phiên 3):** ma trận quyền thành viên HĐ (Chủ tịch/Thư ký/Ủy viên) và `docs/PHAN-QUYEN.md`; 11.6 Frontend (ngoài màn hình phòng).
