@@ -7,6 +7,13 @@ using Upm.Domain.PhanQuyen;
 
 namespace Upm.Api.Controllers;
 
+/// <summary>Form SV nộp minh chứng vắng (multipart/form-data): lý do + tệp PDF/DOCX.</summary>
+public sealed class NopMinhChungForm
+{
+    public string LyDo { get; set; } = string.Empty;
+    public IFormFile? File { get; set; }
+}
+
 /// <summary>UC-4 · Lịch bảo vệ (Giáo vụ): gợi ý, lưu lịch (E05), xem lịch đợt, PDF lịch theo Hội đồng.</summary>
 [ApiController]
 [Route("api/v1")]
@@ -52,6 +59,25 @@ public sealed class LichBaoVeController(
     [CoQuyen(Quyen.HoiDongMoPhien)]
     public Task<MoPhienSvItem> GhiVang(long id, GhiVangRequest request, CancellationToken ct) =>
         mo.GhiVangAsync(id, request, ct);
+
+    /// <summary>E06: SV chính chủ nộp minh chứng vắng có lý do (lịch của mình). Chờ PĐT duyệt.</summary>
+    [HttpPost("lich-bao-ve/{id:long}/minh-chung", Name = "lichBaoVeNopMinhChung")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<MoPhienSvItem>> NopMinhChung(long id, [FromForm] NopMinhChungForm form, CancellationToken ct)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return Problem(title: "Thiếu tệp minh chứng.", statusCode: StatusCodes.Status400BadRequest);
+        await using var stream = form.File.OpenReadStream();
+        var item = await mo.NopMinhChungAsync(id, stream, form.File.FileName,
+            form.File.ContentType ?? "application/octet-stream", new NopMinhChungRequest(form.LyDo), ct);
+        return Ok(item);
+    }
+
+    /// <summary>E06: PĐT duyệt minh chứng SV đã nộp (đồng ý → T16; từ chối → giữ E07).</summary>
+    [HttpPost("lich-bao-ve/{id:long}/duyet-minh-chung", Name = "lichBaoVeDuyetMinhChung")]
+    [CoQuyen(Quyen.HoiDongMoPhien)]
+    public Task<MoPhienSvItem> DuyetMinhChung(long id, DuyetMinhChungRequest request, CancellationToken ct) =>
+        mo.DuyetMinhChungAsync(id, request, ct);
 
     /// <summary>E06: tải minh chứng vắng có lý do. Quyền theo lịch (SV chính chủ, PĐT/BM trong cơ sở, thành viên HĐ của phiên).</summary>
     [HttpGet("lich-bao-ve/{id:long}/minh-chung", Name = "lichBaoVeMinhChungVang")]

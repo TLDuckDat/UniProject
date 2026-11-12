@@ -94,6 +94,8 @@ Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`), `HoiDongService
 |---|---|---|---|---|---|---|---|---|---|---|
 | Mở phiên (`POST api/v1/hoi-dong/{id}/mo-phien`) | — | — | ✔ | ✔ | ✘ | ✘ | ✔ | ✘ | ✔ | ✘ |
 | Ghi vắng E06/E07 (`POST api/v1/lich-bao-ve/{id}/vang`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✘ |
+| SV nộp minh chứng + lý do (`POST api/v1/lich-bao-ve/{id}/minh-chung`, multipart) | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ |
+| PĐT duyệt minh chứng (`POST api/v1/lich-bao-ve/{id}/duyet-minh-chung`): đồng ý → T16, từ chối → E07 | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✘ |
 | Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ | ✘ |
 | Xem lịch toàn đợt (`GET api/v1/dot-datn/{id}/lich-bao-ve`, quyền `LichBaoVe.Xem`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✔ |
 | "Lịch của tôi" (`GET api/v1/lich-bao-ve/cua-toi`) – đầy đủ lịch các HĐ còn hiệu lực của mình | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ (không thấy HĐ khác) | — | — | — | — |
@@ -103,5 +105,6 @@ Ghi chú:
 - "✘" với PĐT/Giáo vụ ở cột "Mở phiên", "Ghi vắng" do quyền vai trò; PĐT khác cơ sở bị chặn bởi phạm vi cơ sở.
 - Mở phiên: Chủ tịch/Thư ký được mở chỉ khi còn hiệu lực trong đúng HĐ đó. Ủy viên hoặc người thuộc HĐ khác bị `UPM_PERMISSION_DENIED`.
 - Ghi vắng vẫn chỉ PĐT/Giáo vụ (BA không yêu cầu thay đổi).
+- Minh chứng do SV nộp: `NgayNopMinhChung` = ngày nộp thực tế; nộp sau hạn `RuleSet.SoNgayNopMinhChungVang` ngày làm việc bị từ chối. Lịch vẫn DuKien đến khi PĐT duyệt. Tệp phải do chính SV tải lên (`NguoiTaoId`), PĐT duyệt kiểm lại (`UPM_TEP_KHONG_DUNG_NGUOI_NOP`).
 - Xem minh chứng: theo đối tượng, không phụ thuộc vai trò hệ thống. Thành viên HĐ đọc được; tệp của lịch khác bị 403.
 - Kiểm thử tích hợp: `BaoVe/MoPhienTests` (`Mo_phien_Chu_tich_…`, `Mo_phien_Thu_ky_…`, `Lich_toan_dot_…`, `Lich_cua_toi_…`, `E06_minh_chung_IDOR_…`).

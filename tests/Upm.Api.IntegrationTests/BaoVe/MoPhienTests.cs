@@ -217,6 +217,128 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         Assert.DoesNotContain(await lt.Doc<List<LichBaoVeItem>>(await (await lt.Login("gv004")).GetAsync(url, Ct)), x => x.HoiDongId == hd.Id);
     }
 
+    // ------------------------------------------------------------------ SV nộp minh chứng (E06, 11.6-3)
+
+    private static readonly byte[] PdfMau = "%PDF-1.4 minh chung"u8.ToArray();
+
+    [Fact]
+    public async Task SV_nop_minh_chung_chi_chinh_chu_kiem_dinh_dang_va_chi_nop_mot_lan()
+    {
+        var (lt, _, _, svIds) = await ChuanBiAsync(soSV: 1);
+        var lichId = await LichIdAsync(svIds[0]);
+        var svClient = await SvClientAsync(lt, svIds[0]);
+
+        // SV khác không nộp được cho lịch của người khác.
+        await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(await lt.Login("sv.65hn004"), lichId, "Ốm", PdfMau), "UPM_PERMISSION_DENIED");
+        // Đuôi .pdf nhưng nội dung không phải PDF → bị từ chối theo magic bytes.
+        Assert.False((await NopMinhChungAsync(svClient, lichId, "Ốm", "không phải pdf"u8.ToArray())).IsSuccessStatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await NopMinhChungAsync(svClient, lichId, "Ốm có giấy bác sĩ", PdfMau)).StatusCode);
+
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var lich = await db.LichBaoVe.AsNoTracking().SingleAsync(x => x.Id == lichId, Ct);
+        Assert.Equal(TrangThaiLichBaoVe.DuKien, lich.TrangThai);
+        Assert.NotNull(lich.MinhChungVangFileId);
+        Assert.Equal("Ốm có giấy bác sĩ", lich.LyDoVang);
+        Assert.Equal(factory.Clock.Today, lich.NgayNopMinhChung);
+
+        // Đã có minh chứng đang chờ → không nộp lại.
+        await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(svClient, lichId, "Ốm", PdfMau), "UPM_MINH_CHUNG_DA_NOP");
+    }
+
+    [Fact]
+    public async Task PDT_dong_y_minh_chung_SV_nop_thi_VangCoLyDo_va_HOAN_BAO_VE()
+    {
+        var (lt, c, hd, svIds) = await ChuanBiAsync(soSV: 1);
+        var lichId = await LichIdAsync(svIds[0]);
+        await NopMinhChungAsync(await SvClientAsync(lt, svIds[0]), lichId, "Ốm", PdfMau);
+        await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
+            new MoPhienRequest(ThamDu(hd, uyVienCoMat: true)), Json, Ct));
+
+        await lt.Doc<MoPhienSvItem>(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/duyet-minh-chung",
+            new DuyetMinhChungRequest(DongY: true), Json, Ct));
+
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        Assert.Equal(TrangThaiLichBaoVe.VangCoLyDo, await db.LichBaoVe.Where(x => x.Id == lichId).Select(x => x.TrangThai).SingleAsync(Ct));
+        Assert.Equal(TrangThaiSVTrongDot.HOAN_BAO_VE, await db.SVTrongDot.Where(x => x.Id == svIds[0]).Select(x => x.TrangThai).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task PDT_tu_choi_minh_chung_giu_E07_va_PHAI_LAM_LAI()
+    {
+        var (lt, c, hd, svIds) = await ChuanBiAsync(soSV: 1);
+        var lichId = await LichIdAsync(svIds[0]);
+        await NopMinhChungAsync(await SvClientAsync(lt, svIds[0]), lichId, "Ốm", PdfMau);
+        await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
+            new MoPhienRequest(ThamDu(hd, uyVienCoMat: true)), Json, Ct));
+
+        await lt.Doc<MoPhienSvItem>(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/duyet-minh-chung",
+            new DuyetMinhChungRequest(DongY: false, LyDo: "Không đủ căn cứ"), Json, Ct));
+
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        Assert.Equal(TrangThaiLichBaoVe.VangKhongLyDo, await db.LichBaoVe.Where(x => x.Id == lichId).Select(x => x.TrangThai).SingleAsync(Ct));
+        Assert.Equal(TrangThaiSVTrongDot.PHAI_LAM_LAI, await db.SVTrongDot.Where(x => x.Id == svIds[0]).Select(x => x.TrangThai).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task SV_nop_qua_han_5_ngay_lam_viec_bi_tu_choi()
+    {
+        var (lt, _, _, svIds) = await ChuanBiAsync(soSV: 1);
+        var lichId = await LichIdAsync(svIds[0]);
+        var svClient = await SvClientAsync(lt, svIds[0]);
+        factory.Clock.Lech = TimeSpan.FromDays(60);
+        try
+        {
+            await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(svClient, lichId, "Ốm", PdfMau), "UPM_E06_QUA_HAN_MINH_CHUNG");
+        }
+        finally
+        {
+            factory.Clock.Lech = TimeSpan.Zero;
+        }
+    }
+
+    [Fact]
+    public async Task PDT_khong_duyet_tep_khong_do_SV_tai_len()
+    {
+        var (lt, c, hd, svIds) = await ChuanBiAsync(soSV: 1);
+        var lichId = await LichIdAsync(svIds[0]);
+        // Gắn minh chứng do PĐT tải (không phải SV của lịch) làm minh chứng chờ duyệt.
+        var tepId = await TaoTepAsync("minh-chung-gia.pdf");
+        await using (var scope = factory.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+            var lich = await db.LichBaoVe.SingleAsync(x => x.Id == lichId, Ct);
+            lich.MinhChungVangFileId = tepId;
+            lich.LyDoVang = "Ốm";
+            lich.NgayNopMinhChung = factory.Clock.Today;
+            await db.SaveChangesAsync(Ct);
+        }
+        await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
+            new MoPhienRequest(ThamDu(hd, uyVienCoMat: true)), Json, Ct));
+
+        await LichBaoVeTests.AssertLoiAsync(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/duyet-minh-chung",
+            new DuyetMinhChungRequest(DongY: true), Json, Ct), "UPM_TEP_KHONG_DUNG_NGUOI_NOP");
+    }
+
+    private async Task<HttpClient> SvClientAsync(LichBaoVeTests lt, long hoSoId)
+    {
+        await using var scope = factory.CreateScope();
+        var svId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot
+            .Where(x => x.Id == hoSoId).Select(x => x.SinhVienId).SingleAsync(Ct);
+        return await lt.Login(await SinhVienMau.TenDangNhapAsync(factory, svId, Ct));
+    }
+
+    private static Task<HttpResponseMessage> NopMinhChungAsync(HttpClient client, long lichId, string lyDo, byte[] noiDung)
+    {
+        var form = new MultipartFormDataContent();
+        form.Add(new StringContent(lyDo), "LyDo");
+        form.Add(new ByteArrayContent(noiDung), "File", "minh-chung.pdf");
+        return client.PostAsync($"/api/v1/lich-bao-ve/{lichId}/minh-chung", form, Ct);
+    }
+
     private async Task<long> GvIdAsync(string maGV)
     {
         await using var scope = factory.CreateScope();

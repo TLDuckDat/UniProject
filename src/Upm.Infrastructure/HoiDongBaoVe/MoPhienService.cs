@@ -1,15 +1,19 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Upm.Application.Abstractions;
 using Upm.Application.Files;
 using Upm.Application.HoiDongBaoVe;
 using Upm.Application.PhanQuyen;
+using Upm.Application.TienDo;
 using Upm.Application.Workflow;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
 using Upm.Domain.PhanQuyen;
 using Upm.Domain.Rules;
+using Upm.Infrastructure.Files;
 using Upm.Infrastructure.Persistence;
+using Upm.Infrastructure.TienDo;
 
 namespace Upm.Infrastructure.HoiDongBaoVe;
 
@@ -26,7 +30,9 @@ public sealed class MoPhienService(
     ILichHocKy lichHocKy,
     ITruyCapTepService truyCap,
     IHoiDongService hoiDong,
-    ICurrentUser currentUser) : IMoPhienService
+    ICurrentUser currentUser,
+    IFileStorage files,
+    IOptions<TepOptions> tepOptions) : IMoPhienService
 {
     public async Task<MoPhienKetQua> MoPhienAsync(long hoiDongId, MoPhienRequest r, CancellationToken ct = default)
     {
@@ -110,6 +116,8 @@ public sealed class MoPhienService(
             // E06: lý do + minh chứng (qua kiểm quyền tệp), nộp trong N ngày làm việc (RuleSet của khóa SV) kể từ ngày bảo vệ → T16.
             if (string.IsNullOrWhiteSpace(r.LyDo) || r.MinhChungTepId is null)
                 throw Loi("UPM_E06_THIEU_MINH_CHUNG", "Vắng có lý do cần ghi lý do và tệp minh chứng.");
+            if (lich.MinhChungVangFileId is not null)
+                throw Loi("UPM_MINH_CHUNG_DANG_CHO_DUYET", "Lịch đã có minh chứng do SV nộp: hãy duyệt minh chứng thay vì ghi vắng thủ công.");
             await truyCap.KiemTraQuyenLichBaoVeAsync(lich.Id, ct);
             var tepId = r.MinhChungTepId.Value;
             if (!await db.TepDinhKem.AnyAsync(x => x.Id == tepId, ct))
@@ -133,9 +141,96 @@ public sealed class MoPhienService(
             return new MoPhienSvItem(hoSo.Id, hoSo.SinhVien.MaSV, "VANG_CO_LY_DO_E06", r.LyDo);
         }
 
-        // E07: vắng không lý do → điểm bảo vệ 0 → DA_BAO_VE (T17) → KHONG_DAT (T19) → PHAI_LAM_LAI (T20 tự động).
+        var ketQuaE07 = await GhiVangKhongLyDoAsync(lich, r.LyDo ?? "Vắng không lý do (E07).", ct);
+        await tx.CommitAsync(ct);
+        return ketQuaE07;
+    }
+
+    /// <summary>
+    /// E06 (SV nộp): SV chính chủ tải minh chứng + lý do. Lưu tệp, NgayNopMinhChung = hôm nay (thời điểm nộp),
+    /// kiểm hạn N ngày làm việc theo RuleSet của khóa SV. Lịch vẫn DuKien (chờ PĐT duyệt, xem DuyetMinhChungAsync).
+    /// </summary>
+    public async Task<MoPhienSvItem> NopMinhChungAsync(long lichBaoVeId, Stream file, string tenFile, string contentType,
+        NopMinhChungRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(file);
+        var lich = await db.LichBaoVe.Include(x => x.SVTrongDot).ThenInclude(x => x.SinhVien)
+            .SingleOrDefaultAsync(x => x.Id == lichBaoVeId, ct)
+            ?? throw Loi("UPM_LICH_NOT_FOUND", "Không tìm thấy lịch bảo vệ.");
+        var hoSo = lich.SVTrongDot;
+        if (currentUser.SinhVienId != hoSo.SinhVienId)
+            throw Loi("UPM_PERMISSION_DENIED", "Chỉ sinh viên của lịch này được nộp minh chứng.");
+        if (lich.TrangThai != TrangThaiLichBaoVe.DuKien)
+            throw Loi("UPM_VANG_TRANG_THAI_KHONG_HOP_LE", "Lịch này đã được ghi nhận kết quả.");
+        if (lich.MinhChungVangFileId is not null)
+            throw Loi("UPM_MINH_CHUNG_DA_NOP", "Đã có minh chứng vắng đang chờ duyệt hoặc đã được ghi nhận.");
+        if (string.IsNullOrWhiteSpace(request.LyDo))
+            throw Loi("UPM_E06_THIEU_MINH_CHUNG", "Vắng có lý do cần ghi lý do và tệp minh chứng.");
+
+        var today = clock.Today;
+        var ts = await RuleSetTheoKhoa.ThamSoAsync(db, hoSo.SinhVien.KhoaHoc, ct);
+        var han = MoPhienRules.HanNopMinhChung(lich.NgayBaoVe, ts.SoNgayNopMinhChungVang);
+        if (today > han)
+            throw Loi("UPM_E06_QUA_HAN_MINH_CHUNG", $"Quá hạn nộp minh chứng ({ts.SoNgayNopMinhChungVang} ngày làm việc, đến {han:dd/MM/yyyy}).");
+
+        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
+        var tepId = await TepUploadHelper.LuuAsync(db, files, gioiHan, file, tenFile, contentType, ct);
+        lich.MinhChungVangFileId = tepId;
+        lich.LyDoVang = Cat(request.LyDo.Trim());
+        lich.NgayNopMinhChung = today;
+        await db.SaveChangesAsync(ct);
+        return new MoPhienSvItem(hoSo.Id, hoSo.SinhVien.MaSV, "MINH_CHUNG_CHO_DUYET", request.LyDo.Trim());
+    }
+
+    /// <summary>
+    /// PĐT duyệt minh chứng SV đã nộp. Tệp phải do CHÍNH SV của lịch tải lên (NguoiTaoId = TaiKhoan của SV).
+    /// Đồng ý → vắng có lý do, T16 (bảo vệ bù). Từ chối → giữ E07 (điểm 0 → KHONG_DAT → PHAI_LAM_LAI).
+    /// </summary>
+    public async Task<MoPhienSvItem> DuyetMinhChungAsync(long lichBaoVeId, DuyetMinhChungRequest r, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        await KiemTraQuyenAsync(Quyen.HoiDongMoPhien, ct);
+        var lichQuery = await scope.LocAsync(db.LichBaoVe.AsQueryable(), ct: ct);
+        var lich = await lichQuery.Include(x => x.HoiDong).Include(x => x.SVTrongDot).ThenInclude(x => x.SinhVien)
+            .SingleOrDefaultAsync(x => x.Id == lichBaoVeId, ct)
+            ?? throw Loi("UPM_LICH_NOT_FOUND", "Không tìm thấy lịch bảo vệ trong phạm vi được phép.");
+        if (lich.TrangThai != TrangThaiLichBaoVe.DuKien || lich.MinhChungVangFileId is null)
+            throw Loi("UPM_MINH_CHUNG_KHONG_CHO_DUYET", "Lịch này không có minh chứng đang chờ duyệt.");
+        if (lich.HoiDong.TrangThai != TrangThaiHoiDong.DaMoPhien) throw Loi("UPM_HOI_DONG_CHUA_MO_PHIEN", "Hội đồng chưa mở phiên.");
+
+        var hoSo = lich.SVTrongDot;
+        var taiKhoanSv = await db.TaiKhoan.AsNoTracking().Where(x => x.SinhVienId == hoSo.SinhVienId)
+            .Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
+        var nguoiTao = await db.TepDinhKem.AsNoTracking().Where(x => x.Id == lich.MinhChungVangFileId)
+            .Select(x => x.NguoiTaoId).SingleAsync(ct);
+        if (taiKhoanSv is null || nguoiTao != taiKhoanSv)
+            throw Loi("UPM_TEP_KHONG_DUNG_NGUOI_NOP", "Minh chứng không do sinh viên của lịch này tải lên.");
+
+        var dot = await db.DotDATN.AsNoTracking().SingleAsync(x => x.Id == hoSo.DotId, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!r.DongY)
+        {
+            var ketQuaE07 = await GhiVangKhongLyDoAsync(lich, Cat($"Minh chứng bị từ chối: {r.LyDo ?? "không hợp lệ"}"), ct);
+            await tx.CommitAsync(ct);
+            return ketQuaE07;
+        }
+
+        lich.TrangThai = TrangThaiLichBaoVe.VangCoLyDo;
+        hoSo.NgayHanHoanBaoVe = HanHoanBaoVe(dot);
+        await db.SaveChangesAsync(ct);
+        await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
+            MaChuyen: "T16", LyDo: Cat($"E06: PĐT duyệt minh chứng – vắng có lý do, bảo vệ bù. {lich.LyDoVang}")), ct);
+        await tx.CommitAsync(ct);
+        return new MoPhienSvItem(hoSo.Id, hoSo.SinhVien.MaSV, "VANG_CO_LY_DO_E06", lich.LyDoVang);
+    }
+
+    /// <summary>E07: vắng không lý do → điểm bảo vệ 0 → DA_BAO_VE (T17) → KHONG_DAT (T19) → PHAI_LAM_LAI (T20 tự động).</summary>
+    private async Task<MoPhienSvItem> GhiVangKhongLyDoAsync(LichBaoVe lich, string ghiChu, CancellationToken ct)
+    {
+        var hoSo = lich.SVTrongDot;
         lich.TrangThai = TrangThaiLichBaoVe.VangKhongLyDo;
-        lich.GhiChu = Cat(r.LyDo ?? "Vắng không lý do (E07).");
+        lich.GhiChu = ghiChu.Length <= 300 ? ghiChu : ghiChu[..299] + "…"; // GhiChu nvarchar(300)
         await db.SaveChangesAsync(ct);
         foreach (var ma in new[] { "T17", "T19" })
         {
@@ -145,7 +240,6 @@ public sealed class MoPhienService(
         // T20 tự động sau khi chốt không đạt: chỉ hệ thống được chạy.
         await workflow.TransitionHeThongAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
             MaChuyen: "T20", LyDo: "Tự động sau khi không đạt (E07)."), ct);
-        await tx.CommitAsync(ct);
         return new MoPhienSvItem(hoSo.Id, hoSo.SinhVien.MaSV, "VANG_KHONG_LY_DO_E07", "Điểm bảo vệ 0 → KHONG_DAT → PHAI_LAM_LAI.");
     }
 
