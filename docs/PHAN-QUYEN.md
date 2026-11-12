@@ -82,3 +82,26 @@ Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và 
 ⚠ Câu hỏi cho BA (bổ sung mục 2):
 4. GVĐD có cần xem phiếu giao nhiệm vụ không? Hiện không.
 5. Đồng hướng dẫn có cần đọc quyển để góp ý không? Hiện không; góp ý chỉ qua nhận xét báo cáo tiến độ.
+6. (Phần 11) Đặc tả UC-4 ghi "Mở / chốt phiên: Thành viên Hội đồng", nhưng code chỉ cho `HoiDong.MoPhien` ở PĐT và Giáo vụ (vai trò GV không có quyền này). Chủ tịch/Thư ký/Ủy viên có cần tự mở phiên không, hay PĐT/Giáo vụ mở thay?
+7. (Phần 11) Thành viên HĐ có cần xem LỊCH BẢO VỆ của cả đợt/HĐ mình không? Hiện `LichBaoVe.Xep` chỉ cho Giáo vụ, nên thành viên HĐ không thấy lịch qua API danh sách.
+
+## 5. Phần 11 – thành viên Hội đồng trên từng lịch bảo vệ
+
+Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`) và `IQuyenHienTai` (không nằm trong ma trận §1). Thành viên HĐ là thành viên **còn hiệu lực** của Hội đồng của lịch (không bị thay thế theo E04); cả Chủ tịch, Thư ký và Ủy viên đều được tính như nhau khi kiểm quyền xem tệp.
+
+Ký hiệu như §4. Cột "Hiện tại" là hành vi đang có trong code; "Đặc tả" là ý BA đã ghi.
+
+| Thao tác (Phần 11) | SV chính chủ | SV khác | Chủ tịch | Thư ký | Ủy viên | GV ngoài HĐ | PĐT cùng cơ sở | PĐT khác cơ sở | Giáo vụ |
+|---|---|---|---|---|---|---|---|---|---|
+| Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ |
+| Mở phiên (`POST api/v1/hoi-dong/{id}/mo-phien`) – hiện tại | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
+| Mở phiên – đặc tả: thành viên HĐ | — | — | ⚠ | ⚠ | ⚠ | ✘ | ✔ | ✘ | ✔ |
+| Ghi vắng E06/E07 (`POST api/v1/lich-bao-ve/{id}/vang`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
+| Xem lịch bảo vệ (danh sách đợt) – hiện tại | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ |
+| Chấm phiếu điểm, biên bản (sau 11.6 / Phần 12) | — | — | chưa làm | chưa làm | chưa làm | ✘ | — | — | — |
+
+Ghi chú:
+- "✘" với PĐT/Giáo vụ ở cột "Mở phiên", "Ghi vắng" là do quyền chức năng (vai trò), không do phạm vi; PĐT khác cơ sở bị chặn bởi phạm vi cơ sở của đợt/HĐ.
+- Thành viên HĐ đã có quyền xem minh chứng và xem tệp theo đối tượng (không cần vai trò hệ thống); các thao tác ghi vẫn theo vai trò PĐT/Giáo vụ.
+- Ô "⚠" là đang chờ BA trả lời câu hỏi 6. Không đổi code cho đến khi BA chốt.
+- Kiểm thử: quyền xem minh chứng được kiểm trong `MoPhienTests.E06_minh_chung_IDOR_chi_chinh_chu_PDT_cung_co_so_va_thanh_vien_HD` (tích hợp, cần Docker). Phần ma trận theo vai trò hệ thống (§1) vẫn do `MaTranPhanQuyenTests` kiểm.
