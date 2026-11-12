@@ -39,14 +39,21 @@ import { dotDatnThemHoSo } from '../fn/dot-datn/dot-datn-them-ho-so';
 import { DotDatnThemHoSo$Params } from '../fn/dot-datn/dot-datn-them-ho-so';
 import { dotDatnThemHoSoTheoLoc } from '../fn/dot-datn/dot-datn-them-ho-so-theo-loc';
 import { DotDatnThemHoSoTheoLoc$Params } from '../fn/dot-datn/dot-datn-them-ho-so-theo-loc';
+import { dotDatnTienDoXetBaoVe } from '../fn/dot-datn/dot-datn-tien-do-xet-bao-ve';
+import { DotDatnTienDoXetBaoVe$Params } from '../fn/dot-datn/dot-datn-tien-do-xet-bao-ve';
 import { dotDatnTienDoXetGiao } from '../fn/dot-datn/dot-datn-tien-do-xet-giao';
 import { DotDatnTienDoXetGiao$Params } from '../fn/dot-datn/dot-datn-tien-do-xet-giao';
+import { dotDatnXetBaoVe } from '../fn/dot-datn/dot-datn-xet-bao-ve';
+import { DotDatnXetBaoVe$Params } from '../fn/dot-datn/dot-datn-xet-bao-ve';
+import { dotDatnXetBaoVeGanNhat } from '../fn/dot-datn/dot-datn-xet-bao-ve-gan-nhat';
+import { DotDatnXetBaoVeGanNhat$Params } from '../fn/dot-datn/dot-datn-xet-bao-ve-gan-nhat';
 import { dotDatnXetGiaoGanNhat } from '../fn/dot-datn/dot-datn-xet-giao-gan-nhat';
 import { DotDatnXetGiaoGanNhat$Params } from '../fn/dot-datn/dot-datn-xet-giao-gan-nhat';
 import { KhieuNaiItem } from '../models/khieu-nai-item';
 import { QuyetDinhGiaoItem } from '../models/quyet-dinh-giao-item';
 import { SinhVienUngVienItem } from '../models/sinh-vien-ung-vien-item';
 import { ThemHoSoKetQua } from '../models/them-ho-so-ket-qua';
+import { XetBaoVeJobItem } from '../models/xet-bao-ve-job-item';
 import { XetGiaoJobItem } from '../models/xet-giao-job-item';
 
 @Injectable({ providedIn: 'root' })
@@ -295,6 +302,111 @@ export class DotDatnService extends BaseService {
     const resp = this.dotDatnThemHoSoTheoLoc$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<ThemHoSoKetQua>): ThemHoSoKetQua => r.body)
+    );
+  }
+
+  /** Path part for operation `dotDatnXetBaoVe()` */
+  static readonly DotDatnXetBaoVePath = '/api/v1/dot-datn/{id}/xet-bao-ve';
+
+  /**
+   * UC-4: đưa job xét điều kiện bảo vệ K1–K6 của đợt vào hàng đợi (nền). 422 nếu lượt trước chưa xong.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `dotDatnXetBaoVe()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnXetBaoVe$Response(params: DotDatnXetBaoVe$Params, context?: HttpContext): Observable<StrictHttpResponse<XetBaoVeJobItem>> {
+    const obs = dotDatnXetBaoVe(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * UC-4: đưa job xét điều kiện bảo vệ K1–K6 của đợt vào hàng đợi (nền). 422 nếu lượt trước chưa xong.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `dotDatnXetBaoVe$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnXetBaoVe(params: DotDatnXetBaoVe$Params, context?: HttpContext): Observable<XetBaoVeJobItem> {
+    const resp = this.dotDatnXetBaoVe$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<XetBaoVeJobItem>): XetBaoVeJobItem => r.body)
+    );
+  }
+
+  /** Path part for operation `dotDatnTienDoXetBaoVe()` */
+  static readonly DotDatnTienDoXetBaoVePath = '/api/v1/dot-datn/{id}/xet-bao-ve/jobs/{jobId}';
+
+  /**
+   * Tiến độ và kết quả của một lượt xét bảo vệ (theo jobId).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `dotDatnTienDoXetBaoVe()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnTienDoXetBaoVe$Response(params: DotDatnTienDoXetBaoVe$Params, context?: HttpContext): Observable<StrictHttpResponse<XetBaoVeJobItem>> {
+    const obs = dotDatnTienDoXetBaoVe(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Tiến độ và kết quả của một lượt xét bảo vệ (theo jobId).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `dotDatnTienDoXetBaoVe$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnTienDoXetBaoVe(params: DotDatnTienDoXetBaoVe$Params, context?: HttpContext): Observable<XetBaoVeJobItem> {
+    const resp = this.dotDatnTienDoXetBaoVe$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<XetBaoVeJobItem>): XetBaoVeJobItem => r.body)
+    );
+  }
+
+  /** Path part for operation `dotDatnXetBaoVeGanNhat()` */
+  static readonly DotDatnXetBaoVeGanNhatPath = '/api/v1/dot-datn/{id}/xet-bao-ve/jobs/gan-nhat';
+
+  /**
+   * Lượt xét bảo vệ gần nhất của đợt (204 nếu chưa chạy).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `dotDatnXetBaoVeGanNhat()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnXetBaoVeGanNhat$Response(params: DotDatnXetBaoVeGanNhat$Params, context?: HttpContext): Observable<StrictHttpResponse<XetBaoVeJobItem>> {
+    const obs = dotDatnXetBaoVeGanNhat(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Lượt xét bảo vệ gần nhất của đợt (204 nếu chưa chạy).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `dotDatnXetBaoVeGanNhat$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotDatnXetBaoVeGanNhat(params: DotDatnXetBaoVeGanNhat$Params, context?: HttpContext): Observable<XetBaoVeJobItem> {
+    const resp = this.dotDatnXetBaoVeGanNhat$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<XetBaoVeJobItem>): XetBaoVeJobItem => r.body)
     );
   }
 

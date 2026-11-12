@@ -26,6 +26,9 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
       <a nz-button nzType="link" routerLink="/quan-tri/tai-khoan" routerLinkActive="active"
         >Tài khoản</a
       >
+      <a nz-button nzType="link" routerLink="/quan-tri/phong-bao-ve" routerLinkActive="active"
+        >Phòng bảo vệ</a
+      >
     </nav>
     <router-outlet />
   `,

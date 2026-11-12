@@ -1472,6 +1472,113 @@
         }
       }
     },
+    "/api/v1/dot-datn/{id}/xet-bao-ve": {
+      "post": {
+        "tags": [
+          "DotDATN"
+        ],
+        "summary": "UC-4: đưa job xét điều kiện bảo vệ K1–K6 của đợt vào hàng đợi (nền). 422 nếu lượt trước chưa xong.",
+        "operationId": "dotDatnXetBaoVe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XetBaoVeJobItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{id}/xet-bao-ve/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "DotDATN"
+        ],
+        "summary": "Tiến độ và kết quả của một lượt xét bảo vệ (theo jobId).",
+        "operationId": "dotDatnTienDoXetBaoVe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XetBaoVeJobItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{id}/xet-bao-ve/jobs/gan-nhat": {
+      "get": {
+        "tags": [
+          "DotDATN"
+        ],
+        "summary": "Lượt xét bảo vệ gần nhất của đợt (204 nếu chưa chạy).",
+        "operationId": "dotDatnXetBaoVeGanNhat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XetBaoVeJobItem"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{id}/xet-giao/chay": {
       "post": {
         "tags": [
@@ -1692,6 +1799,238 @@
         }
       }
     },
+    "/api/v1/dot-datn/{dotId}/hoi-dong": {
+      "get": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongDanhSach",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoiDongItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongTao",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoiDongTaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoiDongItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/truc-tuyen": {
+      "put": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongCauHinhTrucTuyen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoiDongTrucTuyenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoiDongItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/quyet-dinh": {
+      "post": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongGhiNhanQuyetDinh",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GhiNhanQuyetDinhHoiDongRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoiDongItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/thay-thanh-vien": {
+      "post": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongThayThanhVien",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThayThanhVienRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoiDongItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/mo-phien": {
+      "post": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongMoPhien",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoPhienRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoPhienKetQua"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ho-so-cua-toi/xet-giao": {
       "get": {
         "tags": [
@@ -1748,6 +2087,312 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DonKhieuNaiKetQua"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/lich-bao-ve": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "operationId": "lichBaoVeDanhSach",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LichBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "operationId": "lichBaoVeLuu",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LuuLichBaoVeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LichBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/lich-bao-ve/goi-y": {
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "Gợi ý xếp lịch – chưa lưu. Giáo vụ xem, sửa rồi mới gọi lưu.",
+        "operationId": "lichBaoVeGoiY",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHinhGoiYRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LichGoiYKetQua"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/lich-bao-ve/pdf": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "operationId": "lichBaoVePdfHoiDong",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/vang": {
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "E06/E07: ghi vắng của SV trong buổi bảo vệ (sau khi Hội đồng mở phiên).",
+        "operationId": "lichBaoVeGhiVang",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GhiVangRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoPhienSvItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/minh-chung": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "E06: tải minh chứng vắng có lý do. Quyền theo lịch (SV chính chủ, PĐT/BM trong cơ sở, thành viên HĐ của phiên).",
+        "operationId": "lichBaoVeMinhChungVang",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/phong-bao-ve": {
+      "get": {
+        "tags": [
+          "PhongBaoVe"
+        ],
+        "operationId": "phongBaoVeDanhSach",
+        "parameters": [
+          {
+            "name": "coSoId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PhongBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PhongBaoVe"
+        ],
+        "operationId": "phongBaoVeTao",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhongBaoVeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhongBaoVeItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/phong-bao-ve/{id}": {
+      "put": {
+        "tags": [
+          "PhongBaoVe"
+        ],
+        "operationId": "phongBaoVeCapNhat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhongBaoVeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhongBaoVeItem"
                 }
               }
             }
@@ -3870,6 +4515,50 @@
         },
         "additionalProperties": false
       },
+      "CauHinhGoiYRequest": {
+        "required": [
+          "hoiDongIds",
+          "ngayBatDau",
+          "phongBaoVeIds",
+          "soCaMoiNgay",
+          "soNgay",
+          "soSVMoiCa"
+        ],
+        "type": "object",
+        "properties": {
+          "hoiDongIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "phongBaoVeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date"
+          },
+          "soNgay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soCaMoiNgay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soSVMoiCa": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "ChiTietXetGiaoItem": {
         "required": [
           "biLoaiTru",
@@ -3910,6 +4599,14 @@
           }
         },
         "additionalProperties": false
+      },
+      "ChucDanhHoiDong": {
+        "enum": [
+          "ChuTich",
+          "ThuKy",
+          "UyVien"
+        ],
+        "type": "string"
       },
       "CoSoResponse": {
         "required": [
@@ -4947,6 +5644,53 @@
         },
         "additionalProperties": false
       },
+      "GhiNhanQuyetDinhHoiDongRequest": {
+        "required": [
+          "ngayKy",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "fileScanId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "GhiVangRequest": {
+        "required": [
+          "coLyDo"
+        ],
+        "type": "object",
+        "properties": {
+          "coLyDo": {
+            "type": "boolean"
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          },
+          "minhChungTepId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "GiangVienTomTat": {
         "required": [
           "hoTen",
@@ -5058,6 +5802,13 @@
           }
         },
         "additionalProperties": false
+      },
+      "HinhThucBaoVe": {
+        "enum": [
+          "TrucTiep",
+          "TrucTuyen"
+        ],
+        "type": "string"
       },
       "HoSoCuaToiXetGiaoItem": {
         "required": [
@@ -5291,6 +6042,138 @@
           },
           "rowVersion": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoiDongItem": {
+        "required": [
+          "canhBao",
+          "dotId",
+          "hinhThuc",
+          "id",
+          "khoaId",
+          "kiemTra",
+          "maHD",
+          "tenHD",
+          "thanhViens",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "khoaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maHD": {
+            "type": "string"
+          },
+          "tenHD": {
+            "type": "string"
+          },
+          "hinhThuc": {
+            "$ref": "#/components/schemas/HinhThucBaoVe"
+          },
+          "linkGhiHinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiHoiDong"
+          },
+          "quyetDinhId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "soQuyetDinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "thanhViens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThanhVienHoiDongItem"
+            }
+          },
+          "kiemTra": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KiemTraHoiDongItem"
+            }
+          },
+          "canhBao": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoiDongTaoRequest": {
+        "required": [
+          "hinhThuc",
+          "khoaId",
+          "maHD",
+          "tenHD",
+          "thanhViens"
+        ],
+        "type": "object",
+        "properties": {
+          "khoaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maHD": {
+            "type": "string"
+          },
+          "tenHD": {
+            "type": "string"
+          },
+          "hinhThuc": {
+            "$ref": "#/components/schemas/HinhThucBaoVe"
+          },
+          "linkGhiHinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "thanhViens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThanhVienHoiDongRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoiDongTrucTuyenRequest": {
+        "required": [
+          "hinhThuc",
+          "thanhViens"
+        ],
+        "type": "object",
+        "properties": {
+          "hinhThuc": {
+            "$ref": "#/components/schemas/HinhThucBaoVe"
+          },
+          "linkGhiHinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "thanhViens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrucTuyenThanhVienRequest"
+            }
           }
         },
         "additionalProperties": false
@@ -5536,6 +6419,115 @@
         },
         "additionalProperties": false
       },
+      "KiemTraHoiDongItem": {
+        "required": [
+          "dat",
+          "lyDo",
+          "maLuat"
+        ],
+        "type": "object",
+        "properties": {
+          "maLuat": {
+            "type": "string"
+          },
+          "dat": {
+            "type": "boolean"
+          },
+          "lyDo": {
+            "type": "string"
+          },
+          "maNgoaiLe": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LichBaoVeItem": {
+        "required": [
+          "ca",
+          "hoiDongId",
+          "hoTen",
+          "id",
+          "maHD",
+          "maSV",
+          "ngayBaoVe",
+          "phongBaoVeId",
+          "svTrongDotId",
+          "tenPhong",
+          "thuTu",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hoiDongId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maHD": {
+            "type": "string"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "phongBaoVeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenPhong": {
+            "type": "string"
+          },
+          "ngayBaoVe": {
+            "type": "string",
+            "format": "date"
+          },
+          "ca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "thuTu": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiLichBaoVe"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LichGoiYKetQua": {
+        "required": [
+          "chuaXep",
+          "suats"
+        ],
+        "type": "object",
+        "properties": {
+          "suats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LichBaoVeItem"
+            }
+          },
+          "chuaXep": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "LoaiBanQuyen": {
         "enum": [
           "NopQuyen",
@@ -5612,6 +6604,21 @@
         ],
         "type": "string"
       },
+      "LuuLichBaoVeRequest": {
+        "required": [
+          "suats"
+        ],
+        "type": "object",
+        "properties": {
+          "suats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuatLichRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "MaMocTienDo": {
         "enum": [
           "M1",
@@ -5619,6 +6626,65 @@
           "M3"
         ],
         "type": "string"
+      },
+      "MoPhienKetQua": {
+        "required": [
+          "hoiDong",
+          "sinhVien"
+        ],
+        "type": "object",
+        "properties": {
+          "hoiDong": {
+            "$ref": "#/components/schemas/HoiDongItem"
+          },
+          "sinhVien": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoPhienSvItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MoPhienRequest": {
+        "required": [
+          "thamDu"
+        ],
+        "type": "object",
+        "properties": {
+          "thamDu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThamDuRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MoPhienSvItem": {
+        "required": [
+          "ketQua",
+          "maSV",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "ketQua": {
+            "type": "string"
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "MocTienDoItem": {
         "required": [
@@ -6148,6 +7214,63 @@
           "ngayGiao": {
             "type": "string",
             "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhongBaoVeItem": {
+        "required": [
+          "conSuDung",
+          "coSoId",
+          "id",
+          "sucChua",
+          "tenPhong"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenPhong": {
+            "type": "string"
+          },
+          "sucChua": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conSuDung": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhongBaoVeRequest": {
+        "required": [
+          "conSuDung",
+          "coSoId",
+          "sucChua",
+          "tenPhong"
+        ],
+        "type": "object",
+        "properties": {
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenPhong": {
+            "type": "string"
+          },
+          "sucChua": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conSuDung": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -6708,6 +7831,44 @@
         },
         "additionalProperties": false
       },
+      "SuatLichRequest": {
+        "required": [
+          "ca",
+          "hoiDongId",
+          "ngayBaoVe",
+          "phongBaoVeId",
+          "svTrongDotId",
+          "thuTu"
+        ],
+        "type": "object",
+        "properties": {
+          "hoiDongId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "phongBaoVeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ngayBaoVe": {
+            "type": "string",
+            "format": "date"
+          },
+          "ca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "thuTu": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "SvCham": {
         "required": [
           "canNhacRut",
@@ -6977,6 +8138,23 @@
         },
         "additionalProperties": false
       },
+      "ThamDuRequest": {
+        "required": [
+          "coMat",
+          "thanhVienId"
+        ],
+        "type": "object",
+        "properties": {
+          "thanhVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coMat": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ThamSoBoMonItem": {
         "required": [
           "boMonId",
@@ -7131,6 +8309,70 @@
         },
         "additionalProperties": false
       },
+      "ThanhVienHoiDongItem": {
+        "required": [
+          "chucDanh",
+          "coMat",
+          "dangHieuLuc",
+          "giangVienId",
+          "hoTen",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "giangVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "chucDanh": {
+            "$ref": "#/components/schemas/ChucDanhHoiDong"
+          },
+          "coMat": {
+            "type": "boolean"
+          },
+          "dongYTrucTuyen": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "dangHieuLuc": {
+            "type": "boolean"
+          },
+          "thayTheChoId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "lyDoThayThe": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThanhVienHoiDongRequest": {
+        "required": [
+          "chucDanh",
+          "giangVienId"
+        ],
+        "type": "object",
+        "properties": {
+          "giangVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "chucDanh": {
+            "$ref": "#/components/schemas/ChucDanhHoiDong"
+          }
+        },
+        "additionalProperties": false
+      },
       "ThayGvddRequest": {
         "required": [
           "giangVienMoiId",
@@ -7144,6 +8386,42 @@
           },
           "lyDo": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThayThanhVienRequest": {
+        "required": [
+          "giangVienMoiId",
+          "lyDo",
+          "thanhVienId"
+        ],
+        "type": "object",
+        "properties": {
+          "thanhVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "giangVienMoiId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lyDo": {
+            "type": "string"
+          },
+          "soQuyetDinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "fileScanId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7310,6 +8588,25 @@
         ],
         "type": "string"
       },
+      "TrangThaiHoiDong": {
+        "enum": [
+          "Nhap",
+          "DaDuyet",
+          "DaMoPhien",
+          "DaChot"
+        ],
+        "type": "string"
+      },
+      "TrangThaiLichBaoVe": {
+        "enum": [
+          "DuKien",
+          "DaBaoVe",
+          "VangCoLyDo",
+          "VangKhongLyDo",
+          "BaoVeBu"
+        ],
+        "type": "string"
+      },
       "TrangThaiMocItem": {
         "required": [
           "daGiaHan",
@@ -7376,6 +8673,23 @@
           "HOAN_TAT"
         ],
         "type": "string"
+      },
+      "TrucTuyenThanhVienRequest": {
+        "required": [
+          "thanhVienId"
+        ],
+        "type": "object",
+        "properties": {
+          "thanhVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dongY": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "VaiTroPhanCong": {
         "enum": [
@@ -7601,6 +8915,132 @@
           },
           "moTaDieuKien": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "XetBaoVeJobItem": {
+        "required": [
+          "daXuLy",
+          "dotId",
+          "jobId",
+          "loi",
+          "tongSo",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "dotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trangThai": {
+            "type": "string"
+          },
+          "daXuLy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tongSo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "loi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/XetBaoVeLoiItem"
+            }
+          },
+          "ketQua": {
+            "$ref": "#/components/schemas/XetBaoVeTongKet"
+          }
+        },
+        "additionalProperties": false
+      },
+      "XetBaoVeKetQuaItem": {
+        "required": [
+          "ketLuan",
+          "lyDo",
+          "maSV",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "ketLuan": {
+            "type": "string"
+          },
+          "maNgoaiLe": {
+            "type": "string",
+            "nullable": true
+          },
+          "lyDo": {
+            "type": "string"
+          },
+          "canhBaoGpa": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "XetBaoVeLoiItem": {
+        "required": [
+          "code",
+          "maSV",
+          "message",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "XetBaoVeTongKet": {
+        "required": [
+          "ketQua",
+          "loi",
+          "tongSo"
+        ],
+        "type": "object",
+        "properties": {
+          "tongSo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ketQua": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/XetBaoVeKetQuaItem"
+            }
+          },
+          "loi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/XetBaoVeLoiItem"
+            }
           }
         },
         "additionalProperties": false
@@ -7874,7 +9314,16 @@
       "name": "DotDATN"
     },
     {
+      "name": "HoiDong"
+    },
+    {
       "name": "HoSoCuaToi"
+    },
+    {
+      "name": "LichBaoVe"
+    },
+    {
+      "name": "PhongBaoVe"
     },
     {
       "name": "QuyenDocDuyet"
