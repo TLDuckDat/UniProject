@@ -66,4 +66,26 @@ describe('PhongBaoVePage', () => {
     page.form.patchValue({ sucChua: 30 });
     expect(page.form.valid).toBe(true);
   });
+
+  it('bảng lọc theo tên phòng và phân trang phía client', () => {
+    fixture.detectChanges();
+    httpTesting.expectOne((r) => r.params.get('coSoId') === '1').flush([
+      { id: 1, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true },
+      { id: 2, coSoId: 1, tenPhong: 'P.102', sucChua: 30, conSuDung: false },
+      { id: 3, coSoId: 1, tenPhong: 'Hội trường', sucChua: 120, conSuDung: true },
+    ]);
+    const page = fixture.componentInstance;
+    expect(page.tong()).toBe(3);
+    expect(page.rowsHienThi().map((r) => r['tenPhong'])).toEqual(['P.101', 'P.102', 'Hội trường']);
+
+    page.capNhatTruyVan({ page: 1, pageSize: 20, desc: false, q: 'p.10' });
+    expect(page.rowsHienThi().map((r) => r['tenPhong'])).toEqual(['P.101', 'P.102']);
+
+    page.capNhatTruyVan({ page: 1, pageSize: 20, sort: 'sucChua', desc: true, q: '' });
+    expect(page.rowsHienThi().map((r) => r['tenPhong'])).toEqual(['Hội trường', 'P.101', 'P.102']);
+
+    page.capNhatTruyVan({ page: 2, pageSize: 2, desc: false, q: '' });
+    expect(page.rowsHienThi().map((r) => r['tenPhong'])).toEqual(['Hội trường']);
+    expect(page.rowsHienThi()[0]['trangThai']).toBe('Đang sử dụng');
+  });
 });

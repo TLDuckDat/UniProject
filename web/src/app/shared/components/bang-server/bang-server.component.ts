@@ -9,6 +9,14 @@ export interface CotBang {
   label: string;
   sortable?: boolean;
 }
+/** Thao tác thêm trên mỗi dòng (ví dụ "Ngừng sử dụng"). `khi` quyết định có hiện cho dòng đó không. */
+export interface ThaoTacBang {
+  ma: string;
+  nhan: string;
+  nguyHiem?: boolean;
+  khi?: (row: Record<string, unknown>) => boolean;
+}
+
 export interface TruyVanBang {
   page: number;
   pageSize: number;
@@ -57,7 +65,15 @@ export interface TruyVanBang {
             }
             <td>
               <button nz-button nzType="link" (click)="sua(row)">Sửa</button
-              ><button nz-button nzType="link" nzDanger (click)="xoa(row)">Xóa</button>
+              >@if (coXoa()) {
+                <button nz-button nzType="link" nzDanger (click)="xoa(row)">Xóa</button>
+              }@for (t of thaoTacKhac(); track t.ma) {
+                @if (!t.khi || t.khi(row)) {
+                  <button nz-button nzType="link" [nzDanger]="!!t.nguyHiem" (click)="chonThaoTac.emit({ ma: t.ma, row })">
+                    {{ t.nhan }}
+                  </button>
+                }
+              }
             </td>
           </tr>
         }
@@ -79,6 +95,10 @@ export class BangServerComponent {
   readonly pageSize = input(20);
   readonly loading = input(false);
   readonly resetToken = input<string | number>();
+  /** Mặc định có nút Xóa. Đặt false khi nghiệp vụ không cho xóa (ví dụ phòng bảo vệ: chỉ ngừng sử dụng). */
+  readonly coXoa = input(true);
+  readonly thaoTacKhac = input<ThaoTacBang[]>([]);
+  readonly chonThaoTac = output<{ ma: string; row: Record<string, unknown> }>();
   readonly truyVan = output<TruyVanBang>();
   readonly suaBanGhi = output<Record<string, unknown>>();
   readonly xoaBanGhi = output<Record<string, unknown>>();

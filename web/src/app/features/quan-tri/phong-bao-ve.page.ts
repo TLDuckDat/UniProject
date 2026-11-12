@@ -9,16 +9,36 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
-import { NzTableModule } from 'ng-zorro-antd/table';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import { PhongBaoVeItem, PhongBaoVeRequest } from '../../api/models';
 import { PhongBaoVeService } from '../../api/services';
+import {
+  BangServerComponent,
+  CotBang,
+  ThaoTacBang,
+  TruyVanBang,
+} from '../../shared/components/bang-server/bang-server.component';
 import { AuthService } from '../../core/auth/auth.service';
 
+const COT: CotBang[] = [
+  { key: 'tenPhong', label: 'Tên phòng', sortable: true },
+  { key: 'sucChua', label: 'Sức chứa', sortable: true },
+  { key: 'trangThai', label: 'Trạng thái' },
+];
+
+const THAO_TAC: ThaoTacBang[] = [
+  {
+    ma: 'ngung',
+    nhan: 'Ngừng sử dụng',
+    nguyHiem: true,
+    khi: (row) => row['conSuDung'] === true,
+  },
+];
+
 /**
- * Danh mục phòng bảo vệ theo cơ sở (Phần 11 P5/11.6). Lọc theo cơ sở đang chọn; ngừng sử dụng bằng cờ
- * ConSuDung (không xóa, vì lịch đã tham chiếu phòng).
+ * Danh mục phòng bảo vệ theo cơ sở. Bảng dùng component chung `bang-server` (lọc, sắp xếp, phân trang phía
+ * client vì API trả toàn bộ phòng của cơ sở). Không có Xóa: ngừng sử dụng bằng ConSuDung = false, vì lịch đã
+ * tham chiếu phòng.
  */
 @Component({
   selector: 'app-phong-bao-ve-page',
@@ -33,8 +53,7 @@ import { AuthService } from '../../core/auth/auth.service';
     NzInputNumberModule,
     NzSelectModule,
     NzSwitchModule,
-    NzTableModule,
-    NzTagModule,
+    BangServerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -54,48 +73,23 @@ import { AuthService } from '../../core/auth/auth.service';
       <button nz-button nzType="primary" [disabled]="coSoId() === null" (click)="moForm(null)">Thêm phòng</button>
     </section>
 
-    <nz-table
-      #bang
-      [nzData]="rows()"
-      [nzLoading]="dangTai()"
-      [nzShowPagination]="false"
-      nzSize="middle"
-      nzTableLayout="fixed"
-    >
-      <thead>
-        <tr>
-          <th>Tên phòng</th>
-          <th nzWidth="140px">Sức chứa</th>
-          <th nzWidth="160px">Trạng thái</th>
-          <th nzWidth="200px">Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (p of bang.data; track p.id) {
-          <tr>
-            <td>{{ p.tenPhong }}</td>
-            <td>{{ p.sucChua }}</td>
-            <td>
-              @if (p.conSuDung) {
-                <nz-tag nzColor="green">Đang sử dụng</nz-tag>
-              } @else {
-                <nz-tag>Ngừng sử dụng</nz-tag>
-              }
-            </td>
-            <td>
-              <button nz-button nzType="link" (click)="moForm(p)">Sửa</button>
-              @if (p.conSuDung) {
-                <button nz-button nzType="link" nzDanger (click)="ngungSuDung(p)">Ngừng sử dụng</button>
-              }
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4">{{ coSoId() === null ? 'Chọn cơ sở để xem danh mục.' : 'Chưa có phòng bảo vệ.' }}</td>
-          </tr>
-        }
-      </tbody>
-    </nz-table>
+    @if (coSoId() === null) {
+      <p class="hint">Chọn cơ sở để xem danh mục phòng bảo vệ.</p>
+    } @else {
+      <app-bang-server
+        [columns]="cot"
+        [rows]="rowsHienThi()"
+        [total]="tong()"
+        [page]="truyVan().page"
+        [pageSize]="truyVan().pageSize"
+        [loading]="dangTai()"
+        [coXoa]="false"
+        [thaoTacKhac]="thaoTac"
+        (truyVan)="capNhatTruyVan($event)"
+        (suaBanGhi)="suaTuBang($event)"
+        (chonThaoTac)="thaoTacTuBang($event)"
+      />
+    }
 
     <nz-drawer
       [nzVisible]="drawerMo()"
@@ -144,6 +138,9 @@ import { AuthService } from '../../core/auth/auth.service';
         margin: 0 auto 0 0;
         font-size: 20px;
       }
+      .hint {
+        color: rgba(0, 0, 0, 0.45);
+      }
       .form-actions {
         display: flex;
         justify-content: flex-end;
@@ -159,14 +156,47 @@ export class PhongBaoVePage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  readonly cot = COT;
+  readonly thaoTac = THAO_TAC;
   readonly coSoList = this.auth.coSoDuocPhep;
   readonly coSoId = signal<number | null>(this.auth.coSoDangLamViec()?.id ?? null);
-  readonly rows = signal<PhongBaoVeItem[]>([]);
+  readonly phong = signal<PhongBaoVeItem[]>([]);
   readonly dangTai = signal(false);
   readonly dangLuu = signal(false);
   readonly drawerMo = signal(false);
   readonly dangSua = signal<PhongBaoVeItem | null>(null);
   readonly editing = computed(() => this.dangSua() !== null);
+  readonly truyVan = signal<TruyVanBang>({ page: 1, pageSize: 20, desc: false, q: '' });
+
+  /** Lọc theo ô tìm kiếm rồi sắp xếp; API không phân trang nên phân trang ở đây. */
+  private readonly daLoc = computed(() => {
+    const { q, sort, desc } = this.truyVan();
+    const tuKhoa = q.trim().toLowerCase();
+    let ds = this.phong().filter((p) => tuKhoa === '' || p.tenPhong.toLowerCase().includes(tuKhoa));
+    if (sort === 'tenPhong' || sort === 'sucChua') {
+      const key = sort;
+      ds = [...ds].sort((a, b) => {
+        const kq = key === 'tenPhong' ? a.tenPhong.localeCompare(b.tenPhong, 'vi') : a.sucChua - b.sucChua;
+        return desc ? -kq : kq;
+      });
+    }
+    return ds;
+  });
+
+  readonly tong = computed(() => this.daLoc().length);
+
+  readonly rowsHienThi = computed<Record<string, unknown>[]>(() => {
+    const { page, pageSize } = this.truyVan();
+    return this.daLoc()
+      .slice((page - 1) * pageSize, page * pageSize)
+      .map((p) => ({
+        id: p.id,
+        tenPhong: p.tenPhong,
+        sucChua: p.sucChua,
+        trangThai: p.conSuDung ? 'Đang sử dụng' : 'Ngừng sử dụng',
+        conSuDung: p.conSuDung,
+      }));
+  });
 
   readonly form = this.fb.group({
     tenPhong: this.fb.control('', [Validators.required, Validators.maxLength(100)]),
@@ -180,7 +210,23 @@ export class PhongBaoVePage {
 
   doiCoSo(id: number | null): void {
     this.coSoId.set(id);
+    this.truyVan.set({ page: 1, pageSize: this.truyVan().pageSize, desc: false, q: '' });
     this.tai();
+  }
+
+  capNhatTruyVan(q: TruyVanBang): void {
+    this.truyVan.set(q);
+  }
+
+  suaTuBang(row: Record<string, unknown>): void {
+    const p = this.timPhong(row);
+    if (p) this.moForm(p);
+  }
+
+  thaoTacTuBang(e: { ma: string; row: Record<string, unknown> }): void {
+    const p = this.timPhong(e.row);
+    if (!p) return;
+    if (e.ma === 'ngung') this.ngungSuDung(p);
   }
 
   moForm(p: PhongBaoVeItem | null): void {
@@ -202,8 +248,13 @@ export class PhongBaoVePage {
     const coSo = this.coSoId();
     if (coSo === null) return;
     const v = this.form.getRawValue();
-    const body: PhongBaoVeRequest = { coSoId: this.dangSua()?.coSoId ?? coSo, tenPhong: v.tenPhong.trim(), sucChua: v.sucChua, conSuDung: v.conSuDung };
     const cu = this.dangSua();
+    const body: PhongBaoVeRequest = {
+      coSoId: cu?.coSoId ?? coSo,
+      tenPhong: v.tenPhong.trim(),
+      sucChua: v.sucChua,
+      conSuDung: v.conSuDung,
+    };
     const goi = cu ? this.api.phongBaoVeCapNhat({ id: cu.id, body }) : this.api.phongBaoVeTao({ body });
     this.dangLuu.set(true);
     goi.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -227,10 +278,14 @@ export class PhongBaoVePage {
       });
   }
 
+  private timPhong(row: Record<string, unknown>): PhongBaoVeItem | undefined {
+    return this.phong().find((p) => p.id === row['id']);
+  }
+
   private tai(): void {
     const coSo = this.coSoId();
     if (coSo === null) {
-      this.rows.set([]);
+      this.phong.set([]);
       return;
     }
     this.dangTai.set(true);
@@ -239,7 +294,7 @@ export class PhongBaoVePage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (ds) => {
-          this.rows.set(ds);
+          this.phong.set(ds);
           this.dangTai.set(false);
         },
         error: () => this.dangTai.set(false),
