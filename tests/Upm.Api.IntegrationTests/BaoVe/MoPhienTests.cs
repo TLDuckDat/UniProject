@@ -116,7 +116,10 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         await lt.Doc<MoPhienSvItem>(await c.Pdt.PostAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/vang",
             new GhiVangRequest(CoLyDo: true, LyDo: "Ốm", MinhChungTepId: tepId), Json, Ct));
 
-        var tenSv = await SinhVienMau.TenDangNhapAsync(factory, svIds[0], Ct);
+        await using var scopeSv = factory.CreateScope();
+        var svId = await scopeSv.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot
+            .Where(x => x.Id == svIds[0]).Select(x => x.SinhVienId).SingleAsync(Ct);
+        var tenSv = await SinhVienMau.TenDangNhapAsync(factory, svId, Ct);
         var url = $"/api/v1/lich-bao-ve/{lichId}/minh-chung";
 
         // Được xem: SV chính chủ, PĐT cùng cơ sở, Chủ tịch/Thư ký/Ủy viên của phiên.

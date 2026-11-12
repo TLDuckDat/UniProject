@@ -2,7 +2,6 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,7 +22,6 @@ describe('PhongBaoVePage', () => {
         provideApiConfiguration('http://test'),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideNoopAnimations(),
         { provide: AuthService, useValue: auth as unknown as AuthService },
       ],
     });
