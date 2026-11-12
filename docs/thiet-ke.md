@@ -699,7 +699,7 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 **Ghi chú thiết kế:**
 
 - Điểm: QT = round1(TBC(GVHD, GVĐD, [Khác nếu tách])) · Bảo vệ = round1(TBC phiếu của TV CÓ MẶT) · ĐATN = round1(QT×a + BV×b), ĐẠT khi ≥ 5,5 (D, D+ là KHÔNG ĐẠT với ĐATN). a/b theo RuleSet × Bộ môn ⚠O1.
-- Hội đồng 3–5 người; mở phiên cần CT + TK + 1 UV (HĐ 3) hoặc CT + TK + 2 UV (HĐ 5). Trực tuyến: ≥ 3 TV, TẤT CẢ đồng ý, có link ghi hình – thiếu thì chặn chốt điểm. GVHD được ngồi HĐ của SV mình, chấm phiếu độc lập.
+- Hội đồng 3–5 người; mở phiên cần CT + TK + 1 UV (HĐ 3) hoặc CT + TK + 2 UV (HĐ 5). Trực tuyến: ≥ 3 TV, TẤT CẢ đồng ý, có link ghi hình – thiếu thì chặn MỞ PHIÊN và chặn chốt điểm (E08, BA xác nhận). GVHD được ngồi HĐ của SV mình, chấm phiếu độc lập.
 - Mỗi TV có mặt phải có PhieuDiem trước khi chốt. Chênh lệch ≥ 2,0 điểm: cảnh báo, Chủ tịch xác nhận (BienBan.ChuTichXacNhan) ⚠O9. Thư ký nhập hộ: NhapHo = 1.
 - Sửa điểm sau chốt: chỉ Phòng ĐT, bắt buộc QuyetDinhSuaDiemId + AuditLog. Điểm theo cá nhân, kể cả khi cùng nhóm.
 
