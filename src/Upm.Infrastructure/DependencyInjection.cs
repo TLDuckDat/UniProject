@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddSingleton<Upm.Application.TienDo.IPdfRenderer, Upm.Infrastructure.Pdf.MigraDocPdfRenderer>();
         services.AddScoped<Upm.Application.Files.ITruyCapTepService, Upm.Infrastructure.Files.TruyCapTepService>();
+        services.AddScoped<Upm.Application.Files.ITepTaiLenService, Upm.Infrastructure.Files.TepTaiLenService>();
+        services.AddScoped<Upm.Application.Workflow.IXetBaoVeHoSoQuery, Upm.Infrastructure.Workflow.XetBaoVeHoSoQuery>();
         services.AddScoped<IAuditContext, AuditContext>();
         services.AddScoped<AuditFieldsInterceptor>();
         services.AddScoped<AuditLogInterceptor>();

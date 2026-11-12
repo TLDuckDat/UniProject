@@ -1,14 +1,22 @@
 using Microsoft.AspNetCore.Mvc;
+using Upm.Api.Authorization;
 using Upm.Application.Files;
 using Upm.Application.TienDo;
+using Upm.Domain.PhanQuyen;
 
 namespace Upm.Api.Controllers;
+
+/// <summary>Form tải tệp lên (multipart/form-data).</summary>
+public sealed class TaiLenTepForm
+{
+    public IFormFile? File { get; set; }
+}
 
 /// <summary>Tải tệp đính kèm dùng chung (báo cáo, phiếu, minh chứng đơn, biên bản, quyết định). Quyền kiểm theo đối tượng sở hữu.</summary>
 [ApiController]
 [Route("api/v1/tep")]
 [Tags("TepDinhKem")]
-public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorage files) : ControllerBase
+public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorage files, ITepTaiLenService taiLen) : ControllerBase
 {
     [HttpGet("{id:long}", Name = "tepTai")]
     public async Task<IActionResult> Tai(long id, CancellationToken ct)
@@ -16,5 +24,19 @@ public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorag
         var tep = await truyCap.KiemTraTruyCapAsync(id, ct);
         var noi = await files.DocAsync(tep.DuongDan, ct);
         return File(noi, tep.ContentType, tep.TenGoc, enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// Phòng ĐT tải tệp (vd scan QĐ thành lập) rồi gắn id vào đối tượng ở bước sau. Kiểm đuôi + magic bytes.
+    /// </summary>
+    [HttpPost(Name = "tepTaiLen")]
+    [CoQuyen(Quyen.QuyetDinhGhiNhan)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<TepTaiLenKetQua>> TaiLen([FromForm] TaiLenTepForm form, CancellationToken ct)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return Problem(title: "Thiếu tệp.", statusCode: StatusCodes.Status400BadRequest);
+        await using var stream = form.File.OpenReadStream();
+        return Ok(await taiLen.TaiLenAsync(stream, form.File.FileName, form.File.ContentType ?? "application/octet-stream", ct));
     }
 }
