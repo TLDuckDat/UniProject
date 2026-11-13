@@ -72,6 +72,18 @@ internal sealed class TruyCapTepService(
             ?? throw new DomainException("UPM_TEP_NOT_FOUND", "Không tìm thấy tệp.");
     }
 
+    public async Task KiemTraGanTepAsync(long? tepId, long coSoId, CancellationToken ct = default)
+    {
+        if (tepId is null) return;
+        var nguoiTao = await db.TepDinhKem.AsNoTracking().Where(x => x.Id == tepId.Value)
+            .Select(x => new { x.NguoiTaoId }).SingleOrDefaultAsync(ct)
+            ?? throw new DomainException("UPM_TEP_NOT_FOUND", "Không tìm thấy tệp.");
+        if (currentUser.TaiKhoanId is { } tk && nguoiTao.NguoiTaoId == tk) return;
+        var q = await quyen.LayAsync(ct);
+        if (q.CoQuyen(Quyen.DotQuanLy) && q.CoSoDuocPhep.Contains(coSoId)) return;
+        throw new DomainException("UPM_TEP_KHONG_DUNG_NGUOI_TAO", "Tệp này không do bạn tải lên, và bạn không phải Phòng ĐT của cơ sở này.");
+    }
+
     /// <summary>SV chính chủ, PĐT/Trưởng BM trong cơ sở của SV, hoặc thành viên HĐ còn hiệu lực của Hội đồng của lịch.</summary>
     private async Task<bool> CoQuyenTrenLichAsync(long lichBaoVeId, CancellationToken ct)
     {

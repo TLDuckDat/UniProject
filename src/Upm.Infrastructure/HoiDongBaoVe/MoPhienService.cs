@@ -120,8 +120,7 @@ public sealed class MoPhienService(
                 throw Loi("UPM_MINH_CHUNG_DANG_CHO_DUYET", "Lịch đã có minh chứng do SV nộp: hãy duyệt minh chứng thay vì ghi vắng thủ công.");
             await truyCap.KiemTraQuyenLichBaoVeAsync(lich.Id, ct);
             var tepId = r.MinhChungTepId.Value;
-            if (!await db.TepDinhKem.AnyAsync(x => x.Id == tepId, ct))
-                throw Loi("UPM_TEP_NOT_FOUND", "Không tìm thấy tệp minh chứng.");
+            await truyCap.KiemTraGanTepAsync(tepId, lich.HoiDong.CoSoId, ct);
             if (await db.LichBaoVe.AnyAsync(x => x.MinhChungVangFileId == tepId && x.Id != lich.Id, ct))
                 throw Loi("UPM_TEP_DA_GAN", "Tệp minh chứng này đã gắn với lịch bảo vệ khác.");
             var ts = await RuleSetTheoKhoa.ThamSoAsync(db, hoSo.SinhVien.KhoaHoc, ct);

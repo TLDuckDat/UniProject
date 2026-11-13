@@ -15,7 +15,7 @@ namespace Upm.Infrastructure.HoiDongBaoVe;
 /// thành lập (DaDuyet, E01 chặn khi ghi nhận) → thay thành viên phút chót (E04, cần QĐ thay thế khi đã có QĐ).
 /// Thành viên bị thay thế giữ lại dòng cũ (lịch sử); "còn hiệu lực" = không có dòng nào thay thế nó.
 /// </summary>
-public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHienTai quyen) : IHoiDongService
+public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHienTai quyen, Upm.Application.Files.ITruyCapTepService truyCapTep) : IHoiDongService
 {
     private const int DoDaiLyDoToiDa = 300;
 
@@ -125,6 +125,7 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
         if (Cat(r.NguoiKy)?.Length > 100) throw Loi("UPM_QUYET_DINH_NGUOI_KY_QUA_DAI", "Người ký không được vượt quá 100 ký tự.");
 
         await KiemTraE01Async(hd.Id, ct);
+        await truyCapTep.KiemTraGanTepAsync(r.FileScanId, hd.CoSoId, ct);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var qd = new QuyetDinh
@@ -204,6 +205,7 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
 
         // Kiểm tra lại E01 trên thành phần sau thay thế (số lượng và cơ cấu không đổi, nhưng vẫn chốt bằng luật).
         await KiemTraE01Async(hd.Id, ct);
+        await truyCapTep.KiemTraGanTepAsync(r.FileScanId, hd.CoSoId, ct);
         await tx.CommitAsync(ct);
 
         return (await DungItemsAsync([hd], ct)).Single();

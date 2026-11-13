@@ -19,4 +19,10 @@ public interface ITruyCapTepService
 
     /// <summary>Minh chứng vắng có lý do (E06) của lịch, kiểm theo <see cref="KiemTraQuyenLichBaoVeAsync"/>.</summary>
     Task<TepDinhKem> KiemTraTruyCapMinhChungVangAsync(long lichBaoVeId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gắn tệp vào một đối tượng (QĐ, minh chứng, QĐ giao…): tệp phải do CHÍNH người đang gắn tải lên, hoặc người đang gắn
+    /// là PĐT của cơ sở <paramref name="coSoId"/>. null = không gắn tệp nào. Không đủ quyền → UPM_TEP_KHONG_DUNG_NGUOI_TAO.
+    /// </summary>
+    Task KiemTraGanTepAsync(long? tepId, long coSoId, CancellationToken ct = default);
 }

@@ -22,7 +22,8 @@ public sealed class DotDATNService(
     IAuditContext auditContext,
     IClock clock,
     IWorkflowService workflow,
-    IXetGiaoBatchRunner xetGiao) : IDotDATNService
+    IXetGiaoBatchRunner xetGiao,
+    Upm.Application.Files.ITruyCapTepService truyCapTep) : IDotDATNService
 {
     /// <summary>Giá trị lọc "chưa xét" cho cột kết quả xét giao.</summary>
     public const string ChuaXet = "CHUA_XET";
@@ -399,6 +400,7 @@ public sealed class DotDATNService(
         if (await db.DonTu.AnyAsync(x => x.SVTrongDotId == hoSo.Id && x.LoaiDon == LoaiDon.KhieuNaiXetGiao
                 && x.TrangThai == TrangThaiDonTu.ChoXuLy, ct))
             throw Loi("UPM_KHIEU_NAI_DANG_CHO_XU_LY", "Hồ sơ đã có khiếu nại đang chờ xử lý.");
+        await truyCapTep.KiemTraGanTepAsync(request.FileMinhChungId, hoSo.CoSoId, ct);
         var don = new DonTu
         {
             SVTrongDotId = hoSo.Id,
@@ -499,6 +501,7 @@ public sealed class DotDATNService(
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await truyCapTep.KiemTraGanTepAsync(request.FileScanId, dot.CoSoId, ct);
         var decision = new QuyetDinh
         {
             CoSoId = dot.CoSoId,
