@@ -25,7 +25,7 @@ QUY TẮC TỰ VẬN HÀNH:
 - Sau API mới: `npm run gen:api` (chạy API cục bộ trên SQL Server Docker) trước khi làm màn hình.
 
 PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E09–E11, F01–F07, T11–T15, mục 8 đặc tả)
-- [ ] 12.1 PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
+- [x] 12.1 (API và test xong; giao diện nhập phiếu ở 12.8) PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
 - [ ] 12.2 E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
 - [ ] 12.3 Tính điểm qua TinhDiemDATN; chênh lệch ≥ ngưỡng (mặc định 2,0) → Chủ tịch xác nhận trên BienBan trước khi chốt (E10); E09 bắt buộc nhận xét.
 - [ ] 12.4 BienBan: Thư ký lập, Chủ tịch xác nhận, xuất PDF.
@@ -59,6 +59,13 @@ PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
 
 KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ cảnh mà chưa xong):
 - Ghi docs/BAO-CAO-SANG.md: đã xong mục nào (kèm mã commit), đang dở ở đâu, test hiện tại (số lượng, xanh/đỏ), "Vấn đề mở", "Quyết định tạm – cần BA xác nhận", việc tôi cần làm khi thức dậy. Commit.
+
+## Quyết định tạm – cần BA xác nhận
+
+- **[12.1] E09 "bắt buộc nhận xét"**: đặc tả E09 là "SV không giải trình được số liệu → HĐ đánh trượt". Chưa rõ nhận xét bắt buộc ở đâu. Tạm chọn bảo thủ: nhận xét bắt buộc khi NỘP phiếu (`UPM_E09_THIEU_NHAN_XET`), không bắt buộc khi lưu nháp.
+- **[12.1] Quyền nhập phiếu**: theo tư cách thành viên Hội đồng CÓ MẶT của buổi (không có quyền riêng trong `BangQuyen`). Chưa thêm vào `docs/PHAN-QUYEN.md`; cần BA chốt có cần mã quyền riêng không.
+- **[12.1] Thư ký nhập hộ (E11)**: chỉ cho thành viên có mặt CHƯA nộp; phiếu được đánh dấu `NhapHo` và nộp luôn.
+- **[12.1] Lộ điểm**: người xem chỉ nhận phiếu của chính mình (chưa có → 204); tình trạng chỉ trả số đếm.
 
 ## Đã xong
 
