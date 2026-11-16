@@ -305,6 +305,17 @@ public sealed class MoPhienTests(UpmApiFactory factory)
     }
 
     [Fact]
+    public async Task Lich_cua_sv_chi_tra_lich_cua_chinh_sinh_vien()
+    {
+        var (lt, _, _, svIds) = await ChuanBiAsync(soSV: 2);
+        var lichId = await LichIdAsync(svIds[0]);
+        var cua = await lt.Doc<List<LichBaoVeItem>>(await (await SvClientAsync(lt, svIds[0])).GetAsync("/api/v1/lich-bao-ve/cua-sv", Ct));
+        Assert.Single(cua);
+        Assert.Equal(lichId, cua[0].Id);
+        Assert.Equal(svIds[0], cua[0].SVTrongDotId);
+    }
+
+    [Fact]
     public async Task PDT_khong_duyet_tep_khong_do_SV_tai_len()
     {
         var (lt, c, hd, svIds) = await ChuanBiAsync(soSV: 1);

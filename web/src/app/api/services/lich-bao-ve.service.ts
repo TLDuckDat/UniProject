@@ -15,6 +15,8 @@ import { CaBaoVeDanhSach$Params } from '../fn/lich-bao-ve/ca-bao-ve-danh-sach';
 import { CaBaoVeItem } from '../models/ca-bao-ve-item';
 import { caBaoVeLuu } from '../fn/lich-bao-ve/ca-bao-ve-luu';
 import { CaBaoVeLuu$Params } from '../fn/lich-bao-ve/ca-bao-ve-luu';
+import { lichBaoVeCuaSv } from '../fn/lich-bao-ve/lich-bao-ve-cua-sv';
+import { LichBaoVeCuaSv$Params } from '../fn/lich-bao-ve/lich-bao-ve-cua-sv';
 import { lichBaoVeCuaToi } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { LichBaoVeCuaToi$Params } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { lichBaoVeDanhSach } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
@@ -137,6 +139,41 @@ export class LichBaoVeService extends BaseService {
    */
   lichBaoVeCuaToi(params?: LichBaoVeCuaToi$Params, context?: HttpContext): Observable<Array<LichBaoVeItem>> {
     const resp = this.lichBaoVeCuaToi$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<LichBaoVeItem>>): Array<LichBaoVeItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeCuaSv()` */
+  static readonly LichBaoVeCuaSvPath = '/api/v1/lich-bao-ve/cua-sv';
+
+  /**
+   * Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Chỉ trả lịch của mình.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeCuaSv()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeCuaSv$Response(params?: LichBaoVeCuaSv$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<LichBaoVeItem>>> {
+    const obs = lichBaoVeCuaSv(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Chỉ trả lịch của mình.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeCuaSv$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeCuaSv(params?: LichBaoVeCuaSv$Params, context?: HttpContext): Observable<Array<LichBaoVeItem>> {
+    const resp = this.lichBaoVeCuaSv$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Array<LichBaoVeItem>>): Array<LichBaoVeItem> => r.body)
     );

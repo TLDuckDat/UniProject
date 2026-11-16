@@ -49,6 +49,8 @@ public interface ILichBaoVeService
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
     /// <summary>"Lịch của tôi": đầy đủ lịch của các HĐ mà người dùng là thành viên còn hiệu lực (BA).</summary>
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaToiAsync(CancellationToken ct = default);
+    /// <summary>Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Rỗng nếu tài khoản không gắn sinh viên.</summary>
+    Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaSvAsync(CancellationToken ct = default);
     Task<LichGoiYKetQua> GoiYAsync(long dotId, CauHinhGoiYRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<LichBaoVeItem>> LuuAsync(long dotId, LuuLichBaoVeRequest request, CancellationToken ct = default);
     /// <summary>Dời buổi đã lưu (chỉ khi DuKien và Hội đồng chưa mở phiên). Kiểm lại E05 (loại trừ chính buổi này) và E01 theo khóa SV.</summary>

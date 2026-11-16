@@ -74,6 +74,14 @@ export const routes: Routes = [
           import('./features/tien-do/tien-do.routes').then((m) => m.TIEN_DO_ROUTES),
       },
       {
+        path: 'lich-cua-toi',
+        title: 'Lịch của tôi – UPM',
+        canActivate: [authGuard],
+        data: menu('Lịch của tôi', 'calendar', 36),
+        loadComponent: () =>
+          import('./features/lich-cua-toi/lich-cua-toi.page').then((m) => m.LichCuaToiPage),
+      },
+      {
         path: 'quyen',
         title: 'Nộp & đọc quyển – UPM',
         canActivate: [roleGuard],

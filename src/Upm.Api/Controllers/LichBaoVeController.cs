@@ -36,6 +36,11 @@ public sealed class LichBaoVeController(
     public Task<IReadOnlyList<LichBaoVeItem>> CuaToi(CancellationToken ct) =>
         service.DanhSachCuaToiAsync(ct);
 
+    /// <summary>Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Chỉ trả lịch của mình.</summary>
+    [HttpGet("lich-bao-ve/cua-sv", Name = "lichBaoVeCuaSv")]
+    public Task<IReadOnlyList<LichBaoVeItem>> CuaSv(CancellationToken ct) =>
+        service.DanhSachCuaSvAsync(ct);
+
     /// <summary>Gợi ý xếp lịch – chưa lưu. Giáo vụ xem, sửa rồi mới gọi lưu.</summary>
     [HttpPost("dot-datn/{dotId:long}/lich-bao-ve/goi-y", Name = "lichBaoVeGoiY")]
     [CoQuyen(Quyen.LichBaoVeXep)]

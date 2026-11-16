@@ -11,9 +11,9 @@ BƯỚC 0 (làm ngay):
   - [x] 11.A5 Dropdown tìm kiếm phía server: hai dropdown giảng viên của form Hội đồng (thành viên, GV thay thế) dùng `nzServerSearch`, gọi `danh-muc/giang-vien?q=&pageSize=20` (debounce 300 ms, switchMap), giữ nhãn GV đã chọn. Chưa thêm test FE mới (xem Vấn đề mở). Nợ: danh sách SV chờ xếp lịch (xep-lich) vẫn lấy một trang 500 – đó là danh sách, không phải dropdown.
   - [x] 11.B6 Mở phiên Hội đồng: trang `dot-datn/:id/phien-bao-ve` (route `phien-bao-ve`, nút từ đầu trang xếp lịch). Điểm danh thành viên có mặt; server kiểm E02/E08 và trả lỗi nghiệp vụ hiển thị nguyên văn. Chưa có test FE mới (xem Vấn đề mở).
   - [x] 11.B7 Ghi vắng (E06/E07) trên cùng trang: E06 cần lý do và tệp minh chứng (tải qua `api/v1/tep`), E07 không cần tệp. Chỉ hiện khi HĐ đã mở phiên và buổi còn DuKien.
-  - [ ] 11.B8 Màn hình SV nộp minh chứng vắng. (Cần endpoint "lịch của sinh viên" – chưa có; làm cùng 11.B10.)
+  - [x] 11.B8 SV nộp minh chứng vắng: trang `lich-cua-toi`, nút "Nộp minh chứng vắng" cho buổi DuKien chưa có minh chứng (lý do + tệp PDF/DOCX). Backend mới: `GET lich-bao-ve/cua-sv` (chỉ lịch của chính SV, test `Lich_cua_sv_chi_tra_lich_cua_chinh_sinh_vien`).
   - [x] 11.B9 PĐT/Giáo vụ duyệt minh chứng: `LichBaoVeItem.CoMinhChungChoDuyet` (DuKien + có tệp minh chứng) báo buổi chờ duyệt; nút "Duyệt minh chứng" (đồng ý / từ chối có lý do).
-  - [ ] 11.B10 Màn hình "Lịch của tôi".
+  - [x] 11.B10 "Lịch của tôi" (menu, `lich-cua-toi`): phần SV (lịch của mình, B8) và phần giảng viên thành viên HĐ (`lich-bao-ve/cua-toi`). Chưa có test FE mới (xem Vấn đề mở).
 - Mỗi khi ngữ cảnh được tóm tắt/khởi động lại: đọc CLAUDE.md, mục "KẾ HOẠCH CHẠY TỰ ĐỘNG" trong PROGRESS.md và `git log --oneline -15` để biết đang ở đâu, rồi làm tiếp mục chưa tích đầu tiên.
 
 QUY TẮC TỰ VẬN HÀNH:

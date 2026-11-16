@@ -311,6 +311,8 @@ export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-v
 export { lichBaoVeLuu as lichBaoVeLuu } from './fn/lich-bao-ve/lich-bao-ve-luu';
 export type { LichBaoVeCuaToi$Params as LichBaoVeCuaToi$Params } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export { lichBaoVeCuaToi as lichBaoVeCuaToi } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
+export type { LichBaoVeCuaSv$Params as LichBaoVeCuaSv$Params } from './fn/lich-bao-ve/lich-bao-ve-cua-sv';
+export { lichBaoVeCuaSv as lichBaoVeCuaSv } from './fn/lich-bao-ve/lich-bao-ve-cua-sv';
 export type { LichBaoVeGoiY$Params as LichBaoVeGoiY$Params } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export { lichBaoVeGoiY as lichBaoVeGoiY } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export type { LichBaoVeDoiLich$Params as LichBaoVeDoiLich$Params } from './fn/lich-bao-ve/lich-bao-ve-doi-lich';

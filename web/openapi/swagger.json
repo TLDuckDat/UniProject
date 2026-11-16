@@ -2195,6 +2195,30 @@
         }
       }
     },
+    "/api/v1/lich-bao-ve/cua-sv": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Chỉ trả lịch của mình.",
+        "operationId": "lichBaoVeCuaSv",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LichBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{dotId}/lich-bao-ve/goi-y": {
       "post": {
         "tags": [

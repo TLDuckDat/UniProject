@@ -37,6 +37,17 @@ public sealed class LichBaoVeService(
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaSvAsync(CancellationToken ct = default)
+    {
+        if (currentUser.SinhVienId is not { } sv) return [];
+        return await db.LichBaoVe.AsNoTracking().Where(x => x.SVTrongDot.SinhVienId == sv)
+            .OrderBy(x => x.NgayBaoVe).ThenBy(x => x.Ca).ThenBy(x => x.ThuTu)
+            .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai,
+                x.MinhChungVangFileId != null && x.TrangThai == TrangThaiLichBaoVe.DuKien))
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default)
     {
         var dot = await LayDotAsync(dotId, ct);
