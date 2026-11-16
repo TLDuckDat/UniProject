@@ -36,8 +36,8 @@ PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E
 
 PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, ERD-07, UC-5, G01–G06, mục 13 đặc tả, mục "Việc dời sang Phần 13" trong PROGRESS)
 - [ ] 13.1 Sau bảo vệ: SV DAT nộp bản sửa (PDF, magic bytes) → T21 → GVHD xác nhận → Thư viện tiếp nhận LuuTruThuVien (MaLuuTru) → T22. Thiếu bản cuối thì chặn đẩy xét tốt nghiệp (tham số, mặc định bật – G01).
-- [ ] 13.2 Đẩy xét tốt nghiệp: GPA cuối ≥ 2,00 (G02); cảnh báo thiếu chứng chỉ (G03, chỉ cảnh báo); gợi ý hạ hạng theo RuleSet (G05).
-- [ ] 13.3 Làm lại: từ PHAI_LAM_LAI/KHONG_DU_DK đăng ký ở đợt sau → TaoHoSoLamLai (HoSoTruocId, LanLamLai+1); kiểm thời gian học tối đa (G04).
+- [~] 13.2 (một phần: `GET dot-datn/{id}/xet-tot-nghiep` cho PĐT: G02 theo GPA chính thức (ThongTinTienDoSV) hoặc GPA tích lũy của bản chụp, G01 cần bản cuối trong Thư viện. Chưa có: cảnh báo chứng chỉ G03 (chưa có dữ liệu chứng chỉ) và gợi ý hạ hạng G05 (chưa có dữ liệu xếp loại/học lại đầu vào); chưa có nút đẩy xét trên giao diện) Đẩy xét tốt nghiệp: GPA cuối ≥ 2,00 (G02); cảnh báo thiếu chứng chỉ (G03, chỉ cảnh báo); gợi ý hạ hạng theo RuleSet (G05).
+- [x] 13.3 (xong backend: `POST api/v1/svtrongdot/{id}/dang-ky-lam-lai` do SV chính chủ gọi; test `LamLaiTests`; giao diện "Hồ sơ của tôi" nằm ở 13.8) Làm lại: từ PHAI_LAM_LAI/KHONG_DU_DK đăng ký ở đợt sau → TaoHoSoLamLai (HoSoTruocId, LanLamLai+1); kiểm thời gian học tối đa (G04).
 - [ ] 13.4 DonTu tổng quát: loại đơn (đổi đề tài, đổi GVHD, gia hạn, hoãn, xin dừng, TẠM DỪNG/C03, phúc khảo, khiếu nại xét); luồng duyệt cấu hình theo loại (vai trò + phạm vi); hạn xử lý; đính kèm. Chuyển các đơn đã có ở Phần 8–12 sang dùng chung khung này nếu làm được mà không phá test.
 - [ ] 13.5 QuyetDinh + QuyetDinhDoiTuong quản lý tập trung (giao, điều chỉnh, thành lập HĐ, sửa điểm), upload scan, khóa dữ liệu khi DaKhoaDuLieu.
 - [ ] 13.6 Hồ sơ liêm chính (D11, dời từ Phần 10): mở khi vượt ngưỡng đạo văn; luồng xử lý của PĐT (ghi nhận, kết luận, đính kèm); hậu kiểm sau tốt nghiệp (G06): PĐT mở lại hồ sơ, xem mọi phiên bản quyển theo hash.
@@ -66,6 +66,8 @@ KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ c�
 - **[12.2] Điểm quá trình của SV vắng không lý do** ghi 0 (không có nguồn). Kết quả KHÔNG ĐẠT vẫn đúng vì QT tối đa < 5,5 khi BV = 0.
 - **[12.6] Sửa điểm sau chốt** không được làm đổi đạt/không đạt (`UPM_SUA_DIEM_DOI_KET_QUA`); chưa có quy trình chuyển trạng thái cho trường hợp đó.
 - **[12.6] Phúc khảo (F05)** chỉ tạo đơn `PhucKhao` chờ xử lý; quy trình xử lý đơn phúc khảo chưa có (thuộc Phần 13.4).
+- **[13.2] G04 (thời gian học tối đa)**: thiếu `ThongTinTienDoSV` của SV thì CHẶN làm lại (không đoán). Hạn lấy từ `HanToiDa`.
+- **[13.2] GPA đẩy xét tốt nghiệp**: ưu tiên GPA chính thức (`ThongTinTienDoSV.GpaChinhThuc`), không có thì lấy GPA tích lũy của bản chụp xét gần nhất.
 - **[12.6] F07** (trừ điểm vi phạm −25%/−50%/0) chưa áp dụng vào chốt: cột `LichBaoVe.TruDiemViPhamPct` có sẵn nhưng chưa có API nhập. → nợ.
 
 - **[12.1] E09 "bắt buộc nhận xét"**: đặc tả E09 là "SV không giải trình được số liệu → HĐ đánh trượt". Chưa rõ nhận xét bắt buộc ở đâu. Tạm chọn bảo thủ: nhận xét bắt buộc khi NỘP phiếu (`UPM_E09_THIEU_NHAN_XET`), không bắt buộc khi lưu nháp.
