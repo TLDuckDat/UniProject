@@ -26,7 +26,7 @@ QUY TẮC TỰ VẬN HÀNH:
 
 PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E09–E11, F01–F07, T11–T15, mục 8 đặc tả)
 - [x] 12.1 (API và test xong; giao diện nhập phiếu ở 12.8) PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
-- [ ] 12.2 E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
+- [x] 12.2 (xong; mục "Việc dời sang Phần 12" về E07 đã xóa. Điểm quá trình chưa có nguồn → ghi 0, kết quả vẫn KHÔNG ĐẠT; nợ: lấy QT thật khi có dữ liệu GVHD/GVĐD) E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
 - [ ] 12.3 Tính điểm qua TinhDiemDATN; chênh lệch ≥ ngưỡng (mặc định 2,0) → Chủ tịch xác nhận trên BienBan trước khi chốt (E10); E09 bắt buộc nhận xét.
 - [ ] 12.4 BienBan: Thư ký lập, Chủ tịch xác nhận, xuất PDF.
 - [ ] 12.5 Chốt (PĐT): đủ phiếu + quorum + điều kiện trực tuyến (F04, E08) → lưu DiemDATN (thành phần, trọng số, RuleVersion, chữ, hệ 4, Dat) → T17 → T18/T19 → T20.
@@ -565,12 +565,6 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 ## Vấn đề mở
 
 - **Vitest "failed to find the runner" (Phần 11 – 11.6b)**: cấu hình tắt cache (`angular.json`, commit `92b29f6`) đã cho `npm test` 5/5 xanh lúc đó, nhưng KHÔNG phải lời giải chắc chắn. Sau đó, thêm test FE cho luồng "Dời" (bản nháp: hằng `lichMau` khai báo trong `describe`, `let doiGoi`, mock `lichBaoVeDoiLich`, hai `it`) làm TOÀN BỘ 23 file báo lỗi này, kể cả khi chạy riêng `app.spec.ts`. Đã thử: xóa `.angular` (vẫn lỗi); bỏ hai `it` và giữ nguyên hằng và mock (vẫn lỗi); bỏ spec mới, giữ trang (xanh 86/86); `tsc -p tsconfig.spec.json` không có lỗi. Giả thuyết còn lại: thứ tự nạp setup `angular:test-bed-init` so với thu thập test của vitest khi khai báo ở cấp `describe`. Cập nhật (chạy tự động): (1) Bản nháp spec `dời buổi` tách file riêng cũng làm hỏng toàn bộ bộ test. (2) Bản sao NGUYÊN VĂN spec `xep-lich.page.spec.ts` đổi tên (`xep-lich-copy.page.spec.ts`) cũng làm hỏng toàn bộ bộ test: nên lỗi xuất hiện khi THÊM một spec thứ hai import `XepLichPage`, không phải do nội dung test. (3) Spec trống (không import gì) vẫn xanh (87/87). (4) `vitest@4.0.8` (cài tạm, không lưu) bị treo ngay khi bắt đầu RUN. (5) Lần chạy đầu tiên sau `npm ci` lỗi một lần, các lần sau xanh (baseline 86/86, 2/2). Giả thuyết: esbuild tách chunk dùng chung khi có thêm spec import trang lớn, làm đổi thứ tự nạp `angular:test-bed-init` so với lúc vitest đăng ký runner. Quy tắc tạm thời: KHÔNG thêm spec mới import tính năng; test cho màn hình mới để sau khi lỗi được sửa; logic nghiệp vụ đã có test tích hợp backend. Hướng xử lý sau: đọc thứ tự `setupFiles`/`collectTests` trong `@vitest/runner` 4.1.12, thử `runner-config` (vitest.config) của Angular builder, hoặc tách bundle test. Không nâng major.
-
-## Việc dời sang Phần 12
-
-## Việc dời sang Phần 12
-
-- **E07: tạo PhieuDiem/DiemDATN với điểm bảo vệ 0 cho SV vắng không lý do.** Hiện E07 chỉ đổi trạng thái (T17 → T19 → T20), chưa có bản ghi điểm. Rà dữ liệu SV đã KHONG_DAT do E07 mà chưa có DiemDATN.
 
 ## Việc dời sang Phần 13
 

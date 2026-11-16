@@ -231,6 +231,8 @@ public sealed class MoPhienService(
         lich.TrangThai = TrangThaiLichBaoVe.VangKhongLyDo;
         lich.GhiChu = ghiChu.Length <= 300 ? ghiChu : ghiChu[..299] + "…"; // GhiChu nvarchar(300)
         await db.SaveChangesAsync(ct);
+        // Phần 12.2 (E07): điểm bảo vệ 0 đủ thành phần – DiemDATN trước khi chuyển trạng thái.
+        if (await DiemVangKhongLyDo.TaoNeuThieuAsync(db, clock, hoSo.Id, ct)) await db.SaveChangesAsync(ct);
         foreach (var ma in new[] { "T17", "T19" })
         {
             await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
