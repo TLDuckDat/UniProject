@@ -157,6 +157,55 @@ public sealed class LichBaoVeService(
         return await DanhSachAsync(dot.Id, ct);
     }
 
+    public async Task<LichBaoVeItem> DoiLichAsync(long lichId, DoiLichRequest r, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        await KiemTraQuyenAsync(Quyen.LichBaoVeXep, ct);
+        var lich = await db.LichBaoVe.Include(x => x.HoiDong).Include(x => x.SVTrongDot).ThenInclude(x => x.SinhVien)
+            .SingleOrDefaultAsync(x => x.Id == lichId, ct)
+            ?? throw Loi("UPM_LICH_NOT_FOUND", "Không tìm thấy lịch bảo vệ trong phạm vi được phép.");
+        var dot = await LayDotAsync(lich.HoiDong.DotId, ct);
+        if (dot.TrangThai == TrangThaiDot.Dong) throw Loi("UPM_DOT_DA_DONG", "Đợt đã đóng, không dời lịch.");
+        if (lich.TrangThai != TrangThaiLichBaoVe.DuKien)
+            throw Loi("UPM_LICH_KHONG_DOI_DUOC", "Chỉ dời được buổi đang ở trạng thái dự kiến.");
+        if (lich.HoiDong.TrangThai is TrangThaiHoiDong.DaMoPhien or TrangThaiHoiDong.DaChot)
+            throw Loi("UPM_LICH_DA_MO_PHIEN", "Hội đồng đã mở phiên, không dời lịch.");
+        if (r.Ca < 1) throw Loi("UPM_LICH_CA_KHONG_HOP_LE", "Ca phải từ 1 trở lên.");
+        if ((await PhongSanSangAsync(dot, [r.PhongBaoVeId], ct)).Count == 0)
+            throw Loi("UPM_LICH_PHONG_KHONG_HOP_LE", "Phòng không thuộc cơ sở của đợt hoặc không còn sử dụng.");
+
+        // E01 theo quy chế khóa của SV: kiểm lại ở server, không tin giao diện.
+        var sv = lich.SVTrongDot.SinhVien;
+        var thamSo = await ThamSoTheoKhoaAsync(sv.KhoaHoc, ct);
+        var thanhVienTheo = await ThanhVienChucDanhTheoHoiDongAsync(dot.Id, ct);
+        var e01 = HoiDongRules.KiemTraThanhPhan(thanhVienTheo[lich.HoiDongId], thamSo);
+        if (!e01.Dat)
+            throw Loi("UPM_E01_RULESET_SV", $"Hội đồng {lich.HoiDong.MaHD} không đạt quy chế của sinh viên {sv.MaSV} (khóa {sv.KhoaHoc}): {e01.LyDo}");
+
+        // E05 theo buổi: các buổi khác của đợt (loại trừ chính buổi đang dời).
+        var gvTheoHd = await GiangVienTheoHoiDongAsync(dot.Id, ct);
+        var dangCo = (await db.LichBaoVe.AsNoTracking().Where(x => x.HoiDong.DotId == dot.Id && x.Id != lichId)
+                .Select(x => new { x.HoiDongId, x.PhongBaoVeId, x.NgayBaoVe, x.Ca }).Distinct().ToListAsync(ct))
+            .Select(x => new SlotBaoVe(x.HoiDongId, x.PhongBaoVeId, x.NgayBaoVe, x.Ca, gvTheoHd[x.HoiDongId]))
+            .ToList();
+        if (dangCo.Any(x => x.HoiDongId == lich.HoiDongId && x.Ngay == r.NgayBaoVe && x.Ca == r.Ca && x.PhongBaoVeId != r.PhongBaoVeId))
+            throw Loi("UPM_E05_HOI_DONG_NHIEU_PHONG",
+                $"Hội đồng {lich.HoiDong.MaHD} đã có buổi khác phòng trong ca {r.Ca} ngày {r.NgayBaoVe:dd/MM/yyyy}.");
+        var moi = new SlotBaoVe(lich.HoiDongId, r.PhongBaoVeId, r.NgayBaoVe, r.Ca, gvTheoHd[lich.HoiDongId]);
+        var kq = LichBaoVeRules.KiemTraTrungLich(moi, dangCo);
+        if (!kq.Dat) throw Loi("UPM_E05_TRUNG_LICH", $"Hội đồng {lich.HoiDong.MaHD}, ngày {r.NgayBaoVe:dd/MM/yyyy} ca {r.Ca}: {kq.LyDo}");
+
+        lich.NgayBaoVe = r.NgayBaoVe;
+        lich.Ca = r.Ca;
+        lich.PhongBaoVeId = r.PhongBaoVeId;
+        await db.SaveChangesAsync(ct);
+
+        return await db.LichBaoVe.AsNoTracking().Where(x => x.Id == lichId)
+            .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai))
+            .SingleAsync(ct);
+    }
+
     public async Task<byte[]> XuatPdfHoiDongAsync(long hoiDongId, CancellationToken ct = default)
     {
         var hdQuery = await scope.LocAsync(db.HoiDong.AsNoTracking(), ct: ct);

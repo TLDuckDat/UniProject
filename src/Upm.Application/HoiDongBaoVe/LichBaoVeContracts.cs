@@ -22,6 +22,9 @@ public sealed record SuatLichRequest(
 
 public sealed record LuuLichBaoVeRequest(IReadOnlyList<SuatLichRequest> Suats);
 
+/// <summary>Dời một buổi đã lưu sang ngày, ca, phòng khác (Hội đồng giữ nguyên). Server kiểm lại E05 và E01.</summary>
+public sealed record DoiLichRequest(DateOnly NgayBaoVe, byte Ca, long PhongBaoVeId);
+
 public sealed record LichBaoVeItem(
     long Id,
     long HoiDongId,
@@ -46,5 +49,7 @@ public interface ILichBaoVeService
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaToiAsync(CancellationToken ct = default);
     Task<LichGoiYKetQua> GoiYAsync(long dotId, CauHinhGoiYRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<LichBaoVeItem>> LuuAsync(long dotId, LuuLichBaoVeRequest request, CancellationToken ct = default);
+    /// <summary>Dời buổi đã lưu (chỉ khi DuKien và Hội đồng chưa mở phiên). Kiểm lại E05 (loại trừ chính buổi này) và E01 theo khóa SV.</summary>
+    Task<LichBaoVeItem> DoiLichAsync(long lichId, DoiLichRequest request, CancellationToken ct = default);
     Task<byte[]> XuatPdfHoiDongAsync(long hoiDongId, CancellationToken ct = default);
 }

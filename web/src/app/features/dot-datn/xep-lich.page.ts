@@ -45,6 +45,8 @@ import { LichBaoVeTaiService } from './lich-bao-ve-tai.service';
 
 /** Một suất lịch (đã xếp hoặc đang xếp thử). */
 export interface Suat {
+  /** Id lịch đã lưu (chỉ với suất đã lưu, để dời buổi). */
+  lichId?: number;
   ngayBaoVe: string;
   ca: number;
   phongBaoVeId: number;
@@ -247,6 +249,11 @@ export function giayHhmmss(gio: string): string {
                               ✕
                             </button>
                           }
+                          @if (!s.moi && s.lichId) {
+                            <button nz-button nzType="link" nzSize="small" (click)="moDoiLich(s)">
+                              Dời
+                            </button>
+                          }
                           @if (xungDotCua(s); as m) {
                             <small class="loi-msg">{{ m }}</small>
                           }
@@ -377,6 +384,37 @@ export function giayHhmmss(gio: string): string {
         <button nz-button nzType="primary" (click)="luuCa()">Lưu giờ các ca</button>
       </ng-container>
     </nz-drawer>
+
+    <nz-drawer
+      [nzVisible]="drawerDoi()"
+      nzTitle="Dời buổi bảo vệ"
+      [nzWidth]="420"
+      (nzOnClose)="drawerDoi.set(false)"
+    >
+      <ng-container *nzDrawerContent>
+        <p class="hint">
+          Hội đồng giữ nguyên. Server kiểm lại trùng phòng, trùng giảng viên và quy chế (E01) theo
+          khóa của SV.
+        </p>
+        <form [formGroup]="formDoi" class="chon">
+          <label>Ngày <input type="date" formControlName="ngay" /></label>
+          <label>Ca <nz-input-number formControlName="ca" [nzMin]="1" [nzPrecision]="0" /></label>
+          <label>
+            Phòng
+            <nz-select
+              formControlName="phongBaoVeId"
+              nzPlaceHolder="Chọn phòng"
+              style="min-width: 220px"
+            >
+              @for (p of dsPhong(); track p.id) {
+                <nz-option [nzValue]="p.id" [nzLabel]="p.tenPhong" />
+              }
+            </nz-select>
+          </label>
+        </form>
+        <button nz-button nzType="primary" (click)="luuDoiLich()">Dời buổi</button>
+      </ng-container>
+    </nz-drawer>
   `,
   styles: [
     `
@@ -501,6 +539,14 @@ export class XepLichPage implements OnInit {
   readonly caGio = signal<CaBaoVeItem[]>([]);
   readonly drawerCa = signal(false);
   readonly formCa = new FormGroup({ cac: new FormArray<CaFormGroup>([]) });
+  /** Dời buổi đã lưu: giữ Hội đồng, đổi ngày/ca/phòng; server là nguồn chuẩn (E05, E01). */
+  readonly drawerDoi = signal(false);
+  readonly suatDoi = signal<Suat | null>(null);
+  readonly formDoi = new FormGroup({
+    ngay: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    ca: new FormControl(1, { nonNullable: true, validators: [Validators.required] }),
+    phongBaoVeId: new FormControl<number | null>(null, [Validators.required]),
+  });
   readonly goiY: {
     ngayBatDau: string;
     soNgay: number;
@@ -536,7 +582,7 @@ export class XepLichPage implements OnInit {
 
   /** Lịch đã lưu + suất đang xếp thử: cùng một danh sách để kiểm xung đột. */
   private readonly tatCaSuat = computed<Suat[]>(() => [
-    ...this.lichDot().map((l) => ({ ...suatTuGoiY(l), moi: false })),
+    ...this.lichDot().map((l) => ({ ...suatTuGoiY(l), moi: false, lichId: l.id })),
     ...this.thuXep(),
   ]);
 
@@ -690,6 +736,37 @@ export class XepLichPage implements OnInit {
           this.loi.set(null);
           this.drawerCa.set(false);
           this.message.success('Đã lưu giờ các ca.');
+        },
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
+  }
+
+  /** Mở hộp dời buổi đã lưu (điền sẵn ngày, ca, phòng hiện tại). */
+  moDoiLich(s: Suat): void {
+    this.suatDoi.set(s);
+    this.formDoi.reset({ ngay: s.ngayBaoVe, ca: s.ca, phongBaoVeId: s.phongBaoVeId });
+    this.drawerDoi.set(true);
+  }
+
+  luuDoiLich(): void {
+    const s = this.suatDoi();
+    if (!s?.lichId || this.formDoi.invalid) {
+      this.loi.set('Chọn đủ ngày, ca và phòng để dời buổi.');
+      return;
+    }
+    const v = this.formDoi.getRawValue();
+    this.lichApi
+      .lichBaoVeDoiLich({
+        id: s.lichId,
+        body: { ngayBaoVe: v.ngay, ca: v.ca, phongBaoVeId: v.phongBaoVeId ?? s.phongBaoVeId },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (moi) => {
+          this.lichDot.update((ds) => ds.map((x) => (x.id === moi.id ? moi : x)));
+          this.drawerDoi.set(false);
+          this.loi.set(null);
+          this.message.success('Đã dời buổi bảo vệ.');
         },
         error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
       });

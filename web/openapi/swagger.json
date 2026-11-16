@@ -2236,6 +2236,47 @@
         }
       }
     },
+    "/api/v1/lich-bao-ve/{id}/doi-lich": {
+      "post": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "Dời buổi đã lưu sang ngày, ca, phòng khác (Giáo vụ). Server kiểm lại E05 và E01.",
+        "operationId": "lichBaoVeDoiLich",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoiLichRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LichBaoVeItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{dotId}/ca-bao-ve": {
       "get": {
         "tags": [
@@ -5503,6 +5544,29 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DoiLichRequest": {
+        "required": [
+          "ca",
+          "ngayBaoVe",
+          "phongBaoVeId"
+        ],
+        "type": "object",
+        "properties": {
+          "ngayBaoVe": {
+            "type": "string",
+            "format": "date"
+          },
+          "ca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "phongBaoVeId": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false

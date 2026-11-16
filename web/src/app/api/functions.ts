@@ -121,6 +121,8 @@ export type { LichBaoVeCuaToi$Params as LichBaoVeCuaToi$Params } from './fn/lich
 export { lichBaoVeCuaToi as lichBaoVeCuaToi } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export type { LichBaoVeGoiY$Params as LichBaoVeGoiY$Params } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export { lichBaoVeGoiY as lichBaoVeGoiY } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
+export type { LichBaoVeDoiLich$Params as LichBaoVeDoiLich$Params } from './fn/lich-bao-ve/lich-bao-ve-doi-lich';
+export { lichBaoVeDoiLich as lichBaoVeDoiLich } from './fn/lich-bao-ve/lich-bao-ve-doi-lich';
 export type { CaBaoVeDanhSach$Params as CaBaoVeDanhSach$Params } from './fn/lich-bao-ve/ca-bao-ve-danh-sach';
 export { caBaoVeDanhSach as caBaoVeDanhSach } from './fn/lich-bao-ve/ca-bao-ve-danh-sach';
 export type { CaBaoVeLuu$Params as CaBaoVeLuu$Params } from './fn/lich-bao-ve/ca-bao-ve-luu';

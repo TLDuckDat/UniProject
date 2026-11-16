@@ -489,7 +489,15 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
   - Test: Domain `CaBaoVeRulesTests` (7); Integration `CaBaoVeTests` (4); spec `xep-lich.page.spec` (+3). `SchemaTests` 46+6 bảng, `KhungDuLieuTests` 46 bảng có audit.
 - **Kiểm chứng A3**: `dotnet build Upm.sln` exit 0; `dotnet test Upm.sln` exit 0: Domain 367/367, Integration 175/175. `npm run gen:api` với API cục bộ (Docker SQL Server); `npm run build`, `npm run lint`, `npm run format:check`, `npm test` (86/86) đều exit 0.
 - **Nợ A3**: PDF lịch chưa in giờ ca. Lưu lịch chưa kiểm rằng ca đã có cấu hình giờ (ca chưa cấu hình vẫn hiện "Ca N" không giờ).
-- **Còn lại 11.6b**: A4 (dời lịch, kiểm lại E05/E01 ở server), A5 (dropdown tìm kiếm phía server), B6–B10 (mở phiên, ghi vắng, nộp/duyệt minh chứng, lịch của tôi – đọc theo mục "Chưa làm (để 11.6b)" của 11.6a).
+- - **A4 Dời lịch (ĐÃ LÀM: backend + nút "Dời" trên lưới)**:
+  - `POST api/v1/lich-bao-ve/{id}/doi-lich` (`LichBaoVe.Xep`): chỉ dời buổi DuKien; HĐ chưa mở phiên (`UPM_LICH_DA_MO_PHIEN`); đợt chưa đóng; phòng hợp lệ. Hội đồng giữ nguyên. Server kiểm lại E01 theo RuleSet khóa của SV (`UPM_E01_RULESET_SV`) và E05 (trùng phòng/GV: `UPM_E05_TRUNG_LICH`; một HĐ hai phòng cùng ca: `UPM_E05_HOI_DONG_NHIEU_PHONG`), loại trừ chính buổi đang dời.
+  - FE: nút "Dời" trên suất đã lưu, drawer ngày/ca/phòng (Typed Reactive Forms), gọi `lichBaoVeDoiLich` và thay buổi trong lưới.
+  - Test: `DoiLichTests` (2 tích hợp: dời thành công và E05 chặn; PĐT bị 403, HĐ đã mở phiên bị chặn). Test FE cho luồng "Dời" CHƯA đưa vào commit (xem Vấn đề mở).
+- **Còn lại 11.6b**: A5 (dropdown tìm kiếm phía server), B6–B10 (mở phiên, ghi vắng, nộp/duyệt minh chứng, lịch của tôi – đọc theo mục "Chưa làm (để 11.6b)" của 11.6a).
+
+## Vấn đề mở
+
+- **Vitest "failed to find the runner" (Phần 11 – 11.6b)**: cấu hình tắt cache (`angular.json`, commit `92b29f6`) đã cho `npm test` 5/5 xanh lúc đó, nhưng KHÔNG phải lời giải chắc chắn. Sau đó, thêm test FE cho luồng "Dời" (bản nháp: hằng `lichMau` khai báo trong `describe`, `let doiGoi`, mock `lichBaoVeDoiLich`, hai `it`) làm TOÀN BỘ 23 file báo lỗi này, kể cả khi chạy riêng `app.spec.ts`. Đã thử: xóa `.angular` (vẫn lỗi); bỏ hai `it` và giữ nguyên hằng và mock (vẫn lỗi); bỏ spec mới, giữ trang (xanh 86/86); `tsc -p tsconfig.spec.json` không có lỗi. Giả thuyết còn lại: thứ tự nạp setup `angular:test-bed-init` so với thu thập test của vitest khi khai báo ở cấp `describe`. Việc tiếp theo: thu hẹp từng dòng của bản nháp trong một lần chạy riêng. Bản nháp nằm ngoài repo, trong thư mục scratchpad của phiên.
 
 ## Việc dời sang Phần 12
 

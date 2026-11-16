@@ -47,6 +47,12 @@ public sealed class LichBaoVeController(
     public Task<IReadOnlyList<LichBaoVeItem>> Luu(long dotId, LuuLichBaoVeRequest request, CancellationToken ct) =>
         service.LuuAsync(dotId, request, ct);
 
+    /// <summary>Dời buổi đã lưu sang ngày, ca, phòng khác (Giáo vụ). Server kiểm lại E05 và E01.</summary>
+    [HttpPost("lich-bao-ve/{id:long}/doi-lich", Name = "lichBaoVeDoiLich")]
+    [CoQuyen(Quyen.LichBaoVeXep)]
+    public Task<LichBaoVeItem> DoiLich(long id, DoiLichRequest request, CancellationToken ct) =>
+        service.DoiLichAsync(id, request, ct);
+
     /// <summary>Giờ các ca của đợt (Phần 11.6b · A3). Xem: LichBaoVe.Xem.</summary>
     [HttpGet("dot-datn/{dotId:long}/ca-bao-ve", Name = "caBaoVeDanhSach")]
     [CoQuyen(Quyen.LichBaoVeXem)]

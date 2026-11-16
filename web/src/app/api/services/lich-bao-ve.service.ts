@@ -19,6 +19,8 @@ import { lichBaoVeCuaToi } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { LichBaoVeCuaToi$Params } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { lichBaoVeDanhSach } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
 import { LichBaoVeDanhSach$Params } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
+import { lichBaoVeDoiLich } from '../fn/lich-bao-ve/lich-bao-ve-doi-lich';
+import { LichBaoVeDoiLich$Params } from '../fn/lich-bao-ve/lich-bao-ve-doi-lich';
 import { lichBaoVeDuyetMinhChung } from '../fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 import { LichBaoVeDuyetMinhChung$Params } from '../fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 import { lichBaoVeGhiVang } from '../fn/lich-bao-ve/lich-bao-ve-ghi-vang';
@@ -172,6 +174,41 @@ export class LichBaoVeService extends BaseService {
     const resp = this.lichBaoVeGoiY$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<LichGoiYKetQua>): LichGoiYKetQua => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeDoiLich()` */
+  static readonly LichBaoVeDoiLichPath = '/api/v1/lich-bao-ve/{id}/doi-lich';
+
+  /**
+   * Dời buổi đã lưu sang ngày, ca, phòng khác (Giáo vụ). Server kiểm lại E05 và E01.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeDoiLich()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  lichBaoVeDoiLich$Response(params: LichBaoVeDoiLich$Params, context?: HttpContext): Observable<StrictHttpResponse<LichBaoVeItem>> {
+    const obs = lichBaoVeDoiLich(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Dời buổi đã lưu sang ngày, ca, phòng khác (Giáo vụ). Server kiểm lại E05 và E01.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeDoiLich$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  lichBaoVeDoiLich(params: LichBaoVeDoiLich$Params, context?: HttpContext): Observable<LichBaoVeItem> {
+    const resp = this.lichBaoVeDoiLich$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LichBaoVeItem>): LichBaoVeItem => r.body)
     );
   }
 

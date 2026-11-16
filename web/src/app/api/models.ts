@@ -22,6 +22,7 @@ export type { DeTaiTaoRequest } from './models/de-tai-tao-request';
 export type { DeTaiTrungItem } from './models/de-tai-trung-item';
 export type { DocDuyetItem } from './models/doc-duyet-item';
 export type { DocDuyetRequest } from './models/doc-duyet-request';
+export type { DoiLichRequest } from './models/doi-lich-request';
 export type { DonDieuChinhItem } from './models/don-dieu-chinh-item';
 export type { DonDieuChinhTaoRequest } from './models/don-dieu-chinh-tao-request';
 export type { DonKhieuNaiKetQua } from './models/don-khieu-nai-ket-qua';
