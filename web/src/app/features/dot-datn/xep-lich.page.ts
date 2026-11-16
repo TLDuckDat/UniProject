@@ -11,7 +11,14 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
@@ -22,6 +29,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, of } from 'rxjs';
 
+import type { CaBaoVeItem } from '../../api/models/ca-bao-ve-item';
 import type { DanhSachHoSoKetQua } from '../../api/models/danh-sach-ho-so-ket-qua';
 import type { HoSoXetGiaoItem } from '../../api/models/ho-so-xet-giao-item';
 import type { HoiDongItem } from '../../api/models/hoi-dong-item';
@@ -55,10 +63,14 @@ export interface Suat {
 export function xungDot(s: Suat, tatCa: Suat[], gvCuaHd: Record<number, number[]>): string | null {
   for (const o of tatCa) {
     if (o === s || o.ngayBaoVe !== s.ngayBaoVe || o.ca !== s.ca) continue;
-    if (o.phongBaoVeId === s.phongBaoVeId && o.hoiDongId !== s.hoiDongId) return 'Phòng đã có Hội đồng khác trong ca này';
-    if (o.hoiDongId === s.hoiDongId && o.phongBaoVeId !== s.phongBaoVeId) return 'Hội đồng này đã dùng phòng khác trong ca này';
+    if (o.phongBaoVeId === s.phongBaoVeId && o.hoiDongId !== s.hoiDongId)
+      return 'Phòng đã có Hội đồng khác trong ca này';
+    if (o.hoiDongId === s.hoiDongId && o.phongBaoVeId !== s.phongBaoVeId)
+      return 'Hội đồng này đã dùng phòng khác trong ca này';
     if (o.hoiDongId !== s.hoiDongId) {
-      const trung = (gvCuaHd[s.hoiDongId] ?? []).some((g) => (gvCuaHd[o.hoiDongId] ?? []).includes(g));
+      const trung = (gvCuaHd[s.hoiDongId] ?? []).some((g) =>
+        (gvCuaHd[o.hoiDongId] ?? []).includes(g),
+      );
       if (trung) return 'Có giảng viên trùng lịch với Hội đồng khác trong ca này';
     }
   }
@@ -80,6 +92,34 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
   };
 }
 
+/** Một dòng cấu hình giờ của ca (Typed Reactive Forms). */
+type CaFormGroup = FormGroup<{
+  ca: FormControl<number>;
+  gioBatDau: FormControl<string>;
+  gioKetThuc: FormControl<string>;
+}>;
+
+function taoDongCa(ca: number, gioBatDau: string, gioKetThuc: string): CaFormGroup {
+  return new FormGroup({
+    ca: new FormControl(ca, { nonNullable: true }),
+    gioBatDau: new FormControl(gioBatDau, { nonNullable: true, validators: [Validators.required] }),
+    gioKetThuc: new FormControl(gioKetThuc, {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+  });
+}
+
+/** "07:30:00" (server) → "07:30" (ô nhập, hiển thị). */
+export function hhmm(gio: string): string {
+  return gio.slice(0, 5);
+}
+
+/** "07:30" (ô nhập) → "07:30:00" (TimeOnly phía server). */
+export function giayHhmmss(gio: string): string {
+  return gio.length === 5 ? `${gio}:00` : gio;
+}
+
 /**
  * Xếp lịch bảo vệ (Giáo vụ): lưới ngày × ca × phòng. Kéo SV DUOC_BAO_VE từ danh sách chờ vào ô (CDK drag-drop),
  * hoặc "Gợi ý xếp" rồi xác nhận đưa vào lưới. Suất mới chỉ lưu khi bấm "Lưu lịch".
@@ -93,6 +133,7 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
     CdkDropList,
     DragDropModule,
     FormsModule,
+    ReactiveFormsModule,
     RouterLink,
     NzAlertModule,
     NzBreadCrumbModule,
@@ -104,28 +145,59 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
   template: `
     <nz-breadcrumb>
       <nz-breadcrumb-item><a routerLink="/dot-datn">Đợt ĐATN</a></nz-breadcrumb-item>
-      <nz-breadcrumb-item><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item>
+      <nz-breadcrumb-item
+        ><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item
+      >
       <nz-breadcrumb-item>Xếp lịch bảo vệ</nz-breadcrumb-item>
     </nz-breadcrumb>
 
     <section class="head">
       <h1>Xếp lịch bảo vệ</h1>
       <div class="ctrl">
-        <label>Ngày <input type="date" [ngModel]="ngay()" (ngModelChange)="ngay.set($event)" /></label>
-        <label>Số ca/ngày <nz-input-number [ngModel]="soCa()" (ngModelChange)="soCa.set($event ?? 1)" [nzMin]="1" [nzMax]="6" [nzPrecision]="0" /></label>
-        <nz-select [ngModel]="hdXep()" (ngModelChange)="hdXep.set($event)" nzPlaceHolder="Hội đồng đang xếp" style="min-width: 220px">
-          @for (h of dsHd(); track h.id) { <nz-option [nzValue]="h.id" [nzLabel]="h.maHD + ' – ' + h.tenHD" /> }
+        <label
+          >Ngày <input type="date" [ngModel]="ngay()" (ngModelChange)="ngay.set($event)"
+        /></label>
+        <label
+          >Số ca/ngày
+          <nz-input-number
+            [ngModel]="soCa()"
+            (ngModelChange)="soCa.set($event ?? 1)"
+            [nzMin]="1"
+            [nzMax]="6"
+            [nzPrecision]="0"
+        /></label>
+        <nz-select
+          [ngModel]="hdXep()"
+          (ngModelChange)="hdXep.set($event)"
+          nzPlaceHolder="Hội đồng đang xếp"
+          style="min-width: 220px"
+        >
+          @for (h of dsHd(); track h.id) {
+            <nz-option [nzValue]="h.id" [nzLabel]="h.maHD + ' – ' + h.tenHD" />
+          }
         </nz-select>
         <button nz-button (click)="moGoiY()">Gợi ý xếp</button>
-        <button nz-button nzType="primary" [disabled]="thuXep().length === 0 || dangLuu()" (click)="luu()">
+        <button nz-button (click)="moDrawerCa()">Giờ các ca</button>
+        <button
+          nz-button
+          nzType="primary"
+          [disabled]="thuXep().length === 0 || dangLuu()"
+          (click)="luu()"
+        >
           Lưu lịch ({{ thuXep().length }} suất mới)
         </button>
       </div>
     </section>
 
-    @if (loi(); as l) { <nz-alert nzType="error" nzShowIcon [nzMessage]="l" /> }
+    @if (loi(); as l) {
+      <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
+    }
     @if (xungDotThu().length > 0) {
-      <nz-alert nzType="warning" nzShowIcon [nzMessage]="'Có ' + xungDotThu().length + ' suất xung đột – sửa trước khi lưu'" />
+      <nz-alert
+        nzType="warning"
+        nzShowIcon
+        [nzMessage]="'Có ' + xungDotThu().length + ' suất xung đột – sửa trước khi lưu'"
+      />
     }
 
     <div class="bo-cuc">
@@ -145,23 +217,39 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
           <thead>
             <tr>
               <th>Ca</th>
-              @for (p of dsPhong(); track p.id) { <th>{{ p.tenPhong }}</th> }
+              @for (p of dsPhong(); track p.id) {
+                <th>{{ p.tenPhong }}</th>
+              }
             </tr>
           </thead>
           <tbody>
             @for (ca of caList(); track ca) {
               <tr>
-                <th>Ca {{ ca }}</th>
+                <th>
+                  Ca {{ ca }}
+                  @if (gioCa(ca); as gio) {
+                    <br /><small class="gio">{{ gio }}</small>
+                  }
+                </th>
                 @for (p of dsPhong(); track p.id) {
                   <td>
-                    <div cdkDropList [id]="ido(ca, p.id)" class="o" (cdkDropListDropped)="tha($event, ca, p.id)">
+                    <div
+                      cdkDropList
+                      [id]="ido(ca, p.id)"
+                      class="o"
+                      (cdkDropListDropped)="tha($event, ca, p.id)"
+                    >
                       @for (s of oCua(ca, p.id); track s.svTrongDotId + '-' + s.moi) {
                         <div class="suat" [class.moi]="s.moi" [class.loi]="xungDotCua(s)">
                           <span>{{ s.maHD }} · {{ s.maSV }}</span>
                           @if (s.moi) {
-                            <button nz-button nzType="link" nzSize="small" (click)="boSuat(s)">✕</button>
+                            <button nz-button nzType="link" nzSize="small" (click)="boSuat(s)">
+                              ✕
+                            </button>
                           }
-                          @if (xungDotCua(s); as m) { <small class="loi-msg">{{ m }}</small> }
+                          @if (xungDotCua(s); as m) {
+                            <small class="loi-msg">{{ m }}</small>
+                          }
                         </div>
                       } @empty {
                         <span class="trong">—</span>
@@ -175,27 +263,69 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
         </table>
 
         <div class="pdf">
-          <nz-select [ngModel]="hdPdf()" (ngModelChange)="hdPdf.set($event)" nzPlaceHolder="Hội đồng để xuất PDF" style="min-width: 240px">
-            @for (h of dsHd(); track h.id) { <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" /> }
+          <nz-select
+            [ngModel]="hdPdf()"
+            (ngModelChange)="hdPdf.set($event)"
+            nzPlaceHolder="Hội đồng để xuất PDF"
+            style="min-width: 240px"
+          >
+            @for (h of dsHd(); track h.id) {
+              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" />
+            }
           </nz-select>
-          <button nz-button [disabled]="hdPdf() === null" (click)="xuatPdf()">Xuất PDF lịch theo HĐ</button>
+          <button nz-button [disabled]="hdPdf() === null" (click)="xuatPdf()">
+            Xuất PDF lịch theo HĐ
+          </button>
         </div>
       </section>
     </div>
 
-    <nz-drawer [nzVisible]="drawerGoiY()" nzTitle="Gợi ý xếp lịch (chưa lưu)" [nzWidth]="560" (nzOnClose)="drawerGoiY.set(false)">
+    <nz-drawer
+      [nzVisible]="drawerGoiY()"
+      nzTitle="Gợi ý xếp lịch (chưa lưu)"
+      [nzWidth]="560"
+      (nzOnClose)="drawerGoiY.set(false)"
+    >
       <ng-container *nzDrawerContent>
-        <p class="hint">Gợi ý chỉ hiển thị. Bấm "Đưa vào lưới" để xếp thử, rồi kiểm lại và "Lưu lịch".</p>
-        <label>Ngày bắt đầu <input type="date" [ngModel]="goiY.ngayBatDau" (ngModelChange)="goiY.ngayBatDau = $event" /></label><br />
-        <label>Số ngày <nz-input-number [(ngModel)]="goiY.soNgay" [nzMin]="1" [nzPrecision]="0" /></label>
-        <label>Ca/ngày <nz-input-number [(ngModel)]="goiY.soCaMoiNgay" [nzMin]="1" [nzPrecision]="0" /></label>
-        <label>SV/ca <nz-input-number [(ngModel)]="goiY.soSVMoiCa" [nzMin]="1" [nzPrecision]="0" /></label>
+        <p class="hint">
+          Gợi ý chỉ hiển thị. Bấm "Đưa vào lưới" để xếp thử, rồi kiểm lại và "Lưu lịch".
+        </p>
+        <label
+          >Ngày bắt đầu
+          <input
+            type="date"
+            [ngModel]="goiY.ngayBatDau"
+            (ngModelChange)="goiY.ngayBatDau = $event" /></label
+        ><br />
+        <label
+          >Số ngày <nz-input-number [(ngModel)]="goiY.soNgay" [nzMin]="1" [nzPrecision]="0"
+        /></label>
+        <label
+          >Ca/ngày <nz-input-number [(ngModel)]="goiY.soCaMoiNgay" [nzMin]="1" [nzPrecision]="0"
+        /></label>
+        <label
+          >SV/ca <nz-input-number [(ngModel)]="goiY.soSVMoiCa" [nzMin]="1" [nzPrecision]="0"
+        /></label>
         <div class="chon">
-          <nz-select [(ngModel)]="goiY.hoiDongIds" nzMode="multiple" nzPlaceHolder="Hội đồng" style="width: 100%">
-            @for (h of dsHd(); track h.id) { <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" /> }
+          <nz-select
+            [(ngModel)]="goiY.hoiDongIds"
+            nzMode="multiple"
+            nzPlaceHolder="Hội đồng"
+            style="width: 100%"
+          >
+            @for (h of dsHd(); track h.id) {
+              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" />
+            }
           </nz-select>
-          <nz-select [(ngModel)]="goiY.phongBaoVeIds" nzMode="multiple" nzPlaceHolder="Phòng" style="width: 100%">
-            @for (p of dsPhong(); track p.id) { <nz-option [nzValue]="p.id" [nzLabel]="p.tenPhong" /> }
+          <nz-select
+            [(ngModel)]="goiY.phongBaoVeIds"
+            nzMode="multiple"
+            nzPlaceHolder="Phòng"
+            style="width: 100%"
+          >
+            @for (p of dsPhong(); track p.id) {
+              <nz-option [nzValue]="p.id" [nzLabel]="p.tenPhong" />
+            }
           </nz-select>
         </div>
         <button nz-button nzType="primary" (click)="chayGoiY()">Gợi ý</button>
@@ -204,31 +334,142 @@ export function suatTuGoiY(l: LichBaoVeItem): Suat {
           <p>Xếp được {{ kq.suats.length }} suất; chưa xếp: {{ kq.chuaXep.length }}</p>
           <ul>
             @for (s of kq.suats; track s.svTrongDotId) {
-              <li>{{ s.ngayBaoVe }} · ca {{ s.ca }} · {{ s.tenPhong }} · {{ s.maHD }} · {{ s.maSV }}</li>
+              <li>
+                {{ s.ngayBaoVe }} · ca {{ s.ca }} · {{ s.tenPhong }} · {{ s.maHD }} · {{ s.maSV }}
+              </li>
             }
           </ul>
-          <button nz-button nzType="primary" (click)="dungGoiY()" [disabled]="kq.suats.length === 0">Đưa vào lưới (chưa lưu)</button>
+          <button
+            nz-button
+            nzType="primary"
+            (click)="dungGoiY()"
+            [disabled]="kq.suats.length === 0"
+          >
+            Đưa vào lưới (chưa lưu)
+          </button>
         }
+      </ng-container>
+    </nz-drawer>
+
+    <nz-drawer
+      [nzVisible]="drawerCa()"
+      nzTitle="Giờ các ca của đợt"
+      [nzWidth]="480"
+      (nzOnClose)="drawerCa.set(false)"
+    >
+      <ng-container *nzDrawerContent>
+        <p class="hint">
+          Giờ dùng cho lưới xếp lịch và PDF. Ca đánh số từ 1; ca sau không bắt đầu trước khi ca
+          trước kết thúc.
+        </p>
+        <form [formGroup]="formCa">
+          <div formArrayName="cac">
+            @for (dong of formCa.controls.cac.controls; track $index; let i = $index) {
+              <div class="dong-ca" [formGroupName]="i">
+                <span class="so-ca">Ca {{ dong.controls.ca.value }}</span>
+                <input type="time" formControlName="gioBatDau" aria-label="Giờ bắt đầu" />
+                <span>–</span>
+                <input type="time" formControlName="gioKetThuc" aria-label="Giờ kết thúc" />
+              </div>
+            }
+          </div>
+        </form>
+        <button nz-button nzType="primary" (click)="luuCa()">Lưu giờ các ca</button>
       </ng-container>
     </nz-drawer>
   `,
   styles: [
     `
-      .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-      .ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-      .bo-cuc { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
-      .danh-sach { min-height: 120px; border: 1px dashed #bbb; padding: 8px; }
-      .sv { padding: 6px 8px; margin-bottom: 6px; background: #fff; border: 1px solid #ddd; cursor: grab; }
-      .luoi { border-collapse: collapse; width: 100%; }
-      .luoi th, .luoi td { border: 1px solid #e5e5e5; padding: 4px; vertical-align: top; }
-      .o { min-height: 56px; }
-      .suat { background: #f5f5f5; padding: 2px 4px; margin-bottom: 4px; font-size: 12px; }
-      .suat.moi { background: #e6f4ff; border: 1px dashed #1677ff; }
-      .suat.loi { background: #fff1f0; border-color: #ff4d4f; }
-      .loi-msg { color: #cf1322; display: block; }
-      .trong, .hint { color: rgba(0, 0, 0, 0.35); }
-      .pdf { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
-      .chon { display: grid; gap: 8px; margin: 12px 0; }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .ctrl {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .bo-cuc {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 16px;
+      }
+      .danh-sach {
+        min-height: 120px;
+        border: 1px dashed #bbb;
+        padding: 8px;
+      }
+      .sv {
+        padding: 6px 8px;
+        margin-bottom: 6px;
+        background: #fff;
+        border: 1px solid #ddd;
+        cursor: grab;
+      }
+      .luoi {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .luoi th,
+      .luoi td {
+        border: 1px solid #e5e5e5;
+        padding: 4px;
+        vertical-align: top;
+      }
+      .o {
+        min-height: 56px;
+      }
+      .suat {
+        background: #f5f5f5;
+        padding: 2px 4px;
+        margin-bottom: 4px;
+        font-size: 12px;
+      }
+      .suat.moi {
+        background: #e6f4ff;
+        border: 1px dashed #1677ff;
+      }
+      .suat.loi {
+        background: #fff1f0;
+        border-color: #ff4d4f;
+      }
+      .loi-msg {
+        color: #cf1322;
+        display: block;
+      }
+      .trong,
+      .hint {
+        color: rgba(0, 0, 0, 0.35);
+      }
+      .pdf {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .chon {
+        display: grid;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .gio {
+        font-weight: normal;
+        color: rgba(0, 0, 0, 0.65);
+      }
+      .dong-ca {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .so-ca {
+        min-width: 56px;
+      }
     `,
   ],
 })
@@ -256,6 +497,10 @@ export class XepLichPage implements OnInit {
   readonly drawerGoiY = signal(false);
   readonly goiYKq = signal<{ suats: LichBaoVeItem[]; chuaXep: string[] } | null>(null);
   readonly soCa = signal(2);
+  /** Giờ các ca đã cấu hình cho đợt (rỗng nếu chưa cấu hình). */
+  readonly caGio = signal<CaBaoVeItem[]>([]);
+  readonly drawerCa = signal(false);
+  readonly formCa = new FormGroup({ cac: new FormArray<CaFormGroup>([]) });
   readonly goiY: {
     ngayBatDau: string;
     soNgay: number;
@@ -263,19 +508,31 @@ export class XepLichPage implements OnInit {
     soSVMoiCa: number;
     hoiDongIds: number[];
     phongBaoVeIds: number[];
-  } = { ngayBatDau: '', soNgay: 3, soCaMoiNgay: 2, soSVMoiCa: 2, hoiDongIds: [], phongBaoVeIds: [] };
+  } = {
+    ngayBatDau: '',
+    soNgay: 3,
+    soCaMoiNgay: 2,
+    soSVMoiCa: 2,
+    hoiDongIds: [],
+    phongBaoVeIds: [],
+  };
 
   /** Gán GV của từng HĐ (chỉ thành viên còn hiệu lực) để kiểm trùng GV. */
   readonly gvCuaHd = computed<Record<number, number[]>>(() =>
     Object.fromEntries(
-      this.dsHd().map((h) => [h.id, h.thanhViens.filter((t) => t.dangHieuLuc).map((t) => t.giangVienId)]),
+      this.dsHd().map((h) => [
+        h.id,
+        h.thanhViens.filter((t) => t.dangHieuLuc).map((t) => t.giangVienId),
+      ]),
     ),
   );
 
   readonly caList = computed(() => Array.from({ length: this.soCa() }, (_, i) => i + 1));
 
   /** Id các ô lưới (để danh sách chờ kéo được vào từng ô). */
-  readonly idsO = computed(() => this.dsPhong().flatMap((p) => this.caList().map((ca) => this.ido(ca, p.id))));
+  readonly idsO = computed(() =>
+    this.dsPhong().flatMap((p) => this.caList().map((ca) => this.ido(ca, p.id))),
+  );
 
   /** Lịch đã lưu + suất đang xếp thử: cùng một danh sách để kiểm xung đột. */
   private readonly tatCaSuat = computed<Suat[]>(() => [
@@ -283,10 +540,15 @@ export class XepLichPage implements OnInit {
     ...this.thuXep(),
   ]);
 
-  readonly xungDotThu = computed(() => this.thuXep().filter((s) => xungDot(s, this.tatCaSuat(), this.gvCuaHd()) !== null));
+  readonly xungDotThu = computed(() =>
+    this.thuXep().filter((s) => xungDot(s, this.tatCaSuat(), this.gvCuaHd()) !== null),
+  );
 
   readonly choXep = computed(() => {
-    const daXep = new Set([...this.lichDot().map((l) => l.svTrongDotId), ...this.thuXep().map((s) => s.svTrongDotId)]);
+    const daXep = new Set([
+      ...this.lichDot().map((l) => l.svTrongDotId),
+      ...this.thuXep().map((s) => s.svTrongDotId),
+    ]);
     return this.sinhVienDuocBaoVe().filter((sv) => !daXep.has(sv.id));
   });
 
@@ -303,19 +565,34 @@ export class XepLichPage implements OnInit {
       .lichBaoVeDanhSach({ dotId: this.id() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ds) => this.lichDot.set(ds));
+    this.lichApi
+      .caBaoVeDanhSach({ dotId: this.id() })
+      .pipe(
+        catchError(() => of([] as CaBaoVeItem[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ds) => {
+        this.caGio.set(ds);
+        if (ds.length > 0) this.soCa.set(ds.length);
+      });
     this.dotApi
       .dotDatnLay({ id: this.id() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((d) => {
         this.phongApi
           .phongBaoVeDanhSach({ coSoId: d.coSoId })
-          .pipe(catchError(() => of([] as PhongBaoVeItem[])), takeUntilDestroyed(this.destroyRef))
+          .pipe(
+            catchError(() => of([] as PhongBaoVeItem[])),
+            takeUntilDestroyed(this.destroyRef),
+          )
           .subscribe((ps) => this.dsPhong.set(ps.filter((p) => p.conSuDung)));
       });
     this.dotApi
       .dotDatnHoSo({ id: this.id(), trangThai: 'DUOC_BAO_VE', pageSize: 500 })
       .pipe(
-        catchError(() => of({ items: [], page: 1, pageSize: 0, total: 0, thongKe: [] } as DanhSachHoSoKetQua)),
+        catchError(() =>
+          of({ items: [], page: 1, pageSize: 0, total: 0, thongKe: [] } as DanhSachHoSoKetQua),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((r) => this.sinhVienDuocBaoVe.set(r.items));
@@ -327,7 +604,9 @@ export class XepLichPage implements OnInit {
 
   oCua(ca: number, phongId: number): Suat[] {
     const ngay = this.ngay();
-    return this.tatCaSuat().filter((s) => s.ngayBaoVe === ngay && s.ca === ca && s.phongBaoVeId === phongId);
+    return this.tatCaSuat().filter(
+      (s) => s.ngayBaoVe === ngay && s.ca === ca && s.phongBaoVeId === phongId,
+    );
   }
 
   xungDotCua(s: Suat): string | null {
@@ -373,6 +652,47 @@ export class XepLichPage implements OnInit {
     this.goiYKq.set(null);
     this.goiY.ngayBatDau = this.ngay();
     this.drawerGoiY.set(true);
+  }
+
+  /** Giờ hiển thị của ca (rỗng nếu chưa cấu hình). */
+  gioCa(ca: number): string {
+    const c = this.caGio().find((x) => x.ca === ca);
+    return c ? `${hhmm(c.gioBatDau)} – ${hhmm(c.gioKetThuc)}` : '';
+  }
+
+  /** Mở hộp cấu hình giờ, một dòng cho mỗi ca đang hiển thị trên lưới. */
+  moDrawerCa(): void {
+    const cac = this.formCa.controls.cac;
+    cac.clear();
+    for (let ca = 1; ca <= this.soCa(); ca++) {
+      const cu = this.caGio().find((x) => x.ca === ca);
+      cac.push(taoDongCa(ca, cu ? hhmm(cu.gioBatDau) : '', cu ? hhmm(cu.gioKetThuc) : ''));
+    }
+    this.drawerCa.set(true);
+  }
+
+  luuCa(): void {
+    if (this.formCa.invalid) {
+      this.loi.set('Nhập đủ giờ bắt đầu và giờ kết thúc cho mọi ca.');
+      return;
+    }
+    const cac: CaBaoVeItem[] = this.formCa.controls.cac.controls.map((g) => {
+      const v = g.getRawValue();
+      return { ca: v.ca, gioBatDau: giayHhmmss(v.gioBatDau), gioKetThuc: giayHhmmss(v.gioKetThuc) };
+    });
+    this.lichApi
+      .caBaoVeLuu({ dotId: this.id(), body: { cac } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ds) => {
+          this.caGio.set(ds);
+          this.soCa.set(ds.length);
+          this.loi.set(null);
+          this.drawerCa.set(false);
+          this.message.success('Đã lưu giờ các ca.');
+        },
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
   }
 
   chayGoiY(): void {
@@ -455,4 +775,3 @@ export class XepLichPage implements OnInit {
       });
   }
 }
-

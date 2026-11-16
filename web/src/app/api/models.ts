@@ -4,6 +4,7 @@
 export type { BanBaoVeItem } from './models/ban-bao-ve-item';
 export type { BaoCaoTienDoItem } from './models/bao-cao-tien-do-item';
 export type { BoMonTomTat } from './models/bo-mon-tom-tat';
+export type { CaBaoVeItem } from './models/ca-bao-ve-item';
 export type { CapNhatMocRequest } from './models/cap-nhat-moc-request';
 export type { CauHinhDaoVanItem } from './models/cau-hinh-dao-van-item';
 export type { CauHinhGoiYRequest } from './models/cau-hinh-goi-y-request';
@@ -70,6 +71,7 @@ export type { LoaiHocPhan } from './models/loai-hoc-phan';
 export type { LoaiImport } from './models/loai-import';
 export type { LoaiNo } from './models/loai-no';
 export type { LoaiXet } from './models/loai-xet';
+export type { LuuCaBaoVeRequest } from './models/luu-ca-bao-ve-request';
 export type { LuuLichBaoVeRequest } from './models/luu-lich-bao-ve-request';
 export type { MaMocTienDo } from './models/ma-moc-tien-do';
 export type { MocTienDoItem } from './models/moc-tien-do-item';

@@ -10,6 +10,11 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { caBaoVeDanhSach } from '../fn/lich-bao-ve/ca-bao-ve-danh-sach';
+import { CaBaoVeDanhSach$Params } from '../fn/lich-bao-ve/ca-bao-ve-danh-sach';
+import { CaBaoVeItem } from '../models/ca-bao-ve-item';
+import { caBaoVeLuu } from '../fn/lich-bao-ve/ca-bao-ve-luu';
+import { CaBaoVeLuu$Params } from '../fn/lich-bao-ve/ca-bao-ve-luu';
 import { lichBaoVeCuaToi } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { LichBaoVeCuaToi$Params } from '../fn/lich-bao-ve/lich-bao-ve-cua-toi';
 import { lichBaoVeDanhSach } from '../fn/lich-bao-ve/lich-bao-ve-danh-sach';
@@ -167,6 +172,76 @@ export class LichBaoVeService extends BaseService {
     const resp = this.lichBaoVeGoiY$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<LichGoiYKetQua>): LichGoiYKetQua => r.body)
+    );
+  }
+
+  /** Path part for operation `caBaoVeDanhSach()` */
+  static readonly CaBaoVeDanhSachPath = '/api/v1/dot-datn/{dotId}/ca-bao-ve';
+
+  /**
+   * Giờ các ca của đợt (Phần 11.6b · A3). Xem: LichBaoVe.Xem.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `caBaoVeDanhSach()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  caBaoVeDanhSach$Response(params: CaBaoVeDanhSach$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CaBaoVeItem>>> {
+    const obs = caBaoVeDanhSach(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Giờ các ca của đợt (Phần 11.6b · A3). Xem: LichBaoVe.Xem.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `caBaoVeDanhSach$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  caBaoVeDanhSach(params: CaBaoVeDanhSach$Params, context?: HttpContext): Observable<Array<CaBaoVeItem>> {
+    const resp = this.caBaoVeDanhSach$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<CaBaoVeItem>>): Array<CaBaoVeItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `caBaoVeLuu()` */
+  static readonly CaBaoVeLuuPath = '/api/v1/dot-datn/{dotId}/ca-bao-ve';
+
+  /**
+   * Thay giờ các ca của đợt (Giáo vụ). Không bỏ ca đang có lịch.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `caBaoVeLuu()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  caBaoVeLuu$Response(params: CaBaoVeLuu$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CaBaoVeItem>>> {
+    const obs = caBaoVeLuu(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Thay giờ các ca của đợt (Giáo vụ). Không bỏ ca đang có lịch.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `caBaoVeLuu$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  caBaoVeLuu(params: CaBaoVeLuu$Params, context?: HttpContext): Observable<Array<CaBaoVeItem>> {
+    const resp = this.caBaoVeLuu$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<CaBaoVeItem>>): Array<CaBaoVeItem> => r.body)
     );
   }
 

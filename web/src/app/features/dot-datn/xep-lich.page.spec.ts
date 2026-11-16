@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import type { CaBaoVeItem } from '../../api/models/ca-bao-ve-item';
 import type { HoiDongItem } from '../../api/models/hoi-dong-item';
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
 import { DotDatnService } from '../../api/services/dot-datn.service';
@@ -55,8 +56,18 @@ describe('xếp lịch – kiểm xung đột phía client', () => {
 
   it('suất gợi ý chuyển thành suất xếp thử (moi = true)', () => {
     const l: LichBaoVeItem = {
-      id: 0, ca: 2, hoTen: 'A', hoiDongId: 3, maHD: 'HD-3', maSV: 'SV1', ngayBaoVe: '2027-01-11',
-      phongBaoVeId: 4, svTrongDotId: 5, tenPhong: 'P.1', thuTu: 1, trangThai: 'DuKien',
+      id: 0,
+      ca: 2,
+      hoTen: 'A',
+      hoiDongId: 3,
+      maHD: 'HD-3',
+      maSV: 'SV1',
+      ngayBaoVe: '2027-01-11',
+      phongBaoVeId: 4,
+      svTrongDotId: 5,
+      tenPhong: 'P.1',
+      thuTu: 1,
+      trangThai: 'DuKien',
     };
     expect(suatTuGoiY(l)).toMatchObject({ moi: true, ca: 2, hoiDongId: 3, svTrongDotId: 5 });
   });
@@ -65,13 +76,35 @@ describe('xếp lịch – kiểm xung đột phía client', () => {
 describe('XepLichPage', () => {
   let fixture: ComponentFixture<XepLichPage>;
   let luuGoi: unknown[];
+  let caLuuGoi: unknown[];
+  let caMau: CaBaoVeItem[];
   const hd1: HoiDongItem = {
-    id: 1, dotId: 1, khoaId: 1, maHD: 'HD-1', tenHD: 'Hội đồng 1', hinhThuc: 'TrucTiep', trangThai: 'DaDuyet',
-    canhBao: [], kiemTra: [], thanhViens: [{ id: 1, giangVienId: 10, hoTen: 'A', chucDanh: 'ChuTich', coMat: false, dangHieuLuc: true, dongYTrucTuyen: null }],
+    id: 1,
+    dotId: 1,
+    khoaId: 1,
+    maHD: 'HD-1',
+    tenHD: 'Hội đồng 1',
+    hinhThuc: 'TrucTiep',
+    trangThai: 'DaDuyet',
+    canhBao: [],
+    kiemTra: [],
+    thanhViens: [
+      {
+        id: 1,
+        giangVienId: 10,
+        hoTen: 'A',
+        chucDanh: 'ChuTich',
+        coMat: false,
+        dangHieuLuc: true,
+        dongYTrucTuyen: null,
+      },
+    ],
   };
 
   beforeEach(() => {
     luuGoi = [];
+    caLuuGoi = [];
+    caMau = [];
     const lichApi = {
       lichBaoVeDanhSach: () => of([] as LichBaoVeItem[]),
       lichBaoVeLuu: (p: unknown) => {
@@ -79,6 +112,11 @@ describe('XepLichPage', () => {
         return of([] as LichBaoVeItem[]);
       },
       lichBaoVeGoiY: () => of({ suats: [], chuaXep: [] }),
+      caBaoVeDanhSach: () => of(caMau),
+      caBaoVeLuu: (p: { body: { cac: CaBaoVeItem[] } }) => {
+        caLuuGoi.push(p);
+        return of(p.body.cac);
+      },
     };
     TestBed.configureTestingModule({
       imports: [XepLichPage],
@@ -86,11 +124,27 @@ describe('XepLichPage', () => {
         provideRouter([]),
         { provide: LichBaoVeService, useValue: lichApi },
         { provide: HoiDongService, useValue: { hoiDongDanhSach: () => of([hd1]) } },
-        { provide: DotDatnService, useValue: {
-          dotDatnLay: () => of({ id: 1, coSoId: 1 }),
-          dotDatnHoSo: () => of({ items: [{ id: 101, maSV: 'SV101', hoTen: 'SV 101' }], page: 1, pageSize: 500, total: 1, thongKe: [] }),
-        } },
-        { provide: PhongBaoVeService, useValue: { phongBaoVeDanhSach: () => of([{ id: 1, coSoId: 1, tenPhong: 'P.101', sucChua: 30, conSuDung: true }]) } },
+        {
+          provide: DotDatnService,
+          useValue: {
+            dotDatnLay: () => of({ id: 1, coSoId: 1 }),
+            dotDatnHoSo: () =>
+              of({
+                items: [{ id: 101, maSV: 'SV101', hoTen: 'SV 101' }],
+                page: 1,
+                pageSize: 500,
+                total: 1,
+                thongKe: [],
+              }),
+          },
+        },
+        {
+          provide: PhongBaoVeService,
+          useValue: {
+            phongBaoVeDanhSach: () =>
+              of([{ id: 1, coSoId: 1, tenPhong: 'P.101', sucChua: 30, conSuDung: true }]),
+          },
+        },
         { provide: LichBaoVeTaiService, useValue: { taiPdfHoiDong: () => of(new Blob()) } },
       ],
     });
@@ -109,7 +163,21 @@ describe('XepLichPage', () => {
 
     page.luu();
     expect(luuGoi).toEqual([
-      { dotId: 1, body: { suats: [{ ca: 1, hoiDongId: 1, ngayBaoVe: '2027-01-10', phongBaoVeId: 1, svTrongDotId: 101, thuTu: 1 }] } },
+      {
+        dotId: 1,
+        body: {
+          suats: [
+            {
+              ca: 1,
+              hoiDongId: 1,
+              ngayBaoVe: '2027-01-10',
+              phongBaoVeId: 1,
+              svTrongDotId: 101,
+              thuTu: 1,
+            },
+          ],
+        },
+      },
     ]);
   });
 
@@ -124,5 +192,41 @@ describe('XepLichPage', () => {
     page.luu();
     expect(luuGoi.length).toBe(0);
     expect(page.loi()).toBe('Còn suất xung đột. Sửa trước khi lưu.');
+  });
+
+  it('hiển thị giờ đã cấu hình của từng ca trên lưới và đặt số ca theo cấu hình', () => {
+    caMau = [
+      { ca: 1, gioBatDau: '07:30:00', gioKetThuc: '09:30:00' },
+      { ca: 2, gioBatDau: '09:45:00', gioKetThuc: '11:45:00' },
+    ];
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.soCa()).toBe(2);
+    expect(page.gioCa(1)).toBe('07:30 – 09:30');
+    expect(page.gioCa(2)).toBe('09:45 – 11:45');
+  });
+
+  it('lưu giờ các ca gửi đúng định dạng HH:mm:ss và đóng hộp cấu hình', () => {
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.soCa.set(1);
+    page.moDrawerCa();
+    page.formCa.controls.cac.at(0).patchValue({ gioBatDau: '07:30', gioKetThuc: '09:30' });
+    page.luuCa();
+    expect(caLuuGoi).toEqual([
+      { dotId: 1, body: { cac: [{ ca: 1, gioBatDau: '07:30:00', gioKetThuc: '09:30:00' }] } },
+    ]);
+    expect(page.drawerCa()).toBe(false);
+    expect(page.gioCa(1)).toBe('07:30 – 09:30');
+  });
+
+  it('không gửi khi còn ca thiếu giờ', () => {
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.soCa.set(1);
+    page.moDrawerCa();
+    page.luuCa();
+    expect(caLuuGoi.length).toBe(0);
+    expect(page.loi()).toBe('Nhập đủ giờ bắt đầu và giờ kết thúc cho mọi ca.');
   });
 });

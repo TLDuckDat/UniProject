@@ -45,6 +45,18 @@ internal sealed class PhongBaoVeConfiguration : IEntityTypeConfiguration<PhongBa
     }
 }
 
+internal sealed class CaBaoVeConfiguration : IEntityTypeConfiguration<CaBaoVe>
+{
+    public void Configure(EntityTypeBuilder<CaBaoVe> b)
+    {
+        b.ToUpmTable("CaBaoVe");
+        b.HasFk(x => x.Dot, x => x.DotId);
+        b.Property(x => x.GioBatDau).HasColumnType("time(0)");
+        b.Property(x => x.GioKetThuc).HasColumnType("time(0)");
+        b.HasIndex(x => new { x.DotId, x.Ca }).IsUnique();
+    }
+}
+
 internal sealed class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
 {
     public void Configure(EntityTypeBuilder<LichBaoVe> b)

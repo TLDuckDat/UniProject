@@ -221,6 +221,12 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Phần 11 – 11.6b: quyết định giờ ca và đếm SV kiểm thử
+
+- **Giờ các ca lưu theo ĐỢT** (bảng `CaBaoVe`), không theo cơ sở hay phòng: mỗi đợt có khung giờ riêng. Bảng con lọc theo cơ sở qua `DotDATN` (CLAUDE §5.8).
+- **Test đếm SV toàn hệ thống** (`XacThuc/PhamViTests`) chỉ đếm SV seed, loại mã `T7…` do `SinhVienMau` tạo: số đếm phụ thuộc thứ tự chạy các lớp test dùng chung một database, nên trước đây đã vỡ khi thêm lớp test mới. Quy ước giống `DevDataSeederTests`.
+- **Prettier `endOfLine: auto`** (`web/.prettierrc`): trên Windows với autocrlf, `package.json` luôn bị báo lệch vì checkout ghi CRLF còn prettier mặc định LF.
+
 ### Phần 11 – 11.6b: lỗi "Vitest failed to find the runner"
 
 - **Nguyên nhân (đã kiểm chứng bằng A/B/A)**: bộ nhớ đệm build bền vững của Angular (`web/.angular/cache`, bật mặc định) làm mọi spec báo `Vitest failed to find the runner` tại setup `angular:test-bed-init` (setup gọi `beforeEach` của Vitest ở cấp module khi `@vitest/runner` chưa có runner). Cùng 8 spec: cache bật → 8/8 lỗi; cache tắt (`NG_PERSISTENT_BUILD_CACHE=0`) → 8/8 xanh, 16 test. Lặp lại hai lần cho kết quả giống nhau.
@@ -470,6 +476,20 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Chưa làm (để 11.6b)**: mở phiên, ghi vắng, nộp/duyệt minh chứng (FE), "Lịch của tôi" (FE).
 - **Kiểm chứng**: `dotnet test Upm.sln` (domain 360, integration 169 — gồm 2 test mới) đạt; `npm run build`, `npm run lint`, `npm test` (83 test) đạt. `check-licenses` không chạy lại trong mục này (chưa đổi dependency).
 - **Ghi chú test**: một lần spec mới làm Vitest báo "failed to find the runner" cho toàn bộ bộ test; cô lập được (spec helper + spec trang chạy cùng `new Error` trong describe helper). Đã sửa bằng cách bỏ `new Error`; nguyên nhân gốc chưa rõ.
+
+## Phần 11 – 11.6b (màn hình ngày bảo vệ, tiếp)
+
+- **A1 IDOR tệp** (commit `fe2ab35`): xong trước phiên này.
+- **A2 Vitest** (commit `92b29f6`): xong. Nguyên nhân và cách sửa: xem Quyết định thiết kế (Phần 11 – 11.6b).
+- **A3 Giờ các ca (ĐÃ LÀM)**:
+  - Bảng mới `CaBaoVe` (DotId → DotDATN, Ca tinyint, GioBatDau/GioKetThuc time(0), UK (DotId, Ca); migration `CaBaoVe`). Đã thêm vào `thiet-ke.md`.
+  - Luật `CaBaoVeRules.KiemTra` (Domain): ca đánh số 1..N liên tục, giờ bắt đầu trước giờ kết thúc, không chồng giờ, theo thứ tự thời gian. Mã `UPM_CA_*`.
+  - API (trong `LichBaoVeController`): `GET|PUT dot-datn/{dotId}/ca-bao-ve`. Xem: `LichBaoVe.Xem`; sửa: `LichBaoVe.Xep`. Không bỏ ca đang có lịch (`UPM_CA_DANG_DUNG`); đợt đã đóng → chặn.
+  - FE: lưới xếp lịch hiện giờ dưới mỗi "Ca N"; số cột ca theo cấu hình; nút "Giờ các ca" mở drawer (Typed Reactive Forms, ô `input type=time`) và lưu bằng PUT.
+  - Test: Domain `CaBaoVeRulesTests` (7); Integration `CaBaoVeTests` (4); spec `xep-lich.page.spec` (+3). `SchemaTests` 46+6 bảng, `KhungDuLieuTests` 46 bảng có audit.
+- **Kiểm chứng A3**: `dotnet build Upm.sln` exit 0; `dotnet test Upm.sln` exit 0: Domain 367/367, Integration 175/175. `npm run gen:api` với API cục bộ (Docker SQL Server); `npm run build`, `npm run lint`, `npm run format:check`, `npm test` (86/86) đều exit 0.
+- **Nợ A3**: PDF lịch chưa in giờ ca. Lưu lịch chưa kiểm rằng ca đã có cấu hình giờ (ca chưa cấu hình vẫn hiện "Ca N" không giờ).
+- **Còn lại 11.6b**: A4 (dời lịch, kiểm lại E05/E01 ở server), A5 (dropdown tìm kiếm phía server), B6–B10 (mở phiên, ghi vắng, nộp/duyệt minh chứng, lịch của tôi – đọc theo mục "Chưa làm (để 11.6b)" của 11.6a).
 
 ## Việc dời sang Phần 12
 

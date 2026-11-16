@@ -2236,6 +2236,83 @@
         }
       }
     },
+    "/api/v1/dot-datn/{dotId}/ca-bao-ve": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "Giờ các ca của đợt (Phần 11.6b · A3). Xem: LichBaoVe.Xem.",
+        "operationId": "caBaoVeDanhSach",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "Thay giờ các ca của đợt (Giáo vụ). Không bỏ ca đang có lịch.",
+        "operationId": "caBaoVeLuu",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LuuCaBaoVeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaBaoVeItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/hoi-dong/{id}/lich-bao-ve/pdf": {
       "get": {
         "tags": [
@@ -4670,6 +4747,29 @@
         },
         "additionalProperties": false
       },
+      "CaBaoVeItem": {
+        "required": [
+          "ca",
+          "gioBatDau",
+          "gioKetThuc"
+        ],
+        "type": "object",
+        "properties": {
+          "ca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gioBatDau": {
+            "type": "string",
+            "format": "time"
+          },
+          "gioKetThuc": {
+            "type": "string",
+            "format": "time"
+          }
+        },
+        "additionalProperties": false
+      },
       "CapNhatMocRequest": {
         "required": [
           "ngayHan"
@@ -6817,6 +6917,21 @@
           "XetLai"
         ],
         "type": "string"
+      },
+      "LuuCaBaoVeRequest": {
+        "required": [
+          "cac"
+        ],
+        "type": "object",
+        "properties": {
+          "cac": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaBaoVeItem"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "LuuLichBaoVeRequest": {
         "required": [

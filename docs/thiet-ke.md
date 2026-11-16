@@ -612,6 +612,18 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | SucChua | int |
 |  | ConSuDung | bit |
 
+#### `CaBaoVe`
+
+Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). Ca đánh số 1..N liên tục; giờ bắt đầu trước giờ kết thúc; ca sau không bắt đầu trước khi ca trước kết thúc. Không bỏ ca đang có lịch (`LichBaoVe.Ca`).
+
+| Khóa | Cột | Kiểu / ghi chú |
+|---|---|---|
+| PK | Id | bigint |
+| FK | DotId | bigint (→ DotDATN, bảng gốc có CoSoId) |
+|  | Ca | tinyint |
+|  | GioBatDau | time(0) |
+|  | GioKetThuc | time(0) |
+
 #### `LichBaoVe`
 
 | Khóa | Cột | Kiểu / ghi chú |
@@ -685,6 +697,7 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 - `HoiDong.QuyetDinhId` → `QuyetDinh.Id` (n : 0..1)
 - `ThanhVienHoiDong.HoiDongId` → `HoiDong.Id` (n : 1)
 - `ThanhVienHoiDong.GiangVienId` → `GiangVien.Id` (n : 1)
+- `CaBaoVe.DotId` → `DotDATN.Id` (n : 1)
 - `LichBaoVe.HoiDongId` → `HoiDong.Id` (n : 1)
 - `LichBaoVe.SVTrongDotId` → `SVTrongDot.Id` (n : 1)
 - `LichBaoVe.PhongBaoVeId` → `PhongBaoVe.Id` (n : 1)

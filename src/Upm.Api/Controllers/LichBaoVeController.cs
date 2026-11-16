@@ -20,6 +20,7 @@ public sealed class NopMinhChungForm
 [Tags("LichBaoVe")]
 public sealed class LichBaoVeController(
     ILichBaoVeService service,
+    ICaBaoVeService caBaoVe,
     IMoPhienService mo,
     ITruyCapTepService truyCap,
     IFileStorage files) : ControllerBase
@@ -45,6 +46,18 @@ public sealed class LichBaoVeController(
     [CoQuyen(Quyen.LichBaoVeXep)]
     public Task<IReadOnlyList<LichBaoVeItem>> Luu(long dotId, LuuLichBaoVeRequest request, CancellationToken ct) =>
         service.LuuAsync(dotId, request, ct);
+
+    /// <summary>Giờ các ca của đợt (Phần 11.6b · A3). Xem: LichBaoVe.Xem.</summary>
+    [HttpGet("dot-datn/{dotId:long}/ca-bao-ve", Name = "caBaoVeDanhSach")]
+    [CoQuyen(Quyen.LichBaoVeXem)]
+    public Task<IReadOnlyList<CaBaoVeItem>> CaDanhSach(long dotId, CancellationToken ct) =>
+        caBaoVe.DanhSachAsync(dotId, ct);
+
+    /// <summary>Thay giờ các ca của đợt (Giáo vụ). Không bỏ ca đang có lịch.</summary>
+    [HttpPut("dot-datn/{dotId:long}/ca-bao-ve", Name = "caBaoVeLuu")]
+    [CoQuyen(Quyen.LichBaoVeXep)]
+    public Task<IReadOnlyList<CaBaoVeItem>> CaLuu(long dotId, LuuCaBaoVeRequest request, CancellationToken ct) =>
+        caBaoVe.LuuAsync(dotId, request, ct);
 
     [HttpGet("hoi-dong/{id:long}/lich-bao-ve/pdf", Name = "lichBaoVePdfHoiDong")]
     [CoQuyen(Quyen.LichBaoVeXep, Quyen.DotQuanLy, Quyen.HoiDongDeXuat)]

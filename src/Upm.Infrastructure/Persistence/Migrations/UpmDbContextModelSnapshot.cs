@@ -371,6 +371,52 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.ToTable("CTDTHocPhan", (string)null);
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.CaBaoVe", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("Ca")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("DotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<TimeOnly>("GioBatDau")
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly>("GioKetThuc")
+                        .HasColumnType("time(0)");
+
+                    b.Property<DateTime?>("NgaySua")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long?>("NguoiSuaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("NguoiTaoId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("DotId", "Ca")
+                        .IsUnique();
+
+                    b.ToTable("CaBaoVe", (string)null);
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.ChuongTrinhDaoTao", b =>
                 {
                     b.Property<long>("Id")
@@ -3576,6 +3622,27 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Navigation("CTDT");
 
                     b.Navigation("HocPhan");
+                });
+
+            modelBuilder.Entity("Upm.Domain.Entities.CaBaoVe", b =>
+                {
+                    b.HasOne("Upm.Domain.Entities.DotDATN", "Dot")
+                        .WithMany()
+                        .HasForeignKey("DotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiTaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Dot");
                 });
 
             modelBuilder.Entity("Upm.Domain.Entities.ChuongTrinhDaoTao", b =>

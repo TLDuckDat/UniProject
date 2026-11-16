@@ -33,7 +33,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
             r => r.GetString(0));
 
         var coAudit = tatCaBang.Except(BangKhongAudit).ToList();
-        Assert.Equal(45, coAudit.Count); // + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4)
+        Assert.Equal(46, coAudit.Count); // + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4) + CaBaoVe (Phần 11.6b · A3)
         foreach (var bang in coAudit)
         {
             var c = cot.Where(x => x.Bang == bang).ToDictionary(x => x.Cot);
@@ -55,7 +55,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
               AND f.delete_referential_action = 0
             """,
             r => r.GetInt32(0));
-        Assert.Equal(45 * 2, fk.Single()); // 45 bảng có cột audit
+        Assert.Equal(46 * 2, fk.Single()); // 46 bảng có cột audit (gồm CaBaoVe, Phần 11.6b · A3)
     }
 
     [Fact]

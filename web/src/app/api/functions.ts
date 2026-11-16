@@ -121,6 +121,10 @@ export type { LichBaoVeCuaToi$Params as LichBaoVeCuaToi$Params } from './fn/lich
 export { lichBaoVeCuaToi as lichBaoVeCuaToi } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export type { LichBaoVeGoiY$Params as LichBaoVeGoiY$Params } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
 export { lichBaoVeGoiY as lichBaoVeGoiY } from './fn/lich-bao-ve/lich-bao-ve-goi-y';
+export type { CaBaoVeDanhSach$Params as CaBaoVeDanhSach$Params } from './fn/lich-bao-ve/ca-bao-ve-danh-sach';
+export { caBaoVeDanhSach as caBaoVeDanhSach } from './fn/lich-bao-ve/ca-bao-ve-danh-sach';
+export type { CaBaoVeLuu$Params as CaBaoVeLuu$Params } from './fn/lich-bao-ve/ca-bao-ve-luu';
+export { caBaoVeLuu as caBaoVeLuu } from './fn/lich-bao-ve/ca-bao-ve-luu';
 export type { LichBaoVePdfHoiDong$Params as LichBaoVePdfHoiDong$Params } from './fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
 export { lichBaoVePdfHoiDong as lichBaoVePdfHoiDong } from './fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
 export type { LichBaoVeGhiVang$Params as LichBaoVeGhiVang$Params } from './fn/lich-bao-ve/lich-bao-ve-ghi-vang';

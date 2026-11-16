@@ -21,7 +21,7 @@ public sealed class PhamViTests(UpmApiFactory factory)
     {
         var ds = await DanhSachAsync("gv001");
 
-        Assert.Equal(12, ds.Total);
+        Assert.Equal(12, SoSVSeed(ds));
         Assert.All(ds.Items, sv =>
         {
             Assert.Equal("HN", sv.MaCoSo);
@@ -34,7 +34,7 @@ public sealed class PhamViTests(UpmApiFactory factory)
     {
         var ds = await DanhSachAsync("gv003");
 
-        Assert.Equal(2, ds.Total);
+        Assert.Equal(2, SoSVSeed(ds));
         Assert.All(ds.Items, sv => Assert.Equal("Khoa Kinh tế vận tải (Hà Nội)", sv.TenKhoa));
     }
 
@@ -43,14 +43,14 @@ public sealed class PhamViTests(UpmApiFactory factory)
     {
         var ds = await DanhSachAsync("pdt.hn");
 
-        Assert.Equal(14, ds.Total);
+        Assert.Equal(14, SoSVSeed(ds));
         Assert.All(ds.Items, sv => Assert.Equal("HN", sv.MaCoSo));
     }
 
     [Fact]
     public async Task Quan_tri_toan_he_thong_thay_tat_ca()
     {
-        Assert.Equal(20, (await DanhSachAsync("admin")).Total);
+        Assert.Equal(20, SoSVSeed(await DanhSachAsync("admin")));
     }
 
     [Fact]
@@ -58,9 +58,9 @@ public sealed class PhamViTests(UpmApiFactory factory)
     {
         var hcmId = await CoSoIdAsync("pdt.2coso", "HCM");
 
-        Assert.Equal(20, (await DanhSachAsync("pdt.2coso")).Total);
+        Assert.Equal(20, SoSVSeed(await DanhSachAsync("pdt.2coso")));
         var ds = await DanhSachAsync("pdt.2coso", coSoId: hcmId);
-        Assert.Equal(6, ds.Total);
+        Assert.Equal(6, SoSVSeed(ds));
         Assert.All(ds.Items, sv => Assert.Equal("HCM", sv.MaCoSo));
     }
 
@@ -71,7 +71,7 @@ public sealed class PhamViTests(UpmApiFactory factory)
 
         var ds = await DanhSachAsync("pdt.hn", coSoId: hcmId);
 
-        Assert.Equal(14, ds.Total);
+        Assert.Equal(14, SoSVSeed(ds));
         Assert.All(ds.Items, sv => Assert.Equal("HN", sv.MaCoSo));
     }
 
@@ -87,6 +87,12 @@ public sealed class PhamViTests(UpmApiFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
         Assert.Equal("application/problem+json", res.Content.Headers.ContentType?.MediaType);
     }
+
+    /// <summary>
+    /// Số SV seed: không tính SV kiểm thử có mã T7… (tạo bởi test khác trong cùng database dùng chung, xem SinhVienMau),
+    /// để kết quả không phụ thuộc thứ tự chạy các lớp test.
+    /// </summary>
+    private static int SoSVSeed(PagedResult<SinhVienListItem> ds) => ds.Items.Count(x => !x.MaSV.StartsWith("T7", StringComparison.Ordinal));
 
     private async Task<PagedResult<SinhVienListItem>> DanhSachAsync(string tenDangNhap, long? coSoId = null)
     {

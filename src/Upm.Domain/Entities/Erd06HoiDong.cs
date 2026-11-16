@@ -47,6 +47,16 @@ public class PhongBaoVe : AuditableEntity
     public bool ConSuDung { get; set; } = true;
 }
 
+/// <summary>Giờ của từng ca trong một đợt (Phần 11.6b · A3). Ca đánh số 1..N; lưới xếp lịch và PDF hiển thị giờ.</summary>
+public class CaBaoVe : AuditableEntity
+{
+    public long DotId { get; set; }
+    public DotDATN Dot { get; set; } = null!;
+    public byte Ca { get; set; }
+    public TimeOnly GioBatDau { get; set; }
+    public TimeOnly GioKetThuc { get; set; }
+}
+
 public class LichBaoVe : AuditableEntity
 {
     public long HoiDongId { get; set; }
