@@ -99,7 +99,7 @@ Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`), `HoiDongService
 | Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ | ✘ |
 | Xem lịch toàn đợt (`GET api/v1/dot-datn/{id}/lich-bao-ve`, quyền `LichBaoVe.Xem`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✔ |
 | "Lịch của tôi" (`GET api/v1/lich-bao-ve/cua-toi`) – đầy đủ lịch các HĐ còn hiệu lực của mình | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ (không thấy HĐ khác) | — | — | — | — |
-| Chấm phiếu điểm, biên bản (Phần 12) | — | — | chưa làm | chưa làm | chưa làm | ✘ | — | — | — | — |
+| Chấm phiếu điểm, biên bản (Phần 12): xem mục 6 | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ | — | — | — | — |
 
 Ghi chú:
 - "✘" với PĐT/Giáo vụ ở cột "Mở phiên", "Ghi vắng" do quyền vai trò; PĐT khác cơ sở bị chặn bởi phạm vi cơ sở.
@@ -108,3 +108,22 @@ Ghi chú:
 - Minh chứng do SV nộp: `NgayNopMinhChung` = ngày nộp thực tế; nộp sau hạn `RuleSet.SoNgayNopMinhChungVang` ngày làm việc bị từ chối. Lịch vẫn DuKien đến khi PĐT duyệt. Tệp phải do chính SV tải lên (`NguoiTaoId`), PĐT duyệt kiểm lại (`UPM_TEP_KHONG_DUNG_NGUOI_NOP`).
 - Xem minh chứng: theo đối tượng, không phụ thuộc vai trò hệ thống. Thành viên HĐ đọc được; tệp của lịch khác bị 403.
 - Kiểm thử tích hợp: `BaoVe/MoPhienTests` (`Mo_phien_Chu_tich_…`, `Mo_phien_Thu_ky_…`, `Lich_toan_dot_…`, `Lich_cua_toi_…`, `E06_minh_chung_IDOR_…`).
+
+## 6. Phần 12–14 – chấm điểm, chốt, đơn, thống kê
+
+Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQuyen`) khi có mã riêng, hoặc theo tư cách trong Hội đồng / chính chủ kiểm trong service (chưa có mã quyền riêng; xem Quyết định tạm trong PROGRESS).
+
+- **Phiếu điểm** (`GET|PUT api/v1/lich-bao-ve/{id}/phieu/cua-toi`, `POST …/nop`): chỉ thành viên CÓ MẶT của Hội đồng đang mở phiên, buổi còn DuKien. Không trả phiếu của người khác (chưa có phiếu của mình → 204). Nộp rồi thì khóa.
+- **Tình trạng nộp phiếu** (`GET …/phieu/tinh-trang`): thành viên Hội đồng; chỉ trả số đếm, không lộ điểm.
+- **Thư ký nhập hộ** (`PUT …/phieu/{thanhVienId}/nhap-ho`): Thư ký của Hội đồng; chỉ cho thành viên có mặt chưa nộp (E11).
+- **Biên bản** (`GET|PUT api/v1/lich-bao-ve/{id}/bien-ban`): lập là Thư ký; xem là thành viên Hội đồng của buổi.
+- **Chủ tịch xác nhận chênh lệch** (`POST …/bien-ban/xac-nhan`): Chủ tịch của Hội đồng (E10).
+- **Chốt điểm Hội đồng** (`POST api/v1/hoi-dong/{id}/chot-diem`): mã quyền `Diem.Chot` (PĐT).
+- **Tạo bù điểm 0 cho SV vắng không lý do** (`POST api/v1/dot-datn/{id}/diem/tao-bu-e07`): mã quyền `Diem.Chot`.
+- **Sửa điểm sau chốt** (`POST api/v1/dot-datn/{id}/diem/{svTrongDotId}/sua-sau-chot`): mã quyền `Diem.SuaSauChot`; bắt buộc số quyết định và lý do.
+- **Phúc khảo** (`POST api/v1/diem/{svTrongDotId}/phuc-khao`): SV chính chủ hồ sơ; chỉ tạo đơn chờ xử lý.
+- **Danh sách đủ điều kiện đẩy xét tốt nghiệp** (`GET api/v1/dot-datn/{id}/xet-tot-nghiep`): mã quyền `Dot.QuanLy`.
+- **Đăng ký làm lại** (`POST api/v1/svtrongdot/{id}/dang-ky-lam-lai`): SV chính chủ; hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK.
+- **Thống kê đợt** (`GET api/v1/dot-datn/{id}/thong-ke`): mã quyền `Dot.QuanLy`, phạm vi theo quyền.
+
+Kiểm thử tích hợp: `BaoVe/ChamDiemTests`, `BaoVe/BienBanTests`, `BaoVe/ChotDiemTests`, `BaoVe/ChotDiemRuleTests`, `BaoVe/SuaDiemSauChotTests`, `BaoVe/PhucKhaoTests`, `BaoVe/DiemE07Tests`, `BaoVe/XetTotNghiepTests`, `BaoVe/LamLaiTests`, `BaoVe/ThongKeTests`.
