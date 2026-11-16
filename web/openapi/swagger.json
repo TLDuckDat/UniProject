@@ -6,6 +6,325 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/lich-bao-ve/{id}/bien-ban": {
+      "get": {
+        "tags": [
+          "BienBan"
+        ],
+        "operationId": "bienBanLay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BienBanItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "BienBan"
+        ],
+        "summary": "Thư ký lập hoặc cập nhật biên bản.",
+        "operationId": "bienBanLap",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LapBienBanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BienBanItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/bien-ban/xac-nhan": {
+      "post": {
+        "tags": [
+          "BienBan"
+        ],
+        "summary": "Chủ tịch xác nhận biên bản.",
+        "operationId": "bienBanXacNhan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BienBanItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/phieu/cua-toi": {
+      "get": {
+        "tags": [
+          "ChamDiem"
+        ],
+        "summary": "Phiếu của chính thành viên đang đăng nhập (null nếu chưa nhập). Không trả phiếu người khác.",
+        "operationId": "phieuCuaToi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhieuDiemItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ChamDiem"
+        ],
+        "summary": "Nhập hoặc sửa điểm của chính mình khi chưa nộp.",
+        "operationId": "phieuLuu",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LuuPhieuDiemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhieuDiemItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/phieu/tinh-trang": {
+      "get": {
+        "tags": [
+          "ChamDiem"
+        ],
+        "summary": "Số thành viên có mặt và số đã nộp phiếu (không lộ điểm).",
+        "operationId": "phieuTinhTrang",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TinhTrangPhieuItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/phieu/cua-toi/nop": {
+      "post": {
+        "tags": [
+          "ChamDiem"
+        ],
+        "summary": "Nộp phiếu của chính mình: khóa, bắt buộc có nhận xét (E09).",
+        "operationId": "phieuNop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhieuDiemItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-bao-ve/{id}/phieu/{thanhVienId}/nhap-ho": {
+      "put": {
+        "tags": [
+          "ChamDiem"
+        ],
+        "summary": "Thư ký nhập hộ điểm cho thành viên có mặt chưa nộp (E11).",
+        "operationId": "phieuNhapHo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "thanhVienId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LuuPhieuDiemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhieuDiemItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hoi-dong/{id}/chot-diem": {
+      "post": {
+        "tags": [
+          "ChotDiem"
+        ],
+        "summary": "Chốt điểm: kiểm đủ phiếu, quorum, trực tuyến và E10; lưu DiemDATN và chuyển trạng thái SV.",
+        "operationId": "hoiDongChotDiem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChotDiemKetQua"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/danh-muc/{loai}": {
       "get": {
         "tags": [
@@ -941,6 +1260,38 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/diem/tao-bu-e07": {
+      "post": {
+        "tags": [
+          "DiemDATN"
+        ],
+        "summary": "Tạo bù DiemDATN (điểm bảo vệ 0, KHÔNG ĐẠT) cho SV vắng không lý do đã PHAI_LAM_LAI nhưng chưa có bản ghi điểm. Idempotent.",
+        "operationId": "diemTaoBuE07",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaoBuDiemE07Ket"
+                }
+              }
+            }
           }
         }
       }
@@ -2665,6 +3016,48 @@
         }
       }
     },
+    "/api/v1/diem/{svTrongDotId}/phuc-khao": {
+      "post": {
+        "tags": [
+          "PhucKhao"
+        ],
+        "summary": "Sinh viên chính chủ gửi đơn phúc khảo sau khi có điểm đã chốt.",
+        "operationId": "phucKhaoTao",
+        "parameters": [
+          {
+            "name": "svTrongDotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaoPhucKhaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/svtrongdot/{id}/quyen": {
       "post": {
         "tags": [
@@ -3505,6 +3898,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SinhVienListItemPagedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/diem/{svTrongDotId}/sua-sau-chot": {
+      "post": {
+        "tags": [
+          "SuaDiem"
+        ],
+        "summary": "Sửa thành phần điểm sau chốt: bắt buộc số QĐ và lý do; không được làm đổi đạt/không đạt.",
+        "operationId": "diemSuaSauChot",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "svTrongDotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuaDiemSauChotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiemDATNItem"
                 }
               }
             }
@@ -4787,6 +5230,46 @@
         },
         "additionalProperties": false
       },
+      "BienBanItem": {
+        "required": [
+          "canChuTichXacNhan",
+          "chenhLechMax",
+          "chuTichXacNhan",
+          "lichBaoVeId",
+          "ngayLap",
+          "nguongChenhLech",
+          "noiDung"
+        ],
+        "type": "object",
+        "properties": {
+          "lichBaoVeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "noiDung": {
+            "type": "string"
+          },
+          "chenhLechMax": {
+            "type": "number",
+            "format": "double"
+          },
+          "nguongChenhLech": {
+            "type": "number",
+            "format": "double"
+          },
+          "canChuTichXacNhan": {
+            "type": "boolean"
+          },
+          "chuTichXacNhan": {
+            "type": "boolean"
+          },
+          "ngayLap": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "BoMonTomTat": {
         "required": [
           "id",
@@ -4959,6 +5442,71 @@
           "lyDo": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChotDiemKetQua": {
+        "required": [
+          "hoiDongId",
+          "sinhVien"
+        ],
+        "type": "object",
+        "properties": {
+          "hoiDongId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sinhVien": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChotDiemSvItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChotDiemSvItem": {
+        "required": [
+          "dat",
+          "diemBaoVe",
+          "diemChu",
+          "diemDATN",
+          "diemHe4",
+          "diemQuaTrinh",
+          "maSV",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "diemQuaTrinh": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemBaoVe": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemDATN": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemChu": {
+            "type": "string"
+          },
+          "diemHe4": {
+            "type": "number",
+            "format": "double"
+          },
+          "dat": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -5486,6 +6034,52 @@
           },
           "trungTen": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DiemDATNItem": {
+        "required": [
+          "dat",
+          "diemBaoVe",
+          "diemChu",
+          "diemHe4",
+          "diemQuaTrinh",
+          "diemTong",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "diemQuaTrinh": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemBaoVe": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemTong": {
+            "type": "number",
+            "format": "double"
+          },
+          "diemChu": {
+            "type": "string"
+          },
+          "diemHe4": {
+            "type": "number",
+            "format": "double"
+          },
+          "dat": {
+            "type": "boolean"
+          },
+          "quyetDinhSuaDiemId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -6845,6 +7439,18 @@
         },
         "additionalProperties": false
       },
+      "LapBienBanRequest": {
+        "required": [
+          "noiDung"
+        ],
+        "type": "object",
+        "properties": {
+          "noiDung": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "LichBaoVeItem": {
         "required": [
           "ca",
@@ -7036,6 +7642,23 @@
             "items": {
               "$ref": "#/components/schemas/SuatLichRequest"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "LuuPhieuDiemRequest": {
+        "required": [
+          "diem"
+        ],
+        "type": "object",
+        "properties": {
+          "diem": {
+            "type": "number",
+            "format": "double"
+          },
+          "nhanXet": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7574,6 +8197,41 @@
             "type": "boolean"
           },
           "laBanBaoVe": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhieuDiemItem": {
+        "required": [
+          "daNop",
+          "lichBaoVeId",
+          "nhapHo",
+          "thanhVienHoiDongId"
+        ],
+        "type": "object",
+        "properties": {
+          "lichBaoVeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "thanhVienHoiDongId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "diem": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "nhanXet": {
+            "type": "string",
+            "nullable": true
+          },
+          "daNop": {
+            "type": "boolean"
+          },
+          "nhapHo": {
             "type": "boolean"
           }
         },
@@ -8252,6 +8910,42 @@
         },
         "additionalProperties": false
       },
+      "SuaDiemSauChotRequest": {
+        "required": [
+          "lyDo",
+          "ngayKy",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "lyDo": {
+            "type": "string"
+          },
+          "diemGVHD": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "diemGVDD": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "diemBaoVe": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SuatLichRequest": {
         "required": [
           "ca",
@@ -8546,6 +9240,26 @@
         },
         "additionalProperties": false
       },
+      "TaoBuDiemE07Ket": {
+        "required": [
+          "maSV",
+          "soTaoMoi"
+        ],
+        "type": "object",
+        "properties": {
+          "soTaoMoi": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maSV": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "TaoHoSoLamLaiRequest": {
         "required": [
           "dotMoiId"
@@ -8555,6 +9269,18 @@
           "dotMoiId": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TaoPhucKhaoRequest": {
+        "required": [
+          "noiDung"
+        ],
+        "type": "object",
+        "properties": {
+          "noiDung": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -8964,6 +9690,29 @@
             "$ref": "#/components/schemas/TrangThaiSVTrongDot"
           },
           "soLuong": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TinhTrangPhieuItem": {
+        "required": [
+          "lichBaoVeId",
+          "soDaNop",
+          "soThanhVienCoMat"
+        ],
+        "type": "object",
+        "properties": {
+          "lichBaoVeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "soThanhVienCoMat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soDaNop": {
             "type": "integer",
             "format": "int32"
           }
@@ -9832,10 +10581,22 @@
   ],
   "tags": [
     {
+      "name": "BienBan"
+    },
+    {
+      "name": "ChamDiem"
+    },
+    {
+      "name": "ChotDiem"
+    },
+    {
       "name": "DanhMuc"
     },
     {
       "name": "DeTai"
+    },
+    {
+      "name": "DiemDATN"
     },
     {
       "name": "DongBo"
@@ -9859,6 +10620,9 @@
       "name": "PhongBaoVe"
     },
     {
+      "name": "PhucKhao"
+    },
+    {
       "name": "QuyenDocDuyet"
     },
     {
@@ -9866,6 +10630,9 @@
     },
     {
       "name": "SinhVien"
+    },
+    {
+      "name": "SuaDiem"
     },
     {
       "name": "System"
