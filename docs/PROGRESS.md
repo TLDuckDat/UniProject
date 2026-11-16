@@ -1,5 +1,65 @@
 # Tiến độ dự án
 
+## KẾ HOẠCH CHẠY TỰ ĐỘNG
+
+CHẠY TỰ ĐỘNG KHÔNG GIÁM SÁT – TÔI VẮNG MẶT ~6 TIẾNG. KHÔNG DỪNG ĐỂ HỎI TÔI.
+
+BƯỚC 0 (làm ngay):
+- Nếu Phần 11 (kể cả 11.6b) chưa xong theo docs/PROGRESS.md: làm nốt trước.
+- Chép NGUYÊN VĂN toàn bộ kế hoạch dưới đây vào docs/PROGRESS.md, mục mới "KẾ HOẠCH CHẠY TỰ ĐỘNG", dạng checklist `- [ ]`; tích `- [x]` khi xong từng mục. Commit.
+- Phần 11 còn lại (theo mục 11.6b trong PROGRESS, A1–A4 đã xong):
+  - [ ] 11.A5 Dropdown tìm kiếm phía server (danh sách GV của form Hội đồng và SV chờ xếp lịch đang lấy một trang 500, chưa phân trang).
+  - [ ] 11.B6 Màn hình mở phiên (Hội đồng).
+  - [ ] 11.B7 Màn hình ghi vắng (E06/E07).
+  - [ ] 11.B8 Màn hình SV nộp minh chứng vắng.
+  - [ ] 11.B9 Màn hình PĐT duyệt minh chứng.
+  - [ ] 11.B10 Màn hình "Lịch của tôi".
+- Mỗi khi ngữ cảnh được tóm tắt/khởi động lại: đọc CLAUDE.md, mục "KẾ HOẠCH CHẠY TỰ ĐỘNG" trong PROGRESS.md và `git log --oneline -15` để biết đang ở đâu, rồi làm tiếp mục chưa tích đầu tiên.
+
+QUY TẮC TỰ VẬN HÀNH:
+- Quyết định nghiệp vụ chưa rõ: chọn phương án bảo thủ, bám đặc tả (docs/dac-ta-nghiep-vu.html), ghi vào PROGRESS.md mục "Quyết định tạm – cần BA xác nhận", rồi đi tiếp.
+- Một mục không xanh sau 3 cách sửa khác nhau (hoặc ~30 phút): `git restore` phần dở của mục đó, ghi "Vấn đề mở" (triệu chứng, đã thử gì, giả thuyết), chuyển sang mục kế tiếp không phụ thuộc nó.
+- TUYỆT ĐỐI KHÔNG: git push, git reset --hard, xóa commit; xóa database ngoài container test; nâng major version gói; đổi kiến trúc; xóa, skip hay làm yếu test để cho qua; sửa code ngoài phạm vi mục đang làm trừ khi để sửa lỗi build.
+- Trong lúc làm chỉ chạy test liên quan (`dotnet test --filter`, spec liên quan). Trước MỖI commit: dotnet build + dotnet test đầy đủ; nếu đụng web thì npm run build, lint, test; check-licenses chỉ khi đổi gói. Tất cả exit code 0 thì tự commit (không Co-Authored-By). Mỗi mục đánh số = ít nhất 1 commit.
+- Dùng lại: ITruyCapTepService (mọi file + kiểm quyền), IPdfRenderer, bang-server, DATNWorkflow.Transition(), TinhDiemDATN/XetBaoVe của Phần 4 (không viết lại công thức). Mọi thao tác mới thêm vào test ma trận quyền + docs/PHAN-QUYEN.md.
+- Sau API mới: `npm run gen:api` (chạy API cục bộ trên SQL Server Docker) trước khi làm màn hình.
+
+PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E09–E11, F01–F07, T11–T15, mục 8 đặc tả)
+- [ ] 12.1 PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
+- [ ] 12.2 E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
+- [ ] 12.3 Tính điểm qua TinhDiemDATN; chênh lệch ≥ ngưỡng (mặc định 2,0) → Chủ tịch xác nhận trên BienBan trước khi chốt (E10); E09 bắt buộc nhận xét.
+- [ ] 12.4 BienBan: Thư ký lập, Chủ tịch xác nhận, xuất PDF.
+- [ ] 12.5 Chốt (PĐT): đủ phiếu + quorum + điều kiện trực tuyến (F04, E08) → lưu DiemDATN (thành phần, trọng số, RuleVersion, chữ, hệ 4, Dat) → T17 → T18/T19 → T20.
+- [ ] 12.6 Sửa điểm sau chốt: chỉ PĐT, bắt buộc số QĐ + lý do (F06); phúc khảo chỉ tạo DonTu (F05). Xuất Excel kết quả qua IQldtGateway.
+- [ ] 12.7 Test: T11–T15 qua API; 4,0–5,4 KHÔNG ĐẠT (F03); thiếu phiếu / chênh lệch chưa xác nhận / thành viên vắng → không chốt được. Ma trận quyền.
+- [ ] 12.8 Giao diện: thành viên HĐ chấm trên máy tính bảng (điểm 1 chữ số, 0–10, thấy ai đã nộp nhưng không thấy điểm người khác); Thư ký biên bản + nhập hộ + PDF; Chủ tịch xác nhận chênh lệch; PĐT bảng điểm đợt, nút chốt có lý do khi bị chặn, sửa điểm có ô số QĐ bắt buộc, xuất Excel. Số theo locale vi.
+
+PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, ERD-07, UC-5, G01–G06, mục 13 đặc tả, mục "Việc dời sang Phần 13" trong PROGRESS)
+- [ ] 13.1 Sau bảo vệ: SV DAT nộp bản sửa (PDF, magic bytes) → T21 → GVHD xác nhận → Thư viện tiếp nhận LuuTruThuVien (MaLuuTru) → T22. Thiếu bản cuối thì chặn đẩy xét tốt nghiệp (tham số, mặc định bật – G01).
+- [ ] 13.2 Đẩy xét tốt nghiệp: GPA cuối ≥ 2,00 (G02); cảnh báo thiếu chứng chỉ (G03, chỉ cảnh báo); gợi ý hạ hạng theo RuleSet (G05).
+- [ ] 13.3 Làm lại: từ PHAI_LAM_LAI/KHONG_DU_DK đăng ký ở đợt sau → TaoHoSoLamLai (HoSoTruocId, LanLamLai+1); kiểm thời gian học tối đa (G04).
+- [ ] 13.4 DonTu tổng quát: loại đơn (đổi đề tài, đổi GVHD, gia hạn, hoãn, xin dừng, TẠM DỪNG/C03, phúc khảo, khiếu nại xét); luồng duyệt cấu hình theo loại (vai trò + phạm vi); hạn xử lý; đính kèm. Chuyển các đơn đã có ở Phần 8–12 sang dùng chung khung này nếu làm được mà không phá test.
+- [ ] 13.5 QuyetDinh + QuyetDinhDoiTuong quản lý tập trung (giao, điều chỉnh, thành lập HĐ, sửa điểm), upload scan, khóa dữ liệu khi DaKhoaDuLieu.
+- [ ] 13.6 Hồ sơ liêm chính (D11, dời từ Phần 10): mở khi vượt ngưỡng đạo văn; luồng xử lý của PĐT (ghi nhận, kết luận, đính kèm); hậu kiểm sau tốt nghiệp (G06): PĐT mở lại hồ sơ, xem mọi phiên bản quyển theo hash.
+- [ ] 13.7 Test G01–G05, luồng làm lại, C03 qua DonTu. Ma trận quyền.
+- [ ] 13.8 Giao diện: Thư viện hàng đợi tiếp nhận; SV "Hồ sơ ĐATN của tôi" (dòng thời gian từ xét giao đến hoàn tất + đơn đã gửi); PĐT quản lý quyết định + hộp đơn chờ xử lý + hồ sơ liêm chính.
+
+PHẦN 14 – DASHBOARD & BÁO CÁO
+- [ ] 14.1 API thống kê bằng truy vấn tổng hợp phía SQL (không kéo cả bảng về RAM), thêm index nếu cần.
+- [ ] 14.2 Dashboard theo vai trò (ngx-echarts): PĐT/Lãnh đạo Khoa – SV theo nhóm trạng thái, tỉ lệ đủ ĐK giao, hoãn/làm lại, phân bố điểm, HN vs UTC2, theo khoa; Trưởng BM – tải GV (x/quota), SV chậm tiến độ, GVĐD trễ; GV – việc cần làm hôm nay; SV – bước tiếp theo + hạn gần nhất. Thẻ số liệu bấm vào được để lọc danh sách.
+- [ ] 14.3 Báo cáo Excel lọc theo phạm vi quyền: danh sách xét giao kèm lý do; phân công; lịch bảo vệ theo HĐ; bảng điểm đợt; danh sách hoãn/làm lại.
+- [ ] 14.4 Test: số liệu dashboard khớp truy vấn đếm trực tiếp trên dữ liệu seed.
+
+PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
+- [ ] 15.1 Playwright E2E (web/e2e): trọn luồng một đợt (mở đợt → xét giao → đề tài → phân công → QĐ → 3 mốc + quyển → đọc duyệt có 1 ca sửa gấp → xét bảo vệ có 1 ca hoãn do nợ TC → HĐ chấm → chốt → bản cuối → hoàn tất) + luồng làm lại.
+- [ ] 15.2 Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
+- [ ] 15.3 Hiệu năng: seed 5.000 SV/đợt; job xét giao và xét bảo vệ < 2 phút; trang danh sách < 1 giây; ghi số đo vào PROGRESS.md.
+- [ ] 15.4 Đóng gói: Dockerfile API + web (Angular production qua nginx, fallback index.html), docker-compose.prod.yml, biến môi trường, migration chạy có kiểm soát (không tự chạy ở Production), hướng dẫn sao lưu DB. docs/TRIEN-KHAI.md cho Windows Server/IIS và Linux + Docker.
+- [ ] 15.5 docs/HUONG-DAN-SU-DUNG.md theo từng vai trò. Xử lý nợ kỹ thuật quan trọng còn lại. Nâng Angular 22 CHỈ khi `node -v` ≥ 22.22.3, nếu không thì giữ trong nợ.
+
+KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ cảnh mà chưa xong):
+- Ghi docs/BAO-CAO-SANG.md: đã xong mục nào (kèm mã commit), đang dở ở đâu, test hiện tại (số lượng, xanh/đỏ), "Vấn đề mở", "Quyết định tạm – cần BA xác nhận", việc tôi cần làm khi thức dậy. Commit.
+
 ## Đã xong
 
 ### Phần 1 – Khung dự án (2026-11-08)
