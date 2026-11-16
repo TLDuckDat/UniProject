@@ -26,8 +26,12 @@ export function kiemTraHanMoi(
   if (!ngayHanMoi) {
     return 'Chọn hạn mới cho mốc.';
   }
-  const truoc = danhSach.filter((m) => m.maMoc < moc.maMoc).sort((a, b) => (a.maMoc < b.maMoc ? 1 : -1))[0];
-  const sau = danhSach.filter((m) => m.maMoc > moc.maMoc).sort((a, b) => (a.maMoc < b.maMoc ? -1 : 1))[0];
+  const truoc = danhSach
+    .filter((m) => m.maMoc < moc.maMoc)
+    .sort((a, b) => (a.maMoc < b.maMoc ? 1 : -1))[0];
+  const sau = danhSach
+    .filter((m) => m.maMoc > moc.maMoc)
+    .sort((a, b) => (a.maMoc < b.maMoc ? -1 : 1))[0];
   if (truoc && ngayHanMoi < truoc.ngayHan) {
     return `Hạn mới không được trước hạn mốc trước (${truoc.ngayHan}).`;
   }

@@ -1,6 +1,18 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormsModule,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -70,7 +82,9 @@ const THAO_TAC: ThaoTacBang[] = [
           <nz-option [nzValue]="cs.id" [nzLabel]="cs.tenCoSo" />
         }
       </nz-select>
-      <button nz-button nzType="primary" [disabled]="coSoId() === null" (click)="moForm(null)">Thêm phòng</button>
+      <button nz-button nzType="primary" [disabled]="coSoId() === null" (click)="moForm(null)">
+        Thêm phòng
+      </button>
     </section>
 
     @if (coSoId() === null) {
@@ -108,7 +122,12 @@ const THAO_TAC: ThaoTacBang[] = [
           <nz-form-item>
             <nz-form-label nzRequired>Sức chứa</nz-form-label>
             <nz-form-control nzErrorTip="Sức chứa phải từ 1 trở lên.">
-              <nz-input-number formControlName="sucChua" [nzMin]="1" [nzStep]="1" [nzPrecision]="0" />
+              <nz-input-number
+                formControlName="sucChua"
+                [nzMin]="1"
+                [nzStep]="1"
+                [nzPrecision]="0"
+              />
             </nz-form-control>
           </nz-form-item>
           <nz-form-item>
@@ -119,7 +138,9 @@ const THAO_TAC: ThaoTacBang[] = [
           </nz-form-item>
           <div class="form-actions">
             <button nz-button type="button" (click)="dongForm()">Hủy</button>
-            <button nz-button nzType="primary" type="submit" [disabled]="form.invalid || dangLuu()">Lưu</button>
+            <button nz-button nzType="primary" type="submit" [disabled]="form.invalid || dangLuu()">
+              Lưu
+            </button>
           </div>
         </form>
       </ng-container>
@@ -176,7 +197,8 @@ export class PhongBaoVePage {
     if (sort === 'tenPhong' || sort === 'sucChua') {
       const key = sort;
       ds = [...ds].sort((a, b) => {
-        const kq = key === 'tenPhong' ? a.tenPhong.localeCompare(b.tenPhong, 'vi') : a.sucChua - b.sucChua;
+        const kq =
+          key === 'tenPhong' ? a.tenPhong.localeCompare(b.tenPhong, 'vi') : a.sucChua - b.sucChua;
         return desc ? -kq : kq;
       });
     }
@@ -255,7 +277,9 @@ export class PhongBaoVePage {
       sucChua: v.sucChua,
       conSuDung: v.conSuDung,
     };
-    const goi = cu ? this.api.phongBaoVeCapNhat({ id: cu.id, body }) : this.api.phongBaoVeTao({ body });
+    const goi = cu
+      ? this.api.phongBaoVeCapNhat({ id: cu.id, body })
+      : this.api.phongBaoVeTao({ body });
     this.dangLuu.set(true);
     goi.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
@@ -270,7 +294,10 @@ export class PhongBaoVePage {
 
   ngungSuDung(p: PhongBaoVeItem): void {
     this.api
-      .phongBaoVeCapNhat({ id: p.id, body: { coSoId: p.coSoId, tenPhong: p.tenPhong, sucChua: p.sucChua, conSuDung: false } })
+      .phongBaoVeCapNhat({
+        id: p.id,
+        body: { coSoId: p.coSoId, tenPhong: p.tenPhong, sucChua: p.sucChua, conSuDung: false },
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.message.success(`Đã ngừng sử dụng ${p.tenPhong}.`);

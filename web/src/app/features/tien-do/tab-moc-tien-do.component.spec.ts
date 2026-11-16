@@ -10,9 +10,36 @@ import { TienDoService } from '../../api/services/tien-do.service';
 import { TabMocTienDoComponent } from './tab-moc-tien-do.component';
 
 const mocs: MocTienDoItem[] = [
-  { id: 1, dotId: 1, maMoc: 'M1', ngayHan: '2099-12-01', tuanTu: 3, tuanDen: 4, soSVDaNop: 2, yeuCauToiThieuPct: null },
-  { id: 2, dotId: 1, maMoc: 'M2', ngayHan: '2099-12-20', tuanTu: 8, tuanDen: 9, soSVDaNop: 0, yeuCauToiThieuPct: 60 },
-  { id: 3, dotId: 1, maMoc: 'M3', ngayHan: '2000-01-10', tuanTu: 12, tuanDen: 13, soSVDaNop: 1, yeuCauToiThieuPct: null },
+  {
+    id: 1,
+    dotId: 1,
+    maMoc: 'M1',
+    ngayHan: '2099-12-01',
+    tuanTu: 3,
+    tuanDen: 4,
+    soSVDaNop: 2,
+    yeuCauToiThieuPct: null,
+  },
+  {
+    id: 2,
+    dotId: 1,
+    maMoc: 'M2',
+    ngayHan: '2099-12-20',
+    tuanTu: 8,
+    tuanDen: 9,
+    soSVDaNop: 0,
+    yeuCauToiThieuPct: 60,
+  },
+  {
+    id: 3,
+    dotId: 1,
+    maMoc: 'M3',
+    ngayHan: '2000-01-10',
+    tuanTu: 12,
+    tuanDen: 13,
+    soSVDaNop: 1,
+    yeuCauToiThieuPct: null,
+  },
 ];
 
 describe('TabMocTienDoComponent', () => {
@@ -40,7 +67,9 @@ describe('TabMocTienDoComponent', () => {
   }
 
   function nutSua(el: HTMLElement): number {
-    return Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.includes('Sửa hạn')).length;
+    return Array.from(el.querySelectorAll('button')).filter((b) =>
+      b.textContent?.includes('Sửa hạn'),
+    ).length;
   }
 
   it('Phòng ĐT: thấy nút sửa trên cả mốc đã qua hạn', async () => {

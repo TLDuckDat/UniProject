@@ -63,7 +63,10 @@ describe('hội đồng – helper', () => {
   });
 
   it('lấy thông báo lỗi nghiệp vụ từ ProblemDetails', () => {
-    const e = new HttpErrorResponse({ status: 422, error: { code: 'UPM_E01_THANH_PHAN_HOI_DONG', detail: 'Thiếu Thư ký.' } });
+    const e = new HttpErrorResponse({
+      status: 422,
+      error: { code: 'UPM_E01_THANH_PHAN_HOI_DONG', detail: 'Thiếu Thư ký.' },
+    });
     expect(thongBaoLoi(e)).toBe('Thiếu Thư ký.');
   });
 });
@@ -89,7 +92,10 @@ describe('HoiDongPage', () => {
     const danhMucApi = {
       apiV1DanhMucLoaiGet: (p: { loai: string }) =>
         of({
-          items: p.loai === 'khoa' ? [{ id: 1, ma: 'CT', ten: 'Cơ khí – Cầu đường' }] : [{ id: 11, ma: 'GV001', ten: 'Nguyễn A' }],
+          items:
+            p.loai === 'khoa'
+              ? [{ id: 1, ma: 'CT', ten: 'Cơ khí – Cầu đường' }]
+              : [{ id: 11, ma: 'GV001', ten: 'Nguyễn A' }],
           page: 1,
           pageSize: 200,
           total: 1,
@@ -101,8 +107,14 @@ describe('HoiDongPage', () => {
         provideRouter([]),
         { provide: HoiDongService, useValue: hoiDongApi },
         { provide: DanhMucService, useValue: danhMucApi },
-        { provide: TepDinhKemService, useValue: { tepTaiLen: () => of({ tepId: 5, tenGoc: 'qd.pdf' }) } },
-        { provide: AuthService, useValue: { coQuyen: (...q: string[]) => q.some((x) => quyen().includes(x)) } },
+        {
+          provide: TepDinhKemService,
+          useValue: { tepTaiLen: () => of({ tepId: 5, tenGoc: 'qd.pdf' }) },
+        },
+        {
+          provide: AuthService,
+          useValue: { coQuyen: (...q: string[]) => q.some((x) => quyen().includes(x)) },
+        },
       ],
     });
     fixture = TestBed.createComponent(HoiDongPage);
@@ -137,7 +149,10 @@ describe('HoiDongPage', () => {
   });
 
   it('lỗi E01 từ server hiện ngay trên form đề xuất', () => {
-    tao.loi = new HttpErrorResponse({ status: 422, error: { code: 'UPM_E01_THANH_PHAN_HOI_DONG', detail: 'Hội đồng phải có đúng 1 Chủ tịch.' } });
+    tao.loi = new HttpErrorResponse({
+      status: 422,
+      error: { code: 'UPM_E01_THANH_PHAN_HOI_DONG', detail: 'Hội đồng phải có đúng 1 Chủ tịch.' },
+    });
     fixture.detectChanges();
     const page = fixture.componentInstance;
     page.moTaoHd();

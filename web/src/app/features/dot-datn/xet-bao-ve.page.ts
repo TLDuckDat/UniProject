@@ -33,7 +33,10 @@ import {
   CotBang,
   ThaoTacBang,
 } from '../../shared/components/bang-server/bang-server.component';
-import { jobDangChay, nhanTrangThaiJob } from '../../shared/components/snapshot-xet-giao/xet-giao-nhan';
+import {
+  jobDangChay,
+  nhanTrangThaiJob,
+} from '../../shared/components/snapshot-xet-giao/xet-giao-nhan';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
 
 export type KhoaK = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6';
@@ -56,9 +59,17 @@ export function formatGpa(v: number | null | undefined): string {
 
 /** Gom hồ sơ theo kết luận xét bảo vệ; hồ sơ chưa xét không thuộc nhóm nào. */
 export function gomTheoKetLuan(ds: XetBaoVeHoSoItem[]): Record<NhomKetQua, XetBaoVeHoSoItem[]> {
-  const nhom: Record<NhomKetQua, XetBaoVeHoSoItem[]> = { DUOC_BAO_VE: [], HOAN_BAO_VE: [], PHAI_LAM_LAI: [] };
+  const nhom: Record<NhomKetQua, XetBaoVeHoSoItem[]> = {
+    DUOC_BAO_VE: [],
+    HOAN_BAO_VE: [],
+    PHAI_LAM_LAI: [],
+  };
   for (const h of ds) {
-    if (h.ketLuan === 'DUOC_BAO_VE' || h.ketLuan === 'HOAN_BAO_VE' || h.ketLuan === 'PHAI_LAM_LAI') {
+    if (
+      h.ketLuan === 'DUOC_BAO_VE' ||
+      h.ketLuan === 'HOAN_BAO_VE' ||
+      h.ketLuan === 'PHAI_LAM_LAI'
+    ) {
       nhom[h.ketLuan].push(h);
     }
   }
@@ -100,31 +111,59 @@ const PAGE_SIZE = 20;
   template: `
     <nz-breadcrumb>
       <nz-breadcrumb-item><a routerLink="/dot-datn">Đợt ĐATN</a></nz-breadcrumb-item>
-      <nz-breadcrumb-item><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item>
+      <nz-breadcrumb-item
+        ><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item
+      >
       <nz-breadcrumb-item>Xét bảo vệ</nz-breadcrumb-item>
     </nz-breadcrumb>
 
     <section class="head">
       <h1>Xét điều kiện bảo vệ</h1>
-      <button *coQuyen="'XetDieuKien.Chay'" nz-button nzType="primary" [disabled]="dangChay()" (click)="chayXet()">
+      <button
+        *coQuyen="'XetDieuKien.Chay'"
+        nz-button
+        nzType="primary"
+        [disabled]="dangChay()"
+        (click)="chayXet()"
+      >
         Chạy xét bảo vệ
       </button>
     </section>
 
     @if (job(); as j) {
       <div class="job" role="status" aria-live="polite">
-        <span>Lượt xét gần nhất: <strong>{{ trangThaiJob(j.trangThai) }}</strong> – {{ j.daXuLy }}/{{ j.tongSo }} hồ sơ</span>
-        <nz-progress [nzPercent]="tienDo()" [nzStatus]="j.trangThai === 'Failed' ? 'exception' : 'normal'" />
+        <span
+          >Lượt xét gần nhất: <strong>{{ trangThaiJob(j.trangThai) }}</strong> – {{ j.daXuLy }}/{{
+            j.tongSo
+          }}
+          hồ sơ</span
+        >
+        <nz-progress
+          [nzPercent]="tienDo()"
+          [nzStatus]="j.trangThai === 'Failed' ? 'exception' : 'normal'"
+        />
       </div>
     }
 
     @if (loiLuot().length > 0) {
-      <nz-alert nzType="warning" nzShowIcon [nzMessage]="'Có ' + loiLuot().length + ' hồ sơ lỗi trong lượt chạy'" />
+      <nz-alert
+        nzType="warning"
+        nzShowIcon
+        [nzMessage]="'Có ' + loiLuot().length + ' hồ sơ lỗi trong lượt chạy'"
+      />
       <nz-table class="loi" nzSize="small" [nzData]="loiLuot()" [nzShowPagination]="false">
-        <thead><tr><th>MSSV</th><th>Lỗi</th></tr></thead>
+        <thead>
+          <tr>
+            <th>MSSV</th>
+            <th>Lỗi</th>
+          </tr>
+        </thead>
         <tbody>
           @for (e of loiLuot(); track e.svTrongDotId) {
-            <tr><td>{{ e.maSV }}</td><td>{{ e.message }}</td></tr>
+            <tr>
+              <td>{{ e.maSV }}</td>
+              <td>{{ e.message }}</td>
+            </tr>
           }
         </tbody>
       </nz-table>
@@ -186,11 +225,21 @@ const PAGE_SIZE = 20;
           <nz-descriptions nzBordered nzSize="small" [nzColumn]="1">
             <nz-descriptions-item nzTitle="Kết luận">{{ h.ketLuan ?? '—' }}</nz-descriptions-item>
             <nz-descriptions-item nzTitle="Lý do">{{ h.lyDo ?? '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Mã ngoại lệ">{{ h.maNgoaiLe ?? '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="TC chưa tích lũy">{{ h.tcChuaTichLuy ?? '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="GPA tính lại">{{ formatGpa(h.gpaTinhLai) }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="GPA tích lũy (đang dùng cho K5)">{{ formatGpa(h.gpaTichLuy) }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="GPA chính thức">{{ formatGpa(h.gpaChinhThuc) }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Mã ngoại lệ">{{
+              h.maNgoaiLe ?? '—'
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="TC chưa tích lũy">{{
+              h.tcChuaTichLuy ?? '—'
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="GPA tính lại">{{
+              formatGpa(h.gpaTinhLai)
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="GPA tích lũy (đang dùng cho K5)">{{
+              formatGpa(h.gpaTichLuy)
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="GPA chính thức">{{
+              formatGpa(h.gpaChinhThuc)
+            }}</nz-descriptions-item>
             <nz-descriptions-item nzTitle="Cảnh báo lệch GPA">
               @if (h.canhBaoGpa) {
                 <nz-tag nzColor="orange">{{ h.canhBaoGpa }}</nz-tag>
@@ -198,8 +247,12 @@ const PAGE_SIZE = 20;
                 —
               }
             </nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Hạn hoãn">{{ h.ngayHanHoanBaoVe ?? '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Thời điểm xét">{{ h.thoiDiemXet ?? '—' }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Hạn hoãn">{{
+              h.ngayHanHoanBaoVe ?? '—'
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Thời điểm xét">{{
+              h.thoiDiemXet ?? '—'
+            }}</nz-descriptions-item>
           </nz-descriptions>
 
           <h3>K1–K6</h3>
@@ -323,7 +376,10 @@ export class XetBaoVePage implements OnInit {
       .subscribe((ds) => this.hoSo.set(ds));
     this.dotApi
       .dotDatnXetBaoVeGanNhat({ id: this.id() })
-      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((j) => {
         if (!j) return;
         this.job.set(j);

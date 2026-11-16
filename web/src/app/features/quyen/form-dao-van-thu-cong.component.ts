@@ -32,7 +32,14 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
   selector: 'app-form-dao-van-thu-cong',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, NzAlertModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzSelectModule],
+  imports: [
+    FormsModule,
+    NzAlertModule,
+    NzButtonModule,
+    NzInputModule,
+    NzInputNumberModule,
+    NzSelectModule,
+  ],
   template: `
     <div class="chon">
       <span>Sinh viên:</span>
@@ -63,14 +70,16 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
             id="phan-mem"
             nz-input
             maxlength="100"
-            [ngModel]="phanMem()" (ngModelChange)="phanMem.set($event)"
+            [ngModel]="phanMem()"
+            (ngModelChange)="phanMem.set($event)"
             placeholder="Ví dụ: Turnitin (khoa)"
           />
 
           <label class="nhan" for="ty-le">Tỉ lệ trùng (%)</label>
           <nz-input-number
             id="ty-le"
-            [ngModel]="tyLe()" (ngModelChange)="tyLe.set($event)"
+            [ngModel]="tyLe()"
+            (ngModelChange)="tyLe.set($event)"
             [nzMin]="0"
             [nzMax]="100"
             [nzPrecision]="2"
@@ -114,7 +123,9 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
                 class="mt"
                 nzType="success"
                 nzShowIcon
-                [nzMessage]="'Đã lưu: ' + kq.tyLeTrungPct + '% (dưới ngưỡng ' + kq.nguongApDungPct + '%).'"
+                [nzMessage]="
+                  'Đã lưu: ' + kq.tyLeTrungPct + '% (dưới ngưỡng ' + kq.nguongApDungPct + '%).'
+                "
               />
             }
           }
@@ -175,7 +186,9 @@ export class FormDaoVanThuCongComponent implements OnInit {
   /** Đang nhập: tỉ lệ vượt ngưỡng áp dụng → cảnh báo ngay, chưa cần lưu. */
   protected readonly vuotNguongTamThoi = computed(() => {
     const ch = this.cauHinh();
-    return ch !== null && ch.nguongApDungPct != null && tyLeVuotNguong(this.tyLe(), ch.nguongApDungPct);
+    return (
+      ch !== null && ch.nguongApDungPct != null && tyLeVuotNguong(this.tyLe(), ch.nguongApDungPct)
+    );
   });
 
   protected readonly hopLe = computed(
@@ -191,7 +204,9 @@ export class FormDaoVanThuCongComponent implements OnInit {
 
   protected noiDungVuot(): string {
     const ch = this.cauHinh();
-    return ch?.nguongApDungPct != null ? thongBaoVuotNguong(this.tyLe() ?? 0, ch.nguongApDungPct) : '';
+    return ch?.nguongApDungPct != null
+      ? thongBaoVuotNguong(this.tyLe() ?? 0, ch.nguongApDungPct)
+      : '';
   }
 
   protected chonSv(svId: number | null): void {
@@ -210,7 +225,10 @@ export class FormDaoVanThuCongComponent implements OnInit {
     if (id === null || !this.hopLe() || this.tyLe() === null) return;
     this.dangLuu.set(true);
     this.api
-      .quyenNhapTayDaoVan({ id, body: { phanMemQuet: this.phanMem().trim(), tyLeTrungPct: this.tyLe() ?? 0 } })
+      .quyenNhapTayDaoVan({
+        id,
+        body: { phanMemQuet: this.phanMem().trim(), tyLeTrungPct: this.tyLe() ?? 0 },
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (kq) => {

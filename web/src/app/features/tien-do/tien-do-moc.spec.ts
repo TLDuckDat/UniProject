@@ -1,11 +1,5 @@
 import type { MocTienDoItem } from '../../api/models/moc-tien-do-item';
-import {
-  canhBaoAnhHuong,
-  coTheSuaMoc,
-  daQuaHan,
-  homNayIso,
-  kiemTraHanMoi,
-} from './tien-do-moc';
+import { canhBaoAnhHuong, coTheSuaMoc, daQuaHan, homNayIso, kiemTraHanMoi } from './tien-do-moc';
 
 function moc(maMoc: 'M1' | 'M2' | 'M3', ngayHan: string, soSVDaNop = 0): MocTienDoItem {
   return {

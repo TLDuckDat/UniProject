@@ -10,7 +10,11 @@ import { XetBaoVeService } from '../../api/services/xet-bao-ve.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatGpa, gomTheoKetLuan, XetBaoVePage } from './xet-bao-ve.page';
 
-function hs(maSV: string, ketLuan: string | null, extra: Partial<XetBaoVeHoSoItem> = {}): XetBaoVeHoSoItem {
+function hs(
+  maSV: string,
+  ketLuan: string | null,
+  extra: Partial<XetBaoVeHoSoItem> = {},
+): XetBaoVeHoSoItem {
   return {
     svTrongDotId: Number(maSV.replace(/\D/g, '')),
     maSV,
@@ -47,10 +51,29 @@ describe('XetBaoVePage', () => {
   const goi: { chay: unknown[] } = { chay: [] };
   const quyen = signal(['XetDieuKien.Chay']);
   const dsHoSo = [
-    hs('SV001', 'DUOC_BAO_VE', { k1: true, k2: true, k3: true, k4: true, k5: true, k6: true, gpaTichLuy: 2.4 }),
-    hs('SV002', 'HOAN_BAO_VE', { k5: false, canhBaoGpa: 'Lệch GPA chính thức', ngayHanHoanBaoVe: '2027-06-30' }),
+    hs('SV001', 'DUOC_BAO_VE', {
+      k1: true,
+      k2: true,
+      k3: true,
+      k4: true,
+      k5: true,
+      k6: true,
+      gpaTichLuy: 2.4,
+    }),
+    hs('SV002', 'HOAN_BAO_VE', {
+      k5: false,
+      canhBaoGpa: 'Lệch GPA chính thức',
+      ngayHanHoanBaoVe: '2027-06-30',
+    }),
   ];
-  const jobDangChay: XetBaoVeJobItem = { jobId: 'J1', dotId: 1, trangThai: 'Enqueued', daXuLy: 0, tongSo: 2, loi: [] };
+  const jobDangChay: XetBaoVeJobItem = {
+    jobId: 'J1',
+    dotId: 1,
+    trangThai: 'Enqueued',
+    daXuLy: 0,
+    tongSo: 2,
+    loi: [],
+  };
 
   beforeEach(() => {
     goi.chay = [];
@@ -69,7 +92,10 @@ describe('XetBaoVePage', () => {
         provideRouter([]),
         { provide: DotDatnService, useValue: dotApi },
         { provide: XetBaoVeService, useValue: xetApi },
-        { provide: AuthService, useValue: { coQuyen: (...q: string[]) => q.some((x) => quyen().includes(x)) } },
+        {
+          provide: AuthService,
+          useValue: { coQuyen: (...q: string[]) => q.some((x) => quyen().includes(x)) },
+        },
       ],
     });
     fixture = TestBed.createComponent(XetBaoVePage);

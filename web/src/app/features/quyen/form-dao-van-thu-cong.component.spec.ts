@@ -20,10 +20,21 @@ interface FormNoi {
 }
 
 describe('FormDaoVanThuCongComponent', () => {
-  function setup(cauHinh: CauHinhDaoVanItem, ketQuaLuu = { vuotNguong: false, tyLeTrungPct: 10, nguongApDungPct: 20 }) {
+  function setup(
+    cauHinh: CauHinhDaoVanItem,
+    ketQuaLuu = { vuotNguong: false, tyLeTrungPct: 10, nguongApDungPct: 20 },
+  ) {
     const api = {
       quyenCauHinhDaoVan: vi.fn(() => of(cauHinh)),
-      quyenNhapTayDaoVan: vi.fn(() => of({ ...ketQuaLuu, id: 1, ngayQuet: '2026-11-09', phanMemQuet: 'Turnitin', phienBanQuyenId: 3 })),
+      quyenNhapTayDaoVan: vi.fn(() =>
+        of({
+          ...ketQuaLuu,
+          id: 1,
+          ngayQuet: '2026-11-09',
+          phanMemQuet: 'Turnitin',
+          phienBanQuyenId: 3,
+        }),
+      ),
     };
     const tienDo = { tienDoBoMonDanhSach: vi.fn(() => of([hoSo])) };
     const message = { success: vi.fn(), error: vi.fn() };
@@ -45,7 +56,11 @@ describe('FormDaoVanThuCongComponent', () => {
   const text = (el: HTMLElement) => el.textContent ?? '';
 
   it('khoa chưa bật đạo văn → không hiện form nhập, chỉ thông báo', () => {
-    const { fixture, noi, api } = setup({ bat: false, choPhepNhapTay: false, nguongApDungPct: null });
+    const { fixture, noi, api } = setup({
+      bat: false,
+      choPhepNhapTay: false,
+      nguongApDungPct: null,
+    });
     noi.chonSv(7);
     fixture.detectChanges();
 

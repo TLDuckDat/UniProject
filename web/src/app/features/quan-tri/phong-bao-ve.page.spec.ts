@@ -33,7 +33,9 @@ describe('PhongBaoVePage', () => {
 
   it('tải danh mục theo cơ sở đang làm việc khi mở trang', () => {
     fixture.detectChanges();
-    const req = httpTesting.expectOne((r) => r.url === 'http://test/api/v1/phong-bao-ve' && r.params.get('coSoId') === '1');
+    const req = httpTesting.expectOne(
+      (r) => r.url === 'http://test/api/v1/phong-bao-ve' && r.params.get('coSoId') === '1',
+    );
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 5, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true }]);
     fixture.detectChanges();
@@ -42,15 +44,26 @@ describe('PhongBaoVePage', () => {
 
   it('ngừng sử dụng gửi PUT với conSuDung = false, không xóa phòng', () => {
     fixture.detectChanges();
-    httpTesting.expectOne((r) => r.params.get('coSoId') === '1').flush([
-      { id: 5, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true },
-    ]);
+    httpTesting
+      .expectOne((r) => r.params.get('coSoId') === '1')
+      .flush([{ id: 5, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true }]);
     fixture.detectChanges();
 
-    fixture.componentInstance.ngungSuDung({ id: 5, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true });
+    fixture.componentInstance.ngungSuDung({
+      id: 5,
+      coSoId: 1,
+      tenPhong: 'P.101',
+      sucChua: 40,
+      conSuDung: true,
+    });
     const put = httpTesting.expectOne('http://test/api/v1/phong-bao-ve/5');
     expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: false });
+    expect(put.request.body).toEqual({
+      coSoId: 1,
+      tenPhong: 'P.101',
+      sucChua: 40,
+      conSuDung: false,
+    });
     put.flush({ id: 5, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: false });
     httpTesting.expectOne((r) => r.params.get('coSoId') === '1').flush([]);
   });
@@ -69,11 +82,13 @@ describe('PhongBaoVePage', () => {
 
   it('bảng lọc theo tên phòng và phân trang phía client', () => {
     fixture.detectChanges();
-    httpTesting.expectOne((r) => r.params.get('coSoId') === '1').flush([
-      { id: 1, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true },
-      { id: 2, coSoId: 1, tenPhong: 'P.102', sucChua: 30, conSuDung: false },
-      { id: 3, coSoId: 1, tenPhong: 'Hội trường', sucChua: 120, conSuDung: true },
-    ]);
+    httpTesting
+      .expectOne((r) => r.params.get('coSoId') === '1')
+      .flush([
+        { id: 1, coSoId: 1, tenPhong: 'P.101', sucChua: 40, conSuDung: true },
+        { id: 2, coSoId: 1, tenPhong: 'P.102', sucChua: 30, conSuDung: false },
+        { id: 3, coSoId: 1, tenPhong: 'Hội trường', sucChua: 120, conSuDung: true },
+      ]);
     const page = fixture.componentInstance;
     expect(page.tong()).toBe(3);
     expect(page.rowsHienThi().map((r) => r['tenPhong'])).toEqual(['P.101', 'P.102', 'Hội trường']);

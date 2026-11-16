@@ -22,13 +22,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import type { MocTienDoItem } from '../../api/models/moc-tien-do-item';
 import { TienDoService } from '../../api/services/tien-do.service';
 import { ngayVn, tenMoc } from './tien-do-nhan';
-import {
-  canhBaoAnhHuong,
-  coTheSuaMoc,
-  daQuaHan,
-  homNayIso,
-  kiemTraHanMoi,
-} from './tien-do-moc';
+import { canhBaoAnhHuong, coTheSuaMoc, daQuaHan, homNayIso, kiemTraHanMoi } from './tien-do-moc';
 
 /**
  * Sửa hạn 3 mốc tiến độ. Phòng ĐT sửa mọi mốc; Trưởng BM chỉ sửa mốc chưa qua hạn.
@@ -73,7 +67,11 @@ import {
             <td>{{ tenMoc(m.maMoc) }}</td>
             <td>{{ ngayVn(m.ngayHan) }}</td>
             <td nzAlign="right">
-              {{ m.yeuCauToiThieuPct !== null && m.yeuCauToiThieuPct !== undefined ? (m.yeuCauToiThieuPct | number: '1.0-0') + '%' : '—' }}
+              {{
+                m.yeuCauToiThieuPct !== null && m.yeuCauToiThieuPct !== undefined
+                  ? (m.yeuCauToiThieuPct | number: '1.0-0') + '%'
+                  : '—'
+              }}
             </td>
             <td nzAlign="right">{{ m.soSVDaNop }}</td>
             <td>
@@ -108,7 +106,13 @@ import {
 
         @if (dangSua()?.maMoc === 'M2') {
           <label class="nhan" for="yc-moi">Yêu cầu tối thiểu (%)</label>
-          <nz-input-number id="yc-moi" [(ngModel)]="ycMoi" [nzMin]="60" [nzMax]="70" [nzPrecision]="0" />
+          <nz-input-number
+            id="yc-moi"
+            [(ngModel)]="ycMoi"
+            [nzMin]="60"
+            [nzMax]="70"
+            [nzPrecision]="0"
+          />
         }
 
         @if (loiHan(); as loi) {

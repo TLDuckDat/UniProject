@@ -11,7 +11,15 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormsModule, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormsModule,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
@@ -56,7 +64,8 @@ export function trucTuyenChuaDu(hd: HoiDongItem): string[] {
   const hieuLuc = hd.thanhViens.filter((t) => t.dangHieuLuc);
   const thieu: string[] = [];
   if (hieuLuc.length < 3) thieu.push('Cần ít nhất 3 thành viên');
-  if (hieuLuc.some((t) => t.dongYTrucTuyen !== true)) thieu.push('Chưa đủ thành viên đồng ý trực tuyến');
+  if (hieuLuc.some((t) => t.dongYTrucTuyen !== true))
+    thieu.push('Chưa đủ thành viên đồng ý trực tuyến');
   if (!hd.linkGhiHinh) thieu.push('Chưa có link ghi hình');
   return thieu;
 }
@@ -70,7 +79,10 @@ export function thongBaoLoi(e: unknown): string {
   return 'Không thực hiện được. Thử lại sau.';
 }
 
-type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDanh: FormControl<ChucDanhHoiDong> }>;
+type ThanhVienForm = FormGroup<{
+  giangVienId: FormControl<number | null>;
+  chucDanh: FormControl<ChucDanhHoiDong>;
+}>;
 
 /**
  * Hội đồng bảo vệ của đợt: danh sách, đề xuất (Lãnh đạo Khoa), ghi nhận QĐ thành lập (Phòng ĐT),
@@ -100,18 +112,29 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
   template: `
     <nz-breadcrumb>
       <nz-breadcrumb-item><a routerLink="/dot-datn">Đợt ĐATN</a></nz-breadcrumb-item>
-      <nz-breadcrumb-item><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item>
+      <nz-breadcrumb-item
+        ><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item
+      >
       <nz-breadcrumb-item>Hội đồng bảo vệ</nz-breadcrumb-item>
     </nz-breadcrumb>
 
     <section class="head">
       <h1>Hội đồng bảo vệ</h1>
-      <button *coQuyen="'HoiDong.DeXuat'" nz-button nzType="primary" (click)="moTaoHd()">Đề xuất Hội đồng</button>
+      <button *coQuyen="'HoiDong.DeXuat'" nz-button nzType="primary" (click)="moTaoHd()">
+        Đề xuất Hội đồng
+      </button>
     </section>
 
     <nz-table #tb [nzData]="dsHd()" [nzShowPagination]="false" nzSize="middle">
       <thead>
-        <tr><th>Mã HĐ</th><th>Tên</th><th>Hình thức</th><th>Trạng thái</th><th>QĐ thành lập</th><th></th></tr>
+        <tr>
+          <th>Mã HĐ</th>
+          <th>Tên</th>
+          <th>Hình thức</th>
+          <th>Trạng thái</th>
+          <th>QĐ thành lập</th>
+          <th></th>
+        </tr>
       </thead>
       <tbody>
         @for (h of tb.data; track h.id) {
@@ -124,7 +147,9 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
             <td><button nz-button nzType="link" (click)="chonHd(h)">Chi tiết</button></td>
           </tr>
         } @empty {
-          <tr><td colspan="6">Chưa có Hội đồng nào trong đợt.</td></tr>
+          <tr>
+            <td colspan="6">Chưa có Hội đồng nào trong đợt.</td>
+          </tr>
         }
       </tbody>
     </nz-table>
@@ -143,20 +168,37 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
         }
 
         <nz-table [nzData]="h.thanhViens" [nzShowPagination]="false" nzSize="small">
-          <thead><tr><th>Chức danh</th><th>Họ tên</th><th>Hiệu lực</th>@if (h.hinhThuc === 'TrucTuyen') {<th>Đồng ý trực tuyến</th>}</tr></thead>
+          <thead>
+            <tr>
+              <th>Chức danh</th>
+              <th>Họ tên</th>
+              <th>Hiệu lực</th>
+              @if (h.hinhThuc === 'TrucTuyen') {
+                <th>Đồng ý trực tuyến</th>
+              }
+            </tr>
+          </thead>
           <tbody>
             @for (t of h.thanhViens; track t.id) {
               <tr>
                 <td>{{ nhanChucDanh(t.chucDanh) }}</td>
                 <td>{{ t.hoTen }}</td>
                 <td>
-                  @if (t.dangHieuLuc) { <nz-tag nzColor="green">Hiệu lực</nz-tag> } @else { <nz-tag>Đã thay thế</nz-tag> }
+                  @if (t.dangHieuLuc) {
+                    <nz-tag nzColor="green">Hiệu lực</nz-tag>
+                  } @else {
+                    <nz-tag>Đã thay thế</nz-tag>
+                  }
                 </td>
                 @if (h.hinhThuc === 'TrucTuyen') {
                   <td>
-                    @if (t.dongYTrucTuyen === true) { <nz-tag nzColor="green">Đồng ý</nz-tag> }
-                    @else if (t.dongYTrucTuyen === false) { <nz-tag nzColor="red">Không đồng ý</nz-tag> }
-                    @else { <nz-tag>Chưa trả lời</nz-tag> }
+                    @if (t.dongYTrucTuyen === true) {
+                      <nz-tag nzColor="green">Đồng ý</nz-tag>
+                    } @else if (t.dongYTrucTuyen === false) {
+                      <nz-tag nzColor="red">Không đồng ý</nz-tag>
+                    } @else {
+                      <nz-tag>Chưa trả lời</nz-tag>
+                    }
                   </td>
                 }
               </tr>
@@ -170,34 +212,58 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
             <nz-alert nzType="info" nzShowIcon [nzMessage]="thieu" />
           }
           <p>Link ghi hình: {{ h.linkGhiHinh ?? 'chưa có' }}</p>
-          <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moTrucTuyen()">Cập nhật xác nhận / link</button>
+          <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moTrucTuyen()">
+            Cập nhật xác nhận / link
+          </button>
         }
 
         <div class="hanh-dong">
           @if (h.trangThai === 'Nhap') {
-            <button *coQuyen="'QuyetDinh.GhiNhan'" nz-button nzType="primary" (click)="moQuyetDinh()">Ghi nhận QĐ thành lập</button>
+            <button
+              *coQuyen="'QuyetDinh.GhiNhan'"
+              nz-button
+              nzType="primary"
+              (click)="moQuyetDinh()"
+            >
+              Ghi nhận QĐ thành lập
+            </button>
           }
           @if (h.trangThai !== 'Nhap') {
-            <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moThayThanhVien()">Thay thành viên</button>
+            <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moThayThanhVien()">
+              Thay thành viên
+            </button>
           }
         </div>
       </section>
     }
 
     <!-- Đề xuất Hội đồng -->
-    <nz-drawer [nzVisible]="drawerTao()" nzTitle="Đề xuất Hội đồng bảo vệ" [nzWidth]="560" (nzOnClose)="drawerTao.set(false)">
+    <nz-drawer
+      [nzVisible]="drawerTao()"
+      nzTitle="Đề xuất Hội đồng bảo vệ"
+      [nzWidth]="560"
+      (nzOnClose)="drawerTao.set(false)"
+    >
       <ng-container *nzDrawerContent>
         <form nz-form [formGroup]="formTao" (ngSubmit)="taoHd()">
           @if (formLoi(); as loi) {
             <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
           }
-          <nz-form-item><nz-form-label nzRequired>Mã HĐ</nz-form-label><nz-form-control><input nz-input formControlName="maHD" /></nz-form-control></nz-form-item>
-          <nz-form-item><nz-form-label nzRequired>Tên HĐ</nz-form-label><nz-form-control><input nz-input formControlName="tenHD" /></nz-form-control></nz-form-item>
+          <nz-form-item
+            ><nz-form-label nzRequired>Mã HĐ</nz-form-label
+            ><nz-form-control><input nz-input formControlName="maHD" /></nz-form-control
+          ></nz-form-item>
+          <nz-form-item
+            ><nz-form-label nzRequired>Tên HĐ</nz-form-label
+            ><nz-form-control><input nz-input formControlName="tenHD" /></nz-form-control
+          ></nz-form-item>
           <nz-form-item>
             <nz-form-label nzRequired>Khoa</nz-form-label>
             <nz-form-control>
               <nz-select formControlName="khoaId" nzPlaceHolder="Chọn khoa">
-                @for (k of dsKhoa(); track k.id) { <nz-option [nzValue]="k.id" [nzLabel]="k.ten" /> }
+                @for (k of dsKhoa(); track k.id) {
+                  <nz-option [nzValue]="k.id" [nzLabel]="k.ten" />
+                }
               </nz-select>
             </nz-form-control>
           </nz-form-item>
@@ -211,58 +277,115 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
             </nz-form-control>
           </nz-form-item>
           @if (formTao.controls.hinhThuc.value === 'TrucTuyen') {
-            <nz-form-item><nz-form-label>Link ghi hình</nz-form-label><nz-form-control><input nz-input formControlName="linkGhiHinh" /></nz-form-control></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>Link ghi hình</nz-form-label
+              ><nz-form-control><input nz-input formControlName="linkGhiHinh" /></nz-form-control
+            ></nz-form-item>
           }
           <h4>Thành viên</h4>
           @for (tv of thanhViens.controls; track $index; let i = $index) {
             <div class="tv-row" [formGroup]="tv">
               <nz-select formControlName="giangVienId" nzPlaceHolder="Giảng viên" nzShowSearch>
-                @for (g of dsGv(); track g.id) { <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" /> }
+                @for (g of dsGv(); track g.id) {
+                  <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" />
+                }
               </nz-select>
               <nz-select formControlName="chucDanh">
                 <nz-option nzValue="ChuTich" nzLabel="Chủ tịch" />
                 <nz-option nzValue="ThuKy" nzLabel="Thư ký" />
                 <nz-option nzValue="UyVien" nzLabel="Ủy viên" />
               </nz-select>
-              <button nz-button nzType="link" nzDanger type="button" (click)="boThanhVien(i)">Bỏ</button>
+              <button nz-button nzType="link" nzDanger type="button" (click)="boThanhVien(i)">
+                Bỏ
+              </button>
             </div>
           }
           <button nz-button type="button" (click)="themThanhVien()">+ Thêm thành viên</button>
           <div class="hanh-dong">
             <button nz-button type="button" (click)="drawerTao.set(false)">Hủy</button>
-            <button nz-button nzType="primary" type="submit" [disabled]="formTao.invalid || dangLuu()">Lưu đề xuất</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [disabled]="formTao.invalid || dangLuu()"
+            >
+              Lưu đề xuất
+            </button>
           </div>
         </form>
       </ng-container>
     </nz-drawer>
 
     <!-- Ghi nhận QĐ thành lập -->
-    <nz-drawer [nzVisible]="drawerQd()" nzTitle="Ghi nhận QĐ thành lập" [nzWidth]="480" (nzOnClose)="drawerQd.set(false)">
+    <nz-drawer
+      [nzVisible]="drawerQd()"
+      nzTitle="Ghi nhận QĐ thành lập"
+      [nzWidth]="480"
+      (nzOnClose)="drawerQd.set(false)"
+    >
       <ng-container *nzDrawerContent>
         <form nz-form [formGroup]="formQd" (ngSubmit)="ghiNhanQd()">
-          @if (formLoi(); as loi) { <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" /> }
-          <nz-form-item><nz-form-label nzRequired>Số QĐ</nz-form-label><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control></nz-form-item>
-          <nz-form-item><nz-form-label nzRequired>Ngày ký</nz-form-label><nz-form-control><input nz-input type="date" formControlName="ngayKy" /></nz-form-control></nz-form-item>
-          <nz-form-item><nz-form-label>Người ký</nz-form-label><nz-form-control><input nz-input formControlName="nguoiKy" /></nz-form-control></nz-form-item>
-          <nz-form-item><nz-form-label>File scan (PDF/DOCX)</nz-form-label><nz-form-control><input type="file" accept=".pdf,.docx" (change)="chonFile($event)" /></nz-form-control></nz-form-item>
+          @if (formLoi(); as loi) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
+          }
+          <nz-form-item
+            ><nz-form-label nzRequired>Số QĐ</nz-form-label
+            ><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control
+          ></nz-form-item>
+          <nz-form-item
+            ><nz-form-label nzRequired>Ngày ký</nz-form-label
+            ><nz-form-control
+              ><input nz-input type="date" formControlName="ngayKy" /></nz-form-control
+          ></nz-form-item>
+          <nz-form-item
+            ><nz-form-label>Người ký</nz-form-label
+            ><nz-form-control><input nz-input formControlName="nguoiKy" /></nz-form-control
+          ></nz-form-item>
+          <nz-form-item
+            ><nz-form-label>File scan (PDF/DOCX)</nz-form-label
+            ><nz-form-control
+              ><input
+                type="file"
+                accept=".pdf,.docx"
+                (change)="chonFile($event)" /></nz-form-control
+          ></nz-form-item>
           <div class="hanh-dong">
             <button nz-button type="button" (click)="drawerQd.set(false)">Hủy</button>
-            <button nz-button nzType="primary" type="submit" [disabled]="formQd.invalid || dangLuu()">Ghi nhận</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [disabled]="formQd.invalid || dangLuu()"
+            >
+              Ghi nhận
+            </button>
           </div>
         </form>
       </ng-container>
     </nz-drawer>
 
     <!-- Thay thành viên (E04) -->
-    <nz-drawer [nzVisible]="drawerThay()" nzTitle="Thay thành viên" [nzWidth]="480" (nzOnClose)="drawerThay.set(false)">
+    <nz-drawer
+      [nzVisible]="drawerThay()"
+      nzTitle="Thay thành viên"
+      [nzWidth]="480"
+      (nzOnClose)="drawerThay.set(false)"
+    >
       <ng-container *nzDrawerContent>
         <form nz-form [formGroup]="formThay" (ngSubmit)="thayThanhVien()">
-          @if (formLoi(); as loi) { <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" /> }
+          @if (formLoi(); as loi) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
+          }
           <nz-form-item>
             <nz-form-label nzRequired>Thành viên bị thay</nz-form-label>
             <nz-form-control>
               <nz-select formControlName="thanhVienId">
-                @for (t of thanhVienHieuLuc(); track t.id) { <nz-option [nzValue]="t.id" [nzLabel]="nhanChucDanh(t.chucDanh) + ' – ' + t.hoTen" /> }
+                @for (t of thanhVienHieuLuc(); track t.id) {
+                  <nz-option
+                    [nzValue]="t.id"
+                    [nzLabel]="nhanChucDanh(t.chucDanh) + ' – ' + t.hoTen"
+                  />
+                }
               </nz-select>
             </nz-form-control>
           </nz-form-item>
@@ -270,31 +393,67 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
             <nz-form-label nzRequired>GV thay thế</nz-form-label>
             <nz-form-control>
               <nz-select formControlName="giangVienMoiId" nzShowSearch>
-                @for (g of dsGv(); track g.id) { <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" /> }
+                @for (g of dsGv(); track g.id) {
+                  <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" />
+                }
               </nz-select>
             </nz-form-control>
           </nz-form-item>
-          <nz-form-item><nz-form-label nzRequired>Lý do</nz-form-label><nz-form-control><input nz-input formControlName="lyDo" /></nz-form-control></nz-form-item>
+          <nz-form-item
+            ><nz-form-label nzRequired>Lý do</nz-form-label
+            ><nz-form-control><input nz-input formControlName="lyDo" /></nz-form-control
+          ></nz-form-item>
           @if (hdChon()?.quyetDinhId) {
             <p class="hint">Hội đồng đã có QĐ: cần QĐ thay thế.</p>
-            <nz-form-item><nz-form-label nzRequired>Số QĐ thay thế</nz-form-label><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label nzRequired>Ngày ký</nz-form-label><nz-form-control><input nz-input type="date" formControlName="ngayKy" /></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>File scan</nz-form-label><nz-form-control><input type="file" accept=".pdf,.docx" (change)="chonFile($event)" /></nz-form-control></nz-form-item>
+            <nz-form-item
+              ><nz-form-label nzRequired>Số QĐ thay thế</nz-form-label
+              ><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label nzRequired>Ngày ký</nz-form-label
+              ><nz-form-control
+                ><input nz-input type="date" formControlName="ngayKy" /></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>File scan</nz-form-label
+              ><nz-form-control
+                ><input
+                  type="file"
+                  accept=".pdf,.docx"
+                  (change)="chonFile($event)" /></nz-form-control
+            ></nz-form-item>
           }
           <div class="hanh-dong">
             <button nz-button type="button" (click)="drawerThay.set(false)">Hủy</button>
-            <button nz-button nzType="primary" type="submit" [disabled]="formThay.invalid || dangLuu()">Thay</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [disabled]="formThay.invalid || dangLuu()"
+            >
+              Thay
+            </button>
           </div>
         </form>
       </ng-container>
     </nz-drawer>
 
     <!-- Xác nhận trực tuyến -->
-    <nz-drawer [nzVisible]="drawerTrucTuyen()" nzTitle="Xác nhận bảo vệ trực tuyến" [nzWidth]="480" (nzOnClose)="drawerTrucTuyen.set(false)">
+    <nz-drawer
+      [nzVisible]="drawerTrucTuyen()"
+      nzTitle="Xác nhận bảo vệ trực tuyến"
+      [nzWidth]="480"
+      (nzOnClose)="drawerTrucTuyen.set(false)"
+    >
       <ng-container *nzDrawerContent>
         @if (hdChon(); as h) {
-          @if (formLoi(); as loi) { <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" /> }
-          <nz-form-item><nz-form-label>Link ghi hình</nz-form-label><nz-form-control><input nz-input [formControl]="linkCtl" /></nz-form-control></nz-form-item>
+          @if (formLoi(); as loi) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
+          }
+          <nz-form-item
+            ><nz-form-label>Link ghi hình</nz-form-label
+            ><nz-form-control><input nz-input [formControl]="linkCtl" /></nz-form-control
+          ></nz-form-item>
           @for (t of h.thanhViens; track t.id) {
             @if (t.dangHieuLuc) {
               <div class="dong-y">
@@ -305,7 +464,9 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
           }
           <div class="hanh-dong">
             <button nz-button type="button" (click)="drawerTrucTuyen.set(false)">Hủy</button>
-            <button nz-button nzType="primary" (click)="luuTrucTuyen()" [disabled]="dangLuu()">Lưu</button>
+            <button nz-button nzType="primary" (click)="luuTrucTuyen()" [disabled]="dangLuu()">
+              Lưu
+            </button>
           </div>
         }
       </ng-container>
@@ -313,7 +474,8 @@ type ThanhVienForm = FormGroup<{ giangVienId: FormControl<number | null>; chucDa
   `,
   styles: [
     `
-      .head, .hanh-dong {
+      .head,
+      .hanh-dong {
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -367,7 +529,9 @@ export class HoiDongPage implements OnInit {
     const h = this.hdChon();
     return h ? trucTuyenChuaDu(h) : [];
   });
-  readonly thanhVienHieuLuc = computed(() => (this.hdChon()?.thanhViens ?? []).filter((t) => t.dangHieuLuc));
+  readonly thanhVienHieuLuc = computed(() =>
+    (this.hdChon()?.thanhViens ?? []).filter((t) => t.dangHieuLuc),
+  );
 
   readonly formTao = this.fb.group({
     maHD: this.fb.control('', [Validators.required, Validators.maxLength(20)]),
@@ -398,11 +562,17 @@ export class HoiDongPage implements OnInit {
     this.taiDanhSach();
     this.dmApi
       .apiV1DanhMucLoaiGet({ loai: 'giang-vien', pageSize: 500 })
-      .pipe(catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((r) => this.dsGv.set(r.items.map((g) => ({ id: g.id, ma: g.ma, ten: g.ten }))));
     this.dmApi
       .apiV1DanhMucLoaiGet({ loai: 'khoa', pageSize: 200 })
-      .pipe(catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((r) => this.dsKhoa.set(r.items.map((k) => ({ id: k.id, ten: k.ten }))));
   }
 
@@ -459,7 +629,10 @@ export class HoiDongPage implements OnInit {
           khoaId: v.khoaId,
           hinhThuc: v.hinhThuc,
           linkGhiHinh: v.hinhThuc === 'TrucTuyen' ? v.linkGhiHinh : null,
-          thanhViens: tv.map((x) => ({ giangVienId: x.giangVienId as number, chucDanh: x.chucDanh })),
+          thanhViens: tv.map((x) => ({
+            giangVienId: x.giangVienId as number,
+            chucDanh: x.chucDanh,
+          })),
         },
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -495,7 +668,12 @@ export class HoiDongPage implements OnInit {
     this.hdApi
       .hoiDongGhiNhanQuyetDinh({
         id: h.id,
-        body: { soQuyetDinh: v.soQuyetDinh.trim(), ngayKy: v.ngayKy, nguoiKy: v.nguoiKy || null, fileScanId: this.fileScanId() },
+        body: {
+          soQuyetDinh: v.soQuyetDinh.trim(),
+          ngayKy: v.ngayKy,
+          nguoiKy: v.nguoiKy || null,
+          fileScanId: this.fileScanId(),
+        },
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -513,7 +691,13 @@ export class HoiDongPage implements OnInit {
   }
 
   moThayThanhVien(): void {
-    this.formThay.reset({ thanhVienId: 0, giangVienMoiId: 0, lyDo: '', soQuyetDinh: '', ngayKy: '' });
+    this.formThay.reset({
+      thanhVienId: 0,
+      giangVienMoiId: 0,
+      lyDo: '',
+      soQuyetDinh: '',
+      ngayKy: '',
+    });
     this.fileScanId.set(null);
     this.formLoi.set(null);
     this.drawerThay.set(true);
@@ -605,4 +789,3 @@ export class HoiDongPage implements OnInit {
       });
   }
 }
-

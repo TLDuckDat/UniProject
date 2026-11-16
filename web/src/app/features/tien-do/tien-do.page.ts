@@ -79,7 +79,11 @@ import { TabMocTienDoComponent } from './tab-moc-tien-do.component';
           }
           @if (laPhongDaoTao() || laBm()) {
             <nz-tab nzTitle="Mốc tiến độ">
-              <app-tab-moc-tien-do [dotId]="id" [laPhongDaoTao]="laPhongDaoTao()" [laTruongBoMon]="laBm()" />
+              <app-tab-moc-tien-do
+                [dotId]="id"
+                [laPhongDaoTao]="laPhongDaoTao()"
+                [laTruongBoMon]="laBm()"
+              />
             </nz-tab>
           }
           @if (laBm()) {

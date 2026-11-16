@@ -14,6 +14,8 @@ export class LichBaoVeTaiService {
   private readonly config = inject(ApiConfiguration);
 
   taiPdfHoiDong(hoiDongId: number): Observable<Blob> {
-    return this.http.get(`${this.config.rootUrl}/api/v1/hoi-dong/${hoiDongId}/lich-bao-ve/pdf`, { responseType: 'blob' });
+    return this.http.get(`${this.config.rootUrl}/api/v1/hoi-dong/${hoiDongId}/lich-bao-ve/pdf`, {
+      responseType: 'blob',
+    });
   }
 }

@@ -69,9 +69,15 @@ export interface TruyVanBang {
               }
               @if (coXoa()) {
                 <button nz-button nzType="link" nzDanger (click)="xoa(row)">Xóa</button>
-              }@for (t of thaoTacKhac(); track t.ma) {
+              }
+              @for (t of thaoTacKhac(); track t.ma) {
                 @if (!t.khi || t.khi(row)) {
-                  <button nz-button nzType="link" [nzDanger]="!!t.nguyHiem" (click)="chonThaoTac.emit({ ma: t.ma, row })">
+                  <button
+                    nz-button
+                    nzType="link"
+                    [nzDanger]="!!t.nguyHiem"
+                    (click)="chonThaoTac.emit({ ma: t.ma, row })"
+                  >
                     {{ t.nhan }}
                   </button>
                 }
