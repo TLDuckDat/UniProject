@@ -78,6 +78,10 @@ public static class DependencyInjection
         services.AddScoped<Upm.Application.HoiDongBaoVe.IMoPhienService, Upm.Infrastructure.HoiDongBaoVe.MoPhienService>();
         services.AddScoped<Upm.Application.HoiDongBaoVe.IChamDiemService, Upm.Infrastructure.HoiDongBaoVe.ChamDiemService>();
         services.AddScoped<Upm.Application.HoiDongBaoVe.IDiemBuE07Service, Upm.Infrastructure.HoiDongBaoVe.DiemBuE07Service>();
+        services.AddScoped<Upm.Application.HoiDongBaoVe.IBienBanService, Upm.Infrastructure.HoiDongBaoVe.BienBanService>();
+        services.AddScoped<Upm.Application.HoiDongBaoVe.IChotDiemService, Upm.Infrastructure.HoiDongBaoVe.ChotDiemService>();
+        services.AddScoped<Upm.Application.HoiDongBaoVe.ISuaDiemSauChotService, Upm.Infrastructure.HoiDongBaoVe.SuaDiemSauChotService>();
+        services.AddScoped<Upm.Application.HoiDongBaoVe.IPhucKhaoService, Upm.Infrastructure.HoiDongBaoVe.PhucKhaoService>();
         services.AddScoped<Upm.Application.DanhMucPhong.IPhongBaoVeService, Upm.Infrastructure.DanhMucPhong.PhongBaoVeService>();
         services.AddScoped<Upm.Infrastructure.TienDo.EmailChoService>();
         services.AddScoped<Upm.Infrastructure.TienDo.GuiLaiEmailHangfireJob>();

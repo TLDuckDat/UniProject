@@ -27,11 +27,11 @@ QUY TẮC TỰ VẬN HÀNH:
 PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E09–E11, F01–F07, T11–T15, mục 8 đặc tả)
 - [x] 12.1 (API và test xong; giao diện nhập phiếu ở 12.8) PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
 - [x] 12.2 (xong; mục "Việc dời sang Phần 12" về E07 đã xóa. Điểm quá trình chưa có nguồn → ghi 0, kết quả vẫn KHÔNG ĐẠT; nợ: lấy QT thật khi có dữ liệu GVHD/GVĐD) E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
-- [ ] 12.3 Tính điểm qua TinhDiemDATN; chênh lệch ≥ ngưỡng (mặc định 2,0) → Chủ tịch xác nhận trên BienBan trước khi chốt (E10); E09 bắt buộc nhận xét.
-- [ ] 12.4 BienBan: Thư ký lập, Chủ tịch xác nhận, xuất PDF.
-- [ ] 12.5 Chốt (PĐT): đủ phiếu + quorum + điều kiện trực tuyến (F04, E08) → lưu DiemDATN (thành phần, trọng số, RuleVersion, chữ, hệ 4, Dat) → T17 → T18/T19 → T20.
-- [ ] 12.6 Sửa điểm sau chốt: chỉ PĐT, bắt buộc số QĐ + lý do (F06); phúc khảo chỉ tạo DonTu (F05). Xuất Excel kết quả qua IQldtGateway.
-- [ ] 12.7 Test: T11–T15 qua API; 4,0–5,4 KHÔNG ĐẠT (F03); thiếu phiếu / chênh lệch chưa xác nhận / thành viên vắng → không chốt được. Ma trận quyền.
+- [x] 12.3 (xong: chốt tính qua TinhDiemDATN và kiểm E10 theo biên bản; ngưỡng từ RuleSet) Tính điểm qua TinhDiemDATN; chênh lệch ≥ ngưỡng (mặc định 2,0) → Chủ tịch xác nhận trên BienBan trước khi chốt (E10); E09 bắt buộc nhận xét.
+- [x] 12.4 (lập, xác nhận, xem xong; PDF biên bản và giao diện chuyển sang 12.8 → nợ) BienBan: Thư ký lập, Chủ tịch xác nhận, xuất PDF.
+- [x] 12.5 (xong, test `ChotDiemTests`) Chốt (PĐT): đủ phiếu + quorum + điều kiện trực tuyến (F04, E08) → lưu DiemDATN (thành phần, trọng số, RuleVersion, chữ, hệ 4, Dat) → T17 → T18/T19 → T20.
+- [x] 12.6 (sửa điểm F06 và phúc khảo F05 xong; xuất Excel chưa làm → nợ) Sửa điểm sau chốt: chỉ PĐT, bắt buộc số QĐ + lý do (F06); phúc khảo chỉ tạo DonTu (F05). Xuất Excel kết quả qua IQldtGateway.
+- [~] 12.7 (một phần: qua API đã có chốt, F04, E10, sửa điểm F06, phúc khảo F05; T15 trực tuyến qua API, thành viên vắng và ma trận quyền Phần 12 chưa thêm; F03 và T11–T15 ở Domain đã có test từ Phần 4) Test: T11–T15 qua API; 4,0–5,4 KHÔNG ĐẠT (F03); thiếu phiếu / chênh lệch chưa xác nhận / thành viên vắng → không chốt được. Ma trận quyền.
 - [ ] 12.8 Giao diện: thành viên HĐ chấm trên máy tính bảng (điểm 1 chữ số, 0–10, thấy ai đã nộp nhưng không thấy điểm người khác); Thư ký biên bản + nhập hộ + PDF; Chủ tịch xác nhận chênh lệch; PĐT bảng điểm đợt, nút chốt có lý do khi bị chặn, sửa điểm có ô số QĐ bắt buộc, xuất Excel. Số theo locale vi.
 
 PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, ERD-07, UC-5, G01–G06, mục 13 đặc tả, mục "Việc dời sang Phần 13" trong PROGRESS)
@@ -61,6 +61,12 @@ KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ c�
 - Ghi docs/BAO-CAO-SANG.md: đã xong mục nào (kèm mã commit), đang dở ở đâu, test hiện tại (số lượng, xanh/đỏ), "Vấn đề mở", "Quyết định tạm – cần BA xác nhận", việc tôi cần làm khi thức dậy. Commit.
 
 ## Quyết định tạm – cần BA xác nhận
+
+- **[12.5] Điểm quá trình**: GVHD lấy từ `YKienGVHD.DiemGVHD` mới nhất, GVĐD lấy từ `KetQuaDocDuyet.DiemGVDD` mới nhất (có điểm). Thiếu một trong hai thì KHÔNG cho chốt (`UPM_CHOT_KHONG_DU_DIEU_KIEN`). Chưa rõ BA có muốn điểm QT lấy từ nguồn khác không.
+- **[12.2] Điểm quá trình của SV vắng không lý do** ghi 0 (không có nguồn). Kết quả KHÔNG ĐẠT vẫn đúng vì QT tối đa < 5,5 khi BV = 0.
+- **[12.6] Sửa điểm sau chốt** không được làm đổi đạt/không đạt (`UPM_SUA_DIEM_DOI_KET_QUA`); chưa có quy trình chuyển trạng thái cho trường hợp đó.
+- **[12.6] Phúc khảo (F05)** chỉ tạo đơn `PhucKhao` chờ xử lý; quy trình xử lý đơn phúc khảo chưa có (thuộc Phần 13.4).
+- **[12.6] F07** (trừ điểm vi phạm −25%/−50%/0) chưa áp dụng vào chốt: cột `LichBaoVe.TruDiemViPhamPct` có sẵn nhưng chưa có API nhập. → nợ.
 
 - **[12.1] E09 "bắt buộc nhận xét"**: đặc tả E09 là "SV không giải trình được số liệu → HĐ đánh trượt". Chưa rõ nhận xét bắt buộc ở đâu. Tạm chọn bảo thủ: nhận xét bắt buộc khi NỘP phiếu (`UPM_E09_THIEU_NHAN_XET`), không bắt buộc khi lưu nháp.
 - **[12.1] Quyền nhập phiếu**: theo tư cách thành viên Hội đồng CÓ MẶT của buổi (không có quyền riêng trong `BangQuyen`). Chưa thêm vào `docs/PHAN-QUYEN.md`; cần BA chốt có cần mã quyền riêng không.
