@@ -33,7 +33,15 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
-import { catchError, of } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 
 import type { ChucDanhHoiDong } from '../../api/models/chuc-danh-hoi-dong';
 import type { DanhMucItem } from '../../api/models/danh-muc-item';
@@ -285,7 +293,13 @@ type ThanhVienForm = FormGroup<{
           <h4>Thành viên</h4>
           @for (tv of thanhViens.controls; track $index; let i = $index) {
             <div class="tv-row" [formGroup]="tv">
-              <nz-select formControlName="giangVienId" nzPlaceHolder="Giảng viên" nzShowSearch>
+              <nz-select
+                formControlName="giangVienId"
+                nzPlaceHolder="Giảng viên"
+                nzShowSearch
+                nzServerSearch
+                (nzOnSearch)="gvTim$.next($event)"
+              >
                 @for (g of dsGv(); track g.id) {
                   <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" />
                 }
@@ -392,7 +406,12 @@ type ThanhVienForm = FormGroup<{
           <nz-form-item>
             <nz-form-label nzRequired>GV thay thế</nz-form-label>
             <nz-form-control>
-              <nz-select formControlName="giangVienMoiId" nzShowSearch>
+              <nz-select
+                formControlName="giangVienMoiId"
+                nzShowSearch
+                nzServerSearch
+                (nzOnSearch)="gvTim$.next($event)"
+              >
                 @for (g of dsGv(); track g.id) {
                   <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" />
                 }
@@ -558,15 +577,47 @@ export class HoiDongPage implements OnInit {
 
   readonly linkCtl = this.fb.control('');
 
+  /** Tìm giảng viên phía server (nzServerSearch): gõ để lọc, debounce 300 ms, mỗi lần chỉ lấy 20 dòng. */
+  readonly gvTim$ = new Subject<string>();
+  /** Giảng viên đã từng tải: giữ nhãn của mục đang chọn khi danh sách tìm kiếm đổi. */
+  private readonly gvDaBiet = new Map<number, { id: number; ma: string; ten: string }>();
+
+  private gopGv(items: DanhMucItem[]): { id: number; ma: string; ten: string }[] {
+    for (const g of items) this.gvDaBiet.set(g.id, { id: g.id, ma: g.ma, ten: g.ten });
+    const kq = items.map((g) => ({ id: g.id, ma: g.ma, ten: g.ten }));
+    const coTrong = new Set(kq.map((g) => g.id));
+    for (const id of this.gvDangChon()) {
+      const cu = this.gvDaBiet.get(id);
+      if (cu && !coTrong.has(id)) kq.push(cu);
+    }
+    return kq;
+  }
+
+  private gvDangChon(): number[] {
+    const ids = [
+      ...this.thanhViens.controls.map((c) => c.controls.giangVienId.value),
+      this.formThay.controls.giangVienMoiId.value,
+    ];
+    return ids.filter((id): id is number => typeof id === 'number' && id > 0);
+  }
+
   ngOnInit(): void {
     this.taiDanhSach();
-    this.dmApi
-      .apiV1DanhMucLoaiGet({ loai: 'giang-vien', pageSize: 500 })
+    this.gvTim$
       .pipe(
-        catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })),
+        debounceTime(300),
+        startWith(''),
+        distinctUntilChanged(),
+        switchMap((q) =>
+          this.dmApi
+            .apiV1DanhMucLoaiGet({ loai: 'giang-vien', q: q || undefined, pageSize: 20 })
+            .pipe(
+              catchError(() => of({ items: [] as DanhMucItem[], page: 1, pageSize: 0, total: 0 })),
+            ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((r) => this.dsGv.set(r.items.map((g) => ({ id: g.id, ma: g.ma, ten: g.ten }))));
+      .subscribe((r) => this.dsGv.set(this.gopGv(r.items)));
     this.dmApi
       .apiV1DanhMucLoaiGet({ loai: 'khoa', pageSize: 200 })
       .pipe(

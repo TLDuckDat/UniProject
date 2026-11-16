@@ -8,7 +8,7 @@ BƯỚC 0 (làm ngay):
 - Nếu Phần 11 (kể cả 11.6b) chưa xong theo docs/PROGRESS.md: làm nốt trước.
 - Chép NGUYÊN VĂN toàn bộ kế hoạch dưới đây vào docs/PROGRESS.md, mục mới "KẾ HOẠCH CHẠY TỰ ĐỘNG", dạng checklist `- [ ]`; tích `- [x]` khi xong từng mục. Commit.
 - Phần 11 còn lại (theo mục 11.6b trong PROGRESS, A1–A4 đã xong):
-  - [ ] 11.A5 Dropdown tìm kiếm phía server (danh sách GV của form Hội đồng và SV chờ xếp lịch đang lấy một trang 500, chưa phân trang).
+  - [x] 11.A5 Dropdown tìm kiếm phía server: hai dropdown giảng viên của form Hội đồng (thành viên, GV thay thế) dùng `nzServerSearch`, gọi `danh-muc/giang-vien?q=&pageSize=20` (debounce 300 ms, switchMap), giữ nhãn GV đã chọn. Chưa thêm test FE mới (xem Vấn đề mở). Nợ: danh sách SV chờ xếp lịch (xep-lich) vẫn lấy một trang 500 – đó là danh sách, không phải dropdown.
   - [ ] 11.B6 Màn hình mở phiên (Hội đồng).
   - [ ] 11.B7 Màn hình ghi vắng (E06/E07).
   - [ ] 11.B8 Màn hình SV nộp minh chứng vắng.
