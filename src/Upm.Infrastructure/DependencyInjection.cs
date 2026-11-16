@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<Upm.Application.HoiDongBaoVe.IPhucKhaoService, Upm.Infrastructure.HoiDongBaoVe.PhucKhaoService>();
         services.AddScoped<Upm.Application.TotNghiep.IXetTotNghiepService, Upm.Infrastructure.TotNghiep.XetTotNghiepService>();
         services.AddScoped<Upm.Application.TotNghiep.ILamLaiService, Upm.Infrastructure.TotNghiep.LamLaiService>();
+        services.AddScoped<Upm.Application.ThongKe.IThongKeService, Upm.Infrastructure.ThongKe.ThongKeService>();
         services.AddScoped<Upm.Application.DanhMucPhong.IPhongBaoVeService, Upm.Infrastructure.DanhMucPhong.PhongBaoVeService>();
         services.AddScoped<Upm.Infrastructure.TienDo.EmailChoService>();
         services.AddScoped<Upm.Infrastructure.TienDo.GuiLaiEmailHangfireJob>();

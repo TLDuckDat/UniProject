@@ -45,10 +45,10 @@ PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, 
 - [ ] 13.8 Giao diện: Thư viện hàng đợi tiếp nhận; SV "Hồ sơ ĐATN của tôi" (dòng thời gian từ xét giao đến hoàn tất + đơn đã gửi); PĐT quản lý quyết định + hộp đơn chờ xử lý + hồ sơ liêm chính.
 
 PHẦN 14 – DASHBOARD & BÁO CÁO
-- [ ] 14.1 API thống kê bằng truy vấn tổng hợp phía SQL (không kéo cả bảng về RAM), thêm index nếu cần.
+- [x] 14.1 (xong: `GET dot-datn/{id}/thong-ke` (PĐT), các nhóm là GROUP BY phía SQL; chưa có chỉ mục bổ sung, sẽ đo ở 15.3) API thống kê bằng truy vấn tổng hợp phía SQL (không kéo cả bảng về RAM), thêm index nếu cần.
 - [ ] 14.2 Dashboard theo vai trò (ngx-echarts): PĐT/Lãnh đạo Khoa – SV theo nhóm trạng thái, tỉ lệ đủ ĐK giao, hoãn/làm lại, phân bố điểm, HN vs UTC2, theo khoa; Trưởng BM – tải GV (x/quota), SV chậm tiến độ, GVĐD trễ; GV – việc cần làm hôm nay; SV – bước tiếp theo + hạn gần nhất. Thẻ số liệu bấm vào được để lọc danh sách.
 - [ ] 14.3 Báo cáo Excel lọc theo phạm vi quyền: danh sách xét giao kèm lý do; phân công; lịch bảo vệ theo HĐ; bảng điểm đợt; danh sách hoãn/làm lại.
-- [ ] 14.4 Test: số liệu dashboard khớp truy vấn đếm trực tiếp trên dữ liệu seed.
+- [x] 14.4 Test: số liệu dashboard khớp truy vấn đếm trực tiếp trên dữ liệu seed. (xong: `ThongKeTests`, cộng một bộ kiểm tổng; chưa phủ đủ các trạng thái và cơ sở HCM)
 
 PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
 - [ ] 15.1 Playwright E2E (web/e2e): trọn luồng một đợt (mở đợt → xét giao → đề tài → phân công → QĐ → 3 mốc + quyển → đọc duyệt có 1 ca sửa gấp → xét bảo vệ có 1 ca hoãn do nợ TC → HĐ chấm → chốt → bản cuối → hoàn tất) + luồng làm lại.
