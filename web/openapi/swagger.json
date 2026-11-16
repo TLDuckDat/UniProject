@@ -6824,6 +6824,7 @@
       "LichBaoVeItem": {
         "required": [
           "ca",
+          "coMinhChungChoDuyet",
           "hoiDongId",
           "hoTen",
           "id",
@@ -6880,6 +6881,9 @@
           },
           "trangThai": {
             "$ref": "#/components/schemas/TrangThaiLichBaoVe"
+          },
+          "coMinhChungChoDuyet": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

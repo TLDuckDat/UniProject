@@ -37,7 +37,9 @@ public sealed record LichBaoVeItem(
     DateOnly NgayBaoVe,
     byte Ca,
     int ThuTu,
-    TrangThaiLichBaoVe TrangThai);
+    TrangThaiLichBaoVe TrangThai,
+    /// <summary>SV đã nộp minh chứng vắng và đang chờ PĐT duyệt (DuKien + có tệp minh chứng).</summary>
+    bool CoMinhChungChoDuyet = false);
 
 /// <summary>Kết quả gợi ý: các suất xếp được (chưa lưu) và SV chưa xếp được (do hết ca/phòng hoặc trùng GV).</summary>
 public sealed record LichGoiYKetQua(IReadOnlyList<LichBaoVeItem> Suats, IReadOnlyList<string> ChuaXep);

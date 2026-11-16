@@ -68,6 +68,7 @@ describe('xếp lịch – kiểm xung đột phía client', () => {
       tenPhong: 'P.1',
       thuTu: 1,
       trangThai: 'DuKien',
+      coMinhChungChoDuyet: false,
     };
     expect(suatTuGoiY(l)).toMatchObject({ moi: true, ca: 2, hoiDongId: 3, svTrongDotId: 5 });
   });

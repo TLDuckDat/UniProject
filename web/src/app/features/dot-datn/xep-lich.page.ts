@@ -180,6 +180,7 @@ export function giayHhmmss(gio: string): string {
         </nz-select>
         <button nz-button (click)="moGoiY()">Gợi ý xếp</button>
         <button nz-button (click)="moDrawerCa()">Giờ các ca</button>
+        <a nz-button [routerLink]="['/dot-datn', id(), 'phien-bao-ve']">Phiên bảo vệ</a>
         <button
           nz-button
           nzType="primary"

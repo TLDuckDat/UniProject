@@ -224,7 +224,7 @@ public sealed class MoPhienTests(UpmApiFactory factory)
     [Fact]
     public async Task SV_nop_minh_chung_chi_chinh_chu_kiem_dinh_dang_va_chi_nop_mot_lan()
     {
-        var (lt, _, _, svIds) = await ChuanBiAsync(soSV: 1);
+        var (lt, c, _, svIds) = await ChuanBiAsync(soSV: 1);
         var lichId = await LichIdAsync(svIds[0]);
         var svClient = await SvClientAsync(lt, svIds[0]);
 
@@ -242,6 +242,10 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         Assert.NotNull(lich.MinhChungVangFileId);
         Assert.Equal("Ốm có giấy bác sĩ", lich.LyDoVang);
         Assert.Equal(factory.Clock.Today, lich.NgayNopMinhChung);
+
+        // Danh sách lịch của đợt báo buổi này đang có minh chứng chờ PĐT duyệt.
+        var dsLich = await lt.Doc<List<LichBaoVeItem>>(await c.Pdt.GetAsync($"/api/v1/dot-datn/{c.DotId}/lich-bao-ve", Ct));
+        Assert.True(dsLich.Single(x => x.Id == lichId).CoMinhChungChoDuyet);
 
         // Đã có minh chứng đang chờ → không nộp lại.
         await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(svClient, lichId, "Ốm", PdfMau), "UPM_MINH_CHUNG_DA_NOP");

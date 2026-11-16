@@ -32,7 +32,8 @@ public sealed class LichBaoVeService(
         return await db.LichBaoVe.AsNoTracking().Where(x => hoiDongIds.Contains(x.HoiDongId))
             .OrderBy(x => x.NgayBaoVe).ThenBy(x => x.Ca).ThenBy(x => x.HoiDongId).ThenBy(x => x.ThuTu)
             .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
-                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai))
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai,
+                x.MinhChungVangFileId != null && x.TrangThai == TrangThaiLichBaoVe.DuKien))
             .ToListAsync(ct);
     }
 
@@ -43,7 +44,8 @@ public sealed class LichBaoVeService(
         return await query.Where(x => x.HoiDong.DotId == dot.Id)
             .OrderBy(x => x.NgayBaoVe).ThenBy(x => x.Ca).ThenBy(x => x.HoiDongId).ThenBy(x => x.ThuTu)
             .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
-                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai))
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai,
+                x.MinhChungVangFileId != null && x.TrangThai == TrangThaiLichBaoVe.DuKien))
             .ToListAsync(ct);
     }
 
@@ -202,7 +204,8 @@ public sealed class LichBaoVeService(
 
         return await db.LichBaoVe.AsNoTracking().Where(x => x.Id == lichId)
             .Select(x => new LichBaoVeItem(x.Id, x.HoiDongId, x.HoiDong.MaHD, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV,
-                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai))
+                x.SVTrongDot.SinhVien.HoTen, x.PhongBaoVeId, x.PhongBaoVe.TenPhong, x.NgayBaoVe, x.Ca, x.ThuTu, x.TrangThai,
+                x.MinhChungVangFileId != null && x.TrangThai == TrangThaiLichBaoVe.DuKien))
             .SingleAsync(ct);
     }
 

@@ -4,6 +4,7 @@
 import { TrangThaiLichBaoVe } from '../models/trang-thai-lich-bao-ve';
 export interface LichBaoVeItem {
   ca: number;
+  coMinhChungChoDuyet: boolean;
   hoTen: string;
   hoiDongId: number;
   id: number;
