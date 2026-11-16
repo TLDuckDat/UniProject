@@ -221,6 +221,14 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Phần 11 – 11.6b: lỗi "Vitest failed to find the runner"
+
+- **Nguyên nhân (đã kiểm chứng bằng A/B/A)**: bộ nhớ đệm build bền vững của Angular (`web/.angular/cache`, bật mặc định) làm mọi spec báo `Vitest failed to find the runner` tại setup `angular:test-bed-init` (setup gọi `beforeEach` của Vitest ở cấp module khi `@vitest/runner` chưa có runner). Cùng 8 spec: cache bật → 8/8 lỗi; cache tắt (`NG_PERSISTENT_BUILD_CACHE=0`) → 8/8 xanh, 16 test. Lặp lại hai lần cho kết quả giống nhau.
+- **Đã loại trừ**: không có hai bản `@vitest/runner` (`npm ls` và tìm trên đĩa đều chỉ có một bản; bản trong cache không chứa `@vitest/runner` nào). Ghim `vitest 4.0.8` không phải nguyên nhân và đã bỏ; lockfile đã commit ghim `vitest 4.1.12`.
+- **Cách sửa**: `web/angular.json` → `cli.cache.enabled = false`. Đặt trong cấu hình (không phải biến môi trường hay script bọc) nên `npm test` chạy đúng ở mọi shell. Đánh đổi: `ng build`/`ng serve` không dùng cache đĩa (xem Nợ kỹ thuật).
+- **Chưa rõ**: vì sao cache gây lỗi. Không tìm thấy nội dung `init-testbed` trong cache, nên cơ chế bên trong chưa truy được. Khi nâng Angular/Vitest, thử bật lại và chạy `npm test` vài lần trước khi giữ.
+- **Kiểm chứng**: `npx npm@11 ci` từ lockfile đã commit; `npm test` 5/5 lần exit 0 (không biến môi trường).
+
 ### Phần 4 – rule engine
 
 - **Hàm tĩnh thuần + record đầu vào riêng** (không nhận entity EF trực tiếp, trừ factory `ThamSoQuyChe.Tu(RuleSet)` /
@@ -474,13 +482,17 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **C03 tạm dừng**: tạm dừng có thời hạn chưa làm. Hiện chỉ có xin dừng → RUT (Phần 9). Phần 13 làm luồng tạm dừng qua `DonTu` (loại tạm dừng) để BM/khoa duyệt, có ngày hết hạn và tự quay lại đúng trạng thái.
 - **Hồ sơ liêm chính (D11)**: khi điểm đạo văn vượt ngưỡng, hiện chỉ ghi nhận kết quả kiểm tra. Hồ sơ liêm chính (biểu mẫu, người mở, quy trình khoa/Phòng ĐT/hội đồng) chưa xây dựng, chờ BA trả lời câu hỏi Phần 10 về D11.
 
+## Việc dời sang Phần 15
+
+- **Nâng Angular 22 + NG-ZORRO 22**: nâng Node.js lên ≥ 22.22.3 (hoặc 24 LTS) rồi `ng update @angular/core@22 @angular/cli@22` và `ng-zorro-antd@22`. Phần 11 bỏ qua vì `node -v` = v22.21.0 < 22.22.3 (xem 11.6a, 11.6b).
+
 ## Nợ kỹ thuật
 - Màn hình PĐT chưa có chỗ nhập tay kết quả đạo văn (API `quyenNhapTayDaoVan` và `dao-van/cau-hinh` đã hỗ trợ; hiện form chỉ có ở tab Bộ môn).
 - [Phần 10b] ĐÃ XỬ LÝ: `FileDinhKem` đã có trong client sau khi chạy gen:api (mục 6b). Còn lại: UI SV chưa cho chọn file đính kèm DOCX.
 - [Phần 10b] Migration `TepDinhKemForeignKeys` thêm FK: DB dev/UAT đã có `FileId` mồ côi sẽ làm `database update` lỗi. Chạy truy vấn kiểm tra trước khi áp migration.
 - [Phần 10b] Cột `DongHDNhanXet` chưa có trong DTO `BaoCaoTienDoItem`: FE chưa hiển thị nhận xét đồng HD. Cần thêm vào DTO, chạy `npm run gen:api` rồi làm hiển thị trên tab GV. (Còn mở.)
 
-- Nâng Node.js lên ≥ 22.22.3 (hoặc 24 LTS) rồi `ng update @angular/core@22 @angular/cli@22` và `ng-zorro-antd@22`.
+- [Phần 11.6b] Bộ nhớ đệm build đĩa của Angular đang TẮT (`web/angular.json` → `cli.cache.enabled: false`) vì bật lại gây lỗi runner Vitest. Khi nâng Angular/Vitest, thử bật lại và chạy `npm test` nhiều lần để đo; `ng build`/`ng serve` chậm hơn một chút khi không có cache.
 - npm 10.9.4 lỗi `edgesOut` khi dựng cây phụ thuộc từ đầu (peer deps của vitest) – lần cài đầu dùng `npx npm@11 install`.
   Khi nâng Node/npm thì bỏ ghi chú trong README.
 - CSS NG-ZORRO đang nạp toàn bộ (`ng-zorro-antd.min.css`); tối ưu bằng cách chỉ import style các component dùng (Less) và hạ budget.
