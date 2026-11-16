@@ -1,0 +1,16 @@
+# UPM · API (ASP.NET Core 10). Build từ thư mục gốc repo: docker build -f Dockerfile.api -t upm-api .
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props Upm.sln ./
+COPY src/ src/
+RUN dotnet publish src/Upm.Api/Upm.Api.csproj -c Release -o /app/publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+# Production: không tự migrate (Database:MigrateOnStartup=false); migration chạy bằng script có kiểm soát (xem docs/TRIEN-KHAI.md).
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+USER app
+ENTRYPOINT ["dotnet", "Upm.Api.dll"]

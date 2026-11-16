@@ -1,0 +1,36 @@
+# UPM · triển khai (mẫu). Đặt biến trong .env.prod (không commit): MSSQL_SA_PASSWORD, Jwt__SigningKey (>= 32 byte), ConnectionStrings__Upm.
+# Chạy: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong .env.prod}
+    volumes:
+      - upm-sqlserver-prod:/var/opt/mssql
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      ConnectionStrings__Upm: ${ConnectionStrings__Upm:?Đặt chuỗi kết nối trong .env.prod}
+      Jwt__SigningKey: ${Jwt__SigningKey:?Đặt khóa ký JWT (>= 32 byte)}
+      Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN:-http://localhost}
+    depends_on:
+      - sqlserver
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  upm-sqlserver-prod:

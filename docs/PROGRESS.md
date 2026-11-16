@@ -54,7 +54,7 @@ PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
 - [ ] 15.1 Playwright E2E (web/e2e): trọn luồng một đợt (mở đợt → xét giao → đề tài → phân công → QĐ → 3 mốc + quyển → đọc duyệt có 1 ca sửa gấp → xét bảo vệ có 1 ca hoãn do nợ TC → HĐ chấm → chốt → bản cuối → hoàn tất) + luồng làm lại.
 - [ ] 15.2 Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
 - [ ] 15.3 Hiệu năng: seed 5.000 SV/đợt; job xét giao và xét bảo vệ < 2 phút; trang danh sách < 1 giây; ghi số đo vào PROGRESS.md.
-- [ ] 15.4 Đóng gói: Dockerfile API + web (Angular production qua nginx, fallback index.html), docker-compose.prod.yml, biến môi trường, migration chạy có kiểm soát (không tự chạy ở Production), hướng dẫn sao lưu DB. docs/TRIEN-KHAI.md cho Windows Server/IIS và Linux + Docker.
+- [~] 15.4 (một phần: `Dockerfile.api`, `web/Dockerfile`, `web/nginx.conf`, `docker-compose.prod.yml` (mẫu), `.dockerignore`, `docs/TRIEN-KHAI.md`; đã build hai image và smoke test; chưa kiểm stack compose đầy đủ, sao lưu/khôi phục, IIS, HTTPS) Đóng gói: Dockerfile API + web (Angular production qua nginx, fallback index.html), docker-compose.prod.yml, biến môi trường, migration chạy có kiểm soát (không tự chạy ở Production), hướng dẫn sao lưu DB. docs/TRIEN-KHAI.md cho Windows Server/IIS và Linux + Docker.
 - [ ] 15.5 docs/HUONG-DAN-SU-DUNG.md theo từng vai trò. Xử lý nợ kỹ thuật quan trọng còn lại. Nâng Angular 22 CHỈ khi `node -v` ≥ 22.22.3, nếu không thì giữ trong nợ.
 
 KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ cảnh mà chưa xong):
