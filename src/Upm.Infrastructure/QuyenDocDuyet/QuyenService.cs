@@ -268,8 +268,7 @@ public sealed class QuyenService(
     {
         ArgumentNullException.ThrowIfNull(request);
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await db.SVTrongDot.Include(x => x.CTDT).SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
-            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: true, ct);
         var pb = await BanMoiNhatAsync(hoSo.Id, ct) ?? throw Loi("UPM_QUYEN_CHUA_NOP", "Hồ sơ chưa có quyển nộp.");
         var ts = await ThamSoDaoVanAsync(hoSo, ct)
             ?? throw Loi("UPM_DAO_VAN_CHUA_BAT", "Khoa × chương trình chưa bật kiểm tra đạo văn (ThamSoDaoVan.Bat).");
@@ -285,8 +284,7 @@ public sealed class QuyenService(
     public async Task<CauHinhDaoVanItem> CauHinhDaoVanAsync(long svTrongDotId, CancellationToken ct = default)
     {
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await db.SVTrongDot.AsNoTracking().SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
-            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: false, ct);
         var ts = await ThamSoDaoVanAsync(hoSo, ct);
         return ts is null
             ? new CauHinhDaoVanItem(false, null, false)
@@ -324,8 +322,7 @@ public sealed class QuyenService(
     public async Task<BanBaoVeItem> DanhDauBanBaoVeAsync(long svTrongDotId, CancellationToken ct = default)
     {
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await db.SVTrongDot.SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
-            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: false, ct);
         // Bản bảo vệ phải là bản GVĐD đã đọc và đồng ý (D13).
         var doc = await db.KetQuaDocDuyet.AsNoTracking().Where(x => x.SVTrongDotId == hoSo.Id && x.KetQua == KetQuaDocDuyetLoai.DongY)
             .OrderByDescending(x => x.NgayQuyet).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct)
@@ -490,6 +487,18 @@ public sealed class QuyenService(
     }
 
     private sealed record HoSoGv(long Id, TrangThaiSVTrongDot TrangThai, long GiangVienId, long? BoMonGv);
+
+    /// <summary>Hồ sơ trong cơ sở được phép của PĐT/BM (cùng phạm vi cơ sở với <see cref="KiemTraXemHoSoAsync"/>). Ngoài cơ sở: không tìm thấy.</summary>
+    private async Task<SVTrongDot> HoSoTrongCoSoAsync(long svTrongDotId, bool kemCtdt, CancellationToken ct)
+    {
+        var q = await quyen.LayAsync(ct);
+        IQueryable<SVTrongDot> query = db.SVTrongDot.AsNoTracking();
+        if (kemCtdt) query = query.Include(x => x.CTDT);
+        var hoSo = await query.SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct);
+        if (hoSo is null || !q.CoSoDuocPhep.Contains(hoSo.CoSoId))
+            throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        return hoSo;
+    }
 
     private async Task KiemTraQuyenPhanCongAsync(CancellationToken ct)
     {

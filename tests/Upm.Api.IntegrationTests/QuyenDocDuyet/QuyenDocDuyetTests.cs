@@ -156,6 +156,22 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     }
 
     [Fact]
+    public async Task Dao_van_va_ban_bao_ve_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay()
+    {
+        // PĐT UTC2 (pdt.hcm) có quyền PĐT nhưng hồ sơ thuộc cơ sở Hà Nội: không được nhập tay, xem cấu hình, hay đánh dấu bản bảo vệ.
+        var pdtHn = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdtHn, Today(-1));
+        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "65HN005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen ngoai pham vi");
+        var pdtHcm = await Login("pdt.hcm");
+
+        await AssertLoiAsync(await pdtHcm.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
+            new NhapTayDaoVanRequest("Turnitin (khoa)", 35m), Json, Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+        await AssertLoiAsync(await pdtHcm.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+        await AssertLoiAsync(await pdtHcm.PostAsync($"/api/v1/svtrongdot/{hoSo}/ban-bao-ve", null, Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+    }
+
+    [Fact]
     public async Task D11_Dao_van_vuot_nguong_chan_bao_ve()
     {
         var pdt = await Login("pdt.hn");

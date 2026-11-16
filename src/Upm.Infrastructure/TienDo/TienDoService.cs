@@ -274,6 +274,9 @@ public sealed class TienDoService(
         if (don.TrangThai != TrangThaiDonTu.ChoXuLy) throw Loi("UPM_DON_DA_XU_LY", "Đơn đã được xử lý.");
         var q = await quyen.LayAsync(ct);
         var laBm = q.CoQuyen(Quyen.PhanCongQuanLy);
+        // Trưởng BM chỉ xử lý đơn của hồ sơ trong cơ sở được phép (cùng phạm vi cơ sở với KiemTraXemHoSoAsync); ngoài cơ sở coi như không tìm thấy.
+        if (laBm && !q.CoSoDuocPhep.Contains(don.SVTrongDot.CoSoId))
+            throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn tiến độ trong cơ sở của bạn.");
         if (don.LoaiDon == LoaiDon.XinDung && !laBm)
             throw Loi("UPM_PERMISSION_DENIED", "Chỉ Trưởng Bộ môn duyệt đơn xin dừng.");
         if (don.LoaiDon == LoaiDon.GiaHan && !laBm) await KiemTraLaGvhdAsync(don.SVTrongDotId, ct);

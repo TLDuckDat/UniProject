@@ -52,7 +52,7 @@ PHẦN 14 – DASHBOARD & BÁO CÁO
 
 PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
 - [ ] 15.1 Playwright E2E (web/e2e): trọn luồng một đợt (mở đợt → xét giao → đề tài → phân công → QĐ → 3 mốc + quyển → đọc duyệt có 1 ca sửa gấp → xét bảo vệ có 1 ca hoãn do nợ TC → HĐ chấm → chốt → bản cuối → hoàn tất) + luồng làm lại.
-- [~] 15.2 (một phần: `EndpointPhanQuyenTests` liệt kê mọi endpoint, endpoint mới thiếu phân quyền thì đỏ; còn 22 endpoint "chỉ cần đăng nhập" chưa rà soát, ghi ở Vấn đề mở bảo mật; chưa làm: IDOR mở rộng trên PhienBanQuyen, header bảo mật ở API, bộ đếm đăng nhập sai sang SQL Server) Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
+- [~] 15.2 (đã làm: `EndpointPhanQuyenTests` liệt kê mọi endpoint, không còn danh sách nợ; đã rà soát 22 endpoint "chỉ cần đăng nhập", vá 2 lỗ hổng phạm vi cơ sở: đạo văn/bản bảo vệ (`QuyenService.HoSoTrongCoSoAsync`) và duyệt đơn tiến độ của BM (`TienDoService.DuyetDonAsync`). Chưa làm: IDOR mở rộng trên PhienBanQuyen, header bảo mật ở API, bộ đếm đăng nhập sai sang SQL Server) Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
 - [ ] 15.3 Hiệu năng: seed 5.000 SV/đợt; job xét giao và xét bảo vệ < 2 phút; trang danh sách < 1 giây; ghi số đo vào PROGRESS.md.
 - [~] 15.4 (một phần: `Dockerfile.api`, `web/Dockerfile`, `web/nginx.conf`, `docker-compose.prod.yml` (mẫu), `.dockerignore`, `docs/TRIEN-KHAI.md`; đã build hai image và smoke test; chưa kiểm stack compose đầy đủ, sao lưu/khôi phục, IIS, HTTPS) Đóng gói: Dockerfile API + web (Angular production qua nginx, fallback index.html), docker-compose.prod.yml, biến môi trường, migration chạy có kiểm soát (không tự chạy ở Production), hướng dẫn sao lưu DB. docs/TRIEN-KHAI.md cho Windows Server/IIS và Linux + Docker.
 - [ ] 15.5 docs/HUONG-DAN-SU-DUNG.md theo từng vai trò. Xử lý nợ kỹ thuật quan trọng còn lại. Nâng Angular 22 CHỈ khi `node -v` ≥ 22.22.3, nếu không thì giữ trong nợ.
@@ -62,6 +62,8 @@ KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ c�
 
 ## Quyết định tạm – cần BA xác nhận
 
+- **[15.2] Phạm vi của Trưởng BM là CƠ SỞ, không phải khoa của SV**: BM xử lý đạo văn, đánh dấu bản bảo vệ và duyệt đơn tiến độ cho hồ sơ trong cơ sở được phép (như `KiemTraXemHoSoAsync`), KHÔNG lọc theo khoa của SV. Lý do: seed và test hiện có để BM khoa CT (`tbm.cau.hn`) xử lý SV khoa KT trong cùng cơ sở; thử lọc theo khoa làm đỏ 4 test. Câu hỏi cho BA: BM có được xử lý hồ sơ SV khác khoa, nếu đề tài thuộc bộ môn của mình không? Nếu không, cần lọc theo `DeTai.BoMonId` hoặc khoa và sửa các test tương ứng.
+- **[15.2] Danh mục đề tài đã duyệt cho SV**: `GET de-tai?dotId=` cho SV trả đề tài ĐÃ DUYỆT của đợt bất kỳ (không kiểm cơ sở hay hồ sơ của SV). Giữ như hiện tại (đề tài đã duyệt là danh mục mở). Cần BA xác nhận có giới hạn theo cơ sở/đợt của SV không.
 - **[12.5] Điểm quá trình**: GVHD lấy từ `YKienGVHD.DiemGVHD` mới nhất, GVĐD lấy từ `KetQuaDocDuyet.DiemGVDD` mới nhất (có điểm). Thiếu một trong hai thì KHÔNG cho chốt (`UPM_CHOT_KHONG_DU_DIEU_KIEN`). Chưa rõ BA có muốn điểm QT lấy từ nguồn khác không.
 - **[12.2] Điểm quá trình của SV vắng không lý do** ghi 0 (không có nguồn). Kết quả KHÔNG ĐẠT vẫn đúng vì QT tối đa < 5,5 khi BV = 0.
 - **[12.6] Sửa điểm sau chốt** không được làm đổi đạt/không đạt (`UPM_SUA_DIEM_DOI_KET_QUA`); chưa có quy trình chuyển trạng thái cho trường hợp đó.
@@ -572,7 +574,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 
 ## Vấn đề mở
 
-- **Bảo mật – 22 endpoint chỉ kiểm đăng nhập (phát hiện bởi `EndpointPhanQuyenTests`, 15.2)**: các endpoint này không có `[CoQuyen]` và chưa được xác nhận là đã kiểm phạm vi trong service. Danh sách đầy đủ là `NoChoRaSoat` trong `tests/Upm.Api.IntegrationTests/PhanQuyen/EndpointPhanQuyenTests.cs`: de-tai (3), quyen lich-su / dao-van (2) / kiem-tra-bao-ve / ban-bao-ve / quyen tai, tien-do moc (2) / don (2) / thong-bao (2), phieu-giao-nhiem-vu (2), workflow dinh-nghia, lich-su-trang-thai, chuyen-hop-le, chuyen-trang-thai, lam-lai. Việc cần làm: rà từng endpoint, thêm `[CoQuyen]` hoặc kiểm phạm vi trong service kèm test, rồi xóa khỏi danh sách. Danh sách không được mở rộng.
+- **Bảo mật – 22 endpoint chỉ kiểm đăng nhập (15.2): ĐÃ RÀ SOÁT.** Kết quả: 19 endpoint đã có kiểm phạm vi/vai trò trong service (ghi trong `EndpointPhanQuyenTests`, mục `ChiCanDangNhap` theo tên và `ChiCanDangNhapTheoDuongDan` cho workflow). 3 lỗ hổng đã vá: (1) `dao-van/nhap-tay`, `dao-van/cau-hinh`, `ban-bao-ve`: chỉ kiểm vai trò, không kiểm cơ sở của hồ sơ → nay dùng `HoSoTrongCoSoAsync`, ngoài cơ sở trả `UPM_DOT_HO_SO_NOT_FOUND` (test `Dao_van_va_ban_bao_ve_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay`); (2) `tien-do/don/{id}/duyet` của BM: không kiểm phạm vi hồ sơ → nay kiểm cơ sở được phép (`UPM_DON_NOT_FOUND`). Danh sách `NoChoRaSoat` đã bỏ; danh sách không còn nợ. Test cho lỗ hổng (2) CHƯA có: seed không có BM ở cơ sở HCM (xem Nợ kỹ thuật).
 
 - **Vitest, bằng chứng mới (phiên 12.8)**: thêm `[routerLink]` tới route mới (`cham-diem`) vào `chi-tiet-dot.page.ts` hoặc `xep-lich.page.ts` làm lỗi "failed to find the runner" tái lập 2/2 lần trên cùng mã; gỡ các liên kết đó thì `npm test` 86/86. Gỡ riêng route lazy thì không đổi kết quả. Vì vậy các liên kết tới trang mới chưa được đặt; trang vẫn mở được bằng URL. Nên điều tra thứ tự nạp chunk của bundle test (esbuild) trước khi thêm liên kết lần nữa.
 
@@ -588,6 +590,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Nâng Angular 22 + NG-ZORRO 22**: nâng Node.js lên ≥ 22.22.3 (hoặc 24 LTS) rồi `ng update @angular/core@22 @angular/cli@22` và `ng-zorro-antd@22`. Phần 11 bỏ qua vì `node -v` = v22.21.0 < 22.22.3 (xem 11.6a, 11.6b).
 
 ## Nợ kỹ thuật
+- [15.2] Chưa có test cho phạm vi cơ sở của BM khi duyệt đơn tiến độ (`TienDoService.DuyetDonAsync`, nhánh BM): seed chỉ có BM ở HN (`tbm.cau.hn`). Thêm test khi seed có BM ở HCM (hoặc tài khoản kiểm thử riêng).
 - Màn hình PĐT chưa có chỗ nhập tay kết quả đạo văn (API `quyenNhapTayDaoVan` và `dao-van/cau-hinh` đã hỗ trợ; hiện form chỉ có ở tab Bộ môn).
 - [Phần 10b] ĐÃ XỬ LÝ: `FileDinhKem` đã có trong client sau khi chạy gen:api (mục 6b). Còn lại: UI SV chưa cho chọn file đính kèm DOCX.
 - [Phần 10b] Migration `TepDinhKemForeignKeys` thêm FK: DB dev/UAT đã có `FileId` mồ côi sẽ làm `database update` lỗi. Chạy truy vấn kiểm tra trước khi áp migration.

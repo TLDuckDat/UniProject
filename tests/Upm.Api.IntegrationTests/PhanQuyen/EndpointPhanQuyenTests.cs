@@ -8,8 +8,8 @@ namespace Upm.Api.IntegrationTests.PhanQuyen;
 /// <summary>
 /// Phần 15.2 · Mọi endpoint phải thuộc MỘT trong các nhóm: có phân quyền khai báo (<c>[CoQuyen]</c>, policy),
 /// công khai có chủ đích (<c>[AllowAnonymous]</c>), chỉ cần đăng nhập và phạm vi kiểm trong service (đã rà soát),
-/// hoặc nằm trong <see cref="NoChoRaSoat"/> (nợ bảo mật đã ghi nhận trong PROGRESS, chưa rà soát).
-/// Endpoint mới không thuộc nhóm nào sẽ làm test đỏ. Danh sách nợ chỉ được THU HẸP khi rà soát xong.
+/// hoặc nằm trong danh sách đã rà soát (theo tên endpoint, hoặc theo đường dẫn khi endpoint không có tên).
+/// Endpoint mới không thuộc nhóm nào sẽ làm test đỏ. Không còn nợ "chưa rà soát" sau Phần 15.2.
 /// </summary>
 [Collection(SharedApiFixture.Name)]
 public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
@@ -33,36 +33,37 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
         "svLamLai",               // (đổi tên thành dang-ky-lam-lai) SV chính chủ
         "hoiDongMoPhien",         // quyền HĐ kiểm trong MoPhienService (Chủ tịch/Thư ký của chính HĐ, PĐT, Giáo vụ)
         "tepTai",                 // tải tệp: ITruyCapTepService kiểm quyền theo đối tượng sở hữu tệp
+        // Phần 15.2 (rà soát 22 endpoint cũ, theo tên endpoint):
+        "deTaiDanhSach",          // SV: chỉ đề tài đã duyệt; người khác: LocAsync theo cơ sở/khoa (DeTaiService.DanhSachAsync)
+        "deTaiDanhSachDot",       // đợt trong cơ sở được phép, hoặc đợt có hồ sơ của chính SV
+        "deTaiBoMon",             // CoSoCuaDotAsync: cơ sở được phép, hoặc SV có hồ sơ trong đợt
+        "quyenLichSu",            // KiemTraXemHoSoAsync: chính chủ, GVHD/GVĐD còn hiệu lực, PĐT/BM trong cơ sở
+        "quyenKiemTraBaoVe",      // KiemTraXemHoSoAsync (như trên)
+        "quyenNhapTayDaoVan",     // PĐT/BM + hồ sơ trong cơ sở được phép (HoSoTrongCoSoAsync); ngoài cơ sở → UPM_DOT_HO_SO_NOT_FOUND
+        "quyenCauHinhDaoVan",     // như trên
+        "quyenDanhDauBanBaoVe",   // như trên, cộng D13 (GVĐD đã đồng ý)
+        "quyenTaiPhienBan",       // ITruyCapTepService.KiemTraTruyCapAsync: nhánh PhienBanQuyen.FileId
+        "tienDoMocDanhSach",      // KiemTraTruyCapDotAsync
+        "tienDoMocCapNhat",       // DotQuanLy/PhanCong trong cơ sở được phép (CapNhatMocAsync)
+        "tienDoDonDanhSach",      // theo GV hoặc khoa (DanhSachDonAsync)
+        "tienDoDuyetDon",         // BM: đơn trong cơ sở được phép; GVHD cho đơn gia hạn: KiemTraLaGvhdAsync
+        "thongBaoDanhSach",       // theo TaiKhoanId hiện tại
+        "thongBaoDaDoc",          // theo TaiKhoanId hiện tại
+        "phieuGiaoLay",           // KiemTraXemHoSoAsync (chính chủ, GVHD, PĐT/BM trong cơ sở)
+        "phieuGiaoPdf",           // dùng LayPhieuAsync (như trên)
+        "phieuGiaoLuu",           // LayHoSoAsync (phạm vi) + KiemTraLaGvhdAsync: chỉ GVHD còn hiệu lực lập phiếu
     ];
 
     /// <summary>
-    /// NỢ BẢO MẬT (ghi nhận Phần 15.2): endpoint chỉ kiểm đăng nhập mà chưa rõ phạm vi/quyền có được kiểm trong service hay không.
-    /// Danh sách chỉ được thu hẹp sau khi rà soát từng endpoint. KHÔNG thêm endpoint mới vào đây.
+    /// Endpoint KHÔNG có tên (WorkflowController) đã rà soát, khai báo theo đường dẫn. Mỗi đường dẫn chỉ có đúng một method.
     /// </summary>
-    private static readonly HashSet<string> NoChoRaSoat =
+    private static readonly HashSet<string> ChiCanDangNhapTheoDuongDan =
     [
-        "api/v1/de-tai",
-        "api/v1/de-tai/dot",
-        "api/v1/de-tai/bo-mon",
-        "api/v1/svtrongdot/{id:long}/quyen/lich-su",
-        "api/v1/svtrongdot/{id:long}/dao-van/nhap-tay",
-        "api/v1/svtrongdot/{id:long}/dao-van/cau-hinh",
-        "api/v1/svtrongdot/{id:long}/kiem-tra-bao-ve",
-        "api/v1/svtrongdot/{id:long}/ban-bao-ve",
-        "api/v1/quyen/{id:long}/tai",
-        "api/v1/tien-do/moc",
-        "api/v1/tien-do/moc/{id:long}",
-        "api/v1/tien-do/don",
-        "api/v1/tien-do/don/{id:long}/duyet",
-        "api/v1/tien-do/thong-bao",
-        "api/v1/tien-do/thong-bao/{id:long}/doc",
-        "api/v1/svtrongdot/{id:long}/phieu-giao-nhiem-vu",
-        "api/v1/svtrongdot/{id:long}/phieu-giao-nhiem-vu/pdf",
-        "api/v1/workflow/dinh-nghia",
-        "api/v1/svtrongdot/{id:long}/lich-su-trang-thai",
-        "api/v1/svtrongdot/{id:long}/chuyen-hop-le",
-        "api/v1/svtrongdot/{id:long}/chuyen-trang-thai",
-        "api/v1/svtrongdot/{id:long}/lam-lai",
+        "api/v1/workflow/dinh-nghia",                     // định nghĩa tĩnh T01–T22 (DATNWorkflow.DinhNghia), không có dữ liệu hồ sơ
+        "api/v1/svtrongdot/{id:long}/lich-su-trang-thai", // WorkflowRepository.LayLichSuAsync: LocAsync theo cơ sở/khoa
+        "api/v1/svtrongdot/{id:long}/chuyen-hop-le",      // LayHoSoBatBuocAsync: phạm vi + GV còn hiệu lực trên hồ sơ
+        "api/v1/svtrongdot/{id:long}/chuyen-trang-thai",  // cùng LayHoSoBatBuocAsync; DATNWorkflow.Transition kiểm quyền từng chuyển
+        "api/v1/svtrongdot/{id:long}/lam-lai",            // PĐT/QTHT; đợt mới cùng cơ sở với hồ sơ cũ và trong quyền cơ sở
     ];
 
     [Fact]
@@ -76,7 +77,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
             if (e.Metadata.GetOrderedMetadata<IAuthorizeData>().Count > 0) continue;
             var ten = e.Metadata.GetMetadata<EndpointNameMetadata>()?.EndpointName;
             if (ten is not null && ChiCanDangNhap.Contains(ten)) continue;
-            if (NoChoRaSoat.Contains(e.RoutePattern.RawText ?? "")) continue;
+            if (ChiCanDangNhapTheoDuongDan.Contains(e.RoutePattern.RawText ?? "")) continue;
             chuaPhanLoai.Add($"{e.RoutePattern.RawText} [{ten ?? "(không tên)"}]");
         }
         Assert.True(chuaPhanLoai.Count == 0,
