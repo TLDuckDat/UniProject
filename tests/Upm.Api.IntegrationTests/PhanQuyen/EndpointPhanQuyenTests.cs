@@ -39,14 +39,14 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
         "deTaiBoMon",             // CoSoCuaDotAsync: cơ sở được phép, hoặc SV có hồ sơ trong đợt
         "quyenLichSu",            // KiemTraXemHoSoAsync: chính chủ, GVHD/GVĐD còn hiệu lực, PĐT/BM trong cơ sở
         "quyenKiemTraBaoVe",      // KiemTraXemHoSoAsync (như trên)
-        "quyenNhapTayDaoVan",     // PĐT/BM + hồ sơ trong cơ sở được phép (HoSoTrongCoSoAsync); ngoài cơ sở → UPM_DOT_HO_SO_NOT_FOUND
+        "quyenNhapTayDaoVan",     // PĐT/BM + hồ sơ trong phạm vi (HoSoTrongPhamViAsync: cơ sở cho PĐT, bộ môn cho BM); ngoài phạm vi → UPM_DOT_HO_SO_NOT_FOUND
         "quyenCauHinhDaoVan",     // như trên
         "quyenDanhDauBanBaoVe",   // như trên, cộng D13 (GVĐD đã đồng ý)
         "quyenTaiPhienBan",       // ITruyCapTepService.KiemTraTruyCapAsync: nhánh PhienBanQuyen.FileId
         "tienDoMocDanhSach",      // KiemTraTruyCapDotAsync
         "tienDoMocCapNhat",       // DotQuanLy/PhanCong trong cơ sở được phép (CapNhatMocAsync)
         "tienDoDonDanhSach",      // theo GV hoặc khoa (DanhSachDonAsync)
-        "tienDoDuyetDon",         // BM: đơn trong cơ sở được phép; GVHD cho đơn gia hạn: KiemTraLaGvhdAsync
+        "tienDoDuyetDon",         // BM: đơn trong phạm vi bộ môn (BA 15.2); GVHD cho đơn gia hạn: KiemTraLaGvhdAsync
         "thongBaoDanhSach",       // theo TaiKhoanId hiện tại
         "thongBaoDaDoc",          // theo TaiKhoanId hiện tại
         "phieuGiaoLay",           // KiemTraXemHoSoAsync (chính chủ, GVHD, PĐT/BM trong cơ sở)

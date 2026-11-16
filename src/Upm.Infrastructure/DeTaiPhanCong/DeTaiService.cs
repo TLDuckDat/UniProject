@@ -370,6 +370,9 @@ public sealed class DeTaiService(
             var deTai = await db.DeTai.SingleOrDefaultAsync(x => x.Id == deTaiId && x.DotId == hoSo.DotId
                 && x.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet, ct)
                 ?? throw Loi("UPM_DE_TAI_KHONG_HOP_LE", "Đề tài phải đã được duyệt và thuộc cùng đợt.");
+            // BA (15.2): Trưởng BM chỉ gắn đề tài thuộc bộ môn của mình vào hồ sơ.
+            if (laBoMon && !(await quyen.LayAsync(ct)).PhamVi([VaiTroMa.TruongBoMon]).BoMonIds.Contains(deTai.BoMonId))
+                throw Loi("UPM_DE_TAI_KHONG_HOP_LE", "Đề tài phải thuộc bộ môn của bạn.");
             if (hoSo.DeTaiId is null)
             {
                 if (await SoSVDangCoAsync(deTaiId, hoSo.Id, ct) >= deTai.MaxSV)
@@ -402,8 +405,7 @@ public sealed class DeTaiService(
     public async Task<PhanCongDotItem> PhanCongDotAsync(long dotId, CancellationToken ct = default)
     {
         await KiemTraQuyenAsync(Quyen.PhanCongQuanLy, ct);
-        var khoa = await KhoaBmAsync(ct);
-        var hoSos = db.SVTrongDot.AsNoTracking().Where(x => x.DotId == dotId && (khoa == null || khoa.Contains(x.CTDT.KhoaId)));
+        var hoSos = (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct)).Where(x => x.DotId == dotId);
         var ds = await HoSoPhanCongAsync(hoSos, ct);
         var gvs = await (await scope.LocAsync(db.GiangVien.AsNoTracking(), [VaiTroMa.TruongBoMon], ct))
             .Where(x => x.ConHoatDong)
@@ -424,9 +426,9 @@ public sealed class DeTaiService(
     {
         await KiemTraQuyenAsync(Quyen.PhanCongQuanLy, ct);
         // B05: chỉ GỢI Ý – không ghi gì; Trưởng BM xác nhận bằng phân công thường.
-        var khoaGoiY = await KhoaBmAsync(ct);
-        var chuaGvhd = await db.SVTrongDot.AsNoTracking()
-            .Where(x => (khoaGoiY == null || khoaGoiY.Contains(x.CTDT.KhoaId)) && x.DotId == dotId && (x.TrangThai == TrangThaiSVTrongDot.CHO_XET || x.TrangThai == TrangThaiSVTrongDot.DA_GIAO)
+        var hoSoBm = await scope.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct);
+        var chuaGvhd = await hoSoBm
+            .Where(x => x.DotId == dotId && (x.TrangThai == TrangThaiSVTrongDot.CHO_XET || x.TrangThai == TrangThaiSVTrongDot.DA_GIAO)
                 && !db.PhanCong.Any(p => p.SVTrongDotId == x.Id && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null))
             .OrderBy(x => x.SinhVien.MaSV)
             .Select(x => new { x.Id, x.SinhVienId, x.DeTaiId, x.SinhVien.MaSV, x.SinhVien.HoTen })
@@ -513,9 +515,9 @@ public sealed class DeTaiService(
     public async Task<IReadOnlyList<DonDieuChinhItem>> DanhSachDonDieuChinhAsync(long dotId, CancellationToken ct = default)
     {
         await KiemTraQuyenAsync(Quyen.PhanCongQuanLy, ct);
-        var khoa = await KhoaBmAsync(ct);
+        var hoSoBmIds = (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct)).Select(h => h.Id);
         var query = db.DonTu.AsNoTracking()
-            .Where(x => (khoa == null || khoa.Contains(x.SVTrongDot.CTDT.KhoaId)) && x.SVTrongDot.DotId == dotId && (x.LoaiDon == LoaiDon.DoiGVHD || x.LoaiDon == LoaiDon.DoiDeTai));
+            .Where(x => hoSoBmIds.Contains(x.SVTrongDotId) && x.SVTrongDot.DotId == dotId && (x.LoaiDon == LoaiDon.DoiGVHD || x.LoaiDon == LoaiDon.DoiDeTai));
         var rows = await query.OrderByDescending(x => x.NgayGui).ThenByDescending(x => x.Id)
             .Select(x => new
             {
@@ -541,8 +543,8 @@ public sealed class DeTaiService(
     {
         ArgumentNullException.ThrowIfNull(request);
         await KiemTraQuyenAsync(Quyen.PhanCongQuanLy, ct);
-        var khoaDon = await KhoaBmAsync(ct);
-        var don = await db.DonTu.Where(x => khoaDon == null || khoaDon.Contains(x.SVTrongDot.CTDT.KhoaId))
+        var hoSoBmIds = await (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct)).Select(h => h.Id).ToListAsync(ct);
+        var don = await db.DonTu.Where(x => hoSoBmIds.Contains(x.SVTrongDotId))
             .SingleOrDefaultAsync(x => x.Id == donTuId && (x.LoaiDon == LoaiDon.DoiGVHD || x.LoaiDon == LoaiDon.DoiDeTai), ct)
             ?? throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn điều chỉnh trong phạm vi được phép.");
         if (don.TrangThai != TrangThaiDonTu.ChoXuLy) throw Loi("UPM_DON_DA_XU_LY", "Đơn đã được xử lý.");
@@ -721,23 +723,11 @@ public sealed class DeTaiService(
         await db.SVTrongDot.CountAsync(x => x.DeTaiId == deTaiId && (boQuaHoSo == null || x.Id != boQuaHoSo), ct);
 
     /// <summary>
-    /// Khoa mà Trưởng BM được quản lý (null = toàn hệ thống). Hồ sơ SV không có cột bộ môn nên BM thấy SV theo khoa
-    /// (đúng phạm vi khoa của Phần 3; phân công theo bộ môn qua đề tài / GV).
+    /// Hồ sơ trong phạm vi Trưởng BM (BA 15.2, chốt trong ScopeFilter): đề tài thuộc bộ môn của mình; hồ sơ chưa có đề tài thì theo khoa của SV.
     /// </summary>
-    private async Task<long[]?> KhoaBmAsync(CancellationToken ct)
-    {
-        var pv = (await quyen.LayAsync(ct)).PhamVi([VaiTroMa.TruongBoMon]);
-        if (pv.ToanHeThong) return null;
-        // Vai trò gắn bộ môn không mang KhoaId trong PhamViTruyCap → lấy khoa của các bộ môn đó.
-        var boMonIds = pv.BoMonIds.ToArray();
-        var khoaTuBoMon = await db.BoMon.AsNoTracking().Where(b => boMonIds.Contains(b.Id)).Select(b => b.KhoaId).ToArrayAsync(ct);
-        return pv.KhoaIds.Concat(khoaTuBoMon).Distinct().ToArray();
-    }
-
     private async Task<SVTrongDot> HoSoBoMonAsync(long id, CancellationToken ct)
     {
-        var khoa = await KhoaBmAsync(ct);
-        return await db.SVTrongDot.Where(x => x.Id == id && (khoa == null || khoa.Contains(x.CTDT.KhoaId))).SingleOrDefaultAsync(ct)
+        return await (await scope.LocAsync(db.SVTrongDot.AsQueryable(), [VaiTroMa.TruongBoMon], ct)).Where(x => x.Id == id).SingleOrDefaultAsync(ct)
             ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ trong phạm vi bộ môn của bạn.");
     }
 

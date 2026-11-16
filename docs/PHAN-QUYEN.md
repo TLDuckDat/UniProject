@@ -40,8 +40,9 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
    (`PhanCong.QuanLy`) hay chỉ duyệt đề tài (`DeTai.Duyet` – đang cấp tạm)? GV thường có xem danh sách SV cả khoa
    (`SinhVien.Xem` – đang cấp tạm theo phạm vi khoa) hay chỉ SV mình hướng dẫn/đọc duyệt?
 2. **Đăng nhập**: trường có SSO (CAS/LDAP/Microsoft 365) cần tích hợp không? Chính sách mật khẩu, khóa tài khoản?
-3. **Trưởng Bộ môn** có được xem toàn bộ SV của khoa (để phân công) hay chỉ SV đã được gán vào bộ môn?
-   (Hiện phạm vi bộ môn không thấy SV qua tra cứu – chỉ thấy qua phân công.)
+3. **Đã trả lời (BA, Phần 15.2)**: Trưởng Bộ môn chỉ xử lý hồ sơ có đề tài thuộc bộ môn của mình; hồ sơ chưa có đề tài thì theo khoa của SV.
+   Áp dụng trong `ScopeFilter` (cho `SVTrongDot`) và mọi chỗ lọc BM: phân công, đạo văn (nhập tay/cấu hình), bản bảo vệ, đơn tiến độ, đơn điều chỉnh.
+   Phân công: đề tài gắn vào hồ sơ phải thuộc bộ môn của người phân công (B05).
 
 Ngoài ra: Quản trị có cần xem dữ liệu SV (`SinhVien.Xem` ✔⚠) hay chỉ quản trị hệ thống? Phòng ĐT có xem toàn bộ
 AuditLog của cơ sở (`AuditLog.Xem` ✔⚠)?
@@ -75,8 +76,8 @@ Từ chối theo đối tượng luôn là 403, không dùng 404 hay 422, để 
 
 Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và `QuyenService`):
 
-- **Phiếu và báo cáo tiến độ**: SV chính chủ, GVHD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. GVĐD và đồng HD không xem.
-- **Quyển (phiên bản)**: SV chính chủ, GVHD và GVĐD còn hiệu lực, PĐT hoặc Trưởng BM trong cơ sở. Đồng HD không đọc quyển.
+- **Phiếu và báo cáo tiến độ**: SV chính chủ, GVHD còn hiệu lực, PĐT trong cơ sở, Trưởng BM trong phạm vi bộ môn (mục 2, câu 3). GVĐD và đồng HD không xem.
+- **Quyển (phiên bản)**: SV chính chủ, GVHD và GVĐD còn hiệu lực, PĐT trong cơ sở, Trưởng BM trong phạm vi bộ môn (mục 2, câu 3). Đồng HD không đọc quyển.
 - **Đồng hướng dẫn**: chỉ nhận xét báo cáo tiến độ, ghi vào cột `DongHDNhanXet` (không ghi đè nhận xét GVHD). Không chấm điểm.
 - **Tệp đính kèm** (`GET api/v1/tep/{id}`, `GET api/v1/quyen/{id}/tai`): kiểm theo đối tượng sở hữu qua `ITruyCapTepService`. Báo cáo: thêm đồng HD để nhận xét. Biên bản và quyết định: chỉ PĐT hoặc Trưởng BM trong cơ sở. Tệp không gắn đối tượng nào → 422 `UPM_TEP_NOT_FOUND`.
 

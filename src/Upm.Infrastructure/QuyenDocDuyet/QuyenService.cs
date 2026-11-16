@@ -43,7 +43,8 @@ public sealed class QuyenService(
     IOptions<TepOptions> tepOptions,
     IOptions<QuyenOptions> quyenOptions,
     IPlagiarismChecker checker,
-    Upm.Application.Files.ITruyCapTepService truyCapTep) : IQuyenService
+    Upm.Application.Files.ITruyCapTepService truyCapTep,
+    IScopeFilter scopeFilter) : IQuyenService
 {
     private static readonly string[] DinhDangQuyenCho = [".pdf", ".docx"];
 
@@ -268,7 +269,7 @@ public sealed class QuyenService(
     {
         ArgumentNullException.ThrowIfNull(request);
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: true, ct);
+        var hoSo = await HoSoTrongPhamViAsync(svTrongDotId, kemCtdt: true, ct);
         var pb = await BanMoiNhatAsync(hoSo.Id, ct) ?? throw Loi("UPM_QUYEN_CHUA_NOP", "Hồ sơ chưa có quyển nộp.");
         var ts = await ThamSoDaoVanAsync(hoSo, ct)
             ?? throw Loi("UPM_DAO_VAN_CHUA_BAT", "Khoa × chương trình chưa bật kiểm tra đạo văn (ThamSoDaoVan.Bat).");
@@ -284,7 +285,7 @@ public sealed class QuyenService(
     public async Task<CauHinhDaoVanItem> CauHinhDaoVanAsync(long svTrongDotId, CancellationToken ct = default)
     {
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: false, ct);
+        var hoSo = await HoSoTrongPhamViAsync(svTrongDotId, kemCtdt: false, ct);
         var ts = await ThamSoDaoVanAsync(hoSo, ct);
         return ts is null
             ? new CauHinhDaoVanItem(false, null, false)
@@ -322,7 +323,7 @@ public sealed class QuyenService(
     public async Task<BanBaoVeItem> DanhDauBanBaoVeAsync(long svTrongDotId, CancellationToken ct = default)
     {
         await KiemTraQuyenPhanCongAsync(ct);
-        var hoSo = await HoSoTrongCoSoAsync(svTrongDotId, kemCtdt: false, ct);
+        var hoSo = await HoSoTrongPhamViAsync(svTrongDotId, kemCtdt: false, ct);
         // Bản bảo vệ phải là bản GVĐD đã đọc và đồng ý (D13).
         var doc = await db.KetQuaDocDuyet.AsNoTracking().Where(x => x.SVTrongDotId == hoSo.Id && x.KetQua == KetQuaDocDuyetLoai.DongY)
             .OrderByDescending(x => x.NgayQuyet).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct)
@@ -339,9 +340,8 @@ public sealed class QuyenService(
     public async Task<IReadOnlyList<GvddTreHanItem>> GvddTreHanAsync(long dotId, CancellationToken ct = default)
     {
         await KiemTraQuyenPhanCongAsync(ct);
-        var khoa = await KhoaBmAsync(ct);
-        var hoSos = await db.SVTrongDot.AsNoTracking()
-            .Where(x => x.DotId == dotId && x.TrangThai == TrangThaiSVTrongDot.DA_NOP_QUYEN && (khoa == null || khoa.Contains(x.CTDT.KhoaId)))
+        var hoSos = await (await scopeFilter.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct))
+            .Where(x => x.DotId == dotId && x.TrangThai == TrangThaiSVTrongDot.DA_NOP_QUYEN)
             .Select(x => new { x.Id, x.SinhVien.MaSV, x.SinhVien.HoTen }).ToListAsync(ct);
         var ketQua = new List<GvddTreHanItem>();
         foreach (var h in hoSos)
@@ -363,8 +363,8 @@ public sealed class QuyenService(
     {
         ArgumentNullException.ThrowIfNull(request);
         await KiemTraQuyenPhanCongAsync(ct);
-        var khoa = await KhoaBmAsync(ct);
-        var hoSo = await db.SVTrongDot.SingleOrDefaultAsync(x => x.Id == svTrongDotId && (khoa == null || khoa.Contains(x.CTDT.KhoaId)), ct)
+        var hoSo = await (await scopeFilter.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct))
+            .SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
             ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ trong phạm vi bộ môn của bạn.");
         var pb = await BanMoiNhatAsync(hoSo.Id, ct) ?? throw Loi("UPM_QUYEN_CHUA_NOP", "Hồ sơ chưa có quyển nộp.");
         if (await db.KetQuaDocDuyet.AnyAsync(x => x.PhienBanQuyenId == pb.Id, ct))
@@ -465,12 +465,12 @@ public sealed class QuyenService(
         var hoSo = await db.SVTrongDot.AsNoTracking().SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
             ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
         if (currentUser.SinhVienId == hoSo.SinhVienId) return;
-        // Quyển: GVHD và GVĐD còn hiệu lực (đồng HD không đọc quyển), PĐT/BM trong cơ sở.
+        // Quyển: GVHD và GVĐD còn hiệu lực (đồng HD không đọc quyển); PĐT trong cơ sở; Trưởng BM trong phạm vi bộ môn (BA 15.2).
         if (currentUser.GiangVienId is { } gv
             && await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv
                 && (p.VaiTro == VaiTroPhanCong.GVHD || p.VaiTro == VaiTroPhanCong.GVDD) && p.NgayKetThuc == null, ct)) return;
         var q = await quyen.LayAsync(ct);
-        if ((q.CoQuyen(Quyen.DotQuanLy) || q.CoQuyen(Quyen.PhanCongQuanLy)) && q.CoSoDuocPhep.Contains(hoSo.CoSoId)) return;
+        if ((q.CoQuyen(Quyen.DotQuanLy) || q.CoQuyen(Quyen.PhanCongQuanLy)) && await TrongPhamViAsync(hoSo.Id, ct)) return;
         throw Loi("UPM_PERMISSION_DENIED", "Bạn không có quyền xem quyển của hồ sơ này.");
     }
 
@@ -488,32 +488,27 @@ public sealed class QuyenService(
 
     private sealed record HoSoGv(long Id, TrangThaiSVTrongDot TrangThai, long GiangVienId, long? BoMonGv);
 
-    /// <summary>Hồ sơ trong cơ sở được phép của PĐT/BM (cùng phạm vi cơ sở với <see cref="KiemTraXemHoSoAsync"/>). Ngoài cơ sở: không tìm thấy.</summary>
-    private async Task<SVTrongDot> HoSoTrongCoSoAsync(long svTrongDotId, bool kemCtdt, CancellationToken ct)
+    /// <summary>
+    /// Hồ sơ trong phạm vi dữ liệu của người dùng (PĐT: cơ sở; Trưởng BM: đề tài thuộc bộ môn mình, hoặc chưa có đề tài và SV thuộc khoa của BM).
+    /// Ngoài phạm vi: không tìm thấy.
+    /// </summary>
+    private async Task<SVTrongDot> HoSoTrongPhamViAsync(long svTrongDotId, bool kemCtdt, CancellationToken ct)
     {
-        var q = await quyen.LayAsync(ct);
         IQueryable<SVTrongDot> query = db.SVTrongDot.AsNoTracking();
         if (kemCtdt) query = query.Include(x => x.CTDT);
-        var hoSo = await query.SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct);
-        if (hoSo is null || !q.CoSoDuocPhep.Contains(hoSo.CoSoId))
-            throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
-        return hoSo;
+        var hoSo = await (await scopeFilter.LocAsync(query, ct: ct)).SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct);
+        return hoSo ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
     }
+
+    /// <summary>Hồ sơ có nằm trong phạm vi dữ liệu của người dùng hiện tại (cùng quy tắc với <see cref="HoSoTrongPhamViAsync"/>).</summary>
+    private async Task<bool> TrongPhamViAsync(long svTrongDotId, CancellationToken ct) =>
+        await (await scopeFilter.LocAsync(db.SVTrongDot.AsNoTracking(), ct: ct)).AnyAsync(x => x.Id == svTrongDotId, ct);
 
     private async Task KiemTraQuyenPhanCongAsync(CancellationToken ct)
     {
         var q = await quyen.LayAsync(ct);
         if (!q.CoQuyen(Quyen.DotQuanLy) && !q.CoQuyen(Quyen.PhanCongQuanLy))
             throw Loi("UPM_PERMISSION_DENIED", "Chỉ Phòng Đào tạo hoặc Trưởng Bộ môn thực hiện thao tác này.");
-    }
-
-    private async Task<long[]?> KhoaBmAsync(CancellationToken ct)
-    {
-        var pv = (await quyen.LayAsync(ct)).PhamVi([VaiTroMa.TruongBoMon]);
-        if (pv.ToanHeThong) return null;
-        var boMonIds = pv.BoMonIds.ToArray();
-        var khoa = await db.BoMon.AsNoTracking().Where(b => boMonIds.Contains(b.Id)).Select(b => b.KhoaId).ToArrayAsync(ct);
-        return pv.KhoaIds.Concat(khoa).Distinct().ToArray();
     }
 
     private long GiangVienHienTai() => currentUser.GiangVienId ?? throw Loi("UPM_CHI_GIANG_VIEN", "Chức năng này chỉ dành cho giảng viên.");

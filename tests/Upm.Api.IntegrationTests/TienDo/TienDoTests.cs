@@ -252,6 +252,28 @@ public sealed class TienDoTests(UpmApiFactory factory)
             await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot.Where(x => x.Id == hoSo2).Select(x => x.TrangThai).SingleAsync(Ct));
     }
 
+    [Fact]
+    public async Task Don_tien_do_chi_BM_cua_bo_mon_co_de_tai_duyet_duoc()
+    {
+        // BA (15.2): hồ sơ có đề tài thuộc BM CAU (HN). BM cùng khoa khác bộ môn (DUONG) và BM khác cơ sở (HCM/CAU) bị NOT_FOUND; BM CAU duyệt được.
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN004");
+        var sv = await Login("sv.65hn004");
+        var xinDung = await Doc<DonTienDoItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tien-do",
+            new DonTienDoTaoRequest(LoaiDon.XinDung, "Xin dừng ĐATN (kiểm phạm vi bộ môn)."), Json, Ct));
+        var yeuCau = new DuyetDonTienDoRequest(true, null, "Đồng ý cho dừng theo đơn.");
+
+        foreach (var tk in new[] { "tbm.duong.hn", "tbm.cau.hcm" })
+        {
+            await AssertLoiAsync(await (await Login(tk)).PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet", yeuCau, Json, Ct),
+                "UPM_DON_NOT_FOUND");
+        }
+
+        var duyet = await (await Login("tbm.cau.hn")).PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet", yeuCau, Json, Ct);
+        Assert.True(duyet.StatusCode == HttpStatusCode.NoContent, await duyet.Content.ReadAsStringAsync(Ct));
+    }
+
     // ================================================================= Helpers
 
     [Fact]

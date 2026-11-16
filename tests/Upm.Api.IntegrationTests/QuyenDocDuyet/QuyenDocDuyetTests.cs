@@ -172,6 +172,37 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     }
 
     [Fact]
+    public async Task Truong_BM_khac_bo_mon_hoac_khac_co_so_bi_coi_la_khong_tim_thay()
+    {
+        // BA (15.2): hồ sơ có đề tài thuộc BM CAU (HN). BM cùng khoa khác bộ môn (DUONG) và BM khác cơ sở (HCM/CAU) đều không thấy.
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen pham vi bo mon");
+
+        foreach (var tk in new[] { "tbm.duong.hn", "tbm.cau.hcm" })
+        {
+            var bm = await Login(tk);
+            await AssertLoiAsync(await bm.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+            await AssertLoiAsync(await bm.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
+                new NhapTayDaoVanRequest("Turnitin (khoa)", 35m), Json, Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+            await AssertLoiAsync(await bm.PostAsync($"/api/v1/svtrongdot/{hoSo}/ban-bao-ve", null, Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+        }
+    }
+
+    [Fact]
+    public async Task Ho_so_chua_co_de_tai_thi_BM_cung_khoa_thay_va_BM_khac_co_so_khong_thay()
+    {
+        // BA (15.2): chưa có đề tài → theo khoa của SV (65HN005 thuộc khoa CT): BM DUONG (khoa CT) thấy; BM HCM thì không.
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = (await ThemAsync(pdt, dot.Id, "65HN005")).Single();
+
+        Assert.Equal(HttpStatusCode.OK, (await (await Login("tbm.duong.hn")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct)).StatusCode);
+        await AssertLoiAsync(await (await Login("tbm.cau.hcm")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+    }
+
+    [Fact]
     public async Task D11_Dao_van_vuot_nguong_chan_bao_ve()
     {
         var pdt = await Login("pdt.hn");

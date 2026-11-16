@@ -36,7 +36,33 @@ public sealed class ScopeFilter(IQuyenHienTai quyen, UpmDbContext db) : IScopeFi
         }
 
         var s = (ScopeSelector<T>)selector;
+        if (typeof(T) == typeof(SVTrongDot) && phamVi.BoMonIds.Count > 0)
+        {
+            // BA (15.2): Trưởng BM xử lý hồ sơ có đề tài thuộc bộ môn của mình; hồ sơ chưa có đề tài thì theo khoa của SV.
+            var sv = (ScopeSelector<SVTrongDot>)(object)s;
+            var coBan = phamVi.TaoBieuThuc(sv.CoSo, sv.Khoa, sv.BoMon);
+            var bmIds = phamVi.BoMonIds.ToArray();
+            var khoaBm = await db.BoMon.AsNoTracking().Where(b => bmIds.Contains(b.Id)).Select(b => b.KhoaId).Distinct().ToArrayAsync(ct);
+            Expression<Func<SVTrongDot, bool>> theoBoMon = x => (x.DeTai != null && bmIds.Contains(x.DeTai.BoMonId))
+                || (x.DeTaiId == null && khoaBm.Contains(x.CTDT.KhoaId));
+            var hop = HoacBieuThuc(coBan, theoBoMon);
+            return (IQueryable<T>)(object)((IQueryable<SVTrongDot>)(object)query).Where(hop);
+        }
+
         return query.Where(phamVi.TaoBieuThuc(s.CoSo, s.Khoa, s.BoMon));
+    }
+
+    /// <summary>Ghép hai biểu thức (OR) có chung tham số.</summary>
+    private static Expression<Func<T, bool>> HoacBieuThuc<T>(Expression<Func<T, bool>> a, Expression<Func<T, bool>> b)
+    {
+        var p = a.Parameters[0];
+        var veBody = new ThayThamSoBieuThuc(b.Parameters[0], p).Visit(b.Body);
+        return Expression.Lambda<Func<T, bool>>(Expression.OrElse(a.Body, veBody), p);
+    }
+
+    private sealed class ThayThamSoBieuThuc(ParameterExpression tu, ParameterExpression den) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == tu ? den : base.VisitParameter(node);
     }
 
     /// <summary>Các loại entity đã khai báo phạm vi (dùng cho test).</summary>

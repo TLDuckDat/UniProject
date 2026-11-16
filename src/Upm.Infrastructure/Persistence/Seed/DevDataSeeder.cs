@@ -46,6 +46,8 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
         ("pdt.2coso", "PhongDaoTao", ["HN", "HCM"], null, null),
         ("ldk.ct.hn", "LanhDaoKhoa", ["HN/CT"], null, null),
         ("tbm.cau.hn", "TruongBoMon", ["HN/CT/CAU"], "GV001", null),
+        ("tbm.duong.hn", "TruongBoMon", ["HN/CT/DUONG"], null, null),   // BM cùng khoa CT, khác bộ môn (kiểm thử phạm vi BM, BA 15.2)
+        ("tbm.cau.hcm", "TruongBoMon", ["HCM/CT/CAU"], null, null),     // BM cùng bộ môn nhưng KHÁC cơ sở (kiểm thử phạm vi BM, BA 15.2)
         ("giaovu.ct.hn", "GiaoVu", ["HN/CT"], null, null),
         ("gv001", "GiangVien", ["HN/CT"], "GV001", null),
         ("gv002", "GiangVien", ["HN/CT"], "GV002", null),

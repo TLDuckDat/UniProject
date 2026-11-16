@@ -261,6 +261,21 @@ public sealed class DeTaiPhanCongTests(UpmApiFactory factory)
             "UPM_DON_DA_XU_LY");
     }
 
+    [Fact]
+    public async Task Truong_BM_khac_bo_mon_khong_gan_de_tai_cua_bo_mon_khac_vao_ho_so()
+    {
+        // BA (15.2): hồ sơ chưa có đề tài → BM DUONG (cùng khoa CT với SV) vẫn không gắn được đề tài của BM CAU (B05).
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var tbmCau = await Login("tbm.cau.hn");
+        var dot = await TaoDotAsync(pdt, HN, Today(-1), "2026-2027");
+        var hoSo = (await ThemAsync(pdt, dot.Id, "65HN001")).Single();
+        var deTai = await TaoDeTaiDaDuyetAsync(gv, tbmCau, dot.Id, await BoMonIdAsync("CAU"));
+        var gvhd = await GiangVienIdAsync("GV001");
+
+        await AssertLoiAsync(await PhanCongAsync(await Login("tbm.duong.hn"), hoSo, deTai.Id, gvhd, null, []), "UPM_DE_TAI_KHONG_HOP_LE");
+    }
+
     // ================================================================= B09 trước hạn / quá hạn
 
     [Fact]
