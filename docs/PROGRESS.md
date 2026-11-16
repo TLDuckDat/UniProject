@@ -52,7 +52,7 @@ PHẦN 14 – DASHBOARD & BÁO CÁO
 
 PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI
 - [ ] 15.1 Playwright E2E (web/e2e): trọn luồng một đợt (mở đợt → xét giao → đề tài → phân công → QĐ → 3 mốc + quyển → đọc duyệt có 1 ca sửa gấp → xét bảo vệ có 1 ca hoãn do nợ TC → HĐ chấm → chốt → bản cuối → hoàn tất) + luồng làm lại.
-- [ ] 15.2 Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
+- [~] 15.2 (một phần: `EndpointPhanQuyenTests` liệt kê mọi endpoint, endpoint mới thiếu phân quyền thì đỏ; còn 22 endpoint "chỉ cần đăng nhập" chưa rà soát, ghi ở Vấn đề mở bảo mật; chưa làm: IDOR mở rộng trên PhienBanQuyen, header bảo mật ở API, bộ đếm đăng nhập sai sang SQL Server) Bảo mật: test tự động liệt kê endpoint thiếu phân quyền; IDOR trên SVTrongDot/PhienBanQuyen/tệp; giới hạn loại/kích thước file; header bảo mật; không lộ stack trace; chuyển bộ đếm đăng nhập sai sang SQL Server để chạy được nhiều instance.
 - [ ] 15.3 Hiệu năng: seed 5.000 SV/đợt; job xét giao và xét bảo vệ < 2 phút; trang danh sách < 1 giây; ghi số đo vào PROGRESS.md.
 - [~] 15.4 (một phần: `Dockerfile.api`, `web/Dockerfile`, `web/nginx.conf`, `docker-compose.prod.yml` (mẫu), `.dockerignore`, `docs/TRIEN-KHAI.md`; đã build hai image và smoke test; chưa kiểm stack compose đầy đủ, sao lưu/khôi phục, IIS, HTTPS) Đóng gói: Dockerfile API + web (Angular production qua nginx, fallback index.html), docker-compose.prod.yml, biến môi trường, migration chạy có kiểm soát (không tự chạy ở Production), hướng dẫn sao lưu DB. docs/TRIEN-KHAI.md cho Windows Server/IIS và Linux + Docker.
 - [ ] 15.5 docs/HUONG-DAN-SU-DUNG.md theo từng vai trò. Xử lý nợ kỹ thuật quan trọng còn lại. Nâng Angular 22 CHỈ khi `node -v` ≥ 22.22.3, nếu không thì giữ trong nợ.
@@ -571,6 +571,8 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Còn lại 11.6b**: A5 (dropdown tìm kiếm phía server), B6–B10 (mở phiên, ghi vắng, nộp/duyệt minh chứng, lịch của tôi – đọc theo mục "Chưa làm (để 11.6b)" của 11.6a).
 
 ## Vấn đề mở
+
+- **Bảo mật – 22 endpoint chỉ kiểm đăng nhập (phát hiện bởi `EndpointPhanQuyenTests`, 15.2)**: các endpoint này không có `[CoQuyen]` và chưa được xác nhận là đã kiểm phạm vi trong service. Danh sách đầy đủ là `NoChoRaSoat` trong `tests/Upm.Api.IntegrationTests/PhanQuyen/EndpointPhanQuyenTests.cs`: de-tai (3), quyen lich-su / dao-van (2) / kiem-tra-bao-ve / ban-bao-ve / quyen tai, tien-do moc (2) / don (2) / thong-bao (2), phieu-giao-nhiem-vu (2), workflow dinh-nghia, lich-su-trang-thai, chuyen-hop-le, chuyen-trang-thai, lam-lai. Việc cần làm: rà từng endpoint, thêm `[CoQuyen]` hoặc kiểm phạm vi trong service kèm test, rồi xóa khỏi danh sách. Danh sách không được mở rộng.
 
 - **Vitest, bằng chứng mới (phiên 12.8)**: thêm `[routerLink]` tới route mới (`cham-diem`) vào `chi-tiet-dot.page.ts` hoặc `xep-lich.page.ts` làm lỗi "failed to find the runner" tái lập 2/2 lần trên cùng mã; gỡ các liên kết đó thì `npm test` 86/86. Gỡ riêng route lazy thì không đổi kết quả. Vì vậy các liên kết tới trang mới chưa được đặt; trang vẫn mở được bằng URL. Nên điều tra thứ tự nạp chunk của bundle test (esbuild) trước khi thêm liên kết lần nữa.
 
