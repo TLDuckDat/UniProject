@@ -19,6 +19,7 @@ export { LichBaoVeService } from './services/lich-bao-ve.service';
 export { PhongBaoVeService } from './services/phong-bao-ve.service';
 export { PhucKhaoService } from './services/phuc-khao.service';
 export { QuyenDocDuyetService } from './services/quyen-doc-duyet.service';
+export { QuyetDinhService } from './services/quyet-dinh.service';
 export { RuleSetService } from './services/rule-set.service';
 export { SinhVienService } from './services/sinh-vien.service';
 export { SuaDiemService } from './services/sua-diem.service';

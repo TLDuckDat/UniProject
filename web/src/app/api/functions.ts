@@ -209,6 +209,14 @@ export type { QuyenTaiPhienBan$Params as QuyenTaiPhienBan$Params } from './fn/qu
 export { quyenTaiPhienBan as quyenTaiPhienBan } from './fn/quyen-doc-duyet/quyen-tai-phien-ban';
 export type { QuyenGvddTreHan$Params as QuyenGvddTreHan$Params } from './fn/quyen-doc-duyet/quyen-gvdd-tre-han';
 export { quyenGvddTreHan as quyenGvddTreHan } from './fn/quyen-doc-duyet/quyen-gvdd-tre-han';
+export type { QuyetDinhDanhSach$Params as QuyetDinhDanhSach$Params } from './fn/quyet-dinh/quyet-dinh-danh-sach';
+export { quyetDinhDanhSach as quyetDinhDanhSach } from './fn/quyet-dinh/quyet-dinh-danh-sach';
+export type { QuyetDinhTao$Params as QuyetDinhTao$Params } from './fn/quyet-dinh/quyet-dinh-tao';
+export { quyetDinhTao as quyetDinhTao } from './fn/quyet-dinh/quyet-dinh-tao';
+export type { QuyetDinhChiTiet$Params as QuyetDinhChiTiet$Params } from './fn/quyet-dinh/quyet-dinh-chi-tiet';
+export { quyetDinhChiTiet as quyetDinhChiTiet } from './fn/quyet-dinh/quyet-dinh-chi-tiet';
+export type { QuyetDinhGanFileScan$Params as QuyetDinhGanFileScan$Params } from './fn/quyet-dinh/quyet-dinh-gan-file-scan';
+export { quyetDinhGanFileScan as quyetDinhGanFileScan } from './fn/quyet-dinh/quyet-dinh-gan-file-scan';
 export type { ApiV1RuleSetGet$Params as ApiV1RuleSetGet$Params } from './fn/rule-set/api-v-1-rule-set-get';
 export { apiV1RuleSetGet as apiV1RuleSetGet } from './fn/rule-set/api-v-1-rule-set-get';
 export type { ApiV1RuleSetPost$Params as ApiV1RuleSetPost$Params } from './fn/rule-set/api-v-1-rule-set-post';

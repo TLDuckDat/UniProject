@@ -3802,6 +3802,155 @@
         }
       }
     },
+    "/api/v1/quyet-dinh": {
+      "get": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Danh sách quyết định trong phạm vi cơ sở, lọc theo loại, phân trang.",
+        "operationId": "quyetDinhDanhSach",
+        "parameters": [
+          {
+            "name": "loai",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LoaiQuyetDinh"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItemPagedResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Tạo quyết định đã gắn số (khóa dữ liệu liên quan). Số trùng trong cơ sở: 422 UPM_QD_TRUNG_SO.",
+        "operationId": "quyetDinhTao",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuyetDinhTaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quyet-dinh/{id}": {
+      "get": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Chi tiết quyết định và danh sách đối tượng chịu tác động. Ngoài phạm vi: 422 UPM_QD_NOT_FOUND.",
+        "operationId": "quyetDinhChiTiet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhChiTietItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quyet-dinh/{id}/file-scan": {
+      "put": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.",
+        "operationId": "quyetDinhGanFileScan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuyetDinhGanFileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rule-set": {
       "get": {
         "tags": [
@@ -8192,6 +8341,16 @@
         ],
         "type": "string"
       },
+      "LoaiQuyetDinh": {
+        "enum": [
+          "GiaoDATN",
+          "DieuChinh",
+          "ThanhLapHD",
+          "SuaDiem",
+          "Khac"
+        ],
+        "type": "string"
+      },
       "LoaiXet": {
         "enum": [
           "Giao",
@@ -9080,6 +9239,75 @@
         },
         "additionalProperties": false
       },
+      "QuyetDinhChiTietItem": {
+        "required": [
+          "doiTuong",
+          "quyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "quyetDinh": {
+            "$ref": "#/components/schemas/QuyetDinhItem"
+          },
+          "doiTuong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuyetDinhDoiTuongItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhDoiTuongItem": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maSV": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoiDongId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "phanCongId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "diemDATNId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhGanFileRequest": {
+        "required": [
+          "fileId"
+        ],
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "QuyetDinhGiaoItem": {
         "required": [
           "daKhoaDuLieu",
@@ -9151,6 +9379,128 @@
             }
           },
           "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhItem": {
+        "required": [
+          "coSoId",
+          "daKhoaDuLieu",
+          "id",
+          "loaiQD",
+          "ngayKy",
+          "soDoiTuong",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "loaiQD": {
+            "$ref": "#/components/schemas/LoaiQuyetDinh"
+          },
+          "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileScanId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "daKhoaDuLieu": {
+            "type": "boolean"
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDoiTuong": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhItemPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuyetDinhItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhTaoRequest": {
+        "required": [
+          "coSoId",
+          "loaiQD",
+          "ngayKy",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "loaiQD": {
+            "$ref": "#/components/schemas/LoaiQuyetDinh"
+          },
+          "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileScanId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "ghiChu": {
             "type": "string",
             "nullable": true
           }
@@ -11337,6 +11687,9 @@
     },
     {
       "name": "QuyenDocDuyet"
+    },
+    {
+      "name": "QuyetDinh"
     },
     {
       "name": "RuleSet"

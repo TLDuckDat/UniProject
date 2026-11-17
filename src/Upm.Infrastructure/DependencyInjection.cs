@@ -97,6 +97,7 @@ public static class DependencyInjection
         // UC-3a: tiến độ, phiếu giao nhiệm vụ, nhắc việc, lưu file, email
         services.AddScoped<ITienDoService, Upm.Infrastructure.TienDo.TienDoService>();
         services.AddScoped<Upm.Application.DonTuTongQuat.IDonTuTongQuatService, Upm.Infrastructure.DonTuTongQuat.DonTuTongQuatService>();
+        services.AddScoped<Upm.Application.QuyetDinhQuanLy.IQuyetDinhQuanLyService, Upm.Infrastructure.QuyetDinhQuanLy.QuyetDinhQuanLyService>();
         services.AddScoped<INhacViecService, Upm.Infrastructure.TienDo.NhacViecService>();
         services.AddScoped<Upm.Infrastructure.TienDo.NhacViecHangfireJob>();
         services.AddSingleton<IFileStorage, Upm.Infrastructure.TienDo.LocalFileStorage>();

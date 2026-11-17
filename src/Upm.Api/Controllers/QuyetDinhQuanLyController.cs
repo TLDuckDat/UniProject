@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Mvc;
+using Upm.Api.Authorization;
+using Upm.Application.Common;
+using Upm.Application.QuyetDinhQuanLy;
+using Upm.Domain.Enums;
+using Upm.Domain.PhanQuyen;
+
+namespace Upm.Api.Controllers;
+
+/// <summary>Phần 13.5 · Quản lý tập trung quyết định (Phòng ĐT): danh sách, chi tiết, tạo, gắn bản scan.</summary>
+[ApiController]
+[Route("api/v1/quyet-dinh")]
+[Tags("QuyetDinh")]
+public sealed class QuyetDinhQuanLyController(IQuyetDinhQuanLyService service) : ControllerBase
+{
+    /// <summary>Danh sách quyết định trong phạm vi cơ sở, lọc theo loại, phân trang.</summary>
+    [HttpGet(Name = "quyetDinhDanhSach")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<PagedResult<QuyetDinhItem>> DanhSach([FromQuery] LoaiQuyetDinh? loai, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
+        service.DanhSachAsync(loai, page, pageSize, ct);
+
+    /// <summary>Chi tiết quyết định và danh sách đối tượng chịu tác động. Ngoài phạm vi: 422 UPM_QD_NOT_FOUND.</summary>
+    [HttpGet("{id:long}", Name = "quyetDinhChiTiet")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhChiTietItem> ChiTiet(long id, CancellationToken ct) => service.ChiTietAsync(id, ct);
+
+    /// <summary>Tạo quyết định đã gắn số (khóa dữ liệu liên quan). Số trùng trong cơ sở: 422 UPM_QD_TRUNG_SO.</summary>
+    [HttpPost(Name = "quyetDinhTao")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhItem> Tao([FromBody] QuyetDinhTaoRequest request, CancellationToken ct) => service.TaoAsync(request, ct);
+
+    /// <summary>Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.</summary>
+    [HttpPut("{id:long}/file-scan", Name = "quyetDinhGanFileScan")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhItem> GanFileScan(long id, [FromBody] QuyetDinhGanFileRequest request, CancellationToken ct) =>
+        service.GanFileScanAsync(id, request.FileId, ct);
+}
