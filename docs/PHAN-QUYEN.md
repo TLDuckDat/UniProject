@@ -76,6 +76,7 @@ Từ chối theo đối tượng luôn là 403, không dùng 404 hay 422, để 
 
 Quy tắc áp dụng cho từng hồ sơ (hàm kiểm trong `TienDoService` và `QuyenService`):
 
+- **Danh mục đề tài** (`GET api/v1/de-tai?dotId=`): SV chỉ thấy đề tài ĐÃ DUYỆT của đợt SV đang có hồ sơ (BA 15.2); người khác theo phạm vi dữ liệu.
 - **Phiếu và báo cáo tiến độ**: SV chính chủ, GVHD còn hiệu lực, PĐT trong cơ sở, Trưởng BM trong phạm vi bộ môn (mục 2, câu 3). GVĐD và đồng HD không xem.
 - **Quyển (phiên bản)**: SV chính chủ, GVHD và GVĐD còn hiệu lực, PĐT trong cơ sở, Trưởng BM trong phạm vi bộ môn (mục 2, câu 3). Đồng HD không đọc quyển.
 - **Đồng hướng dẫn**: chỉ nhận xét báo cáo tiến độ, ghi vào cột `DongHDNhanXet` (không ghi đè nhận xét GVHD). Không chấm điểm.

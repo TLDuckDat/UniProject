@@ -33,10 +33,11 @@ public sealed class DeTaiService(
         long dotId, long? boMonId, TrangThaiDuyetDeTai? trangThai, string? q, CancellationToken ct = default)
     {
         IQueryable<DeTai> query;
-        if (currentUser.SinhVienId is not null)
+        if (currentUser.SinhVienId is { } svId)
         {
-            // Danh mục đề tài mở cho SV: chỉ đề tài đã được Bộ môn duyệt.
-            query = db.DeTai.AsNoTracking().Where(x => x.DotId == dotId && x.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet);
+            // BA (15.2): SV chỉ xem đề tài ĐÃ DUYỆT của ĐỢT mà SV đang có hồ sơ (mọi bộ môn trong đợt). Đợt khác: danh sách rỗng.
+            query = db.DeTai.AsNoTracking().Where(x => x.DotId == dotId && x.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet
+                && db.SVTrongDot.Any(h => h.SinhVienId == svId && h.DotId == dotId));
         }
         else
         {

@@ -276,6 +276,45 @@ public sealed class DeTaiPhanCongTests(UpmApiFactory factory)
         await AssertLoiAsync(await PhanCongAsync(await Login("tbm.duong.hn"), hoSo, deTai.Id, gvhd, null, []), "UPM_DE_TAI_KHONG_HOP_LE");
     }
 
+    [Fact]
+    public async Task SV_chi_thay_de_tai_da_duyet_cua_dot_minh_khong_thay_dot_khac()
+    {
+        // BA (15.2): danh mục đề tài cho SV = đề tài ĐÃ DUYỆT của đợt SV đang có hồ sơ (mọi bộ môn). Đợt khác: rỗng.
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var tbm = await Login("tbm.cau.hn");
+        var boMon = await BoMonIdAsync("CAU");
+        var dotCuaSv = await TaoDotAsync(pdt, HN, Today(-1), "2026-2027");
+        await ThemAsync(pdt, dotCuaSv.Id, "65HN001");
+        var deTaiCuaSv = await TaoDeTaiDaDuyetAsync(gv, tbm, dotCuaSv.Id, boMon);
+        var dotKhac = await TaoDotAsync(pdt, HN, Today(-1), "2027-2028");
+        await ThemAsync(pdt, dotKhac.Id, "65HN002");
+        await TaoDeTaiDaDuyetAsync(gv, tbm, dotKhac.Id, boMon);
+
+        var sv = await Login("sv.65hn001");
+        var cuaMinh = await Doc<List<DeTaiItem>>(await sv.GetAsync($"/api/v1/de-tai?dotId={dotCuaSv.Id}", Ct));
+        Assert.Contains(cuaMinh, x => x.Id == deTaiCuaSv.Id);
+        var dotKhacDanhSach = await Doc<List<DeTaiItem>>(await sv.GetAsync($"/api/v1/de-tai?dotId={dotKhac.Id}", Ct));
+        Assert.Empty(dotKhacDanhSach);
+    }
+
+    [Fact]
+    public async Task SV_ha_noi_khong_thay_de_tai_cua_dot_co_so_khac()
+    {
+        // BA (15.2): đề tài đã duyệt của đợt cơ sở HCM (cơ sở 2) không hiện với SV Hà Nội (không có hồ sơ trong đợt đó).
+        const long coSoHcm = 2;
+        var pdtHcm = await Login("pdt.hcm");
+        var gvHcm = await Login("gv004");
+        var tbmHcm = await Login("tbm.cau.hcm");
+        var boMonHcm = await BoMonIdAsync("CAU", coSoHcm);
+        var dotHcm = await TaoDotAsync(pdtHcm, coSoHcm, Today(-1), "2026-2027");
+        var deTaiHcm = await TaoDeTaiDaDuyetAsync(gvHcm, tbmHcm, dotHcm.Id, boMonHcm);
+
+        var svHn = await Login("sv.65hn001");
+        var danhSach = await Doc<List<DeTaiItem>>(await svHn.GetAsync($"/api/v1/de-tai?dotId={dotHcm.Id}", Ct));
+        Assert.DoesNotContain(danhSach, x => x.Id == deTaiHcm.Id);
+    }
+
     // ================================================================= B09 trước hạn / quá hạn
 
     [Fact]
@@ -364,12 +403,12 @@ public sealed class DeTaiPhanCongTests(UpmApiFactory factory)
 
     private async Task<long> SinhVienIdAsync(string maSV) => (await IdsAsync(maSV)).SinhVienId;
 
-    private async Task<long> BoMonIdAsync(string maBM)
+    private async Task<long> BoMonIdAsync(string maBM, long coSoId = HN)
     {
         await factory.SeedAsync(Ct);
         await using var scope = factory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
-            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == coSoId && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)
