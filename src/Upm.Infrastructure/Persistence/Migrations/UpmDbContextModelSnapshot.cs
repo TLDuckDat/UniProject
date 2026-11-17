@@ -1891,6 +1891,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<long>("FileId")
                         .HasColumnType("bigint");
 
+                    b.Property<bool?>("GVHDDongYBanCuoi")
+                        .HasColumnType("bit");
+
                     b.Property<string>("HashSHA256")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1909,6 +1912,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("NgayGVHDBanCuoi")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("NgayNop")
                         .HasColumnType("datetime2");
 
@@ -1925,6 +1931,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("NguoiTaoId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("NhanXetGVHDBanCuoi")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("NopQuaHan")
                         .HasColumnType("bit");
@@ -2370,6 +2379,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("decimal(4,1)");
 
+                    b.Property<int>("SoNgayNopBanCuoi")
+                        .HasColumnType("int");
+
                     b.Property<int>("SoNgayNopMinhChungVang")
                         .HasColumnType("int");
 
@@ -2414,6 +2426,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 5.0m,
+                            SoNgayNopBanCuoi = 14,
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2021 (K64, K65 và các khóa cũ)",
@@ -2436,6 +2449,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 10.0m,
+                            SoNgayNopBanCuoi = 14,
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2026 (K67 trở đi)",

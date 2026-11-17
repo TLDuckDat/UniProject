@@ -14,6 +14,12 @@ public sealed class NopQuyenForm
     public IFormFile? FileDinhKem { get; set; }
 }
 
+/// <summary>Form nộp bản cuối (multipart/form-data): một file PDF.</summary>
+public sealed class NopBanCuoiForm
+{
+    public IFormFile? File { get; set; }
+}
+
 /// <summary>UC-3b · Nộp quyển, ý kiến GVHD, đọc duyệt GVĐD, đạo văn, bảo vệ, GVĐD trễ hạn.</summary>
 [ApiController]
 [Route("api/v1/svtrongdot")]
@@ -34,6 +40,33 @@ public sealed class QuyenHoSoController(IQuyenService service) : ControllerBase
             streamDk, form.FileDinhKem?.FileName, form.FileDinhKem?.ContentType, ct);
         return Ok(pb);
     }
+
+    /// <summary>13.1: SV đạt nộp bản cuối (PDF) trong hạn; hồ sơ chuyển CHO_BAN_CUOI (T21).</summary>
+    [HttpPost("{id:long}/ban-cuoi", Name = "quyenNopBanCuoi")]
+    [CoQuyen(Quyen.HoSoCuaToi)]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<PhienBanQuyenItem>> NopBanCuoi(long id, [FromForm] NopBanCuoiForm form, CancellationToken ct)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return Problem(title: "Thiếu file bản cuối.", statusCode: StatusCodes.Status400BadRequest);
+        await using var stream = form.File.OpenReadStream();
+        var pb = await service.NopBanCuoiAsync(id, stream, form.File.FileName, form.File.ContentType ?? "application/octet-stream", ct);
+        return Ok(pb);
+    }
+
+    /// <summary>13.1: GVHD xác nhận bản cuối trên phiên bản (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét).</summary>
+    [HttpPost("phien-ban/{id:long}/ban-cuoi/gvhd", Name = "quyenBanCuoiGvhd")]
+    [CoQuyen(Quyen.DeTaiDeXuat)]
+    public async Task<IActionResult> BanCuoiGvhd(long id, BanCuoiXacNhanRequest request, CancellationToken ct)
+    {
+        await service.BanCuoiGvhdXacNhanAsync(id, request, ct);
+        return NoContent();
+    }
+
+    /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; tạo lưu trữ và chuyển HOAN_TAT.</summary>
+    [HttpPost("phien-ban/{id:long}/ban-cuoi/tiep-nhan", Name = "quyenBanCuoiTiepNhan")]
+    [CoQuyen(Quyen.ThuVienTiepNhan)]
+    public Task<LuuTruThuVienItem> BanCuoiTiepNhan(long id, CancellationToken ct) => service.ThuVienTiepNhanBanCuoiAsync(id, ct);
 
     [HttpGet("{id:long}/quyen/lich-su", Name = "quyenLichSu")]
     public Task<IReadOnlyList<PhienBanQuyenItem>> LichSu(long id, CancellationToken ct) => service.LichSuPhienBanAsync(id, ct);

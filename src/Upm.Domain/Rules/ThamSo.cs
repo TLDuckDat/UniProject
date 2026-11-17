@@ -33,6 +33,9 @@ public sealed record ThamSoQuyChe
     /// <summary>E06: số ngày làm việc nộp minh chứng vắng có lý do (mặc định 5, lấy từ RuleSet).</summary>
     public int SoNgayNopMinhChungVang { get; init; } = 5;
 
+    /// <summary>13.1: hạn nộp bản cuối, số ngày lịch kể từ buổi bảo vệ (mặc định 14, lấy từ RuleSet).</summary>
+    public int SoNgayNopBanCuoi { get; init; } = 14;
+
     public required int MinTVHoiDong { get; init; }
 
     public required int MaxTVHoiDong { get; init; }
@@ -65,6 +68,7 @@ public sealed record ThamSoQuyChe
             CachLayDiemHocLai = ruleSet.CachLayDiemHocLai,
             SoVongSuaGap = ruleSet.SoVongSuaGap,
             SoNgayNopMinhChungVang = ruleSet.SoNgayNopMinhChungVang,
+            SoNgayNopBanCuoi = ruleSet.SoNgayNopBanCuoi,
             HaHangKhiViPhamLiemChinh = haHangKhiViPhamLiemChinh,
         };
     }

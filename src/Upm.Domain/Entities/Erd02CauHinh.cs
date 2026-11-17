@@ -30,6 +30,8 @@ public class RuleSet : AuditableEntity
     public int SoVongSuaGap { get; set; } = 1;
     /// <summary>E06: số ngày làm việc để nộp minh chứng vắng có lý do, tính từ ngày bảo vệ. Mặc định 5 (BA xác nhận là hạn nộp).</summary>
     public int SoNgayNopMinhChungVang { get; set; } = 5;
+    /// <summary>13.1: hạn nộp bản cuối (bản sửa sau bảo vệ), tính bằng ngày lịch kể từ buổi bảo vệ. Mặc định 14 (BA trả lời).</summary>
+    public int SoNgayNopBanCuoi { get; set; } = 14;
 }
 
 public class RuleSetKhoaHoc : AuditableEntity

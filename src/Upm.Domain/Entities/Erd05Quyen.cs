@@ -20,6 +20,13 @@ public class PhienBanQuyen : AuditableEntity
     public DateTime NgayNop { get; set; }
     public bool NopQuaHan { get; set; }
     public bool LaBanBaoVe { get; set; }
+
+    /// <summary>13.1 (chỉ với bản cuối): GVHD xác nhận. null = chưa xác nhận; true = đồng ý; false = yêu cầu nộp lại.</summary>
+    public bool? GVHDDongYBanCuoi { get; set; }
+    /// <summary>13.1: thời điểm GVHD xác nhận bản cuối.</summary>
+    public DateTime? NgayGVHDBanCuoi { get; set; }
+    /// <summary>13.1: nhận xét của GVHD khi yêu cầu nộp lại bản cuối (bắt buộc khi từ chối).</summary>
+    public string? NhanXetGVHDBanCuoi { get; set; }
 }
 
 public class YKienGVHD : AuditableEntity

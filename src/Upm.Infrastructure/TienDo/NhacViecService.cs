@@ -8,6 +8,7 @@ using Upm.Domain.Enums;
 using Upm.Domain.PhanQuyen;
 using Upm.Domain.Rules;
 using Upm.Domain.Workflow;
+using Upm.Infrastructure.HoiDongBaoVe;
 using Upm.Infrastructure.Persistence;
 
 namespace Upm.Infrastructure.TienDo;
@@ -74,6 +75,33 @@ public sealed class NhacViecService(
                 if (nguoiNhan == 0) soBoQua++;
             }
         }
+        // 13.1: nhắc hạn nộp bản cuối cho hồ sơ đạt (DAT/CHO_BAN_CUOI) chưa có bản cuối được Thư viện tiếp nhận.
+        var hoSoBanCuoi = await db.SVTrongDot.AsNoTracking()
+            .Where(x => x.Dot.TrangThai != TrangThaiDot.Dong && (x.TrangThai == TrangThaiSVTrongDot.DAT || x.TrangThai == TrangThaiSVTrongDot.CHO_BAN_CUOI))
+            .Select(x => new HoSoNhac(x.Id, x.DotId, x.SinhVienId, x.SinhVien.MaSV, x.SinhVien.HoTen, x.SinhVien.Email))
+            .ToListAsync(ct);
+        foreach (var hs in hoSoBanCuoi)
+        {
+            if (await db.LuuTruThuVien.AnyAsync(l => l.PhienBanQuyen.SVTrongDotId == hs.Id && l.PhienBanQuyen.LoaiBan == LoaiBanQuyen.BanCuoi, ct))
+                continue;
+            var ngayBaoVe = await db.LichBaoVe.AsNoTracking()
+                .Where(x => x.SVTrongDotId == hs.Id && (x.TrangThai == TrangThaiLichBaoVe.DaBaoVe || x.TrangThai == TrangThaiLichBaoVe.BaoVeBu))
+                .Select(x => (DateOnly?)x.NgayBaoVe).MaxAsync(ct);
+            if (ngayBaoVe is null) continue;
+            var khoaHoc = await db.SinhVien.AsNoTracking().Where(x => x.Id == hs.SinhVienId).Select(x => x.KhoaHoc).SingleAsync(ct);
+            var ts = await RuleSetTheoKhoa.ThamSoAsync(db, khoaHoc, ct);
+            var han = ngayBaoVe.Value.AddDays(ts.SoNgayNopBanCuoi);
+            if (!TienDoRules.NenNhacTruoc(homNay, han)) continue;
+            var gv = await db.PhanCong.AsNoTracking()
+                .Where(p => p.SVTrongDotId == hs.Id && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null)
+                .Select(p => new GvNhac(p.GiangVienId, p.GiangVien.BoMonId, p.GiangVien.HoTen, p.GiangVien.Email))
+                .FirstOrDefaultAsync(ct);
+            var (nguoiNhan, gui) = await GuiLanDauAsync(LoaiNhac.HanBanCuoi, hs, han, gv, false, ct);
+            soThongBao += nguoiNhan;
+            soEmail += gui;
+            if (nguoiNhan == 0) soBoQua++;
+        }
+
         logger.LogInformation("Nhắc việc {Ngay}: T04 {T04}, email {Email}, thông báo {ThongBao}, bỏ qua {BoQua}.",
             homNay, chuyenT04, soEmail, soThongBao, soBoQua);
         return new KetQuaNhacViec(chuyenT04, soEmail, soThongBao, soBoQua);
@@ -171,6 +199,8 @@ public sealed class NhacViecService(
                 $"Sinh viên {hs.HoTen} ({hs.MaSV}) cần nộp báo cáo tiến độ trước {tenHan}."),
             LoaiNhac.QuaHanMocTienDo => ($"[C01] Chưa nộp báo cáo tiến độ quá hạn – {hs.MaSV}",
                 $"Sinh viên {hs.HoTen} ({hs.MaSV}) chưa nộp báo cáo tiến độ, đã quá hạn {tenHan}."),
+            LoaiNhac.HanBanCuoi => ($"Sắp đến hạn nộp bản cuối – {hs.MaSV}",
+                $"Sinh viên {hs.HoTen} ({hs.MaSV}) cần nộp bản cuối (bản sửa sau bảo vệ) trước {tenHan}."),
             _ => ($"[C02] Báo cáo tiến độ dưới yêu cầu – {hs.MaSV}",
                 $"Báo cáo tiến độ của {hs.HoTen} ({hs.MaSV}) có tỉ lệ hoàn thành dưới yêu cầu (hạn {tenHan})."),
         };

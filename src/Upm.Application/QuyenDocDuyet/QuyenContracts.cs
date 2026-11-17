@@ -12,6 +12,12 @@ public interface IPlagiarismChecker
 
 public sealed record KetQuaQuetDaoVan(string PhanMemQuet, decimal TyLeTrungPct);
 
+/// <summary>13.1: GVHD xác nhận bản cuối. DongY = false (yêu cầu nộp lại) bắt buộc có nhận xét.</summary>
+public sealed record BanCuoiXacNhanRequest(bool DongY, string? NhanXet);
+
+/// <summary>13.1: bản ghi lưu trữ của Thư viện cho bản cuối đã được tiếp nhận.</summary>
+public sealed record LuuTruThuVienItem(long Id, long PhienBanQuyenId, string MaLuuTru, DateTime NgayNhan);
+
 public sealed record PhienBanQuyenItem(
     long Id,
     long SVTrongDotId,
@@ -92,6 +98,15 @@ public interface IQuyenService
     Task<PhienBanQuyenItem> NopQuyenAsync(long svTrongDotId, Stream file, string tenFile, string contentType,
         Stream? fileDinhKem = null, string? tenFileDinhKem = null, string? contentTypeDinhKem = null, CancellationToken ct = default);
     Task<IReadOnlyList<PhienBanQuyenItem>> LichSuPhienBanAsync(long svTrongDotId, CancellationToken ct = default);
+
+    /// <summary>13.1: SV đạt (DAT) nộp bản cuối (PDF, trước hạn); hồ sơ chuyển CHO_BAN_CUOI (T21). Đang chờ bản cuối thì nộp lại được (bản mới).</summary>
+    Task<PhienBanQuyenItem> NopBanCuoiAsync(long svTrongDotId, Stream file, string tenFile, string contentType, CancellationToken ct = default);
+
+    /// <summary>13.1: GVHD còn hiệu lực xác nhận bản cuối: đồng ý, hoặc yêu cầu nộp lại kèm nhận xét (bắt buộc).</summary>
+    Task BanCuoiGvhdXacNhanAsync(long phienBanId, BanCuoiXacNhanRequest request, CancellationToken ct = default);
+
+    /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý → LuuTruThuVien (MaLuuTru) → HOAN_TAT.</summary>
+    Task<LuuTruThuVienItem> ThuVienTiepNhanBanCuoiAsync(long phienBanId, CancellationToken ct = default);
     Task<(Stream Noi, string ContentType, string TenFile)> TaiPhienBanAsync(long phienBanId, CancellationToken ct = default);
     Task<YKienGvhdItem> YKienGvhdAsync(long svTrongDotId, YKienGvhdRequest request, CancellationToken ct = default);
     Task<DocDuyetItem> DocDuyetAsync(long svTrongDotId, DocDuyetRequest request, CancellationToken ct = default);

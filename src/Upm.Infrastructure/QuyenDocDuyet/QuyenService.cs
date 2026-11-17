@@ -12,6 +12,7 @@ using Upm.Domain.Enums;
 using Upm.Domain.PhanQuyen;
 using Upm.Domain.Rules;
 using Upm.Domain.Workflow;
+using Upm.Infrastructure.HoiDongBaoVe;
 using Upm.Infrastructure.Persistence;
 using Upm.Infrastructure.TienDo;
 
@@ -115,6 +116,113 @@ public sealed class QuyenService(
             await GhiDaoVanAsync(pb.Id, quet.PhanMemQuet, quet.TyLeTrungPct, tsAuto.NguongPhanTram, ct);
         }
         return ToPhienBan(pb, tep.TenGoc, hoSo.Id);
+    }
+
+    /// <summary>13.1 (T21): bản cuối PDF của SV đạt; trong hạn (SoNgayNopBanCuoi ngày lịch sau buổi bảo vệ).</summary>
+    public async Task<PhienBanQuyenItem> NopBanCuoiAsync(long svTrongDotId, Stream file, string tenFile, string contentType, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        var sv = SinhVienHienTai();
+        var hoSo = await db.SVTrongDot.Include(x => x.CTDT).SingleOrDefaultAsync(x => x.Id == svTrongDotId, ct)
+            ?? throw Loi("UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ.");
+        if (hoSo.SinhVienId != sv) throw Loi("UPM_PERMISSION_DENIED", "Bạn chỉ nộp bản cuối cho hồ sơ của chính mình.");
+        if (hoSo.TrangThai is not (TrangThaiSVTrongDot.DAT or TrangThaiSVTrongDot.CHO_BAN_CUOI))
+            throw Loi("UPM_BAN_CUOI_TRANG_THAI", "Chỉ nộp bản cuối khi hồ sơ đã đạt (DAT) hoặc đang chờ bản cuối.");
+        if (Path.GetExtension(tenFile).ToLowerInvariant() != ".pdf")
+            throw Loi("UPM_BAN_CUOI_PHAI_PDF", "Bản cuối phải là file PDF.");
+
+        var ngayBaoVe = await db.LichBaoVe.AsNoTracking()
+            .Where(x => x.SVTrongDotId == hoSo.Id && (x.TrangThai == TrangThaiLichBaoVe.DaBaoVe || x.TrangThai == TrangThaiLichBaoVe.BaoVeBu))
+            .Select(x => (DateOnly?)x.NgayBaoVe).MaxAsync(ct)
+            ?? throw Loi("UPM_BAN_CUOI_CHUA_BAO_VE", "Chưa có buổi bảo vệ đã diễn ra cho hồ sơ này.");
+        var khoaHoc = await db.SinhVien.AsNoTracking().Where(x => x.Id == hoSo.SinhVienId).Select(x => x.KhoaHoc).SingleAsync(ct);
+        var ts = await RuleSetTheoKhoa.ThamSoAsync(db, khoaHoc, ct);
+        var han = ngayBaoVe.AddDays(ts.SoNgayNopBanCuoi);
+        if (clock.Today > han)
+            throw Loi("UPM_BAN_CUOI_QUA_HAN", $"Quá hạn nộp bản cuối ({ts.SoNgayNopBanCuoi} ngày sau bảo vệ, đến {han:dd/MM/yyyy}).");
+
+        var tep = await LuuTepMoiAsync(file, tenFile, contentType, ct);
+        var soPhienBan = (await db.PhienBanQuyen.Where(x => x.SVTrongDotId == hoSo.Id).Select(x => (int?)x.SoPhienBan).MaxAsync(ct) ?? 0) + 1;
+        var pb = new PhienBanQuyen
+        {
+            SVTrongDotId = hoSo.Id,
+            SoPhienBan = soPhienBan,
+            LoaiBan = LoaiBanQuyen.BanCuoi,
+            FileId = tep.Id,
+            HashSHA256 = tep.HashSHA256,
+            KichThuocByte = tep.KichThuocByte,
+            NgayNop = clock.Now.UtcDateTime,
+            NopQuaHan = false,
+            LaBanBaoVe = false,
+        };
+        db.PhienBanQuyen.Add(pb);
+        await db.SaveChangesAsync(ct);
+
+        // Chỉ bản nộp đầu tiên (từ DAT) mới chuyển trạng thái T21; nộp lại khi đang chờ thì chỉ thêm phiên bản.
+        if (hoSo.TrangThai == TrangThaiSVTrongDot.DAT)
+        {
+            await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
+                MaChuyen: "T21", LyDo: "Sinh viên nộp bản cuối."), ct);
+        }
+        return ToPhienBan(pb, tep.TenGoc, hoSo.Id);
+    }
+
+    /// <summary>13.1: GVHD còn hiệu lực xác nhận bản cuối trên chính phiên bản đó.</summary>
+    public async Task BanCuoiGvhdXacNhanAsync(long phienBanId, BanCuoiXacNhanRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var pb = await db.PhienBanQuyen.SingleOrDefaultAsync(x => x.Id == phienBanId && x.LoaiBan == LoaiBanQuyen.BanCuoi, ct)
+            ?? throw Loi("UPM_BAN_CUOI_NOT_FOUND", "Không tìm thấy bản cuối.");
+        var hoSo = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == pb.SVTrongDotId).Select(x => new { x.Id, x.TrangThai }).SingleAsync(ct);
+        var gv = GiangVienHienTai();
+        if (!await db.PhanCong.AnyAsync(p => p.SVTrongDotId == hoSo.Id && p.GiangVienId == gv && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null, ct))
+            throw Loi("UPM_PERMISSION_DENIED", "Chỉ GVHD còn hiệu lực của hồ sơ mới xác nhận bản cuối.");
+        if (await db.LuuTruThuVien.AnyAsync(x => x.PhienBanQuyenId == pb.Id, ct))
+            throw Loi("UPM_BAN_CUOI_DA_TIEP_NHAN", "Bản cuối đã được Thư viện tiếp nhận; không xác nhận lại.");
+        if (hoSo.TrangThai != TrangThaiSVTrongDot.CHO_BAN_CUOI)
+            throw Loi("UPM_BAN_CUOI_TRANG_THAI", "Hồ sơ không ở trạng thái chờ bản cuối.");
+
+        var nhanXet = request.NhanXet?.Trim();
+        if (!request.DongY && string.IsNullOrWhiteSpace(nhanXet))
+            throw Loi("UPM_BAN_CUOI_THIEU_NHAN_XET", "Yêu cầu nộp lại bản cuối phải ghi nhận xét.");
+        pb.GVHDDongYBanCuoi = request.DongY;
+        pb.NgayGVHDBanCuoi = clock.Now.UtcDateTime;
+        pb.NhanXetGVHDBanCuoi = request.DongY ? null : nhanXet;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; lưu LuuTruThuVien có MaLuuTru và chuyển HOAN_TAT.</summary>
+    public async Task<LuuTruThuVienItem> ThuVienTiepNhanBanCuoiAsync(long phienBanId, CancellationToken ct = default)
+    {
+        var q = await quyen.LayAsync(ct);
+        if (!q.CoQuyen(Quyen.ThuVienTiepNhan)) throw Loi("UPM_PERMISSION_DENIED", "Chỉ Thư viện được tiếp nhận bản cuối.");
+        var pb = await db.PhienBanQuyen.AsNoTracking().SingleOrDefaultAsync(x => x.Id == phienBanId && x.LoaiBan == LoaiBanQuyen.BanCuoi, ct)
+            ?? throw Loi("UPM_BAN_CUOI_NOT_FOUND", "Không tìm thấy bản cuối.");
+        if (pb.GVHDDongYBanCuoi != true)
+            throw Loi("UPM_BAN_CUOI_CHUA_GVHD", "GVHD chưa đồng ý bản cuối này; Thư viện chưa tiếp nhận được.");
+        if (await db.LuuTruThuVien.AnyAsync(x => x.PhienBanQuyenId == pb.Id, ct))
+            throw Loi("UPM_BAN_CUOI_DA_TIEP_NHAN", "Bản cuối đã được tiếp nhận.");
+        var hoSo = await db.SVTrongDot.SingleAsync(x => x.Id == pb.SVTrongDotId, ct);
+        if (hoSo.TrangThai != TrangThaiSVTrongDot.CHO_BAN_CUOI)
+            throw Loi("UPM_BAN_CUOI_TRANG_THAI", "Hồ sơ không ở trạng thái chờ bản cuối.");
+
+        var nguoiNhan = currentUser.TaiKhoanId ?? throw Loi("UPM_CHUA_DANG_NHAP", "Cần đăng nhập để tiếp nhận bản cuối.");
+        var now = clock.Now.UtcDateTime;
+        var luuTru = new LuuTruThuVien
+        {
+            PhienBanQuyenId = pb.Id,
+            NguoiNhanId = nguoiNhan,
+            NgayNhan = now,
+            MaLuuTru = $"LTTV-{clock.Today:yyyyMMdd}-{pb.Id:D6}",
+            GVHDXacNhan = true,
+            NgayGVHDXacNhan = pb.NgayGVHDBanCuoi,
+        };
+        db.LuuTruThuVien.Add(luuTru);
+        await db.SaveChangesAsync(ct);
+
+        await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
+            MaChuyen: "T22", LyDo: "Thư viện tiếp nhận bản cuối."), ct);
+        return new LuuTruThuVienItem(luuTru.Id, pb.Id, luuTru.MaLuuTru, now);
     }
 
     public async Task<IReadOnlyList<PhienBanQuyenItem>> LichSuPhienBanAsync(long svTrongDotId, CancellationToken ct = default)
