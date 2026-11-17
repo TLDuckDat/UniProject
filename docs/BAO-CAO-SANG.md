@@ -1,77 +1,73 @@
 # Báo cáo sáng – chạy tự động không giám sát
 
-Các lần làm việc trong ngày 17/11. Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng mục và quyết định: `docs/PROGRESS.md` (mục "KẾ HOẠCH CHẠY TỰ ĐỘNG", "Quyết định tạm – cần BA xác nhận", "Vấn đề mở") và `docs/PHAN-QUYEN.md`.
-
-**Lưu ý quan trọng:** từ lượt chỉ đạo "A. Gỡ chặn Vitest / B. BA trả lời / C. Tiếp tục", công cụ Bash bị bộ phân loại an toàn trả lỗi tạm thời (không có kết luận) ở các lệnh có thay đổi file hoặc chạy build. Vì vậy **E09/B5 chưa có migration, chưa build, chưa test, chưa commit** (xem mục 3 và mục 6).
+Các lượt làm việc ngày 17/11. Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng mục và quyết định: `docs/PROGRESS.md` (mục "KẾ HOẠCH CHẠY TỰ ĐỘNG", "Quyết định tạm – cần BA xác nhận", "Vấn đề mở") và `docs/PHAN-QUYEN.md`.
 
 ## 1. Trạng thái tổng
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| A. Vitest | **Xong** (commit `15158d1`) | Nguyên nhân: ổ đĩa `c:` viết thường (Git Bash) lệch với `C:` khi nạp `vitest` → hai bản module. Sửa bằng `web/scripts/test.mjs`. 5/5 lần `npm test` xanh (23 file, 86 test) |
+| A. Vitest | **Xong** (`15158d1`) | Nguyên nhân: ổ đĩa `c:` viết thường (Git Bash) lệch với `C:` khi nạp `vitest` → hai bản module. Sửa bằng `web/scripts/test.mjs`. 5/5 lần `npm test` xanh. Chưa kiểm chứng trên Linux thật |
 | Phần 11 | **Xong** | A1–A5, B6–B10 có commit |
-| Phần 12 | Một phần | 12.1–12.7 xong. 12.8 `[~]`: trang chấm điểm, **PDF biên bản** (`8c10498`); còn Excel, bố cục máy tính bảng, liên kết giao diện, test FE |
-| Phần 13 | Một phần | **13.1 backend xong** (`61b01f9`): bản cuối T21, GVHD xác nhận, Thư viện tiếp nhận T22, tham số hạn 14 ngày, nhắc việc `HanBanCuoi`. 13.2 `[~]` (G03/G05 chưa làm). 13.3 xong. 13.4–13.8 chưa làm |
+| Phần 12 | Một phần | 12.1–12.7 xong. **12.8 `[~]`**: PDF biên bản (`8c10498`); **cờ E09 trên màn hình chấm** (`21e8483`). Còn: xuất Excel, bố cục máy tính bảng, liên kết giao diện (routerLink), test FE cho trang chấm điểm |
+| Phần 13 | Một phần | **13.1 backend xong** (`61b01f9`). **13.2 `[~]`**: G01 tham số bật/tắt (`a2b80af`), G03 cảnh báo chứng chỉ (`7683a56`), G05 xếp loại + gợi ý hạ hạng (`a2b80af`) đều có ở backend; còn nút đẩy xét và test FE trên giao diện. 13.3 xong. 13.4–13.8 chưa làm |
 | Phần 14 | Một phần | 14.1, 14.4 xong. 14.2 (ngx-echarts), 14.3 (Excel) chưa làm |
-| Phần 15 | Một phần | 15.2 `[~]`: còn IDOR mở rộng trên PhienBanQuyen, header bảo mật, bộ đếm đăng nhập sai. 15.4 `[~]`, 15.5 có hướng dẫn. 15.1 (Playwright) và 15.3 (hiệu năng) chưa làm |
+| Phần 15 | Một phần | 15.2 `[~]`: còn IDOR mở rộng trên PhienBanQuyen, header bảo mật, bộ đếm đăng nhập sai. 15.4 `[~]`, 15.5 có hướng dẫn (chưa cập nhật cho 13.1–13.2). 15.1 và 15.3 chưa làm |
 
-## 2. Đã commit trong các lượt làm việc (theo thứ tự)
+## 2. Đã commit trong lượt này (theo thứ tự)
 
-- `15158d1` fix(web): gỡ chặn Vitest – chuẩn hóa ổ đĩa cho `ng test`. Test: web build/lint/format/test exit 0.
-- `61b01f9` feat(ban-cuoi): bản cuối sau bảo vệ 13.1. Test: `BanCuoiTests` (4 test: luồng đầy đủ đến HOAN_TAT, quá hạn, phân quyền, nhắc việc không gửi trùng). Full suite trước commit: Domain 377/377, Integration 209/209, exit 0.
-- `8c10498` PDF biên bản buổi bảo vệ (12.8, một phần).
-- `bef3496` danh mục đề tài cho SV: chỉ đề tài đã duyệt của đợt SV có hồ sơ (BA 15.2).
-- `f775bef` phạm vi Trưởng BM theo đề tài/khoa; seed thêm `tbm.duong.hn`, `tbm.cau.hcm` (BA 15.2).
-- `554aded` cập nhật báo cáo sáng (lượt trước).
+- `15158d1` fix(web): gỡ chặn Vitest – chuẩn hóa ổ đĩa cho `ng test`.
+- `61b01f9` feat(ban-cuoi): bản cuối sau bảo vệ 13.1 (T21, GVHD xác nhận, Thư viện tiếp nhận T22, nhắc việc). Test: `BanCuoiTests` (4 test).
+- `fdfa4dc` feat(cham-diem): E09 nhận xét theo ngưỡng 5,5 và cờ không giải trình; PĐT không nhập phiếu (B4, B5). Migration `PhieuDiemSVKhongGiaiTrinh`.
+- `db94f5c` docs(readme): ghi chú chạy `npm test` và sửa dòng bảng lệnh bị hỏng.
+- `a2b80af` feat(tot-nghiep): G01 tham số `ChanXetKhiThieuBanCuoi`; G05 xếp loại theo GPA cuối và gợi ý hạ hạng (chỉ gợi ý).
+- `7683a56` feat(import,tot-nghiep): G03 cột chứng chỉ trên ThongTinTienDoSV, mẫu import QLĐT, cảnh báo không chặn.
+- `21e8483` feat(web): cờ E09 trên màn hình chấm; sinh lại `web/src/app/api` và `openapi/swagger.json` từ API cục bộ (gen:api).
 
-## 3. Chưa commit (đang trong working tree)
+Các commit trước trong ngày: `8c10498` (PDF biên bản), `bef3496` (danh mục đề tài SV), `f775bef` (phạm vi BM), `554aded` (báo cáo).
 
-**E09 + B5 (quyền nhập phiếu)** – mã đã sửa, chưa build/test:
-- `Erd06HoiDong.cs`: thêm `PhieuDiem.SVKhongGiaiTrinhDuoc` (cờ E09).
-- `PhieuDiemRules.KiemTraNhanXet(diem, cờ, nhận xét, ngưỡng)`: nhận xét bắt buộc khi điểm < ngưỡng ĐATN (RuleSet, 5,5) hoặc có cờ; còn lại tùy chọn. Ngưỡng lấy từ `ThamSoTinhDiem.DiemDatDATN`.
-- `ChamDiemService`: nộp và nhập hộ dùng quy tắc mới; nhận xét nhập hộ có thể trống khi không bắt buộc.
-- Test cập nhật: `PhieuDiemRulesTests` (4 test E09 thay cho 2 test cũ), `ChamDiemTests` (kiểm E09 mới; thêm `PDT_mo_phien_va_chot_duoc_nhung_khong_nhap_phieu_diem`). Đây là thay đổi hành vi có chủ đích theo BA: trước đây nộp phiếu không có nhận xét luôn bị chặn.
-- Migration `PhieuDiemSVKhongGiaiTrinh`: **chưa tạo**.
-- Tài liệu: `PHAN-QUYEN.md` mục 6 (quyền nhập phiếu, cờ E09), `PROGRESS.md` (quyết định [E09], [B5]).
+## 3. Test hiện tại
 
-## 4. Test hiện tại
+- `dotnet build Upm.sln`: exit 0 (lần gần nhất, sau G03).
+- `dotnet test Upm.sln`: **Domain 395/395**, **Integration 210/210**, exit 0 (lần chạy đầy đủ gần nhất, nhóm G03 `7683a56`).
+- Web (sau `21e8483`): `npm run build`, `npm run lint`, `npm run format:check`, `npm test` đều exit 0; test 23 file / 86 test. `npm run gen:api` exit 0.
+- Chưa có test FE riêng cho cờ E09 trên trang chấm điểm.
 
-- Lần chạy đầy đủ gần nhất (bản dựng trước thay đổi E09): `dotnet build` exit 0; `dotnet test`: **Domain 377/377**, **Integration 209/209**, exit 0.
-- Web (sau `15158d1`): build, lint, format:check, test (23 file, 86 test) đều exit 0; `npm test` 5/5 lần liên tiếp xanh.
-- Chưa chạy lại: toàn bộ test sau thay đổi E09/B5 (không có khả năng chạy Bash lúc này).
+## 4. Vấn đề mở (cần bạn xem)
 
-## 5. Vấn đề mở
+1. **Cập nhật trạng thái bị mất trong truy vấn đơn dùng subquery `IQueryable`** (phát hiện khi làm phạm vi BM, `f775bef`): `DuyetDonDieuChinhAsync`, lần duyệt đầu trả 204 nhưng DB vẫn `ChoXuLy`. Khắc phục bằng cách materialize danh sách hồ sơ trước khi truy vấn ghi. **Nguyên nhân gốc chưa rõ** (chưa xem SQL do EF sinh).
+2. **Cờ E09 chỉ đến được qua màn hình chấm** và chưa có test FE. Nhập hộ: ô nhận xét không còn bắt buộc phía client; server kiểm E09 và trả lỗi.
+3. **15.2 còn lại**: IDOR mở rộng trên PhienBanQuyen, header bảo mật ở API, bộ đếm đăng nhập sai sang SQL Server.
+4. **Kiểm chứng Linux chưa làm**: `web/scripts/test.mjs` chỉ đổi chữ ổ đĩa khi có; trên Linux không có ổ đĩa nên không đổi gì. WSL Ubuntu của máy không có Node gốc (npm trỏ về Windows), nên chưa chạy thử trên Linux thật.
+5. **Cảnh báo CA1725/CA1822/CA1861** có sẵn trong `HoiDongService`, `LichBaoVeService`, `MoPhienService`, `PhongBaoVeService` (không do lượt này gây ra; chưa sửa).
+6. **Cơ sở dữ liệu dev** đã được migrate tới migration mới nhất khi API cục bộ khởi động (để sinh client). Đây là DB dev, không phải DB test.
+7. **Hướng dẫn sử dụng** (`docs/HUONG-DAN-SU-DUNG.md`) chưa mô tả luồng bản cuối (13.1), cờ E09, G01/G03/G05.
 
-1. **Bash bị bộ phân loại trả lỗi tạm thời** (từ lượt chỉ đạo B). Ảnh hưởng: tạo migration E09, build, test, commit E09/B5. Cần chạy lại khi công cụ hoạt động.
-2. **Cập nhật trạng thái bị mất trong truy vấn đơn dùng subquery `IQueryable`** (phát hiện khi làm phạm vi BM): đã khắc phục bằng materialize danh sách, nguyên nhân gốc chưa rõ (chưa xem SQL do EF sinh).
-3. **15.2 còn lại**: IDOR mở rộng trên PhienBanQuyen, header bảo mật, bộ đếm đăng nhập sai.
-4. Cảnh báo CA1725/CA1822/CA1861 có sẵn (không do lượt này gây ra; chưa sửa).
-5. **Giao diện chưa có cờ E09**: cờ chỉ đến được qua API (`LuuPhieuDiemRequest.SVKhongGiaiTrinhDuoc`), chờ màn hình chấm điểm (12.8). Chưa chạy `npm run gen:api` vì không có màn hình mới nào dùng API mới.
-6. **Tham số G01**: đặc tả ghi "chặn đẩy xét khi thiếu bản cuối là tham số, mặc định bật"; hiện luôn bật, chưa có tham số bật/tắt.
+## 5. Quyết định tạm – cần BA xác nhận
 
-## 6. Quyết định tạm – cần BA xác nhận
-
-Đã được BA trả lời và thực hiện:
+Đã được BA trả lời và đã thực hiện:
 - **Phạm vi Trưởng BM**: theo đề tài thuộc bộ môn; chưa có đề tài thì theo khoa của SV (`f775bef`).
 - **Danh mục đề tài cho SV**: đề tài đã duyệt của đợt SV có hồ sơ, đúng cơ sở (`bef3496`).
 - **Bản cuối (13.1)**: GVHD xác nhận trên `PhienBanQuyen`; yêu cầu nộp lại bắt buộc nhận xét và giữ CHO_BAN_CUOI; hạn `SoNgayNopBanCuoi` = 14 ngày lịch sau bảo vệ; nộp quá hạn bị chặn; nhắc việc gửi SV (`61b01f9`).
-- **E09 và quyền nhập phiếu (chưa commit, xem mục 3)**: nhận xét bắt buộc khi điểm < 5,5 hoặc có cờ; thành viên HĐ có mặt nhập phiếu (kể cả GVHD ngồi HĐ); Thư ký nhập hộ; PĐT không nhập phiếu.
+- **E09 (`fdfa4dc`)**: nhận xét bắt buộc khi nộp chỉ khi điểm dưới ngưỡng đạt (RuleSet `DiemDatDATN`, 5,5) hoặc thành viên đánh cờ "SV không giải trình được số liệu"; còn lại tùy chọn. Đây là thay đổi hành vi có chủ đích: trước đây nộp không có nhận xét luôn bị chặn.
+- **Quyền nhập phiếu (B5, `fdfa4dc`)**: thành viên HĐ có mặt (kể cả GVHD ngồi HĐ) nhập phiếu; Thư ký nhập hộ có cờ NhapHo; PĐT không nhập phiếu, chỉ mở phiên và chốt.
+- **G01 (`a2b80af`)**: thêm tham số `RuleSet.ChanXetKhiThieuBanCuoi`, mặc định bật.
 
-Còn chờ BA xác nhận:
-- **G01**: có cần tham số bật/tắt cho chặn đẩy xét khi thiếu bản cuối không.
-- **Xếp loại G05 (khi làm)**: ngưỡng mặc định Xuất sắc 3,60–4,00; Giỏi 3,20–3,59; Khá 2,50–3,19; Trung bình 2,00–2,49 – BA đối chiếu lại quy chế.
+Chờ BA đối chiếu / xác nhận:
+- **G05 ngưỡng xếp loại** (`a2b80af`): Xuất sắc ≥ 3,60; Giỏi ≥ 3,20; Khá ≥ 2,50; còn lại Trung bình (`NguongXepLoaiXuatSac/Gioi/Kha` trong RuleSet). **Chờ BA đối chiếu quy chế.** Gợi ý hạ hạng chỉ là gợi ý cho PĐT.
+- **G05 vi phạm liêm chính**: chưa có dữ liệu (chờ 13.6), tạm coi là không vi phạm.
+- **G03** (`7683a56`): ô chứng chỉ trống = "chưa có dữ liệu" (chỉ cảnh báo, không chặn đẩy xét).
 
-## 7. Nợ chưa làm (theo checklist)
+## 6. Nợ chưa làm (theo checklist)
 
-- **12.8**: Excel kết quả; bố cục máy tính bảng; liên kết giao diện; test FE; cờ E09 trên màn hình.
-- **13.2**: G03 (cột trạng thái chứng chỉ ngoại ngữ, GDQP, GDTC trong `ThongTinTienDoSV` và mẫu import Phần 6; chỉ cảnh báo, thiếu dữ liệu hiện "chưa có dữ liệu"). G05 (gợi ý hạ hạng): luật `XetTotNghiep.HaHang` đã có trong domain nhưng chưa nối vào danh sách xét; cần tính TC học lại từ `BangDiem.LanHoc > 1`, kỷ luật từ `KyLuatSV`, xếp loại từ GPA cuối với ngưỡng RuleSet. Nút đẩy xét trên giao diện.
-- **13.4** khung đơn từ tổng quát; **13.5** quyết định; **13.6** hồ sơ liêm chính; **13.7** test G01–G05; **13.8** giao diện (Thư viện hàng đợi tiếp nhận, Hồ sơ của tôi, quản lý quyết định, nộp/xác nhận/tiếp nhận bản cuối).
+- **12.8**: xuất Excel kết quả; bố cục máy tính bảng; liên kết giao diện tới trang chấm điểm (routerLink, lỗi Vitest đã gỡ nên có thể làm); test FE.
+- **13.2**: nút đẩy xét tốt nghiệp trên giao diện; hiển thị cảnh báo chứng chỉ và gợi ý hạ hạng; test FE.
+- **13.4** khung đơn từ tổng quát; **13.5** quyết định; **13.6** hồ sơ liêm chính (dữ liệu vi phạm liêm chính cho G05); **13.7** test G01–G05; **13.8** giao diện (Thư viện hàng đợi tiếp nhận, Hồ sơ của tôi, quản lý quyết định, nộp/xác nhận/tiếp nhận bản cuối).
 - **14.2** dashboard (cần ngx-echarts, kiểm license); **14.3** Excel (cần chọn thư viện, kiểm license).
-- **15.1** Playwright E2E; **15.2** IDOR/header/bộ đếm; **15.3** hiệu năng (seed 5.000 SV, đo); **15.4** kiểm stack compose đầy đủ, sao lưu/khôi phục, IIS, HTTPS.
+- **15.1** Playwright E2E; **15.2** IDOR/header/bộ đếm; **15.3** hiệu năng (seed 5.000 SV, đo); **15.4** kiểm stack compose đầy đủ, sao lưu/khôi phục, IIS, HTTPS; **15.5** cập nhật hướng dẫn cho 13.1–13.2 và cờ E09.
 
-## 8. Việc cần làm khi Bash hoạt động lại
+## 7. Việc cần làm khi thức dậy
 
-1. `dotnet ef migrations add PhieuDiemSVKhongGiaiTrinh -p src/Upm.Infrastructure -s src/Upm.Api` (kiểm migration chỉ có AddColumn cho `PhieuDiem.SVKhongGiaiTrinhDuoc`).
-2. `dotnet build Upm.sln` và `dotnet test Upm.sln` (exit 0).
-3. Commit E09 + B5 (gồm `Erd06HoiDong.cs`, `PhieuDiemRules.cs`, `ChamDiemContracts.cs`, `ChamDiemService.cs`, `ChamDiemTests.cs`, `PhieuDiemRulesTests.cs`, migration mới + snapshot, `PHAN-QUYEN.md` phần E09/B5, `PROGRESS.md` phần [E09]/[B5]).
-4. Trả lời các câu chờ BA ở mục 6. Xem lại commit trước khi push (không push trong phiên này).
+1. Trả lời các câu chờ BA ở mục 5, đặc biệt ngưỡng G05 (quy chế) và cờ E09.
+2. Xem lại commit trước khi push (không push trong phiên này): `15158d1`, `61b01f9`, `fdfa4dc`, `db94f5c`, `a2b80af`, `7683a56`, `21e8483`, và commit báo cáo này.
+3. Chạy thử trên trình duyệt: trang chấm điểm (cờ E09), trang xét tốt nghiệp (chưa có giao diện đẩy xét).
+4. Tiếp tục checklist theo thứ tự còn lại: 12.8 phần còn lại → 13.2 giao diện → 13.4–13.8 → 14 → 15.2 phần còn lại → 15.3–15.5.
