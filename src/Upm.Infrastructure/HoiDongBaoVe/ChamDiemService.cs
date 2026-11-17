@@ -51,6 +51,7 @@ public sealed class ChamDiemService(UpmDbContext db, ICurrentUser currentUser, I
         }
         phieu.Diem = r.Diem;
         phieu.NhanXet = r.NhanXet?.Trim();
+        phieu.SVKhongGiaiTrinhDuoc = r.SVKhongGiaiTrinhDuoc;
         phieu.NhapHo = false;
         phieu.NguoiNhapId = LayTaiKhoan();
         phieu.NgayNhap = clock.Now.UtcDateTime;
@@ -66,7 +67,7 @@ public sealed class ChamDiemService(UpmDbContext db, ICurrentUser currentUser, I
         var phieu = await db.PhieuDiem.SingleOrDefaultAsync(x => x.LichBaoVeId == lichBaoVeId && x.ThanhVienHoiDongId == tv.Id, ct)
             ?? throw Loi("UPM_PHIEU_CHUA_CO_DIEM", "Chưa nhập điểm, không nộp được phiếu.");
         if (phieu.DaNop) throw Loi("UPM_PHIEU_DA_NOP", "Phiếu đã nộp.");
-        PhieuDiemRules.KiemTraNhanXet(phieu.NhanXet);
+        PhieuDiemRules.KiemTraNhanXet(phieu.Diem, phieu.SVKhongGiaiTrinhDuoc, phieu.NhanXet, await NguongDatAsync(lich.SVTrongDotId, ct));
         phieu.DaNop = true;
         await db.SaveChangesAsync(ct);
         return Map(phieu);
@@ -85,7 +86,7 @@ public sealed class ChamDiemService(UpmDbContext db, ICurrentUser currentUser, I
             ?? throw Loi("UPM_NHAP_HO_KHONG_HOP_LE", "Thành viên không thuộc Hội đồng này.");
         if (!nguoi.CoMat) throw Loi("UPM_NHAP_HO_KHONG_HOP_LE", "Chỉ nhập hộ cho thành viên có mặt.");
         PhieuDiemRules.KiemTraDiem(r.Diem);
-        PhieuDiemRules.KiemTraNhanXet(r.NhanXet);
+        PhieuDiemRules.KiemTraNhanXet(r.Diem, r.SVKhongGiaiTrinhDuoc, r.NhanXet, await NguongDatAsync(lich.SVTrongDotId, ct));
 
         var phieu = await db.PhieuDiem.SingleOrDefaultAsync(x => x.LichBaoVeId == lichBaoVeId && x.ThanhVienHoiDongId == nguoi.Id, ct);
         if (phieu is { DaNop: true }) throw Loi("UPM_PHIEU_DA_NOP", "Thành viên này đã nộp phiếu, không nhập hộ được.");
@@ -95,7 +96,8 @@ public sealed class ChamDiemService(UpmDbContext db, ICurrentUser currentUser, I
             db.PhieuDiem.Add(phieu);
         }
         phieu.Diem = r.Diem;
-        phieu.NhanXet = r.NhanXet!.Trim();
+        phieu.NhanXet = r.NhanXet?.Trim();
+        phieu.SVKhongGiaiTrinhDuoc = r.SVKhongGiaiTrinhDuoc;
         phieu.NhapHo = true;
         phieu.DaNop = true;
         phieu.NguoiNhapId = LayTaiKhoan();
@@ -127,7 +129,15 @@ public sealed class ChamDiemService(UpmDbContext db, ICurrentUser currentUser, I
     private long LayTaiKhoan() =>
         currentUser.TaiKhoanId ?? throw Loi("UPM_CHUA_DANG_NHAP", "Cần đăng nhập để nhập phiếu điểm.");
 
-    private static PhieuDiemItem Map(PhieuDiem p) => new(p.LichBaoVeId, p.ThanhVienHoiDongId, p.Diem, p.NhanXet, p.DaNop, p.NhapHo);
+    private static PhieuDiemItem Map(PhieuDiem p) => new(p.LichBaoVeId, p.ThanhVienHoiDongId, p.Diem, p.NhanXet, p.DaNop, p.NhapHo, p.SVKhongGiaiTrinhDuoc);
+
+    /// <summary>Ngưỡng đạt ĐATN (E09) lấy từ RuleSet theo khóa của SV, không hard-code.</summary>
+    private async Task<decimal> NguongDatAsync(long svTrongDotId, CancellationToken ct)
+    {
+        var khoaHoc = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == svTrongDotId).Select(x => x.SinhVien.KhoaHoc).SingleAsync(ct);
+        var ruleSet = await RuleSetTheoKhoa.RuleSetAsync(db, khoaHoc, ct);
+        return ThamSoTinhDiem.Tu(ruleSet, null).DiemDatDATN;
+    }
 
     private static DomainException Loi(string code, string message) => new(code, message);
 }

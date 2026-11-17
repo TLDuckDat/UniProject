@@ -115,7 +115,8 @@ Ghi chú:
 
 Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQuyen`) khi có mã riêng, hoặc theo tư cách trong Hội đồng / chính chủ kiểm trong service (chưa có mã quyền riêng; xem Quyết định tạm trong PROGRESS).
 
-- **Phiếu điểm** (`GET|PUT api/v1/lich-bao-ve/{id}/phieu/cua-toi`, `POST …/nop`): chỉ thành viên CÓ MẶT của Hội đồng đang mở phiên, buổi còn DuKien. Không trả phiếu của người khác (chưa có phiếu của mình → 204). Nộp rồi thì khóa.
+- **Phiếu điểm** (`GET|PUT api/v1/lich-bao-ve/{id}/phieu/cua-toi`, `POST …/nop`): chỉ thành viên CÓ MẶT của Hội đồng đang mở phiên, buổi còn DuKien. Có mặt được ghi nhận khi mở phiên; GVHD ngồi Hội đồng vẫn được chấm độc lập. **PĐT không nhập phiếu** (chỉ mở phiên và chốt; PĐT không phải thành viên thì bị chặn `UPM_CHI_THANH_VIEN_HOI_DONG`). Thư ký nhập hộ (`…/nhap-ho`) cho thành viên có mặt chưa nộp, đánh cờ nhập hộ.
+- **Cờ E09 "SV không giải trình được số liệu"** (`SVKhongGiaiTrinhDuoc` trên phiếu): thành viên đánh cờ khi nhập phiếu; nhận xét bắt buộc khi nộp nếu điểm dưới ngưỡng đạt (5,5, RuleSet) hoặc có cờ; còn lại nhận xét tùy chọn. Không trả phiếu của người khác (chưa có phiếu của mình → 204). Nộp rồi thì khóa.
 - **Tình trạng nộp phiếu** (`GET …/phieu/tinh-trang`): thành viên Hội đồng; chỉ trả số đếm, không lộ điểm.
 - **Thư ký nhập hộ** (`PUT …/phieu/{thanhVienId}/nhap-ho`): Thư ký của Hội đồng; chỉ cho thành viên có mặt chưa nộp (E11).
 - **Biên bản** (`GET|PUT api/v1/lich-bao-ve/{id}/bien-ban`): lập là Thư ký; xem là thành viên Hội đồng của buổi.

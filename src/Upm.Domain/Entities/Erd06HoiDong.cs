@@ -91,6 +91,8 @@ public class PhieuDiem : AuditableEntity
     public string? NhanXet { get; set; }
     /// <summary>Thư ký nhập hộ.</summary>
     public bool NhapHo { get; set; }
+    /// <summary>13.2 · E09: thành viên đánh cờ "SV không giải trình được số liệu" → nhận xét bắt buộc khi nộp dù điểm đạt.</summary>
+    public bool SVKhongGiaiTrinhDuoc { get; set; }
     public long NguoiNhapId { get; set; }
     public TaiKhoan NguoiNhap { get; set; } = null!;
     public DateTime NgayNhap { get; set; }

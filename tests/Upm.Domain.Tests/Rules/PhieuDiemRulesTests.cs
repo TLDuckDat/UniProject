@@ -35,15 +35,31 @@ public class PhieuDiemRulesTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Nhan_xet_trong_bi_tu_choi_E09(string? nhanXet)
+    public void E09_diem_duoi_nguong_dat_thieu_nhan_xet_bi_tu_choi(string? nhanXet)
     {
-        var e = Assert.Throws<DomainException>(() => PhieuDiemRules.KiemTraNhanXet(nhanXet));
+        var e = Assert.Throws<DomainException>(() => PhieuDiemRules.KiemTraNhanXet(4.0m, false, nhanXet, 5.5m));
+        Assert.Equal("UPM_E09_THIEU_NHAN_XET", e.Code);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void E09_co_co_khong_giai_trinh_thieu_nhan_xet_bi_tu_choi_du_diem_dat(string? nhanXet)
+    {
+        var e = Assert.Throws<DomainException>(() => PhieuDiemRules.KiemTraNhanXet(8.0m, true, nhanXet, 5.5m));
         Assert.Equal("UPM_E09_THIEU_NHAN_XET", e.Code);
     }
 
     [Fact]
-    public void Nhan_xet_co_noi_dung_duoc_nhan()
+    public void E09_diem_dat_khong_co_co_thi_nhan_xet_tuy_chon()
     {
-        PhieuDiemRules.KiemTraNhanXet("SV trình bày đúng số liệu thực nghiệm.");
+        PhieuDiemRules.KiemTraNhanXet(8.0m, false, null, 5.5m);
+        PhieuDiemRules.KiemTraNhanXet(5.5m, false, "", 5.5m);
+    }
+
+    [Fact]
+    public void E09_nhan_xet_co_noi_dung_duoc_nhan()
+    {
+        PhieuDiemRules.KiemTraNhanXet(4.0m, true, "SV trình bày đúng số liệu thực nghiệm.", 5.5m);
     }
 }

@@ -1,10 +1,12 @@
 namespace Upm.Application.HoiDongBaoVe;
 
 /// <summary>Phiếu điểm của một thành viên cho một buổi bảo vệ (Phần 12.1).</summary>
-public sealed record PhieuDiemItem(long LichBaoVeId, long ThanhVienHoiDongId, decimal? Diem, string? NhanXet, bool DaNop, bool NhapHo);
+public sealed record PhieuDiemItem(long LichBaoVeId, long ThanhVienHoiDongId, decimal? Diem, string? NhanXet, bool DaNop, bool NhapHo,
+    bool SVKhongGiaiTrinhDuoc = false);
 
 /// <summary>Điểm và nhận xét nhập cho buổi (thành viên tự nhập, hoặc Thư ký nhập hộ – E11).</summary>
-public sealed record LuuPhieuDiemRequest(decimal Diem, string? NhanXet);
+/// <summary>Lưu phiếu. <paramref name="SVKhongGiaiTrinhDuoc"/> = cờ E09 của thành viên (bắt buộc nhận xét khi nộp).</summary>
+public sealed record LuuPhieuDiemRequest(decimal Diem, string? NhanXet, bool SVKhongGiaiTrinhDuoc = false);
 
 /// <summary>Tình trạng nộp phiếu của buổi: chỉ đếm, không lộ điểm của thành viên.</summary>
 public sealed record TinhTrangPhieuItem(long LichBaoVeId, int SoThanhVienCoMat, int SoDaNop);

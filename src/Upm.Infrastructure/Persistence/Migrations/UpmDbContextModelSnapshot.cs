@@ -2007,6 +2007,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<bool>("NhapHo")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("SVKhongGiaiTrinhDuoc")
+                        .HasColumnType("bit");
+
                     b.Property<long>("ThanhVienHoiDongId")
                         .HasColumnType("bigint");
 

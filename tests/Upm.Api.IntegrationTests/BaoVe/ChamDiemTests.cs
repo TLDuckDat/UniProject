@@ -43,7 +43,10 @@ public sealed class ChamDiemTests(UpmApiFactory factory)
         Assert.Equal(8.5m, luu.Diem);
         Assert.False(luu.DaNop);
 
-        // E09: nộp khi chưa có nhận xét bị chặn.
+        // E09 (BA): điểm dưới ngưỡng đạt 5,5 hoặc có cờ "SV không giải trình được số liệu" → bắt buộc nhận xét khi nộp.
+        await lt.Doc<PhieuDiemItem>(await uvClient.PutAsJsonAsync(phieuUrl, new LuuPhieuDiemRequest(4.0m, ""), Json, Ct));
+        await LichBaoVeTests.AssertLoiAsync(await uvClient.PostAsync($"{phieuUrl}/nop", null, Ct), "UPM_E09_THIEU_NHAN_XET");
+        await lt.Doc<PhieuDiemItem>(await uvClient.PutAsJsonAsync(phieuUrl, new LuuPhieuDiemRequest(8.5m, "", true), Json, Ct));
         await LichBaoVeTests.AssertLoiAsync(await uvClient.PostAsync($"{phieuUrl}/nop", null, Ct), "UPM_E09_THIEU_NHAN_XET");
 
         await lt.Doc<PhieuDiemItem>(await uvClient.PutAsJsonAsync(phieuUrl, new LuuPhieuDiemRequest(8.5m, "Trình bày rõ số liệu"), Json, Ct));
@@ -65,6 +68,19 @@ public sealed class ChamDiemTests(UpmApiFactory factory)
         var tinhTrang = await lt.Doc<TinhTrangPhieuItem>(await uvClient.GetAsync($"/api/v1/lich-bao-ve/{lichId}/phieu/tinh-trang", Ct));
         Assert.Equal(3, tinhTrang.SoThanhVienCoMat);
         Assert.Equal(1, tinhTrang.SoDaNop);
+    }
+
+    [Fact]
+    public async Task PDT_mo_phien_va_chot_duoc_nhung_khong_nhap_phieu_diem()
+    {
+        // BA (13.2/B5): PĐT KHÔNG nhập phiếu điểm; chỉ thành viên Hội đồng có mặt mới chấm.
+        var (lt, c, hd) = await ChuanBiAsync();
+        var lichId = await LichCuaHdAsync(hd.Id);
+        await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
+            new MoPhienRequest(ThamDu(hd)), Json, Ct));
+
+        await LichBaoVeTests.AssertLoiAsync(await c.Pdt.PutAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/phieu/cua-toi",
+            new LuuPhieuDiemRequest(8m, "PĐT nhập thử"), Json, Ct), "UPM_CHI_THANH_VIEN_HOI_DONG");
     }
 
     [Fact]
