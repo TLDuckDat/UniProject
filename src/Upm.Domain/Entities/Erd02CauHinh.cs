@@ -34,7 +34,7 @@ public class RuleSet : AuditableEntity
     public int SoNgayNopBanCuoi { get; set; } = 14;
     /// <summary>13.2 · G01 (BA trả lời): bật = chặn đẩy xét tốt nghiệp khi chưa có bản cuối được Thư viện tiếp nhận. Mặc định bật.</summary>
     public bool ChanXetKhiThieuBanCuoi { get; set; } = true;
-    /// <summary>13.2 · G05 (chỉ gợi ý): ngưỡng GPA cuối để xếp loại. Mặc định theo BA; chờ BA đối chiếu quy chế.</summary>
+    /// <summary>13.2 · G05 (chỉ gợi ý): ngưỡng GPA cuối để xếp loại. UTC-2021 theo TT 08/2021 (Xuất sắc 3,60–4,00; Giỏi 3,20–&lt;3,60; Khá 2,50–&lt;3,20; Trung bình 2,00–&lt;2,50), BA đã đối chiếu. UTC-2026 giữ giá trị này, chờ quy chế mới.</summary>
     public decimal NguongXepLoaiXuatSac { get; set; } = 3.60m;
     public decimal NguongXepLoaiGioi { get; set; } = 3.20m;
     public decimal NguongXepLoaiKha { get; set; } = 2.50m;

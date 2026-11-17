@@ -162,9 +162,9 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | MinTVHoiDong | int (3) |
 |  | MaxTVHoiDong | int (5) |
 |  | NguongHaHangHocLaiPct | decimal(4,1) ⚠O6 |
-|  | NguongXepLoaiXuatSac | decimal(3,2) (3.60) — G05 gợi ý, chờ BA đối chiếu quy chế |
-|  | NguongXepLoaiGioi | decimal(3,2) (3.20) — G05 gợi ý, chờ BA đối chiếu quy chế |
-|  | NguongXepLoaiKha | decimal(3,2) (2.50) — G05 gợi ý, chờ BA đối chiếu quy chế |
+|  | NguongXepLoaiXuatSac | decimal(3,2) (3.60) — G05: UTC-2021 theo TT 08/2021 (BA đã đối chiếu); UTC-2026 chờ quy chế mới |
+|  | NguongXepLoaiGioi | decimal(3,2) (3.20) — G05: UTC-2021 theo TT 08/2021 (BA đã đối chiếu, Giỏi 3,20–<3,60); UTC-2026 chờ quy chế mới |
+|  | NguongXepLoaiKha | decimal(3,2) (2.50) — G05: UTC-2021 theo TT 08/2021 (BA đã đối chiếu, Khá 2,50–<3,20); UTC-2026 chờ quy chế mới |
 |  | ChanXetKhiThieuBanCuoi | bit (1) — G01: chặn đẩy xét khi thiếu bản cuối |
 |  | SoNgayNopBanCuoi | int (14) — hạn nộp bản cuối, ngày lịch sau bảo vệ |
 |  | HaHangKhiKyLuat | bit |

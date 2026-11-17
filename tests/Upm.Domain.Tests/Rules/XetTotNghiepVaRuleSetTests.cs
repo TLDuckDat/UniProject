@@ -155,6 +155,13 @@ public class XetTotNghiepVaRuleSetTests
         { "UTC-2021", 0, null, true, XepLoaiTotNghiep.Gioi, XepLoaiTotNghiep.Gioi },        // 2021 không xét liêm chính
         { "UTC-2026", 0, null, true, XepLoaiTotNghiep.Gioi, XepLoaiTotNghiep.Kha },
         { "UTC-2021", 20, MucKyLuat.CanhCao, false, XepLoaiTotNghiep.Kha, XepLoaiTotNghiep.Kha }, // chỉ hạ Giỏi/Xuất sắc
+        // Biên 4 loại: Khá và Trung bình không bao giờ bị hạ, dù vượt ngưỡng học lại và có kỷ luật.
+        { "UTC-2021", 30, MucKyLuat.CanhCao, false, XepLoaiTotNghiep.Kha, XepLoaiTotNghiep.Kha },
+        { "UTC-2021", 30, null, false, XepLoaiTotNghiep.Kha, XepLoaiTotNghiep.Kha },
+        { "UTC-2026", 30, MucKyLuat.CanhCao, false, XepLoaiTotNghiep.TrungBinh, XepLoaiTotNghiep.TrungBinh },
+        { "UTC-2021", 30, null, false, XepLoaiTotNghiep.TrungBinh, XepLoaiTotNghiep.TrungBinh },
+        // Xuất sắc có cả hai điều kiện chỉ hạ MỘT mức (Xuất sắc → Giỏi), không hạ hai mức.
+        { "UTC-2021", 30, MucKyLuat.CanhCao, false, XepLoaiTotNghiep.XuatSac, XepLoaiTotNghiep.Gioi },
     };
 
     [Theory]
