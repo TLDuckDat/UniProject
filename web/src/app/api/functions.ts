@@ -119,6 +119,8 @@ export type { DotDatnQuyetDinhGiao$Params as DotDatnQuyetDinhGiao$Params } from 
 export { dotDatnQuyetDinhGiao as dotDatnQuyetDinhGiao } from './fn/dot-datn/dot-datn-quyet-dinh-giao';
 export type { DotDatnGhiNhanQuyetDinhGiao$Params as DotDatnGhiNhanQuyetDinhGiao$Params } from './fn/dot-datn/dot-datn-ghi-nhan-quyet-dinh-giao';
 export { dotDatnGhiNhanQuyetDinhGiao as dotDatnGhiNhanQuyetDinhGiao } from './fn/dot-datn/dot-datn-ghi-nhan-quyet-dinh-giao';
+export type { BangDiemDotXlsx$Params as BangDiemDotXlsx$Params } from './fn/excel/bang-diem-dot-xlsx';
+export { bangDiemDotXlsx as bangDiemDotXlsx } from './fn/excel/bang-diem-dot-xlsx';
 export type { HoiDongDanhSach$Params as HoiDongDanhSach$Params } from './fn/hoi-dong/hoi-dong-danh-sach';
 export { hoiDongDanhSach as hoiDongDanhSach } from './fn/hoi-dong/hoi-dong-danh-sach';
 export type { HoiDongTao$Params as HoiDongTao$Params } from './fn/hoi-dong/hoi-dong-tao';

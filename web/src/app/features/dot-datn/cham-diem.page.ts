@@ -42,6 +42,9 @@ import { ChotDiemService } from '../../api/services/chot-diem.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { SuaDiemService } from '../../api/services/sua-diem.service';
+import { Quyen } from '../../core/auth/quyen';
+import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { BangDiemExcelService, luuTepVeMay } from './bang-diem-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
 
 const TEN_TRANG_THAI_HD: Record<string, string> = {
@@ -79,6 +82,7 @@ const TEN_CHUC_DANH: Record<string, string> = {
     NzSelectModule,
     NzSwitchModule,
     NzTagModule,
+    CoQuyenDirective,
   ],
   template: `
     <nz-breadcrumb>
@@ -90,6 +94,11 @@ const TEN_CHUC_DANH: Record<string, string> = {
     </nz-breadcrumb>
 
     <h1>Chấm điểm bảo vệ</h1>
+    <div class="xuat">
+      <button *coQuyen="quyen.DotQuanLy" nz-button (click)="xuatExcel()">
+        Xuất bảng điểm đợt (Excel)
+      </button>
+    </div>
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
@@ -406,6 +415,29 @@ const TEN_CHUC_DANH: Record<string, string> = {
         align-items: center;
         gap: 8px;
       }
+      .xuat {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 8px;
+      }
+      /* Máy tính bảng và màn hình hẹp: thanh chọn Hội đồng xuống dòng, các ô chiếm đủ chiều rộng. */
+      @media (max-width: 1024px) {
+        .chon {
+          flex-wrap: wrap;
+        }
+        .chon nz-select {
+          min-width: 100% !important;
+          width: 100%;
+        }
+      }
+      @media (max-width: 600px) {
+        .xuat {
+          justify-content: stretch;
+        }
+        .xuat button {
+          width: 100%;
+        }
+      }
       .cot {
         display: grid;
         gap: 12px;
@@ -439,6 +471,20 @@ export class ChamDiemPage implements OnInit {
   readonly ketQuaChot = signal<ChotDiemKetQua | null>(null);
   readonly svSua = signal<{ id: number; maSV: string } | null>(null);
   readonly loi = signal<string | null>(null);
+  protected readonly quyen = Quyen;
+  private readonly excelApi = inject(BangDiemExcelService);
+
+  /** Tải bảng điểm đợt (.xlsx) của đợt đang mở. Server kiểm phạm vi; lỗi nghiệp vụ hiển thị nguyên văn. */
+  xuatExcel(): void {
+    this.loi.set(null);
+    this.excelApi
+      .taiBangDiemDot(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tep) => luuTepVeMay(tep),
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
+  }
   readonly dangLuu = signal(false);
   readonly drawerPhieu = signal(false);
   readonly drawerNhapHo = signal(false);

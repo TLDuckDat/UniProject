@@ -129,6 +129,7 @@ Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQu
 - **Đăng ký làm lại** (`POST api/v1/svtrongdot/{id}/dang-ky-lam-lai`): SV chính chủ; hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK.
 - **Thống kê đợt** (`GET api/v1/dot-datn/{id}/thong-ke`): mã quyền `Dot.QuanLy`, phạm vi theo quyền.
 - **Bản cuối sau bảo vệ (13.1)**: SV chính chủ nộp PDF `POST api/v1/svtrongdot/{id}/ban-cuoi` (hồ sơ DAT hoặc CHO_BAN_CUOI, trong hạn `SoNgayNopBanCuoi`, mặc định 14 ngày lịch sau buổi bảo vệ); GVHD còn hiệu lực xác nhận `POST api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/gvhd` (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét); Thư viện (`ThuVienTiepNhan`) tiếp nhận `POST …/phien-ban/{id}/ban-cuoi/tiep-nhan` khi GVHD đã đồng ý → LuuTruThuVien (MaLuuTru) và T22 HOAN_TAT. PĐT không tiếp nhận bản cuối.
+- **Bảng điểm đợt (Excel)** (`GET api/v1/dot-datn/{id}/bang-diem/xlsx`, 12.8): mã quyền `Dot.QuanLy`; đợt và hồ sơ theo phạm vi cơ sở (IScopeFilter); ngoài phạm vi 422 `UPM_DOT_NOT_FOUND`. Giảng viên không xuất được (403).
 - **Nhắc hạn bản cuối** (job nhắc việc Phần 9, `LoaiNhac.HanBanCuoi`): gửi cho SV, không gửi BM; mỗi hạn một lần (`LichNhacViec`).
 - **PDF biên bản** (`GET api/v1/lich-bao-ve/{id}/bien-ban/pdf`): thành viên Hội đồng còn hiệu lực của buổi (`LayBuoiVaThanhVienAsync`); chưa lập biên bản thì `UPM_BIEN_BAN_CHUA_LAP`.
 
