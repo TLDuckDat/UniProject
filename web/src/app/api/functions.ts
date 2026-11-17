@@ -83,6 +83,12 @@ export type { ApiV1DongBoXacNhanPost$Params as ApiV1DongBoXacNhanPost$Params } f
 export { apiV1DongBoXacNhanPost as apiV1DongBoXacNhanPost } from './fn/dong-bo/api-v-1-dong-bo-xac-nhan-post';
 export type { DonTuXuLyKhieuNaiXetGiao$Params as DonTuXuLyKhieuNaiXetGiao$Params } from './fn/don-tu/don-tu-xu-ly-khieu-nai-xet-giao';
 export { donTuXuLyKhieuNaiXetGiao as donTuXuLyKhieuNaiXetGiao } from './fn/don-tu/don-tu-xu-ly-khieu-nai-xet-giao';
+export type { DonTuTongQuatTao$Params as DonTuTongQuatTao$Params } from './fn/don-tu-tong-quat/don-tu-tong-quat-tao';
+export { donTuTongQuatTao as donTuTongQuatTao } from './fn/don-tu-tong-quat/don-tu-tong-quat-tao';
+export type { DonTuTongQuatChoXuLy$Params as DonTuTongQuatChoXuLy$Params } from './fn/don-tu-tong-quat/don-tu-tong-quat-cho-xu-ly';
+export { donTuTongQuatChoXuLy as donTuTongQuatChoXuLy } from './fn/don-tu-tong-quat/don-tu-tong-quat-cho-xu-ly';
+export type { DonTuTongQuatXuLy$Params as DonTuTongQuatXuLy$Params } from './fn/don-tu-tong-quat/don-tu-tong-quat-xu-ly';
+export { donTuTongQuatXuLy as donTuTongQuatXuLy } from './fn/don-tu-tong-quat/don-tu-tong-quat-xu-ly';
 export type { DotDatnDanhSach$Params as DotDatnDanhSach$Params } from './fn/dot-datn/dot-datn-danh-sach';
 export { dotDatnDanhSach as dotDatnDanhSach } from './fn/dot-datn/dot-datn-danh-sach';
 export type { DotDatnTao$Params as DotDatnTao$Params } from './fn/dot-datn/dot-datn-tao';

@@ -9,6 +9,7 @@ export { DeTaiService } from './services/de-tai.service';
 export { DiemDatnService } from './services/diem-datn.service';
 export { DongBoService } from './services/dong-bo.service';
 export { DonTuService } from './services/don-tu.service';
+export { DonTuTongQuatService } from './services/don-tu-tong-quat.service';
 export { DotDatnService } from './services/dot-datn.service';
 export { ExcelService } from './services/excel.service';
 export { HoiDongService } from './services/hoi-dong.service';

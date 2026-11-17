@@ -757,7 +757,7 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 |---|---|---|
 | PK | Id | bigint |
 | FK | SVTrongDotId | bigint |
-|  | LoaiDon | enum(DoiDeTai,GiaHan,HoanBaoVe,VangBaoVe,XinDung,KhieuNai,PhucKhao) |
+|  | LoaiDon | enum(DoiDeTai,GiaHan,HoanBaoVe,VangBaoVe,XinDung,KhieuNai,KhieuNaiXetGiao,PhucKhao,TamDung) |
 |  | NoiDung | nvarchar(max) |
 |  | FileMinhChungId | bigint null |
 |  | NgayGui | datetime2 |
@@ -765,8 +765,20 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 |  | NguoiXuLyId | bigint |
 |  | KetQuaXuLy | nvarchar(1000) |
 |  | NgayXuLy | datetime2 null |
-|  | HanMoi | date null |
+|  | HanMoi | date null (hạn mới khi gia hạn C05) |
+|  | HanXuLy | date null (hạn xử lý theo CauHinhLuongDon, chụp lúc gửi – Phần 13.4) |
 |  | QuyetDinhId | bigint |
+
+#### `CauHinhLuongDon` (Phần 13.4)
+
+| Khóa | Cột | Kiểu / ghi chú |
+|---|---|---|
+| PK | Id | bigint |
+|  | LoaiDon | enum, UNIQUE (một dòng cho mỗi loại đi qua khung đơn tổng quát) |
+|  | VaiTroDuyet | enum(GVHD,TruongBoMon,PhongDaoTao) |
+|  | SoNgayXuLy | int (> 0) |
+
+Dữ liệu seed: TamDung → PhongDaoTao, 7 ngày (quyết định tạm, chờ BA xác nhận). Các loại đơn cũ (gia hạn, xin dừng, đổi đề tài…) còn dùng luồng riêng ở Phần 9/12; chuyển sang khung này là nợ kỹ thuật (PROGRESS.md).
 
 #### `LichSuTrangThai`
 

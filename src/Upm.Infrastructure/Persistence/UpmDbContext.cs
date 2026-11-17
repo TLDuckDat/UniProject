@@ -74,6 +74,7 @@ public class UpmDbContext(DbContextOptions<UpmDbContext> options) : DbContext(op
     public DbSet<QuyetDinh> QuyetDinh => Set<QuyetDinh>();
     public DbSet<QuyetDinhDoiTuong> QuyetDinhDoiTuong => Set<QuyetDinhDoiTuong>();
     public DbSet<DonTu> DonTu => Set<DonTu>();
+    public DbSet<CauHinhLuongDon> CauHinhLuongDon => Set<CauHinhLuongDon>();
     public DbSet<LichSuTrangThai> LichSuTrangThai => Set<LichSuTrangThai>();
     public DbSet<AuditLog> AuditLog => Set<AuditLog>();
 

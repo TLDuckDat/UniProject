@@ -15,5 +15,6 @@ export const LOAI_DON: LoaiDon[] = [
   'XinDung',
   'KhieuNai',
   'KhieuNaiXetGiao',
-  'PhucKhao'
+  'PhucKhao',
+  'TamDung'
 ];

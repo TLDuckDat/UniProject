@@ -1,4 +1,5 @@
 using Upm.Domain.Entities;
+using Upm.Domain.Enums;
 
 namespace Upm.Infrastructure.Persistence.Seed;
 
@@ -32,6 +33,22 @@ internal static class ReferenceData
         new() { NgayTao = NgaySeed, Id = 6, MaVaiTro = "GiangVien", TenVaiTro = "Giảng viên", MoTa = "Vai trò trên từng SV xác định qua PhanCong/ThanhVienHoiDong." },
         new() { NgayTao = NgaySeed, Id = 7, MaVaiTro = "SinhVien", TenVaiTro = "Sinh viên", MoTa = "Đăng ký đề tài, nộp tiến độ, nộp quyển, gửi đơn." },
         new() { NgayTao = NgaySeed, Id = 8, MaVaiTro = "ThuVien", TenVaiTro = "Thư viện", MoTa = "Tiếp nhận, lưu trữ bản cuối ĐATN." },
+    ];
+
+    /// <summary>
+    /// Luồng duyệt đơn khung tổng quát (Phần 13.4). Quyết định tạm, chờ BA xác nhận: tạm dừng (C03) do Phòng ĐT
+    /// duyệt trong 7 ngày; khi đồng ý, hệ thống chuyển T05 (điều kiện SV nghỉ học tạm thời).
+    /// </summary>
+    public static readonly CauHinhLuongDon[] CauHinhLuongDon =
+    [
+        new()
+        {
+            Id = 1,
+            NgayTao = NgaySeed,
+            LoaiDon = LoaiDon.TamDung,
+            VaiTroDuyet = VaiTroDuyetDon.PhongDaoTao,
+            SoNgayXuLy = 7,
+        },
     ];
 
     /// <summary>Tham số theo docs/dac-ta-nghiep-vu.html mục 5.</summary>

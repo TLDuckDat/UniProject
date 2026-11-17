@@ -417,6 +417,63 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.ToTable("CaBaoVe", (string)null);
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.CauHinhLuongDon", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("LoaiDon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("NgaySua")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long?>("NguoiSuaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("NguoiTaoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SoNgayXuLy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VaiTroDuyet")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoaiDon")
+                        .IsUnique();
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("NguoiTaoId");
+
+                    b.ToTable("CauHinhLuongDon", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            LoaiDon = "TamDung",
+                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SoNgayXuLy = 7,
+                            VaiTroDuyet = "PhongDaoTao"
+                        });
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.ChuongTrinhDaoTao", b =>
                 {
                     b.Property<long>("Id")
@@ -819,6 +876,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<DateOnly?>("HanMoi")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("HanXuLy")
                         .HasColumnType("date");
 
                     b.Property<string>("KetQuaXuLy")
@@ -3692,6 +3752,19 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Dot");
+                });
+
+            modelBuilder.Entity("Upm.Domain.Entities.CauHinhLuongDon", b =>
+                {
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiTaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Upm.Domain.Entities.ChuongTrinhDaoTao", b =>

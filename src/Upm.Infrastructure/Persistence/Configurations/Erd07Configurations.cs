@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Upm.Domain.Entities;
+using Upm.Infrastructure.Persistence.Seed;
 
 namespace Upm.Infrastructure.Persistence.Configurations;
 
@@ -107,5 +108,15 @@ internal sealed class EmailChoConfiguration : IEntityTypeConfiguration<EmailCho>
         b.Property(x => x.NoiDung).Str(2000);
         b.Property(x => x.LoiCuoi).Str(500);
         b.HasIndex(x => new { x.LichNhacViecId, x.DaGui });
+    }
+}
+
+internal sealed class CauHinhLuongDonConfiguration : IEntityTypeConfiguration<CauHinhLuongDon>
+{
+    public void Configure(EntityTypeBuilder<CauHinhLuongDon> b)
+    {
+        b.ToUpmTable("CauHinhLuongDon");
+        b.HasIndex(x => x.LoaiDon).IsUnique();
+        b.HasData(ReferenceData.CauHinhLuongDon);
     }
 }

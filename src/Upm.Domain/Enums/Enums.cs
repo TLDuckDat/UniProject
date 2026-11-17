@@ -64,7 +64,10 @@ public enum TrangThaiLichBaoVe { DuKien, DaBaoVe, VangCoLyDo, VangKhongLyDo, Bao
 // ---------- ERD-07 · Quyết định, đơn từ, log ----------
 public enum LoaiQuyetDinh { GiaoDATN, DieuChinh, ThanhLapHD, SuaDiem, Khac }
 
-public enum LoaiDon { DoiDeTai, DoiGVHD, GiaHan, HoanBaoVe, VangBaoVe, XinDung, KhieuNai, KhieuNaiXetGiao, PhucKhao }
+public enum LoaiDon { DoiDeTai, DoiGVHD, GiaHan, HoanBaoVe, VangBaoVe, XinDung, KhieuNai, KhieuNaiXetGiao, PhucKhao, TamDung }
+
+/// <summary>Vai trò được cấu hình duyệt một loại đơn (Phần 13.4); phạm vi kiểm riêng qua IScopeFilter.</summary>
+public enum VaiTroDuyetDon { GVHD, TruongBoMon, PhongDaoTao }
 
 public enum TrangThaiDonTu { ChoXuLy, DaDuyet, TuChoi }
 

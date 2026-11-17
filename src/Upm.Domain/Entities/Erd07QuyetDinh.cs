@@ -48,9 +48,23 @@ public class DonTu : AuditableEntity
     public TaiKhoan? NguoiXuLy { get; set; }
     public string? KetQuaXuLy { get; set; }
     public DateTime? NgayXuLy { get; set; }
+    /// <summary>Hạn mới khi gia hạn (C05) – nghĩa riêng của đơn gia hạn.</summary>
     public DateOnly? HanMoi { get; set; }
+    /// <summary>Hạn xử lý đơn theo cấu hình loại (khung đơn tổng quát, Phần 13.4); chụp lúc gửi.</summary>
+    public DateOnly? HanXuLy { get; set; }
     public long? QuyetDinhId { get; set; }
     public QuyetDinh? QuyetDinh { get; set; }
+}
+
+/// <summary>
+/// Cấu hình luồng duyệt theo loại đơn (Phần 13.4): vai trò duyệt và số ngày xử lý. Chỉ các loại có dòng ở đây đi qua
+/// khung đơn tổng quát; số liệu không hard-code trong code nghiệp vụ (CLAUDE.md §5.4).
+/// </summary>
+public class CauHinhLuongDon : AuditableEntity
+{
+    public LoaiDon LoaiDon { get; set; }
+    public VaiTroDuyetDon VaiTroDuyet { get; set; }
+    public int SoNgayXuLy { get; set; }
 }
 
 /// <summary>Nhật ký chuyển trạng thái – không có cột audit (bản thân đã là log).</summary>

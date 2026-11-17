@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Upm.Api.IntegrationTests.Infrastructure;
 using Upm.Application.Common;
 using Upm.Application.DeTaiPhanCong;
+using Upm.Application.DonTuTongQuat;
 using Upm.Application.TienDo;
 using Upm.Application.Workflow;
 using Upm.Domain.Entities;
@@ -250,6 +251,78 @@ public sealed class TienDoTests(UpmApiFactory factory)
         await using var scope = factory.CreateScope();
         Assert.Equal(TrangThaiSVTrongDot.RUT,
             await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot.Where(x => x.Id == hoSo2).Select(x => x.TrangThai).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task C03_tam_dung_qua_khung_don_PDT_dong_y_moi_chuyen_T05_va_loi_thi_giu_nguyen()
+    {
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
+        var sv = await Login("sv.65hn001");
+
+        // Chỉ SV chính chủ tạo đơn: giảng viên không tạo được.
+        var gvTao = await gv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
+            new DonTuTaoRequest(LoaiDon.TamDung, "Nghỉ học tạm thời."), Json, Ct);
+        Assert.False(gvTao.IsSuccessStatusCode);
+
+        var don = await Doc<DonTuTongQuatItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
+            new DonTuTaoRequest(LoaiDon.TamDung, "Nghỉ học tạm thời 1 học kỳ theo quyết định trường."), Json, Ct));
+        Assert.Equal(TrangThaiDonTu.ChoXuLy, don.TrangThai);
+        Assert.Equal(Today(0).AddDays(7), don.HanXuLy); // hạn xử lý = ngày gửi + 7 ngày (cấu hình CauHinhLuongDon)
+
+        // Mỗi hồ sơ chỉ một đơn cùng loại đang chờ.
+        await AssertLoiAsync(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
+            new DonTuTaoRequest(LoaiDon.TamDung, "Gửi lại."), Json, Ct), "UPM_DON_DANG_CHO_XU_LY");
+
+        // Hộp đơn chờ xử lý của Phòng ĐT có đơn này.
+        var cho = await Doc<List<DonTuTongQuatItem>>(await pdt.GetAsync("/api/v1/don-tu/cho-xu-ly", Ct));
+        Assert.Contains(cho, x => x.Id == don.Id);
+
+        // Từ chối bắt buộc lý do.
+        await AssertLoiAsync(await pdt.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly",
+            new DonTuXuLyRequest(false, " "), Json, Ct), "UPM_DON_LY_DO_TU_CHOI_BAT_BUOC");
+
+        var trangThaiHocTapGoc = TrangThaiHocTap.NghiTamThoi;
+        // Đồng ý khi SV chưa được xác nhận nghỉ học tạm thời: máy trạng thái chặn T05, đơn vẫn chờ xử lý.
+        var dongYSomNhung = await pdt.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(true, null), Json, Ct);
+        Assert.False(dongYSomNhung.IsSuccessStatusCode);
+        await using (var scope = factory.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+            Assert.Equal(TrangThaiSVTrongDot.DANG_THUC_HIEN,
+                await db.SVTrongDot.Where(x => x.Id == hoSo).Select(x => x.TrangThai).SingleAsync(Ct));
+            Assert.Equal(TrangThaiDonTu.ChoXuLy, await db.DonTu.Where(x => x.Id == don.Id).Select(x => x.TrangThai).SingleAsync(Ct));
+
+            // Chuẩn bị dữ liệu test: QLĐT ghi nhận SV nghỉ học tạm thời (điều kiện của T05). Trả lại sau test vì DB dùng chung.
+            var sinhVien = await db.SinhVien.SingleAsync(x => x.MaSV == "65HN001", Ct);
+            trangThaiHocTapGoc = sinhVien.TrangThaiHocTap;
+            sinhVien.TrangThaiHocTap = TrangThaiHocTap.NghiTamThoi;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        try
+        {
+            var dongY = await pdt.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(true, null), Json, Ct);
+            Assert.True(dongY.StatusCode == HttpStatusCode.NoContent, await dongY.Content.ReadAsStringAsync(Ct));
+
+            await using var scope2 = factory.CreateScope();
+            var db2 = scope2.ServiceProvider.GetRequiredService<UpmDbContext>();
+            Assert.Equal(TrangThaiSVTrongDot.TAM_DUNG,
+                await db2.SVTrongDot.Where(x => x.Id == hoSo).Select(x => x.TrangThai).SingleAsync(Ct));
+            var sauDuyet = await db2.DonTu.Where(x => x.Id == don.Id).Select(x => new { x.TrangThai, x.KetQuaXuLy }).SingleAsync(Ct);
+            Assert.Equal(TrangThaiDonTu.DaDuyet, sauDuyet.TrangThai);
+            Assert.Equal("Đã chuyển tạm dừng (T05).", sauDuyet.KetQuaXuLy);
+        }
+        finally
+        {
+            await using var scopeDon = factory.CreateScope();
+            var dbDon = scopeDon.ServiceProvider.GetRequiredService<UpmDbContext>();
+            var svTra = await dbDon.SinhVien.SingleAsync(x => x.MaSV == "65HN001", Ct);
+            svTra.TrangThaiHocTap = trangThaiHocTapGoc;
+            await dbDon.SaveChangesAsync(Ct);
+        }
     }
 
     [Fact]

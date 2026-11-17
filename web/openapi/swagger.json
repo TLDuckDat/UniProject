@@ -1453,6 +1453,105 @@
         }
       }
     },
+    "/api/v1/svtrongdot/{id}/don-tu": {
+      "post": {
+        "tags": [
+          "DonTuTongQuat"
+        ],
+        "summary": "SV chính chủ tạo đơn thuộc khung (loại phải có cấu hình luồng duyệt).",
+        "operationId": "donTuTongQuatTao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DonTuTaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonTuTongQuatItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/don-tu/cho-xu-ly": {
+      "get": {
+        "tags": [
+          "DonTuTongQuat"
+        ],
+        "summary": "Hộp đơn chờ xử lý của người dùng theo vai trò và phạm vi.",
+        "operationId": "donTuTongQuatChoXuLy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DonTuTongQuatItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/don-tu/{id}/xu-ly": {
+      "post": {
+        "tags": [
+          "DonTuTongQuat"
+        ],
+        "summary": "Đồng ý hoặc từ chối đơn (từ chối bắt buộc lý do). Ngoài phạm vi: 422 UPM_DON_NOT_FOUND.",
+        "operationId": "donTuTongQuatXuLy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DonTuXuLyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn": {
       "get": {
         "tags": [
@@ -6691,6 +6790,95 @@
         },
         "additionalProperties": false
       },
+      "DonTuTaoRequest": {
+        "required": [
+          "loaiDon",
+          "noiDung"
+        ],
+        "type": "object",
+        "properties": {
+          "loaiDon": {
+            "$ref": "#/components/schemas/LoaiDon"
+          },
+          "noiDung": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DonTuTongQuatItem": {
+        "required": [
+          "dotId",
+          "hoTen",
+          "id",
+          "loaiDon",
+          "maSV",
+          "ngayGui",
+          "noiDung",
+          "svTrongDotId",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "loaiDon": {
+            "$ref": "#/components/schemas/LoaiDon"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "noiDung": {
+            "type": "string"
+          },
+          "ngayGui": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hanXuLy": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiDonTu"
+          },
+          "ketQuaXuLy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DonTuXuLyRequest": {
+        "required": [
+          "dongY"
+        ],
+        "type": "object",
+        "properties": {
+          "dongY": {
+            "type": "boolean"
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "DotDATNItem": {
         "required": [
           "coSoId",
@@ -7962,7 +8150,8 @@
           "XinDung",
           "KhieuNai",
           "KhieuNaiXetGiao",
-          "PhucKhao"
+          "PhucKhao",
+          "TamDung"
         ],
         "type": "string"
       },
@@ -11118,6 +11307,9 @@
     },
     {
       "name": "DonTu"
+    },
+    {
+      "name": "DonTuTongQuat"
     },
     {
       "name": "DotDATN"
