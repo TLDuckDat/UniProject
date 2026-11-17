@@ -21,4 +21,7 @@ public interface IBienBanService
     Task<BienBanItem> XacNhanAsync(long lichBaoVeId, CancellationToken ct = default);
 
     Task<BienBanItem?> LayAsync(long lichBaoVeId, CancellationToken ct = default);
+
+    /// <summary>Biên bản dạng PDF (thành viên Hội đồng của buổi). Chưa lập biên bản thì báo lỗi nghiệp vụ.</summary>
+    Task<(byte[] Noi, string TenFile)> XuatPdfAsync(long lichBaoVeId, CancellationToken ct = default);
 }

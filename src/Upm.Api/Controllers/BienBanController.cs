@@ -19,4 +19,13 @@ public sealed class BienBanController(IBienBanService service) : ControllerBase
     /// <summary>Chủ tịch xác nhận biên bản.</summary>
     [HttpPost("xac-nhan", Name = "bienBanXacNhan")]
     public Task<BienBanItem> XacNhan(long id, CancellationToken ct) => service.XacNhanAsync(id, ct);
+
+    /// <summary>Biên bản dạng PDF (thành viên Hội đồng của buổi; chưa lập biên bản thì 422).</summary>
+    [HttpGet("pdf", Name = "bienBanPdf")]
+    [Produces("application/pdf")]
+    public async Task<IActionResult> Pdf(long id, CancellationToken ct)
+    {
+        var (noi, tenFile) = await service.XuatPdfAsync(id, ct);
+        return File(noi, "application/pdf", tenFile);
+    }
 }

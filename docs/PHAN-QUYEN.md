@@ -127,5 +127,6 @@ Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQu
 - **Danh sách đủ điều kiện đẩy xét tốt nghiệp** (`GET api/v1/dot-datn/{id}/xet-tot-nghiep`): mã quyền `Dot.QuanLy`.
 - **Đăng ký làm lại** (`POST api/v1/svtrongdot/{id}/dang-ky-lam-lai`): SV chính chủ; hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK.
 - **Thống kê đợt** (`GET api/v1/dot-datn/{id}/thong-ke`): mã quyền `Dot.QuanLy`, phạm vi theo quyền.
+- **PDF biên bản** (`GET api/v1/lich-bao-ve/{id}/bien-ban/pdf`): thành viên Hội đồng còn hiệu lực của buổi (`LayBuoiVaThanhVienAsync`); chưa lập biên bản thì `UPM_BIEN_BAN_CHUA_LAP`.
 
 Kiểm thử tích hợp: `BaoVe/ChamDiemTests`, `BaoVe/BienBanTests`, `BaoVe/ChotDiemTests`, `BaoVe/ChotDiemRuleTests`, `BaoVe/SuaDiemSauChotTests`, `BaoVe/PhucKhaoTests`, `BaoVe/DiemE07Tests`, `BaoVe/XetTotNghiepTests`, `BaoVe/LamLaiTests`, `BaoVe/ThongKeTests`.

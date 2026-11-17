@@ -71,6 +71,64 @@ public sealed class MigraDocPdfRenderer : IPdfRenderer
         return ms.ToArray();
     }
 
+    /// <summary>Biên bản buổi bảo vệ: thông tin buổi và SV, nội dung, chênh lệch điểm, thành viên có mặt và chữ ký.</summary>
+    public byte[] DungBienBan(BienBanPdfDuLieu d)
+    {
+        var doc = new Document();
+        var normal = doc.Styles[StyleNames.Normal]!;
+        normal.Font.Name = TenFont;
+        normal.Font.Size = 11;
+
+        var section = doc.AddSection();
+        section.PageSetup.PageFormat = PageFormat.A4;
+        section.PageSetup.LeftMargin = "2cm";
+        section.PageSetup.RightMargin = "2cm";
+        section.PageSetup.TopMargin = "2cm";
+        section.PageSetup.BottomMargin = "2cm";
+
+        CanGiua(section.AddParagraph("TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI"), 10);
+        CanGiua(section.AddParagraph("BIÊN BẢN BẢO VỆ ĐỒ ÁN TỐT NGHIỆP"), 15, dam: true);
+        CanGiua(section.AddParagraph($"{d.TenDot} – năm học {d.NamHoc}"), 10);
+
+        section.AddParagraph().Format.SpaceAfter = 6;
+        Truong(section, "Hội đồng: ", d.MaHD);
+        Truong(section, "Ngày bảo vệ: ", $"{d.NgayBaoVe.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} – ca {d.Ca}");
+        Truong(section, "Phòng: ", d.TenPhong);
+        Truong(section, "Sinh viên: ", $"{d.HoTen} – MSSV {d.MaSV}");
+        Truong(section, "Tên đề tài: ", string.IsNullOrWhiteSpace(d.TenDeTai) ? "—" : d.TenDeTai);
+
+        TieuDe(section, "1. Nội dung biên bản");
+        section.AddParagraph(string.IsNullOrWhiteSpace(d.NoiDung) ? "—" : d.NoiDung);
+
+        TieuDe(section, "2. Chênh lệch điểm giữa các thành viên có mặt");
+        var lech = section.AddParagraph($"Chênh lệch lớn nhất: {d.ChenhLechMax:0.0} (ngưỡng {d.NguongChenhLech:0.0}).");
+        lech.Format.SpaceAfter = 4;
+        section.AddParagraph(d.ChenhLechMax >= d.NguongChenhLech
+            ? (d.ChuTichXacNhan ? "Chủ tịch đã xác nhận chênh lệch." : "Chưa có xác nhận của Chủ tịch.")
+            : "Không vượt ngưỡng, không cần xác nhận của Chủ tịch.");
+
+        TieuDe(section, "3. Thành viên Hội đồng có mặt");
+        foreach (var tv in d.ThanhVien)
+        {
+            section.AddParagraph($"{tv.ChucDanh}: {tv.HoTen}");
+        }
+
+        section.AddParagraph().Format.SpaceBefore = 24;
+        var bang = section.AddTable();
+        bang.Borders.Visible = false;
+        bang.AddColumn("8.5cm");
+        bang.AddColumn("8.5cm");
+        var hang = bang.AddRow();
+        KyTen(hang.Cells[0], $"Thư ký: {d.ThuKy}");
+        KyTen(hang.Cells[1], "Chủ tịch Hội đồng");
+
+        var renderer = new PdfDocumentRenderer() { Document = doc };
+        renderer.RenderDocument();
+        using var ms = new MemoryStream();
+        renderer.PdfDocument.Save(ms, false);
+        return ms.ToArray();
+    }
+
     /// <summary>Lịch bảo vệ của một Hội đồng: một bảng theo thứ tự ngày, ca, thứ tự SV.</summary>
     public byte[] DungLichBaoVe(LichBaoVePdfDuLieu d)
     {

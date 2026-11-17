@@ -27,6 +27,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
         "bienBanLay",             // thành viên HĐ của buổi
         "bienBanLap",             // Thư ký của HĐ
         "bienBanXacNhan",         // Chủ tịch của HĐ
+        "bienBanPdf",             // PDF biên bản: LayBuoiVaThanhVienAsync (thành viên HĐ còn hiệu lực của buổi)
         "lichBaoVeNopMinhChung",  // SV chính chủ của lịch
         "lichBaoVeMinhChungVang", // tệp: ITruyCapTepService kiểm quyền theo lịch
         "phucKhaoTao",            // SV chính chủ của hồ sơ

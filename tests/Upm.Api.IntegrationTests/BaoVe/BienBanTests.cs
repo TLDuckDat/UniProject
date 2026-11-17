@@ -56,6 +56,14 @@ public sealed class BienBanTests(UpmApiFactory factory)
         var lapLai = await lt.Doc<BienBanItem>(await thuKyClient.PutAsJsonAsync(bbUrl, new LapBienBanRequest("Cập nhật nội dung."), Json, Ct));
         Assert.True(lapLai.ChuTichXacNhan);
         Assert.Equal("Cập nhật nội dung.", (await lt.Doc<BienBanItem>(await thuKyClient.GetAsync(bbUrl, Ct))).NoiDung);
+
+        // PDF biên bản (12.8): thành viên HĐ của buổi tải được; người ngoài Hội đồng (PĐT) thì không.
+        var pdfRes = await uvClient.GetAsync($"{bbUrl}/pdf", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, pdfRes.StatusCode);
+        Assert.Equal("application/pdf", pdfRes.Content.Headers.ContentType?.MediaType);
+        var pdfBytes = await pdfRes.Content.ReadAsByteArrayAsync(Ct);
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(pdfBytes, 0, 4));
+        Assert.False((await c.Pdt.GetAsync($"{bbUrl}/pdf", Ct)).IsSuccessStatusCode);
     }
 
     [Fact]

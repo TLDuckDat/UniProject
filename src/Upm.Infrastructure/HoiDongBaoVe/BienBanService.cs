@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Upm.Application.Abstractions;
 using Upm.Application.HoiDongBaoVe;
+using Upm.Application.TienDo;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
@@ -13,7 +14,7 @@ namespace Upm.Infrastructure.HoiDongBaoVe;
 /// Biên bản buổi bảo vệ (Phần 12.4): Thư ký lập (chênh lệch tính từ phiếu có mặt), Chủ tịch xác nhận khi chênh lệch ≥ ngưỡng (E10).
 /// Ngưỡng lấy từ RuleSet theo khóa SV (ThamSoTinhDiem.NguongChenhLech), không hard-code.
 /// </summary>
-public sealed class BienBanService(UpmDbContext db, ICurrentUser currentUser, IClock clock) : IBienBanService
+public sealed class BienBanService(UpmDbContext db, ICurrentUser currentUser, IClock clock, IPdfRenderer pdf) : IBienBanService
 {
     public async Task<BienBanItem> LapAsync(long lichBaoVeId, LapBienBanRequest r, CancellationToken ct = default)
     {
@@ -61,6 +62,39 @@ public sealed class BienBanService(UpmDbContext db, ICurrentUser currentUser, IC
         var (lich, _) = await LayBuoiVaThanhVienAsync(lichBaoVeId, ct);
         var bb = await db.BienBan.AsNoTracking().SingleOrDefaultAsync(x => x.LichBaoVeId == lichBaoVeId, ct);
         return bb is null ? null : await MapAsync(lich, bb, ct);
+    }
+
+    /// <summary>PDF biên bản (BA 12.8): chỉ thành viên Hội đồng còn hiệu lực của buổi (kiểm trong LayBuoiVaThanhVienAsync).</summary>
+    public async Task<(byte[] Noi, string TenFile)> XuatPdfAsync(long lichBaoVeId, CancellationToken ct = default)
+    {
+        var (lich, _) = await LayBuoiVaThanhVienAsync(lichBaoVeId, ct);
+        var bb = await db.BienBan.AsNoTracking().SingleOrDefaultAsync(x => x.LichBaoVeId == lichBaoVeId, ct)
+            ?? throw new DomainException("UPM_BIEN_BAN_CHUA_LAP", "Chưa lập biên bản cho buổi bảo vệ này.");
+        var mapped = await MapAsync(lich, bb, ct);
+
+        var buoi = await db.LichBaoVe.AsNoTracking().Where(x => x.Id == lichBaoVeId).Select(x => new
+        {
+            x.NgayBaoVe, x.Ca, TenPhong = x.PhongBaoVe.TenPhong, x.HoiDong.MaHD, TenDot = x.HoiDong.Dot.TenDot, x.HoiDong.Dot.NamHoc,
+            x.SVTrongDot.SinhVien.MaSV, x.SVTrongDot.SinhVien.HoTen, TenDeTai = x.SVTrongDot.DeTai != null ? x.SVTrongDot.DeTai.TenDeTai : null,
+        }).SingleAsync(ct);
+        var thuKy = await db.ThanhVienHoiDong.AsNoTracking().Where(x => x.Id == bb.ThuKyId).Select(x => x.GiangVien.HoTen).SingleAsync(ct);
+        var thanhVien = await db.ThanhVienHoiDong.AsNoTracking()
+            .Where(x => x.HoiDongId == lich.HoiDongId && x.CoMat)
+            .OrderBy(x => x.ChucDanh).ThenBy(x => x.GiangVien.HoTen)
+            .Select(x => new { x.ChucDanh, x.GiangVien.HoTen }).ToListAsync(ct);
+
+        static string NhanChucDanh(ChucDanhHoiDong cd) => cd switch
+        {
+            ChucDanhHoiDong.ChuTich => "Chủ tịch",
+            ChucDanhHoiDong.ThuKy => "Thư ký",
+            _ => "Ủy viên",
+        };
+
+        var noi = pdf.DungBienBan(new BienBanPdfDuLieu(
+            buoi.TenDot, buoi.NamHoc, buoi.MaHD, buoi.NgayBaoVe, buoi.Ca, buoi.TenPhong, buoi.MaSV, buoi.HoTen,
+            buoi.TenDeTai ?? string.Empty, bb.NoiDung, bb.ChenhLechMax, mapped.NguongChenhLech, bb.ChuTichXacNhan, thuKy,
+            thanhVien.Select(x => new BienBanPdfThanhVien(NhanChucDanh(x.ChucDanh), x.HoTen)).ToList()));
+        return (noi, $"bien-ban-{buoi.MaSV}-{buoi.NgayBaoVe:yyyyMMdd}.pdf");
     }
 
     private async Task<BienBanItem> MapAsync(LichBaoVe lich, BienBan bb, CancellationToken ct)
