@@ -312,6 +312,13 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 - **Chưa rõ**: vì sao cache gây lỗi. Không tìm thấy nội dung `init-testbed` trong cache, nên cơ chế bên trong chưa truy được. Khi nâng Angular/Vitest, thử bật lại và chạy `npm test` vài lần trước khi giữ.
 - **Kiểm chứng**: `npx npm@11 ci` từ lockfile đã commit; `npm test` 5/5 lần exit 0 (không biến môi trường).
 
+### Vitest "failed to find the runner" – nguyên nhân và cách sửa (2026-11-17)
+- **Nguyên nhân (đã kiểm chứng)**: `npm test` chạy từ Git Bash có cwd ổ đĩa viết thường (`c:\...`), còn module `vitest` được nạp qua đường dẫn viết hoa (`C:/...`). Node coi hai đường dẫn là hai module khác nhau, nên Vitest có hai bản `vitest`; `beforeEach` trong setup `angular:test-bed-init` gọi vào bản chưa có runner → lỗi. Dấu hiệu: dòng `RUN v4.1.12 c:/...` in chữ thường. Cùng mã chạy từ PowerShell (`C:\`) thì 23/23 file, 86/86 test xanh.
+- **Cách sửa**: `web/scripts/test.mjs` chuẩn hóa ổ đĩa về chữ hoa (cwd, `PWD`, `INIT_CWD`) rồi gọi `ng test --watch=false`; script `test` trong `package.json` trỏ tới đó. Không đổi phiên bản gói.
+- **Đã loại trừ**: không có bản `vitest`/`@vitest/runner` trùng (`npm ls`); `isolate: true` qua `runnerConfig` vẫn lỗi; các thử nghiệm xóa cache ở 11.6b không phải lời giải.
+- **Xác nhận**: 5/5 lần liên tiếp `npm test` xanh (23 file, 86 test, exit 0) từ Git Bash.
+- **Hệ quả**: quy tắc tạm "không thêm spec import tính năng" (11.6b) hết hiệu lực; test FE cho màn hình mới được viết bình thường. `cli.cache` vẫn tắt (`angular.json`), cần thử bật lại khi có thời gian.
+
 ### Phần 4 – rule engine
 
 - **Hàm tĩnh thuần + record đầu vào riêng** (không nhận entity EF trực tiếp, trừ factory `ThamSoQuyChe.Tu(RuleSet)` /
@@ -578,9 +585,9 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 
 - **Cập nhật trong 15.2 (phạm vi BM): cập nhật trạng thái tracked bị mất khi truy vấn đơn dùng subquery `IQueryable`**: `DuyetDonDieuChinhAsync` dùng `db.DonTu.Where(x => hoSoBmIds.Contains(x.SVTrongDotId)).SingleOrDefaultAsync(...)` với `hoSoBmIds` là `IQueryable<long>` (subquery từ `ScopeFilter.LocAsync`). Kết quả: lần duyệt đầu trả 204 nhưng DB vẫn `ChoXuLy`, lần duyệt sau cũng thành công (test B08 đỏ). Đã thử cô lập: materialize `hoSoBmIds` bằng `ToListAsync` thì B08 đạt. Chưa xác định nguyên nhân gốc (nghi ngờ tương tác giữa subquery lồng và truy vấn đơn đang tracked). Biện pháp: dùng danh sách materialize cho mọi truy vấn GHI; các truy vấn chỉ đọc dùng subquery vẫn được. Cần xem SQL do EF sinh ra để kết luận.
 
-- **Vitest, bằng chứng mới (phiên 12.8)**: thêm `[routerLink]` tới route mới (`cham-diem`) vào `chi-tiet-dot.page.ts` hoặc `xep-lich.page.ts` làm lỗi "failed to find the runner" tái lập 2/2 lần trên cùng mã; gỡ các liên kết đó thì `npm test` 86/86. Gỡ riêng route lazy thì không đổi kết quả. Vì vậy các liên kết tới trang mới chưa được đặt; trang vẫn mở được bằng URL. Nên điều tra thứ tự nạp chunk của bundle test (esbuild) trước khi thêm liên kết lần nữa.
+- ~~Vitest "failed to find the runner"~~ **ĐÃ ĐÓNG (2026-11-17)**: nguyên nhân và cách sửa ở mục "Quyết định thiết kế – Vitest".
 
-- **Vitest "failed to find the runner" (Phần 11 – 11.6b)**: cấu hình tắt cache (`angular.json`, commit `92b29f6`) đã cho `npm test` 5/5 xanh lúc đó, nhưng KHÔNG phải lời giải chắc chắn. Sau đó, thêm test FE cho luồng "Dời" (bản nháp: hằng `lichMau` khai báo trong `describe`, `let doiGoi`, mock `lichBaoVeDoiLich`, hai `it`) làm TOÀN BỘ 23 file báo lỗi này, kể cả khi chạy riêng `app.spec.ts`. Đã thử: xóa `.angular` (vẫn lỗi); bỏ hai `it` và giữ nguyên hằng và mock (vẫn lỗi); bỏ spec mới, giữ trang (xanh 86/86); `tsc -p tsconfig.spec.json` không có lỗi. Giả thuyết còn lại: thứ tự nạp setup `angular:test-bed-init` so với thu thập test của vitest khi khai báo ở cấp `describe`. Cập nhật (chạy tự động): (1) Bản nháp spec `dời buổi` tách file riêng cũng làm hỏng toàn bộ bộ test. (2) Bản sao NGUYÊN VĂN spec `xep-lich.page.spec.ts` đổi tên (`xep-lich-copy.page.spec.ts`) cũng làm hỏng toàn bộ bộ test: nên lỗi xuất hiện khi THÊM một spec thứ hai import `XepLichPage`, không phải do nội dung test. (3) Spec trống (không import gì) vẫn xanh (87/87). (4) `vitest@4.0.8` (cài tạm, không lưu) bị treo ngay khi bắt đầu RUN. (5) Lần chạy đầu tiên sau `npm ci` lỗi một lần, các lần sau xanh (baseline 86/86, 2/2). Giả thuyết: esbuild tách chunk dùng chung khi có thêm spec import trang lớn, làm đổi thứ tự nạp `angular:test-bed-init` so với lúc vitest đăng ký runner. Quy tắc tạm thời: KHÔNG thêm spec mới import tính năng; test cho màn hình mới để sau khi lỗi được sửa; logic nghiệp vụ đã có test tích hợp backend. Hướng xử lý sau: đọc thứ tự `setupFiles`/`collectTests` trong `@vitest/runner` 4.1.12, thử `runner-config` (vitest.config) của Angular builder, hoặc tách bundle test. Không nâng major.
+- ~~Vitest "failed to find the runner"~~ **ĐÃ ĐÓNG (2026-11-17)**: nguyên nhân và cách sửa ở mục "Quyết định thiết kế – Vitest".
 
 ## Việc dời sang Phần 13
 
