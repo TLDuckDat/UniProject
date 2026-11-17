@@ -110,6 +110,10 @@ public class ThongTinTienDoSV : Entity
     public bool DungTienDo { get; set; }
     public DateTime DongBoLuc { get; set; }
     public string? NguonDongBo { get; set; }
+    /// <summary>13.2 · G03 (chỉ cảnh báo): trạng thái chứng chỉ từ QLĐT. Null = chưa có dữ liệu; true = đạt; false = chưa đạt.</summary>
+    public bool? ChungChiNgoaiNgu { get; set; }
+    public bool? ChungChiGDQP { get; set; }
+    public bool? ChungChiGDTC { get; set; }
 }
 
 /// <summary>Đồng bộ từ QLĐT – hệ thống ĐATN chỉ đọc. Không có cột audit – đã có DongBoLuc.</summary>

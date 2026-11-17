@@ -121,6 +121,10 @@ public sealed class QldtGateway(UpmDbContext db, IMemoryCache cache, TimeProvide
                     var isNew = entity is null;
                     entity ??= new ThongTinTienDoSV { SinhVienId = sv.Id };
                     entity.KyCuoiKeHoach = r.KyCuoiKeHoach; entity.HanToiDa = r.HanToiDa; entity.DungTienDo = r.DungTienDo;
+                    if (r.CoCotChungChi)
+                    {
+                        entity.ChungChiNgoaiNgu = r.ChungChiNgoaiNgu; entity.ChungChiGDQP = r.ChungChiGDQP; entity.ChungChiGDTC = r.ChungChiGDTC;
+                    }
                     entity.NguonDongBo = "QLDT_IMPORT_FILE"; entity.DongBoLuc = now;
                     if (isNew) db.ThongTinTienDoSV.Add(entity);
                     if (isNew) inserted++; else updated++;
@@ -140,6 +144,8 @@ public sealed class QldtGateway(UpmDbContext db, IMemoryCache cache, TimeProvide
         void RequireField(string key) { if (string.IsNullOrWhiteSpace(V(key))) errors.Add(new ImportRowError(line, key, $"'{key}' là trường bắt buộc.")); }
         bool Date(string key, out DateOnly date) { if (ImportValueParser.TryDate(V(key), out date)) return true; errors.Add(new ImportRowError(line, key, $"Ngày '{V(key)}' không hợp lệ.")); return false; }
         bool Bool(string key, out bool val) { if (bool.TryParse(V(key), out val)) return true; if (V(key) is "1" or "Có" or "Co") { val = true; return true; } if (V(key) is "0" or "Không" or "Khong") { val = false; return true; } errors.Add(new ImportRowError(line, key, $"Giá trị boolean '{V(key)}' không hợp lệ.")); return false; }
+        // Cột tùy chọn: ô trống = chưa có dữ liệu (null); sai định dạng thì báo lỗi dòng.
+        bool? OptBool(string key) { if (string.IsNullOrWhiteSpace(V(key))) return null; return Bool(key, out var v) ? v : null; }
         foreach (var k in Required(loai)) RequireField(k);
         if (errors.Any(e => e.Row == line)) return null;
         switch (loai)
@@ -185,7 +191,11 @@ public sealed class QldtGateway(UpmDbContext db, IMemoryCache cache, TimeProvide
                 var okDate = Date("HanToiDa", out var deadline); var okRun = Bool("DungTienDo", out var onTrack);
                 var maSv = V("MaSV");
                 if (!await db.SinhVien.AnyAsync(x => x.MaSV == maSv, ct)) errors.Add(new ImportRowError(line, "MaSV", "Không tìm thấy sinh viên."));
-                return errors.Any(e => e.Row == line) || !okDate || !okRun ? null : new ProgressImport(V("MaSV"), V("KyCuoiKeHoach"), deadline, onTrack);
+                // G03: cột chứng chỉ là tùy chọn; file không có cột nào thì không ghi đè dữ liệu cũ.
+                var coCotChungChi = r.ContainsKey("ChungChiNgoaiNgu") || r.ContainsKey("ChungChiGDQP") || r.ContainsKey("ChungChiGDTC");
+                var ccNgoaiNgu = OptBool("ChungChiNgoaiNgu"); var ccGdqp = OptBool("ChungChiGDQP"); var ccGdtc = OptBool("ChungChiGDTC");
+                return errors.Any(e => e.Row == line) || !okDate || !okRun ? null
+                    : new ProgressImport(V("MaSV"), V("KyCuoiKeHoach"), deadline, onTrack, coCotChungChi, ccNgoaiNgu, ccGdqp, ccGdtc);
             }
             default: return null;
         }
@@ -270,7 +280,7 @@ public sealed class QldtGateway(UpmDbContext db, IMemoryCache cache, TimeProvide
         LoaiImport.SinhVien => ["MaSV", "HoTen", "NgaySinh", "KhoaHoc", "MaCTDT", "MaCoSo", "TrangThaiHocTap", "NgayNhapHoc", "Email"],
         LoaiImport.BangDiem => ["MaSV", "MaHP", "HocKy", "LanHoc", "Diem10", "DiemChu", "Diem4", "TrangThaiDiem"],
         LoaiImport.KyLuatSV => ["MaSV", "MucKyLuat", "TuNgay", "DenNgay", "DinhChiHocTap", "TruyCuuHinhSu"],
-        LoaiImport.ThongTinTienDoSV => ["MaSV", "KyCuoiKeHoach", "HanToiDa", "DungTienDo"],
+        LoaiImport.ThongTinTienDoSV => ["MaSV", "KyCuoiKeHoach", "HanToiDa", "DungTienDo", "ChungChiNgoaiNgu", "ChungChiGDQP", "ChungChiGDTC"],
         _ => throw new ArgumentOutOfRangeException(nameof(x)),
     };
     private static HashSet<string> Required(LoaiImport x) => x switch
@@ -287,5 +297,6 @@ public sealed class QldtGateway(UpmDbContext db, IMemoryCache cache, TimeProvide
     private sealed record StudentImport(string MaSV, string HoTen, DateOnly NgaySinh, int KhoaHoc, string MaCTDT, string MaCoSo, TrangThaiHocTap TrangThai, DateOnly NgayNhapHoc, string? Email);
     private sealed record GradeImport(string MaSV, string MaHP, string HocKy, int LanHoc, decimal? Diem10, string? DiemChu, decimal? Diem4, TrangThaiDiem TrangThai);
     private sealed record DisciplineImport(string MaSV, string MucKyLuat, DateOnly TuNgay, DateOnly? DenNgay, bool DinhChi, bool TruyCuu);
-    private sealed record ProgressImport(string MaSV, string KyCuoiKeHoach, DateOnly HanToiDa, bool DungTienDo);
+    private sealed record ProgressImport(string MaSV, string KyCuoiKeHoach, DateOnly HanToiDa, bool DungTienDo,
+        bool CoCotChungChi, bool? ChungChiNgoaiNgu, bool? ChungChiGDQP, bool? ChungChiGDTC);
 }

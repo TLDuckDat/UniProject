@@ -3138,6 +3138,15 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<bool?>("ChungChiGDQP")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("ChungChiGDTC")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("ChungChiNgoaiNgu")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("DongBoLuc")
                         .HasColumnType("datetime2");
 

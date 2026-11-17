@@ -71,6 +71,25 @@ public static class XetTotNghiep
         return XepLoaiTotNghiep.TrungBinh;
     }
 
+    /// <summary>
+    /// G03 (13.2, chỉ cảnh báo, không chặn đẩy xét): chứng chỉ ngoại ngữ, GDQP, GDTC. Thiếu dữ liệu (null) ghi "chưa có dữ liệu";
+    /// chưa đạt (false) ghi "chưa đạt". Trả về danh sách cảnh báo (rỗng khi đủ).
+    /// </summary>
+    public static IReadOnlyList<string> CanhBaoChungChi(bool? ngoaiNgu, bool? gdqp, bool? gdtc)
+    {
+        var canhBao = new List<string>();
+        AddCanhBao(canhBao, "ngoại ngữ", ngoaiNgu);
+        AddCanhBao(canhBao, "GDQP", gdqp);
+        AddCanhBao(canhBao, "GDTC", gdtc);
+        return canhBao;
+
+        static void AddCanhBao(List<string> ds, string ten, bool? dat)
+        {
+            if (dat is null) ds.Add($"Chứng chỉ {ten}: chưa có dữ liệu (chỉ cảnh báo).");
+            else if (dat is false) ds.Add($"Chứng chỉ {ten}: chưa đạt (chỉ cảnh báo).");
+        }
+    }
+
     /// <summary>T10: GPA (làm tròn 2 chữ số) ≥ GpaTotNghiepMin (2,00).</summary>
     public static KetQuaLuat KiemTraGpa(decimal gpaTho, ThamSoQuyChe ruleSet)
     {

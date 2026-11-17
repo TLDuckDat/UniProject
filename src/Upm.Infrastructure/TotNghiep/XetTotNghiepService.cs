@@ -34,6 +34,11 @@ public sealed class XetTotNghiepService(UpmDbContext db, IScopeFilter scope) : I
             .Where(x => svSinhVienIds.Contains(x.SinhVienId) && x.GpaChinhThuc != null)
             .Select(x => new { x.SinhVienId, Gpa = x.GpaChinhThuc!.Value })
             .ToDictionaryAsync(x => x.SinhVienId, x => x.Gpa, ct);
+        // G03 (chỉ cảnh báo): trạng thái chứng chỉ từ QLĐT; SV chưa có dòng ThongTinTienDoSV coi như chưa có dữ liệu.
+        var chungChi = await db.ThongTinTienDoSV.AsNoTracking()
+            .Where(x => svSinhVienIds.Contains(x.SinhVienId))
+            .Select(x => new { x.SinhVienId, x.ChungChiNgoaiNgu, x.ChungChiGDQP, x.ChungChiGDTC })
+            .ToDictionaryAsync(x => x.SinhVienId, ct);
         var gpaSnapshot = (await db.XetDieuKien.AsNoTracking()
             .Where(x => svIds.Contains(x.SVTrongDotId))
             .OrderByDescending(x => x.Id)
@@ -89,8 +94,10 @@ public sealed class XetTotNghiepService(UpmDbContext db, IScopeFilter scope) : I
                 xepLoaiGoiY = hh.XepLoaiSauXet;
                 canCuGoiY.AddRange(hh.CanCu);
             }
+            var cc = chungChi.GetValueOrDefault(sv.SinhVienId);
+            var canhBao = XetTotNghiep.CanhBaoChungChi(cc?.ChungChiNgoaiNgu, cc?.ChungChiGDQP, cc?.ChungChiGDTC);
             ketQua.Add(new DuKienTotNghiepItem(sv.Id, sv.MaSV, sv.HoTen, LamTron.Gpa(gpa), gpaKq.Dat, daNop, lyDo.Count == 0, lyDo,
-                xepLoai, xepLoaiGoiY, canCuGoiY));
+                xepLoai, xepLoaiGoiY, canCuGoiY, canhBao));
         }
         return ketQua;
     }

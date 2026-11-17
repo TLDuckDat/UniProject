@@ -78,6 +78,26 @@ public class XetTotNghiepVaRuleSetTests
         Assert.Equal(XepLoaiTotNghiep.Kha, XetTotNghiep.XepLoaiTheoGpa(3.10m, RuleSetMau.Utc2021));
     }
 
+    // ---------- G03 (13.2): chứng chỉ, chỉ cảnh báo ----------
+
+    [Fact]
+    public void G03_thieu_du_lieu_chung_chi_chi_canh_bao_chua_co_du_lieu()
+    {
+        var canhBao = XetTotNghiep.CanhBaoChungChi(null, null, null);
+        Assert.Equal(3, canhBao.Count);
+        Assert.All(canhBao, x => Assert.Contains("chưa có dữ liệu", x));
+    }
+
+    [Fact]
+    public void G03_chung_chi_dat_khong_canh_bao_chua_dat_thi_canh_bao()
+    {
+        Assert.Empty(XetTotNghiep.CanhBaoChungChi(true, true, true));
+        var canhBao = XetTotNghiep.CanhBaoChungChi(true, false, null);
+        Assert.Equal(2, canhBao.Count);
+        Assert.Contains(canhBao, x => x.Contains("GDQP") && x.Contains("chưa đạt"));
+        Assert.Contains(canhBao, x => x.Contains("GDTC") && x.Contains("chưa có dữ liệu"));
+    }
+
     // ---------- T17, A15, A16 ----------
 
     [Theory]

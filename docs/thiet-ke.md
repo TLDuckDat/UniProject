@@ -235,6 +235,9 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | KyCuoiKeHoach | nvarchar(10) |
 |  | HanToiDa | date (2× chuẩn) |
 |  | DungTienDo | bit |
+|  | ChungChiNgoaiNgu | bit null — G03 (chỉ cảnh báo); null = chưa có dữ liệu |
+|  | ChungChiGDQP | bit null — G03 (chỉ cảnh báo) |
+|  | ChungChiGDTC | bit null — G03 (chỉ cảnh báo) |
 |  | DongBoLuc | datetime2 |
 
 #### `BangDiem`
