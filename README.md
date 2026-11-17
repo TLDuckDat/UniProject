@@ -90,7 +90,8 @@ Khóa ký JWT dev nằm trong `appsettings.Development.json`; môi trường kh�
 | `cd web && npm run build` / `npm run lint` / `npm test` | Build / lint / unit test frontend |
 | `cd web && npm run format` | Format code frontend bằng Prettier |
 | `scripts\check-licenses.cmd` | Kiểm giấy phép mọi gói NuGet (kể cả gián tiếp) và npm theo `scripts\license-policy.json`. Mã thoát 1 nếu có vi phạm. Chạy sau `dotnet restore` và `npm install` |
-| `scriptseck-licenses.cmd` | Kiểm giấy phép mọi gói NuGet (kể cả gián tiếp) và npm theo `scriptsicense-policy.json`. Mã thoát 1 nếu có vi phạm. Chạy sau `dotnet restore` và `npm install` |
+
+**Chạy unit test frontend:** `npm test` trong `web/` gọi `web/scripts/test.mjs`, script này chuẩn hóa chữ cái ổ đĩa thành chữ hoa (`C:\`) trước khi gọi `ng test`. Lý do: từ Git Bash, thư mục làm việc có thể mang ổ đĩa `c:` viết thường, khiến Vitest nạp hai bản module và báo "failed to find the runner". Chạy từ PowerShell, cmd hay Git Bash đều dùng cùng lệnh `npm test`. Trên Linux không có ký tự ổ đĩa nên script không đổi gì (chưa kiểm chứng trên Linux).
 
 ## Cấu trúc thư mục
 
