@@ -28,6 +28,56 @@ public class XetTotNghiepVaRuleSetTests
         Assert.True(XetTotNghiep.KiemTraGpa(1.995m, RuleSetMau.Utc2021).Dat); // 1,995 → 2,00
     }
 
+    // ---------- G01 (13.2): bản cuối ----------
+
+    [Fact]
+    public void G01_thieu_ban_cuoi_chan_xet_khi_tham_so_bat()
+    {
+        var kq = XetTotNghiep.KiemTraBanCuoi(daNop: false, RuleSetMau.Utc2021);
+        Assert.False(kq.Dat);
+        Assert.Equal(MaLuat.BanCuoi, kq.MaLuat);
+    }
+
+    [Fact]
+    public void G01_da_co_ban_cuoi_thi_dat()
+    {
+        Assert.True(XetTotNghiep.KiemTraBanCuoi(daNop: true, RuleSetMau.Utc2021).Dat);
+    }
+
+    [Fact]
+    public void G01_tham_so_tat_thi_thieu_ban_cuoi_khong_chan_xet()
+    {
+        var tatChan = RuleSetMau.Utc2021 with { ChanXetKhiThieuBanCuoi = false };
+        var kq = XetTotNghiep.KiemTraBanCuoi(daNop: false, tatChan);
+        Assert.True(kq.Dat);
+        Assert.Contains("G01 tắt", kq.LyDo);
+    }
+
+    // ---------- G05 (13.2): xếp loại theo GPA cuối, chỉ gợi ý ----------
+
+    [Theory]
+    [InlineData(4.00, XepLoaiTotNghiep.XuatSac)]
+    [InlineData(3.60, XepLoaiTotNghiep.XuatSac)]
+    [InlineData(3.595, XepLoaiTotNghiep.XuatSac)] // 3,595 → 3,60
+    [InlineData(3.59, XepLoaiTotNghiep.Gioi)]
+    [InlineData(3.20, XepLoaiTotNghiep.Gioi)]
+    [InlineData(3.19, XepLoaiTotNghiep.Kha)]
+    [InlineData(2.50, XepLoaiTotNghiep.Kha)]
+    [InlineData(2.49, XepLoaiTotNghiep.TrungBinh)]
+    [InlineData(2.00, XepLoaiTotNghiep.TrungBinh)]
+    public void G05_xep_loai_theo_GPA_cuoi_theo_nguong_mac_dinh(double gpa, XepLoaiTotNghiep ky)
+    {
+        Assert.Equal(ky, XetTotNghiep.XepLoaiTheoGpa((decimal)gpa, RuleSetMau.Utc2021));
+    }
+
+    [Fact]
+    public void G05_nguong_xep_loai_doi_theo_tham_so_RuleSet()
+    {
+        var nguongMoi = RuleSetMau.Utc2021 with { NguongXepLoaiGioi = 3.00m };
+        Assert.Equal(XepLoaiTotNghiep.Gioi, XetTotNghiep.XepLoaiTheoGpa(3.10m, nguongMoi));
+        Assert.Equal(XepLoaiTotNghiep.Kha, XetTotNghiep.XepLoaiTheoGpa(3.10m, RuleSetMau.Utc2021));
+    }
+
     // ---------- T17, A15, A16 ----------
 
     [Theory]

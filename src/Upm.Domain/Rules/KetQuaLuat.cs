@@ -80,6 +80,8 @@ public static class MaLuat
 
     public const string GpaTotNghiep = "GPA_TOT_NGHIEP";
     public const string HaHang = "HA_HANG";
+    /// <summary>G01 (13.2): đẩy xét tốt nghiệp cần bản cuối đã được Thư viện tiếp nhận (tham số RuleSet.ChanXetKhiThieuBanCuoi).</summary>
+    public const string BanCuoi = "BAN_CUOI_G01";
 }
 
 /// <summary>Kết quả gồm nhiều luật con (mở phiên, chốt điểm…). <see cref="Dat"/> khi mọi luật con đạt.</summary>

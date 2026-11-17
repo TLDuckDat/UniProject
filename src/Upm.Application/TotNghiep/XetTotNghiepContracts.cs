@@ -12,7 +12,10 @@ public sealed record DuKienTotNghiepItem(
     bool GpaDat,
     bool BanCuoiDaNop,
     bool DuDieuKienDayXet,
-    IReadOnlyList<string> LyDo);
+    IReadOnlyList<string> LyDo,
+    Upm.Domain.Rules.XepLoaiTotNghiep XepLoai,
+    Upm.Domain.Rules.XepLoaiTotNghiep XepLoaiGoiY,
+    IReadOnlyList<string> CanCuGoiY);
 
 public interface IXetTotNghiepService
 {

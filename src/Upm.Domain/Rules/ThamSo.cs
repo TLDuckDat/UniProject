@@ -36,6 +36,14 @@ public sealed record ThamSoQuyChe
     /// <summary>13.1: hạn nộp bản cuối, số ngày lịch kể từ buổi bảo vệ (mặc định 14, lấy từ RuleSet).</summary>
     public int SoNgayNopBanCuoi { get; init; } = 14;
 
+    /// <summary>13.2 · G01: chặn đẩy xét tốt nghiệp khi thiếu bản cuối được Thư viện tiếp nhận (mặc định bật, lấy từ RuleSet).</summary>
+    public bool ChanXetKhiThieuBanCuoi { get; init; } = true;
+
+    /// <summary>13.2 · G05: ngưỡng GPA cuối xếp loại (RuleSet). Mặc định 3,60 / 3,20 / 2,50; Trung bình là GPA đạt tối thiểu đến Khá.</summary>
+    public decimal NguongXepLoaiXuatSac { get; init; } = 3.60m;
+    public decimal NguongXepLoaiGioi { get; init; } = 3.20m;
+    public decimal NguongXepLoaiKha { get; init; } = 2.50m;
+
     public required int MinTVHoiDong { get; init; }
 
     public required int MaxTVHoiDong { get; init; }
@@ -69,6 +77,10 @@ public sealed record ThamSoQuyChe
             SoVongSuaGap = ruleSet.SoVongSuaGap,
             SoNgayNopMinhChungVang = ruleSet.SoNgayNopMinhChungVang,
             SoNgayNopBanCuoi = ruleSet.SoNgayNopBanCuoi,
+            ChanXetKhiThieuBanCuoi = ruleSet.ChanXetKhiThieuBanCuoi,
+            NguongXepLoaiXuatSac = ruleSet.NguongXepLoaiXuatSac,
+            NguongXepLoaiGioi = ruleSet.NguongXepLoaiGioi,
+            NguongXepLoaiKha = ruleSet.NguongXepLoaiKha,
             HaHangKhiViPhamLiemChinh = haHangKhiViPhamLiemChinh,
         };
     }

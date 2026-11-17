@@ -2325,6 +2325,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<bool>("ChanXetKhiThieuBanCuoi")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("DiemDatDATN")
                         .HasPrecision(3, 1)
                         .HasColumnType("decimal(3,1)");
@@ -2382,6 +2385,18 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("decimal(4,1)");
 
+                    b.Property<decimal>("NguongXepLoaiGioi")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<decimal>("NguongXepLoaiKha")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<decimal>("NguongXepLoaiXuatSac")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
                     b.Property<int>("SoNgayNopBanCuoi")
                         .HasColumnType("int");
 
@@ -2417,6 +2432,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             Id = 1L,
                             CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "QĐ 2006/QĐ-ĐHGTVT (nền Thông tư 08/2021/TT-BGDĐT)",
+                            ChanXetKhiThieuBanCuoi = true,
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
                             GpaTotNghiepMin = 2.00m,
@@ -2429,6 +2445,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 5.0m,
+                            NguongXepLoaiGioi = 3.20m,
+                            NguongXepLoaiKha = 2.50m,
+                            NguongXepLoaiXuatSac = 3.60m,
                             SoNgayNopBanCuoi = 14,
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
@@ -2440,6 +2459,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             Id = 2L,
                             CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "Quy chế mới của trường theo Thông tư 56/2026",
+                            ChanXetKhiThieuBanCuoi = true,
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
                             GpaTotNghiepMin = 2.00m,
@@ -2452,6 +2472,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             MinTVHoiDong = 3,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             NguongHaHangHocLaiPct = 10.0m,
+                            NguongXepLoaiGioi = 3.20m,
+                            NguongXepLoaiKha = 2.50m,
+                            NguongXepLoaiXuatSac = 3.60m,
                             SoNgayNopBanCuoi = 14,
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,

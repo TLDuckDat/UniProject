@@ -20,6 +20,9 @@ internal sealed class RuleSetConfiguration : IEntityTypeConfiguration<RuleSet>
         b.Property(x => x.TrongSoQT).HasPrecision(3, 2);
         b.Property(x => x.HeSoThoiGianToiDa).HasPrecision(3, 1);
         b.Property(x => x.NguongHaHangHocLaiPct).HasPrecision(4, 1);
+        b.Property(x => x.NguongXepLoaiXuatSac).HasPrecision(3, 2);
+        b.Property(x => x.NguongXepLoaiGioi).HasPrecision(3, 2);
+        b.Property(x => x.NguongXepLoaiKha).HasPrecision(3, 2);
         b.HasIndex(x => x.MaRuleSet).IsUnique();
         b.HasData(ReferenceData.RuleSet);
     }

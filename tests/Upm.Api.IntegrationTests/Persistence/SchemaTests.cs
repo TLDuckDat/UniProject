@@ -38,6 +38,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
     [
         ("RuleSet", "GpaBaoVeMin", 3, 2), ("RuleSet", "GpaTotNghiepMin", 3, 2), ("RuleSet", "DiemDatDATN", 3, 1),
         ("RuleSet", "TrongSoQT", 3, 2), ("RuleSet", "HeSoThoiGianToiDa", 3, 1), ("RuleSet", "NguongHaHangHocLaiPct", 4, 1),
+        ("RuleSet", "NguongXepLoaiXuatSac", 3, 2), ("RuleSet", "NguongXepLoaiGioi", 3, 2), ("RuleSet", "NguongXepLoaiKha", 3, 2),
         ("ThamSoBoMon", "TrongSoQT", 3, 2), ("ThamSoBoMon", "TrongSoHD", 3, 2),
         ("ThamSoDaoVan", "NguongPhanTram", 4, 1),
         ("BangDiem", "Diem10", 3, 1), ("BangDiem", "Diem4", 2, 1),

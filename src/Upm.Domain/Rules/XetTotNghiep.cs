@@ -44,6 +44,33 @@ public sealed record KetQuaHaHang(
 /// <summary>Luật liên quan xét tốt nghiệp: GPA tối thiểu (T10) và hạ hạng Giỏi/Xuất sắc theo RuleSet.</summary>
 public static class XetTotNghiep
 {
+    /// <summary>
+    /// G01 (13.2): đẩy xét tốt nghiệp cần bản cuối đã được Thư viện tiếp nhận. Khi tham số <c>ChanXetKhiThieuBanCuoi</c> tắt,
+    /// thiếu bản cuối không chặn đẩy xét (kết quả vẫn đạt, lý do ghi rõ).
+    /// </summary>
+    public static KetQuaLuat KiemTraBanCuoi(bool daNop, ThamSoQuyChe ruleSet)
+    {
+        ArgumentNullException.ThrowIfNull(ruleSet);
+        if (daNop) return KetQuaLuat.Qua(MaLuat.BanCuoi, "Đã có bản cuối được Thư viện tiếp nhận.");
+        return ruleSet.ChanXetKhiThieuBanCuoi
+            ? KetQuaLuat.KhongQua(MaLuat.BanCuoi, "Chưa có bản cuối được Thư viện tiếp nhận (G01: chặn đẩy xét tốt nghiệp).")
+            : KetQuaLuat.Qua(MaLuat.BanCuoi, "Chưa có bản cuối, nhưng tham số RuleSet không chặn đẩy xét (G01 tắt).");
+    }
+
+    /// <summary>
+    /// Xếp loại theo GPA cuối (làm tròn 2 chữ số; ngưỡng từ RuleSet): Xuất sắc ≥ 3,60; Giỏi ≥ 3,20; Khá ≥ 2,50; còn lại Trung bình.
+    /// Chỉ dùng làm đầu vào của gợi ý hạ hạng (G05), không tự quyết định.
+    /// </summary>
+    public static XepLoaiTotNghiep XepLoaiTheoGpa(decimal gpaTho, ThamSoQuyChe ruleSet)
+    {
+        ArgumentNullException.ThrowIfNull(ruleSet);
+        var gpa = LamTron.Gpa(gpaTho);
+        if (gpa >= ruleSet.NguongXepLoaiXuatSac) return XepLoaiTotNghiep.XuatSac;
+        if (gpa >= ruleSet.NguongXepLoaiGioi) return XepLoaiTotNghiep.Gioi;
+        if (gpa >= ruleSet.NguongXepLoaiKha) return XepLoaiTotNghiep.Kha;
+        return XepLoaiTotNghiep.TrungBinh;
+    }
+
     /// <summary>T10: GPA (làm tròn 2 chữ số) ≥ GpaTotNghiepMin (2,00).</summary>
     public static KetQuaLuat KiemTraGpa(decimal gpaTho, ThamSoQuyChe ruleSet)
     {

@@ -32,6 +32,12 @@ public class RuleSet : AuditableEntity
     public int SoNgayNopMinhChungVang { get; set; } = 5;
     /// <summary>13.1: hạn nộp bản cuối (bản sửa sau bảo vệ), tính bằng ngày lịch kể từ buổi bảo vệ. Mặc định 14 (BA trả lời).</summary>
     public int SoNgayNopBanCuoi { get; set; } = 14;
+    /// <summary>13.2 · G01 (BA trả lời): bật = chặn đẩy xét tốt nghiệp khi chưa có bản cuối được Thư viện tiếp nhận. Mặc định bật.</summary>
+    public bool ChanXetKhiThieuBanCuoi { get; set; } = true;
+    /// <summary>13.2 · G05 (chỉ gợi ý): ngưỡng GPA cuối để xếp loại. Mặc định theo BA; chờ BA đối chiếu quy chế.</summary>
+    public decimal NguongXepLoaiXuatSac { get; set; } = 3.60m;
+    public decimal NguongXepLoaiGioi { get; set; } = 3.20m;
+    public decimal NguongXepLoaiKha { get; set; } = 2.50m;
 }
 
 public class RuleSetKhoaHoc : AuditableEntity
