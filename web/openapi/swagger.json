@@ -108,6 +108,31 @@
         }
       }
     },
+    "/api/v1/lich-bao-ve/{id}/bien-ban/pdf": {
+      "get": {
+        "tags": [
+          "BienBan"
+        ],
+        "summary": "Biên bản dạng PDF (thành viên Hội đồng của buổi; chưa lập biên bản thì 422).",
+        "operationId": "bienBanPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/lich-bao-ve/{id}/phieu/cua-toi": {
       "get": {
         "tags": [
@@ -2446,6 +2471,47 @@
         }
       }
     },
+    "/api/v1/svtrongdot/{id}/dang-ky-lam-lai": {
+      "post": {
+        "tags": [
+          "LamLai"
+        ],
+        "operationId": "svLamLai",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DangKyLamLaiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{dotId}/lich-bao-ve": {
       "get": {
         "tags": [
@@ -3111,6 +3177,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PhienBanQuyenItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/{id}/ban-cuoi": {
+      "post": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "13.1: SV đạt nộp bản cuối (PDF) trong hạn; hồ sơ chuyển CHO_BAN_CUOI (T21).",
+        "operationId": "quyenNopBanCuoi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "File": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhienBanQuyenItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/gvhd": {
+      "post": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "13.1: GVHD xác nhận bản cuối trên phiên bản (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét).",
+        "operationId": "quyenBanCuoiGvhd",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BanCuoiXacNhanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/tiep-nhan": {
+      "post": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; tạo lưu trữ và chuyển HOAN_TAT.",
+        "operationId": "quyenBanCuoiTiepNhan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuuTruThuVienItem"
                 }
               }
             }
@@ -4183,6 +4367,37 @@
         }
       }
     },
+    "/api/v1/dot-datn/{dotId}/thong-ke": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "operationId": "thongKeDot",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThongKeDotItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tien-do/moc": {
       "get": {
         "tags": [
@@ -5150,6 +5365,40 @@
           }
         }
       }
+    },
+    "/api/v1/dot-datn/{dotId}/xet-tot-nghiep": {
+      "get": {
+        "tags": [
+          "XetTotNghiep"
+        ],
+        "operationId": "xetTotNghiepDanhSach",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DuKienTotNghiepItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5172,6 +5421,22 @@
           },
           "hashSHA256": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BanCuoiXacNhanRequest": {
+        "required": [
+          "dongY"
+        ],
+        "type": "object",
+        "properties": {
+          "dongY": {
+            "type": "boolean"
+          },
+          "nhanXet": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -5536,6 +5801,19 @@
           },
           "tenCoSo": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DangKyLamLaiRequest": {
+        "required": [
+          "dotId"
+        ],
+        "type": "object",
+        "properties": {
+          "dotId": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -6532,6 +6810,73 @@
           },
           "trangThai": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DuKienTotNghiepItem": {
+        "required": [
+          "banCuoiDaNop",
+          "canCuGoiY",
+          "canhBao",
+          "duDieuKienDayXet",
+          "gpa",
+          "gpaDat",
+          "hoTen",
+          "lyDo",
+          "maSV",
+          "svTrongDotId",
+          "xepLoai",
+          "xepLoaiGoiY"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "gpa": {
+            "type": "number",
+            "format": "double"
+          },
+          "gpaDat": {
+            "type": "boolean"
+          },
+          "banCuoiDaNop": {
+            "type": "boolean"
+          },
+          "duDieuKienDayXet": {
+            "type": "boolean"
+          },
+          "lyDo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "xepLoai": {
+            "$ref": "#/components/schemas/XepLoaiTotNghiep"
+          },
+          "xepLoaiGoiY": {
+            "$ref": "#/components/schemas/XepLoaiTotNghiep"
+          },
+          "canCuGoiY": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canhBao": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -7648,7 +7993,8 @@
       },
       "LuuPhieuDiemRequest": {
         "required": [
-          "diem"
+          "diem",
+          "svKhongGiaiTrinhDuoc"
         ],
         "type": "object",
         "properties": {
@@ -7659,6 +8005,36 @@
           "nhanXet": {
             "type": "string",
             "nullable": true
+          },
+          "svKhongGiaiTrinhDuoc": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LuuTruThuVienItem": {
+        "required": [
+          "id",
+          "maLuuTru",
+          "ngayNhan",
+          "phienBanQuyenId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "phienBanQuyenId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maLuuTru": {
+            "type": "string"
+          },
+          "ngayNhan": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -8207,6 +8583,7 @@
           "daNop",
           "lichBaoVeId",
           "nhapHo",
+          "svKhongGiaiTrinhDuoc",
           "thanhVienHoiDongId"
         ],
         "type": "object",
@@ -8232,6 +8609,9 @@
             "type": "boolean"
           },
           "nhapHo": {
+            "type": "boolean"
+          },
+          "svKhongGiaiTrinhDuoc": {
             "type": "boolean"
           }
         },
@@ -9679,6 +10059,82 @@
         },
         "additionalProperties": false
       },
+      "ThongKeDotItem": {
+        "required": [
+          "phanBoDiemChu",
+          "soDat",
+          "soHoanBaoVe",
+          "soKhongDat",
+          "soKhongDuDieuKien",
+          "soLamLai",
+          "theoCoSo",
+          "theoTrangThai",
+          "tongSinhVien"
+        ],
+        "type": "object",
+        "properties": {
+          "tongSinhVien": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soDat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soKhongDat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soHoanBaoVe": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soLamLai": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soKhongDuDieuKien": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "theoTrangThai": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThongKeNhomItem"
+            }
+          },
+          "theoCoSo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThongKeNhomItem"
+            }
+          },
+          "phanBoDiemChu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThongKeNhomItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThongKeNhomItem": {
+        "required": [
+          "nhom",
+          "soLuong"
+        ],
+        "type": "object",
+        "properties": {
+          "nhom": {
+            "type": "string"
+          },
+          "soLuong": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "ThongKeTrangThaiItem": {
         "required": [
           "soLuong",
@@ -10105,6 +10561,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "XepLoaiTotNghiep": {
+        "enum": [
+          "TrungBinh",
+          "Kha",
+          "Gioi",
+          "XuatSac"
+        ],
+        "type": "string"
       },
       "XetBaoVeHoSoItem": {
         "required": [
@@ -10614,6 +11079,9 @@
       "name": "HoSoCuaToi"
     },
     {
+      "name": "LamLai"
+    },
+    {
       "name": "LichBaoVe"
     },
     {
@@ -10644,6 +11112,9 @@
       "name": "TepDinhKem"
     },
     {
+      "name": "ThongKe"
+    },
+    {
       "name": "TienDo"
     },
     {
@@ -10657,6 +11128,9 @@
     },
     {
       "name": "XetGiao"
+    },
+    {
+      "name": "XetTotNghiep"
     }
   ]
 }

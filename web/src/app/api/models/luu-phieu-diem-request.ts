@@ -4,4 +4,5 @@
 export interface LuuPhieuDiemRequest {
   diem: number;
   nhanXet?: string | null;
+  svKhongGiaiTrinhDuoc: boolean;
 }

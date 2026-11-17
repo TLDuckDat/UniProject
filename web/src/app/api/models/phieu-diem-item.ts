@@ -7,5 +7,6 @@ export interface PhieuDiemItem {
   lichBaoVeId: number;
   nhanXet?: string | null;
   nhapHo: boolean;
+  svKhongGiaiTrinhDuoc: boolean;
   thanhVienHoiDongId: number;
 }

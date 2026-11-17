@@ -26,6 +26,7 @@ import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { catchError, of } from 'rxjs';
 
@@ -76,6 +77,7 @@ const TEN_CHUC_DANH: Record<string, string> = {
     NzDrawerModule,
     NzInputNumberModule,
     NzSelectModule,
+    NzSwitchModule,
     NzTagModule,
   ],
   template: `
@@ -237,6 +239,13 @@ const TEN_CHUC_DANH: Record<string, string> = {
               [nzStep]="0.1"
           /></label>
           <label>Nhận xét <textarea rows="4" formControlName="nhanXet"></textarea></label>
+          <div class="e09">
+            <nz-switch formControlName="svKhongGiaiTrinhDuoc" />
+            <span>SV không giải trình được số liệu</span>
+          </div>
+          <p class="hint">
+            Nhận xét bắt buộc khi nộp nếu điểm dưới ngưỡng đạt, hoặc khi đánh cờ này.
+          </p>
         </form>
         <button nz-button [disabled]="dangLuu() || phieuCt()?.daNop" (click)="luuPhieu(false)">
           Lưu nháp
@@ -284,6 +293,10 @@ const TEN_CHUC_DANH: Record<string, string> = {
               [nzStep]="0.1"
           /></label>
           <label>Nhận xét <textarea rows="3" formControlName="nhanXet"></textarea></label>
+          <div class="e09">
+            <nz-switch formControlName="svKhongGiaiTrinhDuoc" />
+            <span>SV không giải trình được số liệu</span>
+          </div>
         </form>
         <button nz-button nzType="primary" [disabled]="dangLuu()" (click)="luuNhapHo()">
           Nhập hộ và nộp
@@ -388,6 +401,11 @@ const TEN_CHUC_DANH: Record<string, string> = {
       .hint {
         color: rgba(0, 0, 0, 0.45);
       }
+      .e09 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
       .cot {
         display: grid;
         gap: 12px;
@@ -442,6 +460,7 @@ export class ChamDiemPage implements OnInit {
       Validators.max(10),
     ]),
     nhanXet: new FormControl('', { nonNullable: true }),
+    svKhongGiaiTrinhDuoc: new FormControl(false, { nonNullable: true }),
   });
   readonly formNhapHo = new FormGroup({
     thanhVienId: new FormControl<number | null>(null, [Validators.required]),
@@ -450,7 +469,9 @@ export class ChamDiemPage implements OnInit {
       Validators.min(0),
       Validators.max(10),
     ]),
-    nhanXet: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    // E09: nhận xét bắt buộc khi điểm dưới ngưỡng hoặc có cờ; server kiểm và trả lỗi nghiệp vụ.
+    nhanXet: new FormControl('', { nonNullable: true }),
+    svKhongGiaiTrinhDuoc: new FormControl(false, { nonNullable: true }),
   });
   readonly formBienBan = new FormGroup({
     noiDung: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -529,7 +550,11 @@ export class ChamDiemPage implements OnInit {
       )
       .subscribe((p) => {
         this.phieuCt.set(p);
-        this.formPhieu.reset({ diem: p?.diem ?? null, nhanXet: p?.nhanXet ?? '' });
+        this.formPhieu.reset({
+          diem: p?.diem ?? null,
+          nhanXet: p?.nhanXet ?? '',
+          svKhongGiaiTrinhDuoc: p?.svKhongGiaiTrinhDuoc ?? false,
+        });
         this.drawerPhieu.set(true);
       });
   }
@@ -544,7 +569,14 @@ export class ChamDiemPage implements OnInit {
     }
     this.dangLuu.set(true);
     this.chamApi
-      .phieuLuu({ id: l.id, body: { diem: v.diem, nhanXet: v.nhanXet.trim() || null } })
+      .phieuLuu({
+        id: l.id,
+        body: {
+          diem: v.diem,
+          nhanXet: v.nhanXet.trim() || null,
+          svKhongGiaiTrinhDuoc: v.svKhongGiaiTrinhDuoc,
+        },
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (p) => {
@@ -581,7 +613,12 @@ export class ChamDiemPage implements OnInit {
 
   moNhapHo(l: LichBaoVeItem): void {
     this.lichChon.set(l);
-    this.formNhapHo.reset({ thanhVienId: null, diem: null, nhanXet: '' });
+    this.formNhapHo.reset({
+      thanhVienId: null,
+      diem: null,
+      nhanXet: '',
+      svKhongGiaiTrinhDuoc: false,
+    });
     this.loi.set(null);
     this.drawerNhapHo.set(true);
   }
@@ -598,7 +635,11 @@ export class ChamDiemPage implements OnInit {
       .phieuNhapHo({
         id: l.id,
         thanhVienId: v.thanhVienId ?? 0,
-        body: { diem: v.diem ?? 0, nhanXet: v.nhanXet.trim() },
+        body: {
+          diem: v.diem ?? 0,
+          nhanXet: v.nhanXet.trim() || null,
+          svKhongGiaiTrinhDuoc: v.svKhongGiaiTrinhDuoc,
+        },
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

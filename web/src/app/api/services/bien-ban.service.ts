@@ -15,6 +15,8 @@ import { bienBanLap } from '../fn/bien-ban/bien-ban-lap';
 import { BienBanLap$Params } from '../fn/bien-ban/bien-ban-lap';
 import { bienBanLay } from '../fn/bien-ban/bien-ban-lay';
 import { BienBanLay$Params } from '../fn/bien-ban/bien-ban-lay';
+import { bienBanPdf } from '../fn/bien-ban/bien-ban-pdf';
+import { BienBanPdf$Params } from '../fn/bien-ban/bien-ban-pdf';
 import { bienBanXacNhan } from '../fn/bien-ban/bien-ban-xac-nhan';
 import { BienBanXacNhan$Params } from '../fn/bien-ban/bien-ban-xac-nhan';
 
@@ -118,6 +120,41 @@ export class BienBanService extends BaseService {
     const resp = this.bienBanXacNhan$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<BienBanItem>): BienBanItem => r.body)
+    );
+  }
+
+  /** Path part for operation `bienBanPdf()` */
+  static readonly BienBanPdfPath = '/api/v1/lich-bao-ve/{id}/bien-ban/pdf';
+
+  /**
+   * Biên bản dạng PDF (thành viên Hội đồng của buổi; chưa lập biên bản thì 422).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `bienBanPdf()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  bienBanPdf$Response(params: BienBanPdf$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = bienBanPdf(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Biên bản dạng PDF (thành viên Hội đồng của buổi; chưa lập biên bản thì 422).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `bienBanPdf$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  bienBanPdf(params: BienBanPdf$Params, context?: HttpContext): Observable<void> {
+    const resp = this.bienBanPdf$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
     );
   }
 

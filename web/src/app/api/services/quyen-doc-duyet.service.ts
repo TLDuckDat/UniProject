@@ -16,7 +16,12 @@ import { DocDuyetItem } from '../models/doc-duyet-item';
 import { GvddTreHanItem } from '../models/gvdd-tre-han-item';
 import { KiemTraBaoVeItem } from '../models/kiem-tra-bao-ve-item';
 import { KiemTraDaoVanItem } from '../models/kiem-tra-dao-van-item';
+import { LuuTruThuVienItem } from '../models/luu-tru-thu-vien-item';
 import { PhienBanQuyenItem } from '../models/phien-ban-quyen-item';
+import { quyenBanCuoiGvhd } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
+import { QuyenBanCuoiGvhd$Params } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
+import { quyenBanCuoiTiepNhan } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
+import { QuyenBanCuoiTiepNhan$Params } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 import { quyenCanDoc } from '../fn/quyen-doc-duyet/quyen-can-doc';
 import { QuyenCanDoc$Params } from '../fn/quyen-doc-duyet/quyen-can-doc';
 import { QuyenCanDocItem } from '../models/quyen-can-doc-item';
@@ -36,6 +41,8 @@ import { quyenNhapTayDaoVan } from '../fn/quyen-doc-duyet/quyen-nhap-tay-dao-van
 import { QuyenNhapTayDaoVan$Params } from '../fn/quyen-doc-duyet/quyen-nhap-tay-dao-van';
 import { quyenNop } from '../fn/quyen-doc-duyet/quyen-nop';
 import { QuyenNop$Params } from '../fn/quyen-doc-duyet/quyen-nop';
+import { quyenNopBanCuoi } from '../fn/quyen-doc-duyet/quyen-nop-ban-cuoi';
+import { QuyenNopBanCuoi$Params } from '../fn/quyen-doc-duyet/quyen-nop-ban-cuoi';
 import { quyenTaiPhienBan } from '../fn/quyen-doc-duyet/quyen-tai-phien-ban';
 import { QuyenTaiPhienBan$Params } from '../fn/quyen-doc-duyet/quyen-tai-phien-ban';
 import { quyenThayGvdd } from '../fn/quyen-doc-duyet/quyen-thay-gvdd';
@@ -82,6 +89,111 @@ export class QuyenDocDuyetService extends BaseService {
     const resp = this.quyenNop$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<PhienBanQuyenItem>): PhienBanQuyenItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyenNopBanCuoi()` */
+  static readonly QuyenNopBanCuoiPath = '/api/v1/svtrongdot/{id}/ban-cuoi';
+
+  /**
+   * 13.1: SV đạt nộp bản cuối (PDF) trong hạn; hồ sơ chuyển CHO_BAN_CUOI (T21).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyenNopBanCuoi()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  quyenNopBanCuoi$Response(params: QuyenNopBanCuoi$Params, context?: HttpContext): Observable<StrictHttpResponse<PhienBanQuyenItem>> {
+    const obs = quyenNopBanCuoi(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * 13.1: SV đạt nộp bản cuối (PDF) trong hạn; hồ sơ chuyển CHO_BAN_CUOI (T21).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyenNopBanCuoi$Response()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  quyenNopBanCuoi(params: QuyenNopBanCuoi$Params, context?: HttpContext): Observable<PhienBanQuyenItem> {
+    const resp = this.quyenNopBanCuoi$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<PhienBanQuyenItem>): PhienBanQuyenItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyenBanCuoiGvhd()` */
+  static readonly QuyenBanCuoiGvhdPath = '/api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/gvhd';
+
+  /**
+   * 13.1: GVHD xác nhận bản cuối trên phiên bản (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyenBanCuoiGvhd()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyenBanCuoiGvhd$Response(params: QuyenBanCuoiGvhd$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = quyenBanCuoiGvhd(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * 13.1: GVHD xác nhận bản cuối trên phiên bản (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyenBanCuoiGvhd$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyenBanCuoiGvhd(params: QuyenBanCuoiGvhd$Params, context?: HttpContext): Observable<void> {
+    const resp = this.quyenBanCuoiGvhd$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `quyenBanCuoiTiepNhan()` */
+  static readonly QuyenBanCuoiTiepNhanPath = '/api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/tiep-nhan';
+
+  /**
+   * 13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; tạo lưu trữ và chuyển HOAN_TAT.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyenBanCuoiTiepNhan()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenBanCuoiTiepNhan$Response(params: QuyenBanCuoiTiepNhan$Params, context?: HttpContext): Observable<StrictHttpResponse<LuuTruThuVienItem>> {
+    const obs = quyenBanCuoiTiepNhan(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * 13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; tạo lưu trữ và chuyển HOAN_TAT.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyenBanCuoiTiepNhan$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenBanCuoiTiepNhan(params: QuyenBanCuoiTiepNhan$Params, context?: HttpContext): Observable<LuuTruThuVienItem> {
+    const resp = this.quyenBanCuoiTiepNhan$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LuuTruThuVienItem>): LuuTruThuVienItem => r.body)
     );
   }
 

@@ -7,6 +7,8 @@ export type { BienBanLap$Params as BienBanLap$Params } from './fn/bien-ban/bien-
 export { bienBanLap as bienBanLap } from './fn/bien-ban/bien-ban-lap';
 export type { BienBanXacNhan$Params as BienBanXacNhan$Params } from './fn/bien-ban/bien-ban-xac-nhan';
 export { bienBanXacNhan as bienBanXacNhan } from './fn/bien-ban/bien-ban-xac-nhan';
+export type { BienBanPdf$Params as BienBanPdf$Params } from './fn/bien-ban/bien-ban-pdf';
+export { bienBanPdf as bienBanPdf } from './fn/bien-ban/bien-ban-pdf';
 export type { PhieuCuaToi$Params as PhieuCuaToi$Params } from './fn/cham-diem/phieu-cua-toi';
 export { phieuCuaToi as phieuCuaToi } from './fn/cham-diem/phieu-cua-toi';
 export type { PhieuLuu$Params as PhieuLuu$Params } from './fn/cham-diem/phieu-luu';
@@ -133,6 +135,8 @@ export type { HoSoCuaToiXetGiao$Params as HoSoCuaToiXetGiao$Params } from './fn/
 export { hoSoCuaToiXetGiao as hoSoCuaToiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-xet-giao';
 export type { HoSoCuaToiKhieuNaiXetGiao$Params as HoSoCuaToiKhieuNaiXetGiao$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
 export { hoSoCuaToiKhieuNaiXetGiao as hoSoCuaToiKhieuNaiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
+export type { SvLamLai$Params as SvLamLai$Params } from './fn/lam-lai/sv-lam-lai';
+export { svLamLai as svLamLai } from './fn/lam-lai/sv-lam-lai';
 export type { LichBaoVeDanhSach$Params as LichBaoVeDanhSach$Params } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export { lichBaoVeDanhSach as lichBaoVeDanhSach } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-ve/lich-bao-ve-luu';
@@ -169,6 +173,12 @@ export type { PhucKhaoTao$Params as PhucKhaoTao$Params } from './fn/phuc-khao/ph
 export { phucKhaoTao as phucKhaoTao } from './fn/phuc-khao/phuc-khao-tao';
 export type { QuyenNop$Params as QuyenNop$Params } from './fn/quyen-doc-duyet/quyen-nop';
 export { quyenNop as quyenNop } from './fn/quyen-doc-duyet/quyen-nop';
+export type { QuyenNopBanCuoi$Params as QuyenNopBanCuoi$Params } from './fn/quyen-doc-duyet/quyen-nop-ban-cuoi';
+export { quyenNopBanCuoi as quyenNopBanCuoi } from './fn/quyen-doc-duyet/quyen-nop-ban-cuoi';
+export type { QuyenBanCuoiGvhd$Params as QuyenBanCuoiGvhd$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
+export { quyenBanCuoiGvhd as quyenBanCuoiGvhd } from './fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
+export type { QuyenBanCuoiTiepNhan$Params as QuyenBanCuoiTiepNhan$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
+export { quyenBanCuoiTiepNhan as quyenBanCuoiTiepNhan } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 export type { QuyenLichSu$Params as QuyenLichSu$Params } from './fn/quyen-doc-duyet/quyen-lich-su';
 export { quyenLichSu as quyenLichSu } from './fn/quyen-doc-duyet/quyen-lich-su';
 export type { QuyenYKienGvhd$Params as QuyenYKienGvhd$Params } from './fn/quyen-doc-duyet/quyen-y-kien-gvhd';
@@ -231,6 +241,8 @@ export type { TepTai$Params as TepTai$Params } from './fn/tep-dinh-kem/tep-tai';
 export { tepTai as tepTai } from './fn/tep-dinh-kem/tep-tai';
 export type { TepTaiLen$Params as TepTaiLen$Params } from './fn/tep-dinh-kem/tep-tai-len';
 export { tepTaiLen as tepTaiLen } from './fn/tep-dinh-kem/tep-tai-len';
+export type { ThongKeDot$Params as ThongKeDot$Params } from './fn/thong-ke/thong-ke-dot';
+export { thongKeDot as thongKeDot } from './fn/thong-ke/thong-ke-dot';
 export type { TienDoMocDanhSach$Params as TienDoMocDanhSach$Params } from './fn/tien-do/tien-do-moc-danh-sach';
 export { tienDoMocDanhSach as tienDoMocDanhSach } from './fn/tien-do/tien-do-moc-danh-sach';
 export type { TienDoMocCapNhat$Params as TienDoMocCapNhat$Params } from './fn/tien-do/tien-do-moc-cap-nhat';
@@ -289,3 +301,5 @@ export type { XetGiaoSnapshot$Params as XetGiaoSnapshot$Params } from './fn/xet-
 export { xetGiaoSnapshot as xetGiaoSnapshot } from './fn/xet-giao/xet-giao-snapshot';
 export type { XetGiaoXetLai$Params as XetGiaoXetLai$Params } from './fn/xet-giao/xet-giao-xet-lai';
 export { xetGiaoXetLai as xetGiaoXetLai } from './fn/xet-giao/xet-giao-xet-lai';
+export type { XetTotNghiepDanhSach$Params as XetTotNghiepDanhSach$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
+export { xetTotNghiepDanhSach as xetTotNghiepDanhSach } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
