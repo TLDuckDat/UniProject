@@ -13,6 +13,8 @@ import { StrictHttpResponse } from '../strict-http-response';
 import { DuKienTotNghiepItem } from '../models/du-kien-tot-nghiep-item';
 import { xetTotNghiepDanhSach } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
 import { XetTotNghiepDanhSach$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
+import { xetTotNghiepXlsx } from '../fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
+import { XetTotNghiepXlsx$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
 
 @Injectable({ providedIn: 'root' })
 export class XetTotNghiepService extends BaseService {
@@ -44,6 +46,41 @@ export class XetTotNghiepService extends BaseService {
     const resp = this.xetTotNghiepDanhSach$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Array<DuKienTotNghiepItem>>): Array<DuKienTotNghiepItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `xetTotNghiepXlsx()` */
+  static readonly XetTotNghiepXlsxPath = '/api/v1/dot-datn/{dotId}/xet-tot-nghiep/xlsx';
+
+  /**
+   * Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `xetTotNghiepXlsx()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepXlsx$Response(params: XetTotNghiepXlsx$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = xetTotNghiepXlsx(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `xetTotNghiepXlsx$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepXlsx(params: XetTotNghiepXlsx$Params, context?: HttpContext): Observable<void> {
+    const resp = this.xetTotNghiepXlsx$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
     );
   }
 

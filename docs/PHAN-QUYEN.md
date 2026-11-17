@@ -125,7 +125,8 @@ Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQu
 - **Tạo bù điểm 0 cho SV vắng không lý do** (`POST api/v1/dot-datn/{id}/diem/tao-bu-e07`): mã quyền `Diem.Chot`.
 - **Sửa điểm sau chốt** (`POST api/v1/dot-datn/{id}/diem/{svTrongDotId}/sua-sau-chot`): mã quyền `Diem.SuaSauChot`; bắt buộc số quyết định và lý do.
 - **Phúc khảo** (`POST api/v1/diem/{svTrongDotId}/phuc-khao`): SV chính chủ hồ sơ; chỉ tạo đơn chờ xử lý.
-- **Danh sách đủ điều kiện đẩy xét tốt nghiệp** (`GET api/v1/dot-datn/{id}/xet-tot-nghiep`): mã quyền `Dot.QuanLy`.
+- **Danh sách đủ điều kiện đẩy xét tốt nghiệp** (`GET api/v1/dot-datn/{id}/xet-tot-nghiep`): mã quyền `Dot.QuanLy`; phạm vi đợt qua `IScopeFilter` (ngoài phạm vi 422 `UPM_DOT_NOT_FOUND`).
+- **Xuất danh sách đẩy xét (Excel)** (`GET api/v1/dot-datn/{id}/xet-tot-nghiep/xlsx`, 13.2): mã quyền `Dot.QuanLy`; cùng nguồn với danh sách trên. **Chỉ xuất, không đổi trạng thái hồ sơ** (quyết định tạm, chờ BA xác nhận thao tác «đẩy xét»).
 - **Đăng ký làm lại** (`POST api/v1/svtrongdot/{id}/dang-ky-lam-lai`): SV chính chủ; hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK.
 - **Thống kê đợt** (`GET api/v1/dot-datn/{id}/thong-ke`): mã quyền `Dot.QuanLy`, phạm vi theo quyền.
 - **Bản cuối sau bảo vệ (13.1)**: SV chính chủ nộp PDF `POST api/v1/svtrongdot/{id}/ban-cuoi` (hồ sơ DAT hoặc CHO_BAN_CUOI, trong hạn `SoNgayNopBanCuoi`, mặc định 14 ngày lịch sau buổi bảo vệ); GVHD còn hiệu lực xác nhận `POST api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/gvhd` (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét); Thư viện (`ThuVienTiepNhan`) tiếp nhận `POST …/phien-ban/{id}/ban-cuoi/tiep-nhan` khi GVHD đã đồng ý → LuuTruThuVien (MaLuuTru) và T22 HOAN_TAT. PĐT không tiếp nhận bản cuối.

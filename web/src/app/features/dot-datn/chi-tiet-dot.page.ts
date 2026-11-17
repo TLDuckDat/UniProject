@@ -80,6 +80,13 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
         <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'cham-diem']"
           >Chấm điểm bảo vệ</a
         >
+        <a
+          *coQuyen="quyen.DotQuanLy"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'xet-tot-nghiep']"
+          >Xét tốt nghiệp</a
+        >
         @if (d.trangThai !== 'Dong') {
           <button
             nz-button

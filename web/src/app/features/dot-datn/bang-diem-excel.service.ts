@@ -16,20 +16,22 @@ export class BangDiemExcelService {
   private readonly http = inject(HttpClient);
 
   taiBangDiemDot(dotId: number): Observable<FileTai> {
-    return this.http
-      .get(`/api/v1/dot-datn/${dotId}/bang-diem/xlsx`, {
-        responseType: 'blob',
-        observe: 'response',
-      })
-      .pipe(
-        map((res: HttpResponse<Blob>) => ({
-          blob: res.body ?? new Blob([]),
-          tenFile:
-            tenFileTuHeader(res.headers.get('content-disposition')) ??
-            `bang-diem-dot-${dotId}.xlsx`,
-        })),
-      );
+    return taiTepXlsx(
+      this.http,
+      `/api/v1/dot-datn/${dotId}/bang-diem/xlsx`,
+      `bang-diem-dot-${dotId}.xlsx`,
+    );
   }
+}
+
+/** Tải một tệp .xlsx dạng blob; tên tệp lấy từ header, thiếu thì dùng `tenMacDinh`. Dùng chung cho các màn xuất Excel đợt. */
+export function taiTepXlsx(http: HttpClient, url: string, tenMacDinh: string): Observable<FileTai> {
+  return http.get(url, { responseType: 'blob', observe: 'response' }).pipe(
+    map((res: HttpResponse<Blob>) => ({
+      blob: res.body ?? new Blob([]),
+      tenFile: tenFileTuHeader(res.headers.get('content-disposition')) ?? tenMacDinh,
+    })),
+  );
 }
 
 /** Lấy tên tệp từ header Content-Disposition (filename hoặc filename*=UTF-8''...). Không có thì trả null. */

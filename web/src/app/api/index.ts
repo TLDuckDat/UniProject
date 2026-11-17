@@ -525,3 +525,5 @@ export type { XetGiaoXetLai$Params as XetGiaoXetLai$Params } from './fn/xet-giao
 export { xetGiaoXetLai as xetGiaoXetLai } from './fn/xet-giao/xet-giao-xet-lai';
 export type { XetTotNghiepDanhSach$Params as XetTotNghiepDanhSach$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
 export { xetTotNghiepDanhSach as xetTotNghiepDanhSach } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
+export type { XetTotNghiepXlsx$Params as XetTotNghiepXlsx$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
+export { xetTotNghiepXlsx as xetTotNghiepXlsx } from './fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';

@@ -5424,6 +5424,31 @@
           }
         }
       }
+    },
+    "/api/v1/dot-datn/{dotId}/xet-tot-nghiep/xlsx": {
+      "get": {
+        "tags": [
+          "XetTotNghiep"
+        ],
+        "summary": "Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.",
+        "operationId": "xetTotNghiepXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
