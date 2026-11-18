@@ -5,9 +5,14 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Upm.Api.Controllers;
 using Upm.Application.DongBo;
 using Upm.Application.Workflow;
+using Upm.Domain.Entities;
+using Upm.Domain.Enums;
+using Upm.Infrastructure.Persistence;
 
 namespace Upm.Perf.Tests;
 
@@ -75,8 +80,13 @@ public sealed class HieuNangTests
             ketQua.Muc($"Mục tiêu: job xét giao < 2 phút", dat, $"{jobXetGiao.Thoi.TotalSeconds:F0} s cho {jobXetGiao.Tong.TongSo} hồ sơ");
             if (!dat) vuotMuc.Add($"Xét giao {jobXetGiao.Thoi.TotalSeconds:F1} s vượt mục tiêu 120 s.");
 
-            // 6) Job xét bảo vệ qua Hangfire. Job này chỉ xét hồ sơ DA_NOP_QUYEN/HOAN_BAO_VE (sau nộp quyển);
-            // nếu không có hồ sơ nào thì số đo không có ý nghĩa và được ghi rõ là chưa đo.
+            // 6) Job xét bảo vệ qua Hangfire. Job chỉ xét hồ sơ DA_NOP_QUYEN/HOAN_BAO_VE. Để đo đúng việc (không đo
+            // trên dữ liệu rỗng), harness giả lập đầu vào: đưa mọi hồ sơ CHO_XET của đợt sang DA_NOP_QUYEN kèm bản quyển,
+            // ý kiến GVHD đồng ý và kết quả đọc duyệt ĐẠT. Đây là dữ liệu đo, không đi qua quy trình nộp quyển thật.
+            var swSeed = Stopwatch.StartNew();
+            var soGiaLap = await SeedNopQuyenGiaLapAsync(factory, dot.Id);
+            ketQua.Them($"Giả lập đầu vào xét bảo vệ ({soGiaLap} hồ sơ: quyển, ý kiến GVHD, đọc duyệt)", swSeed.Elapsed,
+                "không tính vào số đo job");
             var jobBaoVe = await ChayJobXetBaoVeAsync(pdt, dot.Id);
             if (jobBaoVe.Tong.TongSo == 0)
             {
@@ -179,6 +189,79 @@ public sealed class HieuNangTests
 
     private static string HocKy(int namNhapHoc, int hocKyKeHoach) =>
         $"{namNhapHoc + (hocKyKeHoach - 1) / 2}.{(hocKyKeHoach - 1) % 2 + 1}";
+
+    /// <summary>
+    /// Giả lập đầu vào xét bảo vệ CHỈ CHO VIỆC ĐO (không phải luồng nghiệp vụ): đổi trạng thái hồ sơ CHO_XET của đợt
+    /// sang DA_NOP_QUYEN (bỏ qua chuyển trạng thái), và thêm tệp quyển, bản quyển, ý kiến GVHD đồng ý, kết quả đọc
+    /// duyệt ĐẠT cho từng hồ sơ. Trả về số hồ sơ đã giả lập.
+    /// </summary>
+    private static async Task<int> SeedNopQuyenGiaLapAsync(PerfApiFactory factory, long dotId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var hoSo = await db.SVTrongDot.AsNoTracking()
+            .Where(x => x.DotId == dotId && x.TrangThai == TrangThaiSVTrongDot.CHO_XET)
+            .OrderBy(x => x.Id)
+            .Select(x => new { x.Id, MaSV = x.SinhVien.MaSV })
+            .ToListAsync(Ct);
+        var giangVienId = await db.GiangVien.AsNoTracking().OrderBy(x => x.Id).Select(x => x.Id).FirstAsync(Ct);
+        var now = DateTime.UtcNow;
+        var hash = new string('0', 64);
+
+        await db.SVTrongDot.Where(x => x.DotId == dotId && x.TrangThai == TrangThaiSVTrongDot.CHO_XET)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.TrangThai, TrangThaiSVTrongDot.DA_NOP_QUYEN), Ct);
+
+        foreach (var lo in hoSo.Chunk(1000))
+        {
+            var teps = lo.Select(h => new TepDinhKem
+            {
+                TenGoc = $"quyen-{h.MaSV}.pdf",
+                ContentType = "application/pdf",
+                KichThuocByte = 1000,
+                DuongDan = $"perf/{h.MaSV}.pdf",
+                HashSHA256 = hash,
+            }).ToList();
+            db.TepDinhKem.AddRange(teps);
+            await db.SaveChangesAsync(Ct);
+
+            var banQuyen = lo.Select((h, i) => new PhienBanQuyen
+            {
+                SVTrongDotId = h.Id,
+                SoPhienBan = 1,
+                LoaiBan = LoaiBanQuyen.NopQuyen,
+                FileId = teps[i].Id,
+                HashSHA256 = hash,
+                KichThuocByte = 1000,
+                NgayNop = now,
+                NopQuaHan = false,
+                LaBanBaoVe = false,
+            }).ToList();
+            db.PhienBanQuyen.AddRange(banQuyen);
+            await db.SaveChangesAsync(Ct);
+
+            db.YKienGVHD.AddRange(lo.Select(h => new YKienGVHD
+            {
+                SVTrongDotId = h.Id,
+                GiangVienId = giangVienId,
+                DongY = true,
+                DiemGVHD = 8m,
+                NgayCho = now,
+            }));
+            db.KetQuaDocDuyet.AddRange(lo.Select((h, i) => new KetQuaDocDuyet
+            {
+                SVTrongDotId = h.Id,
+                PhienBanQuyenId = banQuyen[i].Id,
+                GVDDId = giangVienId,
+                VongDoc = 1,
+                KetQua = KetQuaDocDuyetLoai.DongY,
+                NgayQuyet = now,
+                DiemGVDD = 8m,
+            }));
+            await db.SaveChangesAsync(Ct);
+            db.ChangeTracker.Clear();
+        }
+        return hoSo.Count;
+    }
 
     // ------------------------------------------------------------------ Đợt, job, danh sách
 

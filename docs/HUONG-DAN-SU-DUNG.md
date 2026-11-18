@@ -55,7 +55,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 | Báo cáo Excel: xét giao, phân công, lịch bảo vệ, hoãn/làm lại | Trên chi tiết đợt `/dot-datn/{id}`: bốn nút **… (Excel)** (Kết quả xét giao, Phân công, Lịch bảo vệ, Hoãn / làm lại). Theo phạm vi cơ sở |
 | Hộp đơn chờ xử lý (tạm dừng C03) | `/quan-ly-pdt/hop-don`: **Đồng ý** hoặc **Từ chối** (từ chối bắt buộc lý do) |
 | Hồ sơ liêm chính (D11, G06) | `/quan-ly-pdt/liem-chinh`: hồ sơ mở tự động khi tỉ lệ đạo văn vượt ngưỡng. Ghi nhận, kết luận một lần (vi phạm hoặc không). Chi tiết hiện các phiên bản quyển kèm băm SHA-256 |
-| Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: danh sách theo loại, có trạng thái Nháp / Ban hành. Tạo nháp, gắn bản scan, **ban hành** (bắt buộc số và scan; khóa dữ liệu liên quan) và **điều chỉnh** bằng quyết định mới đã có API (`/api/v1/quyet-dinh`) nhưng **chưa có giao diện** |
+| Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: lọc theo loại và trạng thái (Nháp / Ban hành). **Tạo quyết định nháp** ở cơ sở đang làm việc, rồi mở chi tiết `/quan-ly-pdt/quyet-dinh/{id}` để: sửa nháp (số, ngày, loại, người ký, ghi chú); **gắn bản scan** (PDF/DOCX, tối đa 20 MB); thêm hoặc bỏ **đối tượng** khi còn nháp (sinh viên trong đợt, hội đồng); **Ban hành** (cần số và scan đã lưu; hộp xác nhận cảnh báo khóa dữ liệu liên quan). Quyết định đã ban hành chỉ đổi bằng **quyết định điều chỉnh** (nút «Tạo quyết định điều chỉnh» trên chi tiết). Đối tượng hiện theo mã (SV theo MSSV; hội đồng theo số hiệu, chưa có tên) |
 
 ## Giáo vụ
 

@@ -140,20 +140,20 @@ dotnet test tests/Upm.Perf.Tests -c Release
 
 Tùy chọn: `UPM_PERF_SO_SV=<số>` (mặc định 5000), `UPM_PERF_KET_QUA=<đường dẫn .md>` (mặc định cạnh tệp chạy). Harness seed SV, điểm và tiến độ qua đường nhập CSV thật, tạo đợt, thêm hồ sơ theo lọc, chạy job xét giao và xét bảo vệ qua Hangfire, rồi đo trang danh sách (5 lần, lấy trung vị).
 
-Số đo lần cuối (Windows 10, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop, cấu hình Release, 2026-11-18):
+Số đo lần cuối (P3.1–P3.2, Windows 10, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop, cấu hình Release, 2026-11-18). Số cũ trước khi xét theo lô giữ trong PROGRESS:
 
 | Bước | Thời gian | Ghi chú |
 |---|---|---|
-| Khởi động API + migrate + seed mẫu | 23,8 s | |
-| Nhập SV 5.000 dòng: xem trước / ghi | 21,9 s / 35,9 s | hợp lệ 5.000 |
-| Nhập điểm 65.000 dòng: xem trước / ghi | 268,3 s / 458,5 s | hợp lệ 65.000 |
-| Nhập tiến độ 5.000 dòng: xem trước / ghi | 10,2 s / 24,0 s | |
-| Thêm hồ sơ theo lọc khóa 65 | 6,8 s | 5.012 hồ sơ |
-| **Job xét giao, 5.012 hồ sơ** | **338,7 s** | **KHÔNG ĐẠT** (mục tiêu < 120 s) |
-| Job xét bảo vệ | chưa đo được | không có hồ sơ DA_NOP_QUYEN/HOAN_BAO_VE |
-| Danh sách hồ sơ trong đợt (50 dòng) | 66 ms (trung vị) | ĐẠT (< 1 s) |
-| Tìm hồ sơ (q=65PF0) | 48 ms | ĐẠT |
-| Danh sách khiếu nại theo đợt | 13 ms | ĐẠT |
-| Hộp đơn chờ xử lý | 11 ms | ĐẠT |
+| Khởi động API + migrate + seed mẫu | 31,3 s | |
+| Nhập SV 5.000 dòng: xem trước / ghi | 26,5 s / 43,1 s | hợp lệ 5.000 |
+| Nhập điểm 65.000 dòng: xem trước / ghi | 297,4 s / 489,7 s | hợp lệ 65.000 (~13 phút, xem PROGRESS) |
+| Nhập tiến độ 5.000 dòng: xem trước / ghi | 11,6 s / 26,9 s | |
+| Thêm hồ sơ theo lọc khóa 65 | 7,8 s | 5.012 hồ sơ |
+| **Job xét giao, 5.012 hồ sơ (xét theo lô 500)** | **35,3 s** | **ĐẠT** (mục tiêu < 120 s) |
+| **Job xét bảo vệ, 5.008 hồ sơ (xét theo lô 500)** | **292,3 s** | **CHƯA ĐẠT** (mục tiêu < 120 s). Điểm nghẽn: truy vấn đọc bằng chứng của workflow mỗi lần chuyển trạng thái (~12 truy vấn/hồ sơ), xem PROGRESS «Vấn đề mở» |
+| Danh sách hồ sơ trong đợt (50 dòng) | 53 ms (trung vị) | ĐẠT (< 1 s) |
+| Tìm hồ sơ (q=65PF0) | 60 ms | ĐẠT |
+| Danh sách khiếu nại theo đợt | 11 ms | ĐẠT |
+| Hộp đơn chờ xử lý | 16 ms | ĐẠT |
 
-Hạn chế: số đo xét giao phụ thuộc độ trễ của Docker Desktop (mỗi lệnh SQL ~3–4 ms); trên SQL Server thật có độ trễ thấp hơn, nhưng vẫn không đủ cho mục tiêu 120 s nếu chưa đổi thiết kế (xem `docs/PROGRESS.md`, «Vấn đề mở»).
+Hạn chế: số đo phụ thuộc độ trễ của Docker Desktop (mỗi lệnh SQL khoảng 2,5–3,5 ms). Trên SQL Server thật độ trễ thấp hơn, nhưng xét bảo vệ vẫn chưa đạt 120 s khi chưa giảm số truy vấn đọc bằng chứng của workflow (xem PROGRESS, «Vấn đề mở»). Trang danh sách đạt với mọi kích thước đo.
