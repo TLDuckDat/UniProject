@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
 import { of } from 'rxjs';
 
+import type { HoSoCuaToiDongThoiGianItem } from '../../api/models/ho-so-cua-toi-dong-thoi-gian-item';
 import type { HoSoCuaToiXetGiaoItem } from '../../api/models/ho-so-cua-toi-xet-giao-item';
 import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { KetQuaXetGiaoPage } from './ket-qua-xet-giao.page';
@@ -45,6 +46,24 @@ const hoSo: HoSoCuaToiXetGiaoItem = {
   ],
 };
 
+const dongThoiGian: HoSoCuaToiDongThoiGianItem = {
+  svTrongDotId: 7,
+  maDot: 'D2026-1',
+  tenDot: 'Đợt ĐATN HK1 2026-2027',
+  trangThai: 'CHO_XET',
+  suKien: [
+    { thoiDiem: '2026-11-01T02:00:00Z', loai: 'TrangThai', ma: 'CHO_XET', trangThai: null, chiTiet: null },
+    { thoiDiem: '2026-11-02T02:00:00Z', loai: 'Quyen', ma: 'BanCuoi', trangThai: null, chiTiet: 'Phiên bản 1' },
+    {
+      thoiDiem: '2026-11-09T04:00:00Z',
+      loai: 'DonTu',
+      ma: 'KhieuNaiXetGiao',
+      trangThai: 'TuChoi',
+      chiTiet: 'Điểm chưa cập nhật.',
+    },
+  ],
+};
+
 describe('KetQuaXetGiaoPage', () => {
   beforeAll(() => registerLocaleData(localeVi));
 
@@ -52,6 +71,7 @@ describe('KetQuaXetGiaoPage', () => {
     const api = {
       hoSoCuaToiXetGiao: vi.fn(() => of(items)),
       hoSoCuaToiKhieuNaiXetGiao: vi.fn(() => of({ donTuId: 9 })),
+      hoSoCuaToiDongThoiGian: vi.fn(() => of(dongThoiGian)),
     };
     TestBed.configureTestingModule({
       imports: [KetQuaXetGiaoPage],
@@ -79,6 +99,34 @@ describe('KetQuaXetGiaoPage', () => {
 
     expect(text).toContain('Đã có quyết định giao ĐATN.');
     expect(text).not.toContain('Khiếu nại kết quả');
+  });
+
+  it('xem dòng thời gian: tải một lần, hiện trạng thái, đơn từ và nộp quyển, rồi ẩn/hiện', async () => {
+    const { fixture, api } = setup([hoSo]);
+    await fixture.whenStable();
+    const nut = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+        /dòng thời gian/.test(b.textContent ?? ''),
+      ) as HTMLButtonElement;
+
+    nut().click();
+    await fixture.whenStable();
+    expect(api.hoSoCuaToiDongThoiGian).toHaveBeenCalledWith({ svTrongDotId: 7 });
+    let text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Dòng thời gian hồ sơ');
+    expect(text).toContain('Nộp Bản cuối');
+    expect(text).toContain('Phiên bản 1');
+    expect(text).toContain('Từ chối');
+    expect(text).toContain('Điểm chưa cập nhật.');
+
+    nut().click();
+    await fixture.whenStable();
+    text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).not.toContain('Dòng thời gian hồ sơ');
+
+    nut().click();
+    await fixture.whenStable();
+    expect(api.hoSoCuaToiDongThoiGian).toHaveBeenCalledTimes(1);
   });
 
   it('chưa có hồ sơ → thông báo trống', async () => {

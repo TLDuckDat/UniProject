@@ -192,6 +192,21 @@ public sealed class QuyenService(
     }
 
     /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; lưu LuuTruThuVien có MaLuuTru và chuyển HOAN_TAT.</summary>
+    /// <summary>P2.5: bản cuối chưa có bản ghi lưu trữ, trong phạm vi cơ sở của Thư viện; GVHD đồng ý hay chưa được ghi rõ.</summary>
+    public async Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoTiepNhanAsync(CancellationToken ct = default)
+    {
+        var q = await quyen.LayAsync(ct);
+        if (!q.CoQuyen(Quyen.ThuVienTiepNhan)) throw Loi("UPM_PERMISSION_DENIED", "Chỉ Thư viện xem hàng đợi tiếp nhận.");
+        var coSo = q.CoSoDuocPhep;
+        return await db.PhienBanQuyen.AsNoTracking()
+            .Where(x => x.LoaiBan == LoaiBanQuyen.BanCuoi && coSo.Contains(x.SVTrongDot.CoSoId)
+                && !db.LuuTruThuVien.Any(l => l.PhienBanQuyenId == x.Id))
+            .OrderBy(x => x.NgayNop).ThenBy(x => x.Id)
+            .Select(x => new BanCuoiChoTiepNhanItem(x.Id, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV, x.SVTrongDot.SinhVien.HoTen,
+                x.SVTrongDot.Dot.MaDot, x.NgayNop, x.GVHDDongYBanCuoi == true, x.NgayGVHDBanCuoi))
+            .ToListAsync(ct);
+    }
+
     public async Task<LuuTruThuVienItem> ThuVienTiepNhanBanCuoiAsync(long phienBanId, CancellationToken ct = default)
     {
         var q = await quyen.LayAsync(ct);

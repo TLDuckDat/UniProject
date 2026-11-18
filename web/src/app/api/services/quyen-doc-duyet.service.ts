@@ -11,6 +11,7 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { BanBaoVeItem } from '../models/ban-bao-ve-item';
+import { BanCuoiChoTiepNhanItem } from '../models/ban-cuoi-cho-tiep-nhan-item';
 import { CauHinhDaoVanItem } from '../models/cau-hinh-dao-van-item';
 import { DocDuyetItem } from '../models/doc-duyet-item';
 import { GvddTreHanItem } from '../models/gvdd-tre-han-item';
@@ -18,6 +19,8 @@ import { KiemTraBaoVeItem } from '../models/kiem-tra-bao-ve-item';
 import { KiemTraDaoVanItem } from '../models/kiem-tra-dao-van-item';
 import { LuuTruThuVienItem } from '../models/luu-tru-thu-vien-item';
 import { PhienBanQuyenItem } from '../models/phien-ban-quyen-item';
+import { quyenBanCuoiChoTiepNhan } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
+import { QuyenBanCuoiChoTiepNhan$Params } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
 import { quyenBanCuoiGvhd } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
 import { QuyenBanCuoiGvhd$Params } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
 import { quyenBanCuoiTiepNhan } from '../fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
@@ -159,6 +162,41 @@ export class QuyenDocDuyetService extends BaseService {
     const resp = this.quyenBanCuoiGvhd$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `quyenBanCuoiChoTiepNhan()` */
+  static readonly QuyenBanCuoiChoTiepNhanPath = '/api/v1/svtrongdot/ban-cuoi/cho-tiep-nhan';
+
+  /**
+   * P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyenBanCuoiChoTiepNhan()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenBanCuoiChoTiepNhan$Response(params?: QuyenBanCuoiChoTiepNhan$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<BanCuoiChoTiepNhanItem>>> {
+    const obs = quyenBanCuoiChoTiepNhan(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyenBanCuoiChoTiepNhan$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyenBanCuoiChoTiepNhan(params?: QuyenBanCuoiChoTiepNhan$Params, context?: HttpContext): Observable<Array<BanCuoiChoTiepNhanItem>> {
+    const resp = this.quyenBanCuoiChoTiepNhan$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<BanCuoiChoTiepNhanItem>>): Array<BanCuoiChoTiepNhanItem> => r.body)
     );
   }
 

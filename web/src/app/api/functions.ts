@@ -149,6 +149,8 @@ export type { HoiDongMoPhien$Params as HoiDongMoPhien$Params } from './fn/hoi-do
 export { hoiDongMoPhien as hoiDongMoPhien } from './fn/hoi-dong/hoi-dong-mo-phien';
 export type { HoSoCuaToiXetGiao$Params as HoSoCuaToiXetGiao$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-xet-giao';
 export { hoSoCuaToiXetGiao as hoSoCuaToiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-xet-giao';
+export type { HoSoCuaToiDongThoiGian$Params as HoSoCuaToiDongThoiGian$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
+export { hoSoCuaToiDongThoiGian as hoSoCuaToiDongThoiGian } from './fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
 export type { HoSoCuaToiKhieuNaiXetGiao$Params as HoSoCuaToiKhieuNaiXetGiao$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
 export { hoSoCuaToiKhieuNaiXetGiao as hoSoCuaToiKhieuNaiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
 export type { SvLamLai$Params as SvLamLai$Params } from './fn/lam-lai/sv-lam-lai';
@@ -205,6 +207,8 @@ export type { QuyenNopBanCuoi$Params as QuyenNopBanCuoi$Params } from './fn/quye
 export { quyenNopBanCuoi as quyenNopBanCuoi } from './fn/quyen-doc-duyet/quyen-nop-ban-cuoi';
 export type { QuyenBanCuoiGvhd$Params as QuyenBanCuoiGvhd$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
 export { quyenBanCuoiGvhd as quyenBanCuoiGvhd } from './fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
+export type { QuyenBanCuoiChoTiepNhan$Params as QuyenBanCuoiChoTiepNhan$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
+export { quyenBanCuoiChoTiepNhan as quyenBanCuoiChoTiepNhan } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
 export type { QuyenBanCuoiTiepNhan$Params as QuyenBanCuoiTiepNhan$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 export { quyenBanCuoiTiepNhan as quyenBanCuoiTiepNhan } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 export type { QuyenLichSu$Params as QuyenLichSu$Params } from './fn/quyen-doc-duyet/quyen-lich-su';

@@ -151,6 +151,21 @@ public sealed record HoSoCuaToiXetGiaoItem(
     XetGiaoSnapshotItem? KetQuaMoiNhat,
     IReadOnlyList<KhieuNaiItem> KhieuNai);
 
+/// <summary>
+/// Một sự kiện trên dòng thời gian hồ sơ của sinh viên (13.8). Loai: "TrangThai" | "DonTu" | "Quyen".
+/// Ma: trạng thái đến (TrangThai), loại đơn (DonTu) hoặc loại bản (Quyen). TrangThai chỉ có với đơn từ.
+/// Mã thô (không dịch): giao diện tự đặt nhãn tiếng Việt.
+/// </summary>
+public sealed record HoSoDongThoiGianSuKien(DateTime ThoiDiem, string Loai, string Ma, string? TrangThai, string? ChiTiet);
+
+/// <summary>Dòng thời gian của một hồ sơ của chính sinh viên, sự kiện sắp xếp tăng dần theo thời điểm.</summary>
+public sealed record HoSoCuaToiDongThoiGianItem(
+    long SVTrongDotId,
+    string MaDot,
+    string TenDot,
+    TrangThaiSVTrongDot TrangThai,
+    IReadOnlyList<HoSoDongThoiGianSuKien> SuKien);
+
 public sealed record DonKhieuNaiRequest(string NoiDung, long? FileMinhChungId = null);
 public sealed record DonKhieuNaiKetQua(long DonTuId);
 public sealed record XuLyKhieuNaiRequest(bool ChapNhan, string? LyDo);
@@ -198,6 +213,8 @@ public interface IDotDATNService
     Task<ThemHoSoKetQua> ThemHoSoTheoLocAsync(long dotId, ThemHoSoTheoLocRequest loc, CancellationToken ct = default);
     Task<IReadOnlyList<XetGiaoSnapshotItem>> LaySnapshotAsync(long svTrongDotId, CancellationToken ct = default);
     Task<IReadOnlyList<HoSoCuaToiXetGiaoItem>> LayKetQuaCuaToiAsync(CancellationToken ct = default);
+    /// <summary>Dòng thời gian (13.8): chỉ hồ sơ của chính sinh viên; hồ sơ khác: 422 UPM_HO_SO_CUA_TOI_NOT_FOUND.</summary>
+    Task<HoSoCuaToiDongThoiGianItem> LayDongThoiGianCuaToiAsync(long svTrongDotId, CancellationToken ct = default);
     Task<XetGiaoSnapshotItem> XetLaiAsync(long svTrongDotId, CancellationToken ct = default);
     Task<long> TaoKhieuNaiAsync(long svTrongDotId, DonKhieuNaiRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<KhieuNaiItem>> DanhSachKhieuNaiAsync(long dotId, TrangThaiDonTu? trangThai, CancellationToken ct = default);

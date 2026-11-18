@@ -11,12 +11,19 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzTimelineModule } from 'ng-zorro-antd/timeline';
 
+import type { HoSoCuaToiDongThoiGianItem } from '../../api/models/ho-so-cua-toi-dong-thoi-gian-item';
 import type { HoSoCuaToiXetGiaoItem } from '../../api/models/ho-so-cua-toi-xet-giao-item';
+import type { HoSoDongThoiGianSuKien } from '../../api/models/ho-so-dong-thoi-gian-su-kien';
+import type { LoaiDon } from '../../api/models/loai-don';
 import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { SnapshotXetGiaoComponent } from '../../shared/components/snapshot-xet-giao/snapshot-xet-giao.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
 import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
+import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
+import { tenLoaiDon } from '../quan-ly-pdt/quan-ly-pdt.helpers';
+import { nhanLoaiBan } from '../quyen/quyen-nhan';
 
 /** Sinh viên: "Kết quả xét giao ĐATN" của từng hồ sơ (đợt + CTĐT) và gửi khiếu nại (A20). */
 @Component({
@@ -34,6 +41,7 @@ import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
     NzModalModule,
     NzSpinModule,
     NzTagModule,
+    NzTimelineModule,
     SnapshotXetGiaoComponent,
     TrangThaiTagComponent,
   ],
@@ -89,6 +97,39 @@ import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
               }
             </ul>
           }
+
+          <div class="dong-thoi-gian">
+            <button nz-button nzSize="small" (click)="chuyenDongThoiGian(h)">
+              {{ dangMoDongThoiGian()[h.svTrongDotId] ? 'Ẩn dòng thời gian' : 'Xem dòng thời gian' }}
+            </button>
+            @if (dangMoDongThoiGian()[h.svTrongDotId] && dongThoiGian()[h.svTrongDotId]; as tl) {
+              <h4>Dòng thời gian hồ sơ</h4>
+              <nz-timeline>
+                @for (s of tl.suKien; track $index) {
+                  <nz-timeline-item>
+                    <div class="su-kien">
+                      @if (s.loai === 'TrangThai') {
+                        <app-trang-thai-tag [trangThai]="s.ma" />
+                      } @else {
+                        <strong>{{ nhanSuKien(s) }}</strong>
+                        @if (s.trangThai) {
+                          <nz-tag [nzColor]="trangThaiDon(s.trangThai).color">{{
+                            trangThaiDon(s.trangThai).label
+                          }}</nz-tag>
+                        }
+                      }
+                      <span class="phu">{{ s.thoiDiem | date: 'dd/MM/yyyy HH:mm' }}</span>
+                      @if (s.chiTiet) {
+                        <div class="phan-hoi">{{ s.chiTiet }}</div>
+                      }
+                    </div>
+                  </nz-timeline-item>
+                } @empty {
+                  <nz-timeline-item>Chưa có sự kiện nào.</nz-timeline-item>
+                }
+              </nz-timeline>
+            }
+          </div>
         </nz-card>
       } @empty {
         @if (!dangTai()) {
@@ -145,6 +186,13 @@ import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
     .phan-hoi {
       margin-top: 4px;
     }
+    .dong-thoi-gian {
+      margin-top: 12px;
+    }
+    .su-kien {
+      display: grid;
+      gap: 2px;
+    }
   `,
 })
 export class KetQuaXetGiaoPage {
@@ -158,6 +206,9 @@ export class KetQuaXetGiaoPage {
   protected readonly dangKhieuNai = signal<HoSoCuaToiXetGiaoItem | null>(null);
   protected readonly noiDung = signal('');
   protected readonly dangGui = signal(false);
+  /** Dòng thời gian đã tải theo svTrongDotId (tải một lần, bật/tắt để xem). */
+  protected readonly dongThoiGian = signal<Record<number, HoSoCuaToiDongThoiGianItem>>({});
+  protected readonly dangMoDongThoiGian = signal<Record<number, boolean>>({});
 
   constructor() {
     this.tai();
@@ -189,6 +240,37 @@ export class KetQuaXetGiaoPage {
         },
         error: () => this.dangGui.set(false),
       });
+  }
+
+  protected chuyenDongThoiGian(h: HoSoCuaToiXetGiaoItem): void {
+    const id = h.svTrongDotId;
+    const moNay = !this.dangMoDongThoiGian()[id];
+    this.dangMoDongThoiGian.update((m) => ({ ...m, [id]: moNay }));
+    if (!moNay || this.dongThoiGian()[id]) {
+      return;
+    }
+    this.api
+      .hoSoCuaToiDongThoiGian({ svTrongDotId: id })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tl) => this.dongThoiGian.update((m) => ({ ...m, [id]: tl })),
+        error: (e: unknown) => {
+          this.dangMoDongThoiGian.update((m) => ({ ...m, [id]: false }));
+          this.message.error(thongBaoLoi(e));
+        },
+      });
+  }
+
+  /** Nhãn tiếng Việt cho sự kiện không phải trạng thái (trạng thái hiển thị bằng app-trang-thai-tag). */
+  protected nhanSuKien(s: HoSoDongThoiGianSuKien): string {
+    switch (s.loai) {
+      case 'DonTu':
+        return `Đơn ${tenLoaiDon(s.ma as LoaiDon)}`;
+      case 'Quyen':
+        return `Nộp ${nhanLoaiBan(s.ma)}`;
+      default:
+        return s.loai;
+    }
   }
 
   private tai(): void {

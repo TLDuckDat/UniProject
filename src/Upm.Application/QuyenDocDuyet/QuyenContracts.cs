@@ -18,6 +18,9 @@ public sealed record BanCuoiXacNhanRequest(bool DongY, string? NhanXet);
 /// <summary>13.1: bản ghi lưu trữ của Thư viện cho bản cuối đã được tiếp nhận.</summary>
 public sealed record LuuTruThuVienItem(long Id, long PhienBanQuyenId, string MaLuuTru, DateTime NgayNhan);
 
+/// <summary>Hàng đợi tiếp nhận bản cuối (P2.5): bản cuối chưa được Thư viện tiếp nhận, trong cơ sở của Thư viện.</summary>
+public sealed record BanCuoiChoTiepNhanItem(long PhienBanId, long SVTrongDotId, string MaSV, string HoTen, string MaDot, DateTime NgayNop, bool GvhdDongY, DateTime? NgayGvhdXacNhan);
+
 public sealed record PhienBanQuyenItem(
     long Id,
     long SVTrongDotId,
@@ -107,6 +110,9 @@ public interface IQuyenService
 
     /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý → LuuTruThuVien (MaLuuTru) → HOAN_TAT.</summary>
     Task<LuuTruThuVienItem> ThuVienTiepNhanBanCuoiAsync(long phienBanId, CancellationToken ct = default);
+
+    /// <summary>P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện), cũ nhất trước.</summary>
+    Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoTiepNhanAsync(CancellationToken ct = default);
     Task<(Stream Noi, string ContentType, string TenFile)> TaiPhienBanAsync(long phienBanId, CancellationToken ct = default);
     Task<YKienGvhdItem> YKienGvhdAsync(long svTrongDotId, YKienGvhdRequest request, CancellationToken ct = default);
     Task<DocDuyetItem> DocDuyetAsync(long svTrongDotId, DocDuyetRequest request, CancellationToken ct = default);

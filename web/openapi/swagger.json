@@ -2655,6 +2655,38 @@
         }
       }
     },
+    "/api/v1/ho-so-cua-toi/{svTrongDotId}/dong-thoi-gian": {
+      "get": {
+        "tags": [
+          "HoSoCuaToi"
+        ],
+        "summary": "Dòng thời gian hồ sơ của tôi (13.8): trạng thái, đơn từ, nộp quyển. Hồ sơ khác: 422.",
+        "operationId": "hoSoCuaToiDongThoiGian",
+        "parameters": [
+          {
+            "name": "svTrongDotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoCuaToiDongThoiGianItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ho-so-cua-toi/{svTrongDotId}/khieu-nai-xet-giao": {
       "post": {
         "tags": [
@@ -3734,6 +3766,30 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/ban-cuoi/cho-tiep-nhan": {
+      "get": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện).",
+        "operationId": "quyenBanCuoiChoTiepNhan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BanCuoiChoTiepNhanItem"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6371,6 +6427,50 @@
         },
         "additionalProperties": false
       },
+      "BanCuoiChoTiepNhanItem": {
+        "required": [
+          "gvhdDongY",
+          "hoTen",
+          "maDot",
+          "maSV",
+          "ngayNop",
+          "phienBanId",
+          "svTrongDotId"
+        ],
+        "type": "object",
+        "properties": {
+          "phienBanId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "maDot": {
+            "type": "string"
+          },
+          "ngayNop": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gvhdDongY": {
+            "type": "boolean"
+          },
+          "ngayGvhdXacNhan": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "BanCuoiXacNhanRequest": {
         "required": [
           "dongY"
@@ -8226,6 +8326,38 @@
         ],
         "type": "string"
       },
+      "HoSoCuaToiDongThoiGianItem": {
+        "required": [
+          "maDot",
+          "suKien",
+          "svTrongDotId",
+          "tenDot",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maDot": {
+            "type": "string"
+          },
+          "tenDot": {
+            "type": "string"
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiSVTrongDot"
+          },
+          "suKien": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoSoDongThoiGianSuKien"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "HoSoCuaToiXetGiaoItem": {
         "required": [
           "coTheKhieuNai",
@@ -8278,6 +8410,35 @@
             "items": {
               "$ref": "#/components/schemas/KhieuNaiItem"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoSoDongThoiGianSuKien": {
+        "required": [
+          "loai",
+          "ma",
+          "thoiDiem"
+        ],
+        "type": "object",
+        "properties": {
+          "thoiDiem": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "loai": {
+            "type": "string"
+          },
+          "ma": {
+            "type": "string"
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTiet": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

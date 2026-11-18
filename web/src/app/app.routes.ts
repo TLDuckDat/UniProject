@@ -110,6 +110,17 @@ export const routes: Routes = [
           import('./features/quan-ly-pdt/quan-ly-pdt.routes').then((m) => m.QUAN_LY_PDT_ROUTES),
       },
       {
+        path: 'thu-vien',
+        title: 'Thư viện – UPM',
+        canActivate: [roleGuard],
+        data: {
+          ...menu('Tiếp nhận bản cuối', 'bank', 37),
+          quyen: [Quyen.ThuVienTiepNhan],
+        },
+        loadChildren: () =>
+          import('./features/thu-vien/thu-vien.routes').then((m) => m.THU_VIEN_ROUTES),
+      },
+      {
         path: 'quan-tri',
         title: 'Quản trị – UPM',
         canActivate: [roleGuard],

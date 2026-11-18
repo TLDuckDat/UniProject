@@ -16,6 +16,9 @@ import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDescriptionsModule } from 'ng-zorro-antd/descriptions';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { BaoCaoExcelService, LoaiBaoCao, NHAN_BAO_CAO } from './bao-cao-excel.service';
+import { luuTepVeMay } from './bang-diem-excel.service';
+import { thongBaoLoi } from './hoi-dong.page';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -94,6 +97,11 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
           [routerLink]="['/dot-datn', d.id, 'thong-ke']"
           >Thống kê</a
         >
+        @for (b of baoCao; track b) {
+          <button *coQuyen="quyen.DotQuanLy" nz-button nzType="default" (click)="taiBaoCao(b)">
+            {{ nhanBaoCao[b] }} (Excel)
+          </button>
+        }
         @if (d.trangThai !== 'Dong') {
           <button
             nz-button
@@ -167,10 +175,29 @@ export class ChiTietDotPage {
   readonly id = input.required({ transform: numberAttribute });
 
   protected readonly quyen = Quyen;
+  protected readonly baoCao: LoaiBaoCao[] = [
+    'xet-giao',
+    'phan-cong',
+    'lich-bao-ve',
+    'hoan-lam-lai',
+  ];
+  protected readonly nhanBaoCao = NHAN_BAO_CAO;
+  private readonly baoCaoApi = inject(BaoCaoExcelService);
   protected readonly trangThai = nhanTrangThaiDot;
   protected readonly dot = signal<DotDatnItem | null>(null);
   protected readonly dangXem = signal<HoSoXetGiaoItem | null>(null);
   protected readonly tabSinhVien = viewChild(TabSinhVienComponent);
+
+  /** Tải một báo cáo Excel theo đợt (P2.5, 14.3). Lỗi nghiệp vụ hiển thị nguyên văn. */
+  taiBaoCao(loai: LoaiBaoCao): void {
+    this.baoCaoApi
+      .taiBaoCao(this.id(), loai)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tep) => luuTepVeMay(tep),
+        error: (e: unknown) => this.message.error(thongBaoLoi(e)),
+      });
+  }
 
   constructor() {
     effect(() => {

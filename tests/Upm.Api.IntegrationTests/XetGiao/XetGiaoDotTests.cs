@@ -407,6 +407,37 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         public void Dispose() => action();
     }
 
+    [Fact]
+    public async Task P25_Ho_so_cua_toi_dong_thoi_gian_chi_cho_chinh_sinh_vien_va_gom_don_tu()
+    {
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (sv, _, _) = await factory.DangNhapAsync("sv.65hn001", Ct);
+        var (svKhac, _, _) = await factory.DangNhapAsync("sv.65hn005", Ct);
+        using var ngayXet = CoDinhNgayXet();
+        var dot = await TaoDotAsync(pdt, HN, new DateOnly(2026, 9, 7));
+        await ThemAsync(pdt, dot.Id, ["65HN001"]);
+        await ChayTrucTiepAsync(dot.Id);
+        var hoSoId = (await HoSoTheoMaAsync(pdt, dot.Id))["65HN001"].Id;
+        var gui = await sv.PostAsJsonAsync($"/api/v1/ho-so-cua-toi/{hoSoId}/khieu-nai-xet-giao",
+            new DonKhieuNaiRequest("Đề nghị xem lại kết quả xét."), Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, gui.StatusCode);
+
+        var res = await sv.GetAsync($"/api/v1/ho-so-cua-toi/{hoSoId}/dong-thoi-gian", Ct);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var tl = (await res.Content.ReadFromJsonAsync<HoSoCuaToiDongThoiGianItem>(Json, Ct))!;
+        Assert.Equal(dot.MaDot, tl.MaDot);
+        Assert.Contains(tl.SuKien, x => x.Loai == "TrangThai");
+        Assert.Contains(tl.SuKien, x => x.Loai == "DonTu" && x.Ma == "KhieuNaiXetGiao" && x.TrangThai == "ChoXuLy");
+        var thoiDiem = tl.SuKien.Select(x => x.ThoiDiem).ToList();
+        Assert.Equal(thoiDiem.OrderBy(t => t).ToList(), thoiDiem);
+
+        // Hồ sơ không thuộc về SV này → 422; Phòng ĐT không có quyền HoSo.CuaToi → 403.
+        await AssertLoiAsync(await svKhac.GetAsync($"/api/v1/ho-so-cua-toi/{hoSoId}/dong-thoi-gian", Ct),
+            "UPM_HO_SO_CUA_TOI_NOT_FOUND");
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await pdt.GetAsync($"/api/v1/ho-so-cua-toi/{hoSoId}/dong-thoi-gian", Ct)).StatusCode);
+    }
+
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, long coSoId, DateOnly batDau, string namHoc = "2026-2027", byte hocKy = 1)
     {
         var request = new DotDATNRequest(coSoId, $"T7-{Guid.NewGuid():N}"[..16], "Đợt kiểm thử UC-1", namHoc, hocKy, batDau, 12,

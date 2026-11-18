@@ -385,6 +385,45 @@ public sealed class DotDATNService(
         }).ToArray();
     }
 
+    public async Task<HoSoCuaToiDongThoiGianItem> LayDongThoiGianCuaToiAsync(long svTrongDotId, CancellationToken ct = default)
+    {
+        var sinhVienId = SinhVienHienTai();
+        var hoSo = await db.SVTrongDot.AsNoTracking()
+            .Where(x => x.Id == svTrongDotId && x.SinhVienId == sinhVienId)
+            .Select(x => new { x.Id, x.Dot.MaDot, x.Dot.TenDot, x.TrangThai })
+            .SingleOrDefaultAsync(ct)
+            ?? throw Loi("UPM_HO_SO_CUA_TOI_NOT_FOUND", "Không tìm thấy hồ sơ của sinh viên hiện tại.");
+
+        var lichSu = await db.LichSuTrangThai.AsNoTracking()
+            .Where(x => x.SVTrongDotId == hoSo.Id)
+            .Select(x => new { x.ThoiDiem, x.DenTrangThai, x.LyDo })
+            .ToListAsync(ct);
+        var donTu = await db.DonTu.AsNoTracking()
+            .Where(x => x.SVTrongDotId == hoSo.Id)
+            .Select(x => new { x.NgayGui, x.LoaiDon, x.TrangThai, x.NgayXuLy, x.KetQuaXuLy })
+            .ToListAsync(ct);
+        var quyen = await db.PhienBanQuyen.AsNoTracking()
+            .Where(x => x.SVTrongDotId == hoSo.Id)
+            .Select(x => new { x.NgayNop, x.LoaiBan, x.SoPhienBan })
+            .ToListAsync(ct);
+
+        var suKien = new List<HoSoDongThoiGianSuKien>();
+        suKien.AddRange(lichSu.Select(x =>
+            new HoSoDongThoiGianSuKien(x.ThoiDiem, "TrangThai", x.DenTrangThai.ToString(), null, x.LyDo)));
+        foreach (var d in donTu)
+        {
+            // Gửi đơn: luôn bắt đầu ở ChoXuLy; khi đã xử lý thêm một sự kiện với kết quả.
+            suKien.Add(new HoSoDongThoiGianSuKien(d.NgayGui, "DonTu", d.LoaiDon.ToString(), TrangThaiDonTu.ChoXuLy.ToString(), null));
+            if (d.NgayXuLy is { } ngayXuLy)
+                suKien.Add(new HoSoDongThoiGianSuKien(ngayXuLy, "DonTu", d.LoaiDon.ToString(), d.TrangThai.ToString(), d.KetQuaXuLy));
+        }
+        suKien.AddRange(quyen.Select(x =>
+            new HoSoDongThoiGianSuKien(x.NgayNop, "Quyen", x.LoaiBan.ToString(), null, $"Phiên bản {x.SoPhienBan}")));
+
+        return new HoSoCuaToiDongThoiGianItem(hoSo.Id, hoSo.MaDot, hoSo.TenDot, hoSo.TrangThai,
+            suKien.OrderBy(x => x.ThoiDiem).ThenBy(x => x.Loai, StringComparer.Ordinal).ToList());
+    }
+
     public async Task<long> TaoKhieuNaiAsync(long svTrongDotId, DonKhieuNaiRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -63,6 +63,11 @@ public sealed class QuyenHoSoController(IQuyenService service) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện).</summary>
+    [HttpGet("ban-cuoi/cho-tiep-nhan", Name = "quyenBanCuoiChoTiepNhan")]
+    [CoQuyen(Quyen.ThuVienTiepNhan)]
+    public Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoTiepNhan(CancellationToken ct) => service.BanCuoiChoTiepNhanAsync(ct);
+
     /// <summary>13.1 (T22): Thư viện tiếp nhận bản cuối đã được GVHD đồng ý; tạo lưu trữ và chuyển HOAN_TAT.</summary>
     [HttpPost("phien-ban/{id:long}/ban-cuoi/tiep-nhan", Name = "quyenBanCuoiTiepNhan")]
     [CoQuyen(Quyen.ThuVienTiepNhan)]
