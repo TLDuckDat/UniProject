@@ -37,10 +37,10 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
 
     [Theory]
     [InlineData("pdt.hn", HttpStatusCode.OK)]
-    [InlineData("tbm.cau.hn", HttpStatusCode.Forbidden)]
-    [InlineData("gv001", HttpStatusCode.Forbidden)]
+    [InlineData("tbm.cau.hn", HttpStatusCode.OK)]
+    [InlineData("gv001", HttpStatusCode.OK)]
     [InlineData("sv.65hn005", HttpStatusCode.Forbidden)]
-    public async Task Hop_don_cho_xu_ly_chi_PDT_xem(string tk, HttpStatusCode mong)
+    public async Task Hop_don_cho_xu_ly_theo_buoc_PDT_BM_GV_xem_duoc_SV_khong(string tk, HttpStatusCode mong)
     {
         var lt = new LichBaoVeTests(factory);
         Assert.Equal(mong, (await (await lt.Login(tk)).GetAsync("/api/v1/don-tu/cho-xu-ly", Ct)).StatusCode);

@@ -8,6 +8,7 @@ import { HopDonChoXuLyPage } from './hop-don-cho-xu-ly.page';
 
 function don(id: number, extra: Partial<DonTuTongQuatItem> = {}): DonTuTongQuatItem {
   return {
+    buocHienTai: 1,
     dotId: 1,
     hanXuLy: '2026-11-25',
     hoTen: `SV ${id}`,

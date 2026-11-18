@@ -46,7 +46,9 @@ internal static class ReferenceData
             Id = 1,
             NgayTao = NgaySeed,
             LoaiDon = LoaiDon.TamDung,
+            BuocSo = 1,
             VaiTroDuyet = VaiTroDuyetDon.PhongDaoTao,
+            PhamVi = PhamViDuyet.CoSo,
             SoNgayXuLy = 7,
         },
     ];

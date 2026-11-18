@@ -36,7 +36,7 @@ Nguyên văn yêu cầu phiên 2 (tóm tắt đầy đủ):
 
 Checklist:
 - [x] P2.1a (xong: lượt đẩy `LuotDayXet`/`LuotDayXetSV`, POST `xet-tot-nghiep/day-xet`, GET `luot`, xlsx theo lượt; SV đã đẩy đánh dấu, đẩy lại cần xác nhận (422 UPM_DAY_XET_DA_DAY); test `P21a_*`, trang FE chọn SV + danh sách lượt + spec) Đẩy xét: lưu lượt đẩy (thời điểm, người đẩy, danh sách SV), đánh dấu SV đã đẩy trên giao diện, cảnh báo khi đẩy lại. Vẫn không đổi trạng thái.
-- [ ] P2.1b Khung đơn N bước (vai trò + phạm vi mỗi bước, theo loại đơn); C03 PĐT duyệt, 7 ngày.
+- [x] P2.1b (xong: `CauHinhLuongDon` có BuocSo + PhamVi (CoSo, BoMon, HoSoGVHD), UNIQUE (LoaiDon, BuocSo); `DonTu.BuocHienTai`; đồng ý ở bước giữa chuyển bước kế tiếp và tính hạn bước mới; bước cuối DaDuyet; quyền `DonTu.XuLy` (PĐT, Trưởng BM, GV) cho hộp đơn; test `P21b_*` (luồng 2 bước, từ chối ở bước 1), `DonTuTongQuatRulesTests` (BuocKeTiep). Đơn cũ chưa chuyển: làm ở P2.3.) Khung đơn N bước (vai trò + phạm vi mỗi bước, theo loại đơn); C03 PĐT duyệt, 7 ngày.
 - [ ] P2.1c Quyết định Nháp → Ban hành (khóa khi ban hành, điều chỉnh qua QĐ mới); migration; dữ liệu dev hiện có → Ban hành.
 - [ ] P2.2 12.8 còn lại: test FE trang chấm điểm (cờ E09, nút xuất Excel).
 - [ ] P2.3 13.4 chuyển các đơn cũ (Phần 8–12) sang khung chung, không phá test.

@@ -425,6 +425,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("BuocSo")
+                        .HasColumnType("int");
+
                     b.Property<string>("LoaiDon")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -444,6 +447,11 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<long?>("NguoiTaoId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("PhamVi")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<int>("SoNgayXuLy")
                         .HasColumnType("int");
 
@@ -454,12 +462,12 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoaiDon")
-                        .IsUnique();
-
                     b.HasIndex("NguoiSuaId");
 
                     b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("LoaiDon", "BuocSo")
+                        .IsUnique();
 
                     b.ToTable("CauHinhLuongDon", (string)null);
 
@@ -467,8 +475,10 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1L,
+                            BuocSo = 1,
                             LoaiDon = "TamDung",
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PhamVi = "CoSo",
                             SoNgayXuLy = 7,
                             VaiTroDuyet = "PhongDaoTao"
                         });
@@ -900,6 +910,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("BuocHienTai")
+                        .HasColumnType("int");
 
                     b.Property<long?>("FileMinhChungId")
                         .HasColumnType("bigint");

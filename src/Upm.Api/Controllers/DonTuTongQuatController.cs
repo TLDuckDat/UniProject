@@ -23,12 +23,12 @@ public sealed class DonTuTongQuatController(IDonTuTongQuatService service) : Con
 
     /// <summary>Hộp đơn chờ xử lý của người dùng theo vai trò và phạm vi.</summary>
     [HttpGet("cho-xu-ly", Name = "donTuTongQuatChoXuLy")]
-    [CoQuyen(Quyen.DotQuanLy)]
+    [CoQuyen(Quyen.DonTuXuLy)]
     public Task<IReadOnlyList<DonTuTongQuatItem>> ChoXuLy(CancellationToken ct) => service.ChoXuLyAsync(ct);
 
     /// <summary>Đồng ý hoặc từ chối đơn (từ chối bắt buộc lý do). Ngoài phạm vi: 422 UPM_DON_NOT_FOUND.</summary>
     [HttpPost("{id:long}/xu-ly", Name = "donTuTongQuatXuLy")]
-    [CoQuyen(Quyen.DotQuanLy)]
+    [CoQuyen(Quyen.DonTuXuLy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> XuLy(long id, [FromBody] DonTuXuLyRequest request, CancellationToken ct)
     {

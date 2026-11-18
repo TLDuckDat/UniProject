@@ -19,7 +19,8 @@ public sealed record DonTuTongQuatItem(
     DateTime NgayGui,
     DateOnly? HanXuLy,
     TrangThaiDonTu TrangThai,
-    string? KetQuaXuLy);
+    string? KetQuaXuLy,
+    int BuocHienTai = 1);
 
 /// <summary>
 /// Khung đơn tổng quát (Phần 13.4): tạo đơn theo cấu hình loại, hộp đơn chờ xử lý theo vai trò và phạm vi,

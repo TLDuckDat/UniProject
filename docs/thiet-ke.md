@@ -774,11 +774,13 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 | Khóa | Cột | Kiểu / ghi chú |
 |---|---|---|
 | PK | Id | bigint |
-|  | LoaiDon | enum, UNIQUE (một dòng cho mỗi loại đi qua khung đơn tổng quát) |
+|  | LoaiDon | enum; UNIQUE (LoaiDon, BuocSo) |
+|  | BuocSo | int (≥ 1, liên tục từ 1); bước thứ mấy trong luồng N bước (P2.1b) |
 |  | VaiTroDuyet | enum(GVHD,TruongBoMon,PhongDaoTao) |
-|  | SoNgayXuLy | int (> 0) |
+|  | PhamVi | enum(CoSo,BoMon,HoSoGVHD): phạm vi dữ liệu của người duyệt ở bước này |
+|  | SoNgayXuLy | int (> 0): hạn xử lý của bước |
 
-Dữ liệu seed: TamDung → PhongDaoTao, 7 ngày (quyết định tạm, chờ BA xác nhận). Các loại đơn cũ (gia hạn, xin dừng, đổi đề tài…) còn dùng luồng riêng ở Phần 9/12; chuyển sang khung này là nợ kỹ thuật (PROGRESS.md).
+Dữ liệu seed: TamDung có một bước → PhongDaoTao, phạm vi CoSo, 7 ngày (quyết định BA). DonTu.BuocHienTai (int, mặc định 1) là bước đang chờ; bước cuối đồng ý thì DaDuyet. Các loại đơn cũ (gia hạn, xin dừng, đổi đề tài…) còn dùng luồng riêng ở Phần 9/12; chuyển sang khung này là nợ kỹ thuật (PROGRESS.md).
 
 #### `HoSoLiemChinh` (Phần 13.6, D11/G06)
 

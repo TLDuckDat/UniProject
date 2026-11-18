@@ -52,6 +52,8 @@ public class DonTu : AuditableEntity
     public DateOnly? HanMoi { get; set; }
     /// <summary>Hạn xử lý đơn theo cấu hình loại (khung đơn tổng quát, Phần 13.4); chụp lúc gửi.</summary>
     public DateOnly? HanXuLy { get; set; }
+    /// <summary>Bước đang chờ xử lý trong luồng duyệt của loại đơn (P2.1b). Bước cuối duyệt xong thì đơn DaDuyet.</summary>
+    public int BuocHienTai { get; set; } = 1;
     public long? QuyetDinhId { get; set; }
     public QuyetDinh? QuyetDinh { get; set; }
 }
@@ -63,7 +65,11 @@ public class DonTu : AuditableEntity
 public class CauHinhLuongDon : AuditableEntity
 {
     public LoaiDon LoaiDon { get; set; }
+    /// <summary>Bước thứ mấy trong luồng (1 = bước đầu). Một loại đơn có N bước, mỗi bước một dòng (P2.1b).</summary>
+    public int BuocSo { get; set; } = 1;
     public VaiTroDuyetDon VaiTroDuyet { get; set; }
+    /// <summary>Phạm vi dữ liệu của người duyệt ở bước này (P2.1b).</summary>
+    public PhamViDuyet PhamVi { get; set; } = PhamViDuyet.CoSo;
     public int SoNgayXuLy { get; set; }
 }
 

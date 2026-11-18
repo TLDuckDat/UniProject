@@ -38,6 +38,8 @@ public static class Quyen
     public const string BaoCaoXem = "BaoCao.Xem";
     public const string HoSoCuaToi = "HoSo.CuaToi";
     public const string ThuVienTiepNhan = "ThuVien.TiepNhan";
+    /// <summary>Xử lý đơn thuộc khung đơn tổng quát (P2.1b): PĐT, Trưởng BM và giảng viên; phạm vi từng bước kiểm trong dịch vụ.</summary>
+    public const string DonTuXuLy = "DonTu.XuLy";
 }
 
 public static class BangQuyen
@@ -51,12 +53,12 @@ public static class BangQuyen
         [VaiTroMa.PhongDaoTao] =
         [
             Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.QuyetDinhGhiNhan, Quyen.DiemChot, Quyen.DiemSuaSauChot, Quyen.HoiDongMoPhien,
-            Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.AuditLogXem, Quyen.LichBaoVeXem,
+            Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.AuditLogXem, Quyen.LichBaoVeXem, Quyen.DonTuXuLy,
         ],
         [VaiTroMa.LanhDaoKhoa] = [Quyen.DeTaiDuyet, Quyen.HoiDongDeXuat, Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.LichBaoVeXem],
-        [VaiTroMa.TruongBoMon] = [Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy, Quyen.SinhVienXem],
+        [VaiTroMa.TruongBoMon] = [Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy, Quyen.SinhVienXem, Quyen.DonTuXuLy],
         [VaiTroMa.GiaoVu] = [Quyen.LichBaoVeXep, Quyen.LichBaoVeXem, Quyen.HoiDongMoPhien, Quyen.SinhVienXem],
-        [VaiTroMa.GiangVien] = [Quyen.DeTaiDeXuat, Quyen.SinhVienXem],
+        [VaiTroMa.GiangVien] = [Quyen.DeTaiDeXuat, Quyen.SinhVienXem, Quyen.DonTuXuLy],
         [VaiTroMa.SinhVien] = [Quyen.DeTaiDeXuat, Quyen.HoSoCuaToi],
         [VaiTroMa.ThuVien] = [Quyen.ThuVienTiepNhan],
     };

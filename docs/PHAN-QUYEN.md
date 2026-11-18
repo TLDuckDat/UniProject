@@ -33,6 +33,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `BaoCao.Xem` | | ✔ | ✔ | | ⚠ | | | | PĐT: cơ sở · LĐK: khoa | Actor: Lãnh đạo Khoa xem báo cáo |
 | `HoSo.CuaToi` | | | | | | | ✔ | | Bản thân | UC-1…UC-5 phía SV (xem kết quả, nộp, gửi đơn) |
 | `ThuVien.TiepNhan` | | | | | | | | ✔ | Cơ sở | UC-5 Tiếp nhận, lưu trữ bản cuối |
+| `DonTu.XuLy` | | ✔ | | ✔ | | ✔ | | | PĐT: cơ sở · TBM: bộ môn · GV: hồ sơ mình là GVHD (theo bước) | P2.1b Hộp đơn chờ xử lý và duyệt đơn theo từng bước |
 
 ## 2. Các ô ⚠ – câu hỏi cho BA
 
@@ -132,8 +133,8 @@ Các thao tác dưới đây kiểm quyền theo hai cách: mã quyền (`BangQu
 - **Hồ sơ liêm chính** (`api/v1/liem-chinh`, 13.6): mã quyền `Dot.QuanLy` cho danh sách, chi tiết (kèm phiên bản quyển theo băm), ghi nhận, kết luận (một lần), đính kèm. Phạm vi cơ sở qua `IScopeFilter` (`ScopeFilter`: HoSoLiemChinh → SVTrongDot); ngoài phạm vi 422 `UPM_LIEM_CHINH_NOT_FOUND`. Đã kết luận: 422 `UPM_LIEM_CHINH_DA_KET_LUAN`. Hậu kiểm G06 `POST api/v1/svtrongdot/{id}/mo-hau-kiem`: mã quyền `Dot.QuanLy`, chỉ khi hồ sơ HOAN_TAT (422 `UPM_LIEM_CHINH_CHUA_TOT_NGHIEP`). Hồ sơ mở TỰ ĐỘNG khi PĐT/Trưởng BM ghi kết quả đạo văn vượt ngưỡng (không có endpoint mở tay).
 - **Quyết định (quản lý tập trung)** (`api/v1/quyet-dinh`, 13.5): danh sách `GET` (lọc `loai`, phân trang `page`/`pageSize`), chi tiết `GET {id}`, tạo `POST` (số trùng trong cơ sở → 422 `UPM_QD_TRUNG_SO`; cơ sở ngoài phạm vi → 422 `UPM_PERMISSION_DENIED`), gắn bản scan `PUT {id}/file-scan` một lần (đã có → 422 `UPM_QD_DA_CO_SCAN`). Mã quyền `Dot.QuanLy`; phạm vi cơ sở qua `IScopeFilter`; ngoài phạm vi 422 `UPM_QD_NOT_FOUND`.
 - **Tạo đơn khung tổng quát** (`POST api/v1/svtrongdot/{id}/don-tu`, 13.4): SV chính chủ (`HoSo.CuaToi`); loại phải có dòng `CauHinhLuongDon` (hiện: TamDung). Đã có đơn cùng loại đang chờ → 422 `UPM_DON_DANG_CHO_XU_LY`.
-- **Hộp đơn chờ xử lý** (`GET api/v1/don-tu/cho-xu-ly`, 13.4): mã quyền `Dot.QuanLy`; chỉ liệt kê loại mà vai trò người dùng được duyệt theo cấu hình, trong phạm vi cơ sở (PĐT).
-- **Xử lý đơn** (`POST api/v1/don-tu/{id}/xu-ly`, 13.4): mã quyền `Dot.QuanLy`; kiểm vai trò theo cấu hình + phạm vi; ngoài phạm vi 422 `UPM_DON_NOT_FOUND`; từ chối bắt buộc lý do. Đồng ý đơn tạm dừng (C03) → chuyển T05 qua máy trạng thái (điều kiện SV nghỉ học tạm thời) trong cùng giao dịch; thất bại thì đơn vẫn chờ xử lý.
+- **Hộp đơn chờ xử lý** (`GET api/v1/don-tu/cho-xu-ly`, 13.4): mã quyền `DonTu.XuLy` (PĐT, Trưởng BM, giảng viên; SV không có); chỉ liệt kê đơn đang ở bước mà vai trò và phạm vi của người dùng khớp (P2.1b) loại mà vai trò người dùng được duyệt theo cấu hình, trong phạm vi cơ sở (PĐT).
+- **Xử lý đơn** (`POST api/v1/don-tu/{id}/xu-ly`, 13.4): mã quyền `DonTu.XuLy`; kiểm vai trò và phạm vi của bước hiện tại; đồng ý ở bước giữa chuyển bước kế tiếp (đơn vẫn chờ), bước cuối mới DaDuyet; ngoài phạm vi 422 `UPM_DON_NOT_FOUND`; từ chối bắt buộc lý do. Đồng ý đơn tạm dừng (C03) → chuyển T05 qua máy trạng thái (điều kiện SV nghỉ học tạm thời) trong cùng giao dịch; thất bại thì đơn vẫn chờ xử lý.
 - **Đăng ký làm lại** (`POST api/v1/svtrongdot/{id}/dang-ky-lam-lai`): SV chính chủ; hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK.
 - **Thống kê đợt** (`GET api/v1/dot-datn/{id}/thong-ke`): mã quyền `Dot.QuanLy`, phạm vi theo quyền.
 - **Bản cuối sau bảo vệ (13.1)**: SV chính chủ nộp PDF `POST api/v1/svtrongdot/{id}/ban-cuoi` (hồ sơ DAT hoặc CHO_BAN_CUOI, trong hạn `SoNgayNopBanCuoi`, mặc định 14 ngày lịch sau buổi bảo vệ); GVHD còn hiệu lực xác nhận `POST api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/gvhd` (đồng ý, hoặc yêu cầu nộp lại kèm nhận xét); Thư viện (`ThuVienTiepNhan`) tiếp nhận `POST …/phien-ban/{id}/ban-cuoi/tiep-nhan` khi GVHD đã đồng ý → LuuTruThuVien (MaLuuTru) và T22 HOAN_TAT. PĐT không tiếp nhận bản cuối.

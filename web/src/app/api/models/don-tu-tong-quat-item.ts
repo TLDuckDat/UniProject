@@ -4,6 +4,7 @@
 import { LoaiDon } from '../models/loai-don';
 import { TrangThaiDonTu } from '../models/trang-thai-don-tu';
 export interface DonTuTongQuatItem {
+  buocHienTai: number;
   dotId: number;
   hanXuLy?: string | null;
   hoTen: string;

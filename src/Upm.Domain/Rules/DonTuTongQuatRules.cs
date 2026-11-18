@@ -26,4 +26,14 @@ public static class DonTuTongQuatRules
 
     /// <summary>Từ chối đơn bắt buộc ghi lý do.</summary>
     public static bool LyDoTuChoiHopLe(string? lyDo) => !string.IsNullOrWhiteSpace(lyDo);
+
+    /// <summary>
+    /// Bước kế tiếp trong luồng N bước (P2.1b): bước sau bước hiện tại, hoặc null khi đã là bước cuối (đơn được duyệt xong).
+    /// </summary>
+    public static int? BuocKeTiep(int buocHienTai, int tongSoBuoc)
+    {
+        if (buocHienTai < 1 || tongSoBuoc < 1 || buocHienTai > tongSoBuoc)
+            throw new ArgumentOutOfRangeException(nameof(buocHienTai), "Bước hiện tại nằm ngoài luồng duyệt.");
+        return buocHienTai < tongSoBuoc ? buocHienTai + 1 : null;
+    }
 }

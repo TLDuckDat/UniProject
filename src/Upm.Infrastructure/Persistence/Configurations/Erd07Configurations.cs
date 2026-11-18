@@ -116,7 +116,7 @@ internal sealed class CauHinhLuongDonConfiguration : IEntityTypeConfiguration<Ca
     public void Configure(EntityTypeBuilder<CauHinhLuongDon> b)
     {
         b.ToUpmTable("CauHinhLuongDon");
-        b.HasIndex(x => x.LoaiDon).IsUnique();
+        b.HasIndex(x => new { x.LoaiDon, x.BuocSo }).IsUnique();
         b.HasData(ReferenceData.CauHinhLuongDon);
     }
 }

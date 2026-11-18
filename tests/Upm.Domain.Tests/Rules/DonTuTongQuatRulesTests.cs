@@ -41,4 +41,24 @@ public sealed class DonTuTongQuatRulesTests
     {
         Assert.Equal(hopLe, DonTuTongQuatRules.LyDoTuChoiHopLe(lyDo));
     }
+
+    [Theory]
+    [InlineData(1, 1, null)]
+    [InlineData(1, 2, 2)]
+    [InlineData(2, 2, null)]
+    [InlineData(2, 3, 3)]
+    [InlineData(3, 3, null)]
+    public void P21b_buoc_ke_tiep_la_buoc_sau_hoac_null_khi_la_buoc_cuoi(int hienTai, int tong, int? ke)
+    {
+        Assert.Equal(ke, DonTuTongQuatRules.BuocKeTiep(hienTai, tong));
+    }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(3, 2)]
+    [InlineData(1, 0)]
+    public void P21b_buoc_ngoai_luong_bi_chan(int hienTai, int tong)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => DonTuTongQuatRules.BuocKeTiep(hienTai, tong));
+    }
 }

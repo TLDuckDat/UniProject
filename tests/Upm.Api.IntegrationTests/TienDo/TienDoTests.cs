@@ -325,6 +325,99 @@ public sealed class TienDoTests(UpmApiFactory factory)
         }
     }
 
+    /// <summary>P2.1b: luồng N bước — GVHD duyệt bước 1 thì đơn sang bước 2 (PĐT), PĐT duyệt bước cuối thì đơn DaDuyet.</summary>
+    [Fact]
+    public async Task P21b_luong_hai_buoc_GVHD_roi_PDT_duyet_xong_don()
+    {
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
+        var sv = await Login("sv.65hn001");
+        await CauHinhVangBaoVeHaiBuocAsync();
+        try
+        {
+            var don = await Doc<DonTuTongQuatItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
+                new DonTuTaoRequest(LoaiDon.VangBaoVe, "Vắng buổi bảo vệ có lý do."), Json, Ct));
+            Assert.Equal(1, don.BuocHienTai);
+
+            // Bước 1 (GVHD của hồ sơ): thấy trong hộp và đồng ý → sang bước 2, đơn vẫn chờ.
+            Assert.Contains((await Doc<List<DonTuTongQuatItem>>(await gv.GetAsync("/api/v1/don-tu/cho-xu-ly", Ct))), x => x.Id == don.Id);
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await gv.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(true, null), Json, Ct)).StatusCode);
+            await using (var scope = factory.CreateScope())
+            {
+                var row = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().DonTu.AsNoTracking()
+                    .Where(x => x.Id == don.Id).Select(x => new { x.BuocHienTai, x.TrangThai }).SingleAsync(Ct);
+                Assert.Equal(2, row.BuocHienTai);
+                Assert.Equal(TrangThaiDonTu.ChoXuLy, row.TrangThai);
+            }
+
+            // Bước 2 (PĐT): GVHD không còn thấy đơn; PĐT thấy và duyệt → đơn DaDuyet.
+            Assert.DoesNotContain((await Doc<List<DonTuTongQuatItem>>(await gv.GetAsync("/api/v1/don-tu/cho-xu-ly", Ct))), x => x.Id == don.Id);
+            Assert.Contains((await Doc<List<DonTuTongQuatItem>>(await pdt.GetAsync("/api/v1/don-tu/cho-xu-ly", Ct))), x => x.Id == don.Id);
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await pdt.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(true, null), Json, Ct)).StatusCode);
+            await using var scope2 = factory.CreateScope();
+            var fin = await scope2.ServiceProvider.GetRequiredService<UpmDbContext>().DonTu.AsNoTracking()
+                .Where(x => x.Id == don.Id).Select(x => new { x.TrangThai, x.KetQuaXuLy }).SingleAsync(Ct);
+            Assert.Equal(TrangThaiDonTu.DaDuyet, fin.TrangThai);
+            Assert.Equal("Đã duyệt.", fin.KetQuaXuLy);
+        }
+        finally
+        {
+            await XoaCauHinhVangBaoVeAsync();
+        }
+    }
+
+    /// <summary>P2.1b: từ chối ở bước 1 kết thúc đơn (TuChoi), không chuyển sang bước 2.</summary>
+    [Fact]
+    public async Task P21b_tu_choi_o_buoc_mot_ket_thuc_don()
+    {
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
+        var sv = await Login("sv.65hn001");
+        await CauHinhVangBaoVeHaiBuocAsync();
+        try
+        {
+            var don = await Doc<DonTuTongQuatItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
+                new DonTuTaoRequest(LoaiDon.VangBaoVe, "Vắng có lý do."), Json, Ct));
+            await AssertLoiAsync(await gv.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(false, " "), Json, Ct),
+                "UPM_DON_LY_DO_TU_CHOI_BAT_BUOC");
+            Assert.Equal(HttpStatusCode.NoContent,
+                (await gv.PostAsJsonAsync($"/api/v1/don-tu/{don.Id}/xu-ly", new DonTuXuLyRequest(false, "Chưa đủ minh chứng."), Json, Ct)).StatusCode);
+            await using var scope = factory.CreateScope();
+            var row = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().DonTu.AsNoTracking()
+                .Where(x => x.Id == don.Id).Select(x => new { x.TrangThai, x.BuocHienTai }).SingleAsync(Ct);
+            Assert.Equal(TrangThaiDonTu.TuChoi, row.TrangThai);
+            Assert.Equal(1, row.BuocHienTai);
+        }
+        finally
+        {
+            await XoaCauHinhVangBaoVeAsync();
+        }
+    }
+
+    /// <summary>Cấu hình tạm cho loại VangBaoVe (không dùng trong nghiệp vụ hiện tại): hai bước GVHD → PĐT. Xóa sau test.</summary>
+    private async Task CauHinhVangBaoVeHaiBuocAsync()
+    {
+        await XoaCauHinhVangBaoVeAsync();
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        db.CauHinhLuongDon.Add(new CauHinhLuongDon { LoaiDon = LoaiDon.VangBaoVe, BuocSo = 1, VaiTroDuyet = VaiTroDuyetDon.GVHD, PhamVi = PhamViDuyet.HoSoGVHD, SoNgayXuLy = 3 });
+        db.CauHinhLuongDon.Add(new CauHinhLuongDon { LoaiDon = LoaiDon.VangBaoVe, BuocSo = 2, VaiTroDuyet = VaiTroDuyetDon.PhongDaoTao, PhamVi = PhamViDuyet.CoSo, SoNgayXuLy = 5 });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task XoaCauHinhVangBaoVeAsync()
+    {
+        await using var scope = factory.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<UpmDbContext>().CauHinhLuongDon
+            .Where(x => x.LoaiDon == LoaiDon.VangBaoVe).ExecuteDeleteAsync(Ct);
+    }
+
     [Fact]
     public async Task Don_tien_do_chi_BM_cua_bo_mon_co_de_tai_duyet_duoc()
     {

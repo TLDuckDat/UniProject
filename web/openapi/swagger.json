@@ -7431,6 +7431,7 @@
       },
       "DonTuTongQuatItem": {
         "required": [
+          "buocHienTai",
           "dotId",
           "hoTen",
           "id",
@@ -7482,6 +7483,10 @@
           "ketQuaXuLy": {
             "type": "string",
             "nullable": true
+          },
+          "buocHienTai": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
