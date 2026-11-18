@@ -28,6 +28,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
         "bienBanLap",             // Thư ký của HĐ
         "bienBanXacNhan",         // Chủ tịch của HĐ
         "bienBanPdf",             // PDF biên bản: LayBuoiVaThanhVienAsync (thành viên HĐ còn hiệu lực của buổi)
+        "quyenBanCuoiChoGvhd",    // bản cuối chờ GVHD: GiangVienHienTai + PhanCong GVHD còn hiệu lực trong service; không phải GV khác nhận danh sách rỗng
         "lichBaoVeNopMinhChung",  // SV chính chủ của lịch
         "lichBaoVeMinhChungVang", // tệp: ITruyCapTepService kiểm quyền theo lịch
         "tepGioiHan",             // chỉ trả 3 số giới hạn tải tệp (cấu hình), không có dữ liệu nghiệp vụ; FE đọc để kiểm dung lượng trước khi tải

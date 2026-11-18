@@ -118,6 +118,46 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
     /// Hồ sơ đã đến bước bảo vệ: có Hội đồng, lịch đã DaBaoVe (NgayBaoVe = hôm nay − soNgayTruocBaoVe), hồ sơ DAT,
     /// GVHD GV001 còn hiệu lực. Trả về SV đăng nhập được của hồ sơ.
     /// </summary>
+    /// <summary>Danh sách bản cuối chờ GVHD: chỉ của hồ sơ mà GV là GVHD; mất khỏi danh sách sau khi GVHD quyết định.</summary>
+    [Fact]
+    public async Task GVHD_thay_ban_cuoi_cho_xac_nhan_cua_minh_va_mat_sau_khi_quyet_dinh()
+    {
+        var (lt, hoSo, svLogin) = await ChuanBiHoSoDatAsync(soNgayTruocBaoVe: 1);
+        var sv = await lt.Login(svLogin);
+        var gv = await lt.Login("gv001");
+        var gvKhac = await lt.Login("gv002");
+        var nop = await lt.Doc<PhienBanQuyenItem>(await NopBanCuoiAsync(sv, hoSo, "ban-cuoi-cho.pdf", "%PDF-1.4 ban cuoi cho"));
+        // SV nộp lại: GVHD chỉ thấy phiên bản mới nhất, không thấy bản cũ.
+        var nop2 = await lt.Doc<PhienBanQuyenItem>(await NopBanCuoiAsync(sv, hoSo, "ban-cuoi-cho-2.pdf", "%PDF-1.4 ban cuoi cho 2"));
+
+        long dotId;
+        await using (var scope = factory.CreateScope())
+        {
+            dotId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().SVTrongDot
+                .Where(x => x.Id == hoSo).Select(x => x.DotId).SingleAsync(Ct);
+        }
+
+        var url = $"/api/v1/svtrongdot/ban-cuoi/cho-gvhd?dotId={dotId}";
+        var choGv = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await gv.GetAsync(url, Ct));
+        Assert.Contains(choGv, x => x.PhienBanId == nop2.Id);
+        Assert.DoesNotContain(choGv, x => x.PhienBanId == nop.Id);
+        var choKhac = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await gvKhac.GetAsync(url, Ct));
+        Assert.DoesNotContain(choKhac, x => x.PhienBanId == nop2.Id);
+        // Sinh viên không xem được danh sách chờ GVHD.
+        var svXem = await sv.GetAsync(url, Ct);
+        Assert.False(svXem.IsSuccessStatusCode);
+
+        // Hàng đợi Thư viện cũng chỉ có phiên bản mới nhất của SV.
+        var thuVien = await lt.Login("thuvien.hn");
+        var hangDoi = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await thuVien.GetAsync("/api/v1/svtrongdot/ban-cuoi/cho-tiep-nhan", Ct));
+        Assert.Contains(hangDoi, x => x.PhienBanId == nop2.Id);
+        Assert.DoesNotContain(hangDoi, x => x.PhienBanId == nop.Id);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await gv.PostAsJsonAsync(GvhdUrl(nop2.Id), new BanCuoiXacNhanRequest(true, null), Json, Ct)).StatusCode);
+        choGv = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await gv.GetAsync(url, Ct));
+        Assert.DoesNotContain(choGv, x => x.PhienBanId == nop2.Id);
+    }
+
     private async Task<(LichBaoVeTests Lt, long HoSo, string SvLogin)> ChuanBiHoSoDatAsync(int soNgayTruocBaoVe)
     {
         const string maSv = "65HN005";

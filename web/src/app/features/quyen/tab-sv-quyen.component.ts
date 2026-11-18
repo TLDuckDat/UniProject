@@ -19,14 +19,23 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import type { PhienBanQuyenItem } from '../../api/models/phien-ban-quyen-item';
 import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
+import { BanCuoiSvComponent } from './ban-cuoi-sv.component';
 import { hashRutGon, nhanLoaiBan } from './quyen-nhan';
+import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-dot';
 
 /** Tab SV: nộp quyển (kéo-thả hoặc chọn file), lịch sử phiên bản kèm hash SHA-256. */
 @Component({
   selector: 'app-tab-sv-quyen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NzAlertModule, NzButtonModule, NzTableModule, NzTagModule],
+  imports: [
+    BanCuoiSvComponent,
+    DatePipe,
+    NzAlertModule,
+    NzButtonModule,
+    NzTableModule,
+    NzTagModule,
+  ],
   template: `
     @if (!svTrongDotId()) {
       <nz-alert nzType="info" nzShowIcon nzMessage="Bạn chưa có hồ sơ ĐATN trong đợt này." />
@@ -54,6 +63,12 @@ import { hashRutGon, nhanLoaiBan } from './quyen-nhan';
           <button nz-button nzType="primary" [nzLoading]="dangNop()" (click)="nop()">Nộp</button>
         </div>
       }
+
+      <app-ban-cuoi-sv
+        [svTrongDotId]="svTrongDotId()"
+        [trangThai]="trangThai()"
+        (daNop)="taiHoSo()"
+      />
 
       <h4>Lịch sử phiên bản</h4>
       <nz-table nzSize="small" [nzData]="phienBan()" [nzShowPagination]="false">
@@ -140,6 +155,7 @@ export class TabSvQuyenComponent implements OnInit {
   protected readonly rutGon = hashRutGon;
 
   protected readonly svTrongDotId = signal<number | null>(null);
+  protected readonly trangThai = signal<TrangThaiSvTrongDot | null>(null);
   protected readonly phienBan = signal<PhienBanQuyenItem[]>([]);
   protected readonly fileDaChon = signal<File | null>(null);
   protected readonly dangKeo = signal(false);
@@ -149,12 +165,19 @@ export class TabSvQuyenComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.taiHoSo();
+  }
+
+  /** Tải hồ sơ của SV trong đợt (mã và trạng thái), rồi lịch sử phiên bản. */
+  protected taiHoSo(): void {
     this.hoSoApi
       .hoSoCuaToiXetGiao()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ds) => {
-        const id = ds.find((x) => x.dotId === this.dotId())?.svTrongDotId ?? null;
+        const hs = ds.find((x) => x.dotId === this.dotId());
+        const id = hs?.svTrongDotId ?? null;
         this.svTrongDotId.set(id);
+        this.trangThai.set(hs?.trangThai ?? null);
         if (id) this.taiLichSu(id);
       });
   }

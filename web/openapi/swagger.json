@@ -3794,6 +3794,40 @@
         }
       }
     },
+    "/api/v1/svtrongdot/ban-cuoi/cho-gvhd": {
+      "get": {
+        "tags": [
+          "QuyenDocDuyet"
+        ],
+        "summary": "Bản cuối đang chờ GVHD (còn hiệu lực) xác nhận trong đợt: chỉ hồ sơ mà GV là GVHD.",
+        "operationId": "quyenBanCuoiChoGvhd",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BanCuoiChoTiepNhanItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/svtrongdot/phien-ban/{id}/ban-cuoi/tiep-nhan": {
       "post": {
         "tags": [

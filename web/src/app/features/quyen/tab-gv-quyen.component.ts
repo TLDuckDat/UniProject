@@ -22,6 +22,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzTableModule } from 'ng-zorro-antd/table';
+import { BanCuoiGvhdComponent } from './ban-cuoi-gvhd.component';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
@@ -37,6 +38,7 @@ import { QuyenTaiService } from './quyen-tai.service';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BanCuoiGvhdComponent,
     DatePipe,
     FormsModule,
     NzAlertModule,
@@ -85,6 +87,8 @@ import { QuyenTaiService } from './quyen-tai.service';
         }
       </tbody>
     </nz-table>
+
+    <app-ban-cuoi-gvhd [dotId]="dotId()" />
 
     <h4>Sinh viên hướng dẫn – ý kiến cho bảo vệ (GVHD)</h4>
     <nz-table nzSize="middle" [nzData]="huongDan()" [nzShowPagination]="false">

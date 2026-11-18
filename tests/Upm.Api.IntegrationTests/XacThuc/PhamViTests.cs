@@ -92,7 +92,11 @@ public sealed class PhamViTests(UpmApiFactory factory)
     /// Số SV seed: không tính SV kiểm thử có mã T7… (tạo bởi test khác trong cùng database dùng chung, xem SinhVienMau),
     /// để kết quả không phụ thuộc thứ tự chạy các lớp test.
     /// </summary>
-    private static int SoSVSeed(PagedResult<SinhVienListItem> ds) => ds.Items.Count(x => !x.MaSV.StartsWith("T7", StringComparison.Ordinal));
+    // Chỉ đếm SV seed mẫu: bỏ SV kiểm thử (T7…) và SV của bộ demo (65HN1xx, 65HCM1xx; Seed:Demo).
+    private static int SoSVSeed(PagedResult<SinhVienListItem> ds) => ds.Items.Count(x =>
+        !x.MaSV.StartsWith("T7", StringComparison.Ordinal)
+        && !x.MaSV.StartsWith("65HN1", StringComparison.Ordinal)
+        && !x.MaSV.StartsWith("65HCM1", StringComparison.Ordinal));
 
     private async Task<PagedResult<SinhVienListItem>> DanhSachAsync(string tenDangNhap, long? coSoId = null)
     {

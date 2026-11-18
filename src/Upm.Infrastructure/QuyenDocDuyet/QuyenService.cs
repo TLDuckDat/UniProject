@@ -202,10 +202,33 @@ public sealed class QuyenService(
         var coSo = q.CoSoDuocPhep;
         return await db.PhienBanQuyen.AsNoTracking()
             .Where(x => x.LoaiBan == LoaiBanQuyen.BanCuoi && coSo.Contains(x.SVTrongDot.CoSoId)
+                // Chỉ phiên bản mới nhất của mỗi SV: bản cũ bị thay bởi bản SV nộp lại.
+                && !db.PhienBanQuyen.Any(y => y.SVTrongDotId == x.SVTrongDotId && y.LoaiBan == LoaiBanQuyen.BanCuoi && y.Id > x.Id)
                 && !db.LuuTruThuVien.Any(l => l.PhienBanQuyenId == x.Id))
             .OrderBy(x => x.NgayNop).ThenBy(x => x.Id)
             .Select(x => new BanCuoiChoTiepNhanItem(x.Id, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV, x.SVTrongDot.SinhVien.HoTen,
                 x.SVTrongDot.Dot.MaDot, x.NgayNop, x.GVHDDongYBanCuoi == true, x.NgayGVHDBanCuoi))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Bản cuối đang chờ GVHD (còn hiệu lực) xác nhận trong một đợt: hồ sơ CHO_BAN_CUOI, GVHD chưa ghi quyết định, chưa lưu trữ.
+    /// Chỉ trả bản cuối của hồ sơ mà GV là GVHD; không trả của GV khác.
+    /// </summary>
+    public async Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoGvhdAsync(long dotId, CancellationToken ct = default)
+    {
+        var gv = GiangVienHienTai();
+        return await db.PhienBanQuyen.AsNoTracking()
+            .Where(x => x.LoaiBan == LoaiBanQuyen.BanCuoi && x.GVHDDongYBanCuoi == null
+                && x.SVTrongDot.DotId == dotId && x.SVTrongDot.TrangThai == TrangThaiSVTrongDot.CHO_BAN_CUOI
+                && db.PhanCong.Any(p => p.SVTrongDotId == x.SVTrongDotId && p.GiangVienId == gv
+                    && p.VaiTro == VaiTroPhanCong.GVHD && p.NgayKetThuc == null)
+                // Chỉ phiên bản mới nhất của mỗi SV: SV nộp lại thì bản cũ không còn được xác nhận.
+                && !db.PhienBanQuyen.Any(y => y.SVTrongDotId == x.SVTrongDotId && y.LoaiBan == LoaiBanQuyen.BanCuoi && y.Id > x.Id)
+                && !db.LuuTruThuVien.Any(l => l.PhienBanQuyenId == x.Id))
+            .OrderBy(x => x.NgayNop).ThenBy(x => x.Id)
+            .Select(x => new BanCuoiChoTiepNhanItem(x.Id, x.SVTrongDotId, x.SVTrongDot.SinhVien.MaSV, x.SVTrongDot.SinhVien.HoTen,
+                x.SVTrongDot.Dot.MaDot, x.NgayNop, false, null))
             .ToListAsync(ct);
     }
 

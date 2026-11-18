@@ -113,6 +113,9 @@ public interface IQuyenService
 
     /// <summary>P2.5: hàng đợi tiếp nhận bản cuối của Thư viện (cơ sở của Thư viện), cũ nhất trước.</summary>
     Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoTiepNhanAsync(CancellationToken ct = default);
+
+    /// <summary>Bản cuối đang chờ GVHD (hồ sơ của chính GV) xác nhận trong đợt.</summary>
+    Task<IReadOnlyList<BanCuoiChoTiepNhanItem>> BanCuoiChoGvhdAsync(long dotId, CancellationToken ct = default);
     Task<(Stream Noi, string ContentType, string TenFile)> TaiPhienBanAsync(long phienBanId, CancellationToken ct = default);
     Task<YKienGvhdItem> YKienGvhdAsync(long svTrongDotId, YKienGvhdRequest request, CancellationToken ct = default);
     Task<DocDuyetItem> DocDuyetAsync(long svTrongDotId, DocDuyetRequest request, CancellationToken ct = default);

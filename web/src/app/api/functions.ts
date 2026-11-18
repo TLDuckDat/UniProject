@@ -209,6 +209,8 @@ export type { QuyenBanCuoiGvhd$Params as QuyenBanCuoiGvhd$Params } from './fn/qu
 export { quyenBanCuoiGvhd as quyenBanCuoiGvhd } from './fn/quyen-doc-duyet/quyen-ban-cuoi-gvhd';
 export type { QuyenBanCuoiChoTiepNhan$Params as QuyenBanCuoiChoTiepNhan$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
 export { quyenBanCuoiChoTiepNhan as quyenBanCuoiChoTiepNhan } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-tiep-nhan';
+export type { QuyenBanCuoiChoGvhd$Params as QuyenBanCuoiChoGvhd$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-gvhd';
+export { quyenBanCuoiChoGvhd as quyenBanCuoiChoGvhd } from './fn/quyen-doc-duyet/quyen-ban-cuoi-cho-gvhd';
 export type { QuyenBanCuoiTiepNhan$Params as QuyenBanCuoiTiepNhan$Params } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 export { quyenBanCuoiTiepNhan as quyenBanCuoiTiepNhan } from './fn/quyen-doc-duyet/quyen-ban-cuoi-tiep-nhan';
 export type { QuyenLichSu$Params as QuyenLichSu$Params } from './fn/quyen-doc-duyet/quyen-lich-su';
