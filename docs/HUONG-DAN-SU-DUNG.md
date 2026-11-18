@@ -1,18 +1,21 @@
 # Hướng dẫn sử dụng UPM (theo vai trò)
 
-Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Phần chưa làm được đánh dấu **(chưa có)**. Đường dẫn là đường dẫn trên trình duyệt, sau khi đăng nhập.
+Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đến Phần 15). Phần chưa làm được đánh dấu **(chưa có)**. Đường dẫn là đường dẫn trên trình duyệt, sau khi đăng nhập.
 
 ## Chung
 
 - Đăng nhập tại `/dang-nhap`. Phiên làm việc tự gia hạn; nếu hết phiên, hệ thống đưa về trang đăng nhập.
 - Chọn cơ sở đang làm việc ở thanh trên (HN hoặc UTC2) nếu tài khoản thuộc nhiều cơ sở.
 - Số điểm hiển thị một chữ số thập phân, dấu phẩy (ví dụ 7,5).
+- Tệp tải lên có giới hạn dung lượng: quyển ĐATN tối đa 100 MB; tệp khác (minh chứng, báo cáo tiến độ, quyết định, file import) tối đa 20 MB. Giao diện kiểm dung lượng ngay khi chọn tệp và báo rõ giới hạn; tệp quá lớn không được gửi. Hai ngưỡng này là quyết định tạm, chờ Khoa xác nhận.
 
 ## Sinh viên
 
 | Việc | Đường dẫn / cách làm |
 |---|---|
 | Xem lịch bảo vệ của mình | `/lich-cua-toi` (mục "Lịch bảo vệ của tôi") |
+| Xem kết quả xét giao, khiếu nại và dòng thời gian hồ sơ | `/ho-so`: mỗi hồ sơ có **Xem dòng thời gian** (chuyển trạng thái, đơn gửi và kết quả xử lý, nộp quyển, theo thời điểm). Gửi khiếu nại kết quả xét giao ở đây khi còn được phép |
+| Nộp quyển (bản chính PDF, tối đa 100 MB) | `/quyen` → tab "Quyển của tôi" → chọn PDF → **Nộp**. Giao diện chỉ nhận PDF. Chỉ nộp trong hạn nộp quyển |
 | Nộp minh chứng vắng có lý do | `/lich-cua-toi` → "Nộp minh chứng vắng": nhập lý do, đính kèm PDF/DOCX. Chỉ nộp khi vắng có lý do, trong hạn quy định |
 | Đăng ký làm lại ĐATN ở đợt sau | API `POST /api/v1/svtrongdot/{id}/dang-ky-lam-lai` (chỉ khi hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK và còn trong thời gian học tối đa). **(chưa có giao diện)** |
 | Gửi đơn phúc khảo điểm | API `POST /api/v1/diem/{svTrongDotId}/phuc-khao` (sau khi có điểm đã chốt; mỗi lần chỉ một đơn đang chờ). **(chưa có giao diện; quy trình xử lý đơn chưa có)** |
@@ -47,12 +50,12 @@ Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Ph�
 | Phiên bảo vệ: mở phiên, ghi vắng, duyệt minh chứng | `/dot-datn/{id}/phien-bao-ve` |
 | Chấm điểm: xem phiếu, biên bản, **chốt điểm Hội đồng** | `/dot-datn/{id}/cham-diem` → chọn Hội đồng → **Chốt điểm Hội đồng**. Nếu bị chặn, thông báo nêu rõ lý do (thiếu phiếu, chênh lệch chưa xác nhận, thiếu điểm quá trình) |
 | Sửa điểm sau chốt (F06) | `/dot-datn/{id}/cham-diem` → "Sửa điểm (PĐT)" → bắt buộc số quyết định và lý do. Không đổi được kết quả đạt/không đạt |
-| Xét tốt nghiệp và đẩy xét | `/dot-datn/{id}/xet-tot-nghiep`: danh sách SV đạt ĐATN với điều kiện G01/G02, xếp loại theo GPA, **cảnh báo G03** (thiếu chứng chỉ, chỉ cảnh báo) và **gợi ý G05** (hạ hạng, chỉ gợi ý). Nút **Đẩy xét (xuất Excel)** tải danh sách; **nút chỉ xuất, không đổi trạng thái hồ sơ** (quyết định tạm, chờ BA xác nhận) |
+| Xét tốt nghiệp và đẩy xét | `/dot-datn/{id}/xet-tot-nghiep`: danh sách SV đạt ĐATN với điều kiện G01/G02, xếp loại theo GPA, **cảnh báo G03** (thiếu chứng chỉ, chỉ cảnh báo) và **gợi ý G05** (hạ hạng, chỉ gợi ý). Nút **Đẩy xét (xuất Excel)** tải danh sách và **ghi một lượt đẩy** (thời điểm, người đẩy, danh sách SV). SV đã đẩy được đánh dấu; đẩy lại SV đã đẩy phải xác nhận. **Đẩy xét không đổi trạng thái hồ sơ** (quyết định tạm, chờ BA xác nhận) |
 | Xuất Excel bảng điểm đợt | `/dot-datn/{id}/cham-diem` → **Xuất bảng điểm đợt (Excel)** (theo phạm vi cơ sở) |
-| Báo cáo Excel: xét giao, phân công, lịch bảo vệ, hoãn/làm lại | API `GET /api/v1/dot-datn/{id}/bao-cao/xet-giao/xlsx` (và `phan-cong`, `lich-bao-ve`, `hoan-lam-lai` cùng kiểu). Theo phạm vi cơ sở. **(chưa có nút trên giao diện)** |
+| Báo cáo Excel: xét giao, phân công, lịch bảo vệ, hoãn/làm lại | Trên chi tiết đợt `/dot-datn/{id}`: bốn nút **… (Excel)** (Kết quả xét giao, Phân công, Lịch bảo vệ, Hoãn / làm lại). Theo phạm vi cơ sở |
 | Hộp đơn chờ xử lý (tạm dừng C03) | `/quan-ly-pdt/hop-don`: **Đồng ý** hoặc **Từ chối** (từ chối bắt buộc lý do) |
 | Hồ sơ liêm chính (D11, G06) | `/quan-ly-pdt/liem-chinh`: hồ sơ mở tự động khi tỉ lệ đạo văn vượt ngưỡng. Ghi nhận, kết luận một lần (vi phạm hoặc không). Chi tiết hiện các phiên bản quyển kèm băm SHA-256 |
-| Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: danh sách theo loại. Tạo quyết định và gắn bản scan trên giao diện **(chưa có)** |
+| Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: danh sách theo loại, có trạng thái Nháp / Ban hành. Tạo nháp, gắn bản scan, **ban hành** (bắt buộc số và scan; khóa dữ liệu liên quan) và **điều chỉnh** bằng quyết định mới đã có API (`/api/v1/quyet-dinh`) nhưng **chưa có giao diện** |
 
 ## Giáo vụ
 
@@ -61,14 +64,15 @@ Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Ph�
 
 ## Thư viện
 
-- Tiếp nhận bản cuối và lưu trữ. **(chưa có: hàng đợi tiếp nhận)**
+- Hàng đợi tiếp nhận bản cuối: `/thu-vien`. Chỉ hiện bản cuối của cơ sở mình và chưa lưu trữ. Nút **Tiếp nhận** khóa khi GVHD chưa đồng ý cho bản cuối; tiếp nhận xong, bản cuối rời khỏi hàng đợi.
 
 ## Quản trị
 
 - Danh mục (cơ sở, khoa, bộ môn, giảng viên, phòng bảo vệ, CTĐT, học phần), tài khoản và phân quyền, RuleSet và tham số (`/quan-tri/...`). Phòng bảo vệ quản lý tại `/quan-tri/phong-bao-ve`.
 - Nhật ký hệ thống (AuditLog) chưa có màn hình xem. **(chưa có)**
+- Giới hạn dung lượng tải tệp (`Files:GioiHanToiDaMB`, quyển, tệp khác) là cấu hình triển khai: đổi phải làm lại triển khai, xem `docs/TRIEN-KHAI.md` mục 8.
 
 ## Ghi chú vận hành
 
-- Sao lưu và triển khai: xem `docs/TRIEN-KHAI.md`.
+- Sao lưu và triển khai: xem `docs/TRIEN-KHAI.md`. Kiểm thử trình duyệt: mục 9. Đo hiệu năng: mục 10.
 - Các nợ kỹ thuật và vấn đề mở: xem `docs/PROGRESS.md` (mục "Vấn đề mở" và "Nợ kỹ thuật").

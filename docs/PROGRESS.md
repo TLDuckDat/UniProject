@@ -648,18 +648,18 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **[15.4] Giá trị mặc định ở nhiều nơi**: `TepOptions` (100), `appsettings.json` (100), `web/nginx/10-gioi-han-tai-len.sh` (`:-100`) và `docker-compose.prod.yml` (`:-100`). Phải đổi đồng bộ bằng tay; nên sinh từ một nguồn khi có thời gian.
 - **[15.4] Kestrel áp trần cho mọi yêu cầu**: `MaxRequestBodySize` = 110 MB đúng cho cả JSON. Có thể siết theo endpoint bằng `[RequestSizeLimit]` cho các endpoint không nhận tệp.
 - **[15.4] Test dùng giới hạn nhỏ**: factory dùng chung đặt 4/3/1 MB để kiểm nhanh; giá trị thật 100/100/20 chỉ kiểm bằng unit test cấu hình (`P26_Mac_dinh…`).
-- [15.1] Chưa có E2E Playwright (web/e2e): cần tải trình duyệt, dựng API và web, và thêm gói dev (kiểm giấy phép trước). Để phiên sau.
-- [15.3] Chưa đo hiệu năng: chưa seed 5.000 SV/đợt, chưa đo job xét giao/xét bảo vệ (< 2 phút) và trang danh sách (< 1 giây). Để phiên sau.
-- [15.4] Kiểm Linux chưa xanh: 2 file test không khởi động worker trong container chậm (xem BAO-CAO-SANG mục 4).
+- ~~[15.1] Chưa có E2E Playwright (web/e2e): cần tải trình duyệt, dựng API và web, và thêm gói dev (kiểm giấy phép trước). Để phiên sau.~~ **ĐÃ LÀM MỘT PHẦN (2026-11-18)**: 4 test trình duyệt đạt (`npm run e2e`). Còn lại: trọn luồng một đợt và luồng làm lại.
+- ~~[15.3] Chưa đo hiệu năng: chưa seed 5.000 SV/đợt, chưa đo job xét giao/xét bảo vệ (< 2 phút) và trang danh sách (< 1 giây). Để phiên sau.~~ **ĐÃ ĐO (2026-11-18)**: seed 5.000 SV qua CSV thật; trang danh sách ĐẠT; job xét giao 339 s KHÔNG ĐẠT; job xét bảo vệ chưa đo được. Xem «Vấn đề mở».
+- ~~[15.4] Kiểm Linux chưa xanh: 2 file test không khởi động worker trong container chậm (xem BAO-CAO-SANG mục 4).~~ **ĐÃ XỬ LÝ (2026-11-18)** cho web (34 file, 139 test) và Domain (437 test) trong container Linux. Bộ tích hợp chưa chạy trong container Linux: xem «Vấn đề mở».
 - [13.6] Test hậu kiểm G06 chỉ kiểm nhánh CHƯA tốt nghiệp (422) và luật (`LiemChinhRulesTests`). Chưa có test end-to-end hồ sơ đi đến HOAN_TAT rồi mở hậu kiểm, vì cần cả chuỗi T-state sau bảo vệ (nợ test, không phải nợ tính năng).
 - [13.6] Chưa có: đính kèm nhiều tệp (hiện một `FileDinhKemId`); nhắc việc hạn xử lý hồ sơ liêm chính; «chặn bảo vệ» vẫn là lý do K-check (D11) chứ chưa có trạng thái riêng; giao diện (13.8).
 - [13.5] Chưa gắn đối tượng (`QuyetDinhDoiTuong`) qua API: các QĐ giao ĐATN, hội đồng, sửa điểm vẫn được tạo bởi luồng riêng; danh sách tập trung chỉ đọc được, chưa đếm đủ mọi loại đối tượng.
 - [13.5] Chưa có luồng «điều chỉnh» và sửa quyết định đã gắn số (ngoài việc gắn scan một lần). Đặc tả «sửa sau chốt chỉ Phòng ĐT, bắt buộc số QĐ + audit» mới được kiểm ở luồng sửa điểm (`SuaDiemSauChotService`), chưa áp cho QĐ.
-- [13.8] Chưa có trên giao diện: Thư viện hàng đợi tiếp nhận (bản cuối, T22); SV «Hồ sơ ĐATN của tôi» (dòng thời gian và đơn đã gửi); SV gửi đơn C03 (API có, chưa có màn hình).
+- ~~[13.8] Chưa có trên giao diện: Thư viện hàng đợi tiếp nhận (bản cuối, T22); SV «Hồ sơ ĐATN của tôi» (dòng thời gian và đơn đã gửi~~ **ĐÃ XỬ LÝ (P2.5)**: hàng đợi Thư viện và dòng thời gian hồ sơ (kèm đơn đã gửi) có trên giao diện. Nội dung cũ tiếp theo (đơn đã gửi phần còn lại, nếu có): ); SV gửi đơn C03 (API có, chưa có màn hình).
 - [13.8] Tạo quyết định trên giao diện cần danh sách cơ sở (chưa có API danh mục cơ sở cho FE); gắn bản scan và đính kèm liêm chính trên giao diện cần màn tải tệp (API đã có).
 - [13.8] Trang quyết định và hộp đơn chưa có kiểm thử giao diện (chỉ kiểm lint, build); hai trang chi tiết có spec.
 - [13.4] Chưa chuyển các đơn cũ (GiaHan, XinDung, DoiDeTai, DoiGVHD, HoanBaoVe, VangBaoVe, KhieuNai, KhieuNaiXetGiao, PhucKhao) sang khung `DonTuTongQuat`: mỗi loại còn luồng riêng (`TienDoService`, `DeTaiService`, `PhucKhaoService`). Thêm dòng vào `CauHinhLuongDon` và chuyển dần khi có test cho từng luồng.
-- [13.4] Luồng duyệt mới chỉ MỘT bước. Chưa có luồng nhiều bước (ví dụ GVHD rồi BM rồi Khoa).
+- ~~[13.4] Luồng duyệt mới chỉ MỘT bước. Chưa có luồng nhiều bước (ví dụ GVHD rồi BM rồi Khoa).~~ **ĐÃ XỬ LÝ (P2.1b)**: khung đơn nhiều bước, mỗi bước có vai trò và phạm vi; đơn chuyển bước kế tiếp.
 - [13.4] Chưa có đính kèm file cho đơn khung tổng quát (`FileMinhChungId` có cột nhưng chưa có API upload); chưa có nhắc việc hạn xử lý (`LichNhacViec`).
 - [13.4] Chưa có job tự quay lại trạng thái khi hết hạn tạm dừng (C03: «có ngày hết hạn và tự quay lại đúng trạng thái»).
 - [13.4] Cấu hình seed chỉ có TamDung → PhòngĐT, nên hộp đơn chỉ có ý nghĩa cho PĐT. Hộp đơn của GVHD và Trưởng BM chưa có loại đơn nào để duyệt.
@@ -673,7 +673,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - npm 10.9.4 lỗi `edgesOut` khi dựng cây phụ thuộc từ đầu (peer deps của vitest) – lần cài đầu dùng `npx npm@11 install`.
   Khi nâng Node/npm thì bỏ ghi chú trong README.
 - CSS NG-ZORRO đang nạp toàn bộ (`ng-zorro-antd.min.css`); tối ưu bằng cách chỉ import style các component dùng (Less) và hạ budget.
-- Chưa có `IFileStorage`, `IQldtGateway`, gửi email (Mailpit mới chỉ có trong docker-compose) – làm ở các phần tương ứng.
+- ~~Chưa có `IFileStorage`, `IQldtGateway`, gửi email (Mailpit mới chỉ có trong docker-compose) – làm ở các phần tương ứng.~~ **ĐÃ XỬ LÝ**: có `IFileStorage` (ổ đĩa), `IQldtGateway` (nhập CSV), `IEmailSender`.
 - Chưa cấu hình FluentValidation (chưa có request nào cần validate) – thêm khi có use case đầu tiên.
 - ~~Cảnh báo EF "No instantiatable types implementing IEntityTypeConfiguration"~~ – đã hết ở Phần 2.
 - ~~`SystemCurrentUser` luôn trả null~~ – đã thay bằng `HttpCurrentUser` ở Phần 3.
@@ -687,7 +687,7 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
   khai báo khi có màn hình dùng tới.
 - AuditLog chưa có màn hình xem và chưa phân vùng/lưu trữ dài hạn.
 - Đổi cơ sở trên header đang "tải lại route"; các trang dữ liệu sau này nên phản ứng theo signal `coSoDangLamViec`.
-- Chưa có bảng File (metadata file đính kèm) – các cột *FileId chưa có FK; thêm khi làm IFileStorage.
+- ~~Chưa có bảng File (metadata file đính kèm) – các cột *FileId chưa có FK; thêm khi làm IFileStorage.~~ **ĐÃ XỬ LÝ**: bảng `TepDinhKem` có khóa ngoại (migration `TepDinhKemForeignKeys`, Phần 10b).
 - Luật "GVHD ≠ GVĐD", "LyDoKhongDongY bắt buộc khi DongY = 0", "VongDoc ≤ 2", "MaxSV ≤ 3" chưa có CHECK ở DB – sẽ chặn ở
   tầng nghiệp vụ (Phần 4–10); cân nhắc thêm CHECK/trigger sau.
 - Chưa có CI (GitHub Actions/Azure DevOps) chạy build + test.

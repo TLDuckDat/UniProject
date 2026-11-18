@@ -27,6 +27,9 @@ web/dist/
 web/.angular/
 web/coverage/
 web/out-tsc/
+web/test-results/
+web/playwright-report/
+web/blob-report/
 npm-debug.log*
 yarn-error.log*
 .npm/
