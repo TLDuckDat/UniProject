@@ -26,3 +26,16 @@ public class RefreshToken : Entity
 
     public bool ConHieuLuc(DateTime nowUtc) => ThuHoiLuc is null && HetHanLuc > nowUtc;
 }
+
+/// <summary>
+/// Bộ đếm đăng nhập sai theo khóa (tài khoản, IP) – lưu SQL Server để mọi instance API dùng chung (Phần 15.2).
+/// Không có cột audit (bản thân là bộ đếm kỹ thuật, không phải dữ liệu nghiệp vụ).
+/// </summary>
+public class DangNhapSai : Entity
+{
+    /// <summary>Khóa chuẩn hóa: tên đăng nhập viết thường + ":" + IP.</summary>
+    public string Khoa { get; set; } = string.Empty;
+    public int SoLan { get; set; }
+    /// <summary>Hết hạn khóa/cửa sổ đếm (UTC).</summary>
+    public DateTime HetHanLuc { get; set; }
+}

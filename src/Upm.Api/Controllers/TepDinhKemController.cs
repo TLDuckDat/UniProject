@@ -23,7 +23,7 @@ public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorag
     {
         var tep = await truyCap.KiemTraTruyCapAsync(id, ct);
         var noi = await files.DocAsync(tep.DuongDan, ct);
-        return File(noi, tep.ContentType, tep.TenGoc, enableRangeProcessing: true);
+        return File(noi, string.IsNullOrWhiteSpace(tep.ContentType) ? "application/octet-stream" : tep.ContentType, tep.TenGoc, enableRangeProcessing: true);
     }
 
     /// <summary>

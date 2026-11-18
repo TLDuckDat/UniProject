@@ -236,6 +236,29 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     }
 
     [Fact]
+    public async Task IDOR_tai_phien_ban_quyen_cua_nguoi_khong_lien_quan_bi_chan()
+    {
+        // Phần 15.2 (IDOR): tải một phiên bản quyển cần quan hệ với hồ sơ (SV chính chủ, GVHD/GVĐD, PĐT đúng cơ sở).
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
+        var pb = await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen-idor.pdf", "%PDF-1.4 idor");
+
+        // SV khác (hồ sơ khác, không cùng đề tài) và GV không được phân công hồ sơ này: không tải được.
+        var svKhac = await Login("sv.65hn001");
+        Assert.False((await svKhac.GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
+        // gv004 không được phân công hồ sơ này (ChuanBiAsync gán GV001 làm GVHD, GV003 làm GVĐD).
+        Assert.False((await (await Login("gv004")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
+
+        // PĐT cơ sở khác: không thấy phiên bản của cơ sở Hà Nội.
+        Assert.False((await (await Login("pdt.hcm")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
+
+        // Chủ hồ sơ (SV chính chủ) tải được.
+        var chuHoSo = await (await Login("sv.65hn005")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct);
+        Assert.True(chuHoSo.IsSuccessStatusCode, await chuHoSo.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
     public async Task Liem_chinh_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay()
     {
         var (tsId, batGoc) = await BatDaoVanAsync("65HN005");

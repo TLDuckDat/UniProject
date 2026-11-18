@@ -54,7 +54,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddOptions<XacThucOptions>().BindConfiguration(XacThucOptions.SectionName);
         services.AddMemoryCache();
-        services.AddSingleton<DangNhapSaiTracker>();
+        services.AddScoped<DangNhapSaiTracker>();
         services.AddSingleton<IPasswordHasher<TaiKhoan>, PasswordHasher<TaiKhoan>>();
         services.AddScoped<TokenService>();
         services.AddScoped<IXacThucService, XacThucService>();

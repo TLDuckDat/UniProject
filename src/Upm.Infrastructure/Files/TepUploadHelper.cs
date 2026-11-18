@@ -22,11 +22,12 @@ internal static class TepUploadHelper
             throw new DomainException("UPM_TEP_QUA_DUNG_LUONG", "File vượt dung lượng cho phép.");
 
         await using var noi = await KiemTraTepUpload.DocVaKiemTraAsync(file, tenFile, gioiHanByte, ct);
-        var luu = await files.LuuAsync(noi, tenFile, contentType, ct);
+        var kieu = KiemTraTepUpload.KieuNoiDung(tenFile); // không tin kiểu do client gửi (Phần 15.2)
+        var luu = await files.LuuAsync(noi, tenFile, kieu, ct);
         var tep = new TepDinhKem
         {
             TenGoc = Path.GetFileName(tenFile),
-            ContentType = contentType,
+            ContentType = kieu,
             KichThuocByte = luu.KichThuocByte,
             DuongDan = luu.DuongDan,
             HashSHA256 = luu.HashSHA256,

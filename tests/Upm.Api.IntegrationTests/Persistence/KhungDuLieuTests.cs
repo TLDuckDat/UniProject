@@ -18,7 +18,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static readonly string[] BangKhongAudit =
-        ["AuditLog", "LichSuTrangThai", "RefreshToken", "BangDiem", "KyLuatSV", "ThongTinTienDoSV"];
+        ["AuditLog", "LichSuTrangThai", "RefreshToken", "DangNhapSai", "BangDiem", "KyLuatSV", "ThongTinTienDoSV"];
 
     [Fact]
     public async Task Cot_audit_co_o_moi_bang_nghiep_vu_tru_6_bang_ngoai_le()

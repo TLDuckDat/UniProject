@@ -31,7 +31,7 @@ public sealed class XacThucService(
         var ip = currentUser.IpAddress;
 
         // Cặp (tài khoản, IP) đang bị khóa tạm: từ chối trước khi kiểm mật khẩu (kể cả mật khẩu đúng).
-        if (dangNhapSai.ConBiKhoa(request.TenDangNhap, ip) is { } conLai)
+        if (await dangNhapSai.ConBiKhoaAsync(request.TenDangNhap, ip, ct) is { } conLai)
         {
             throw TamKhoaException(conLai);
         }
@@ -47,14 +47,14 @@ public sealed class XacThucService(
         if (taiKhoan is null || ketQua == PasswordVerificationResult.Failed)
         {
             logger.LogWarning("Đăng nhập thất bại cho {TenDangNhap} từ {Ip}", request.TenDangNhap, ip);
-            if (dangNhapSai.GhiNhanSai(request.TenDangNhap, ip))
+            if (await dangNhapSai.GhiNhanSaiAsync(request.TenDangNhap, ip, ct))
             {
                 logger.LogWarning("Tạm khóa đăng nhập {TenDangNhap} từ {Ip} do sai quá nhiều lần", request.TenDangNhap, ip);
             }
             throw new XacThucException(SaiThongTin, "Tên đăng nhập hoặc mật khẩu không đúng.");
         }
 
-        dangNhapSai.XoaDem(request.TenDangNhap, ip);
+        await dangNhapSai.XoaDemAsync(request.TenDangNhap, ip, ct);
 
         if (ketQua == PasswordVerificationResult.SuccessRehashNeeded)
         {

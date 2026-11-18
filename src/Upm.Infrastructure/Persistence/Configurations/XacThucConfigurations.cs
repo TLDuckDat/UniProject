@@ -19,3 +19,14 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         b.HasIndex(x => x.HoToken);
     }
 }
+
+internal sealed class DangNhapSaiConfiguration : IEntityTypeConfiguration<DangNhapSai>
+{
+    public void Configure(EntityTypeBuilder<DangNhapSai> b)
+    {
+        b.ToUpmTable("DangNhapSai");
+        b.Property(x => x.Khoa).Str(200);
+        b.HasIndex(x => x.Khoa).IsUnique();
+        b.HasIndex(x => x.HetHanLuc);
+    }
+}

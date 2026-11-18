@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Upm.Api.IntegrationTests.Infrastructure;
 using Upm.Application.XacThuc;
 
@@ -29,6 +31,47 @@ public sealed class BaoMatTests(UpmApiFactory factory)
             var res = await client.PostAsJsonAsync("/api/v1/auth/login", new DangNhapRequest($"nat.sv{i:00}", MatKhau), Ct);
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task Header_bao_mat_co_mat_o_moi_phan_hoi_API()
+    {
+        // Phần 15.2: header bảo mật áp cho mọi phản hồi (kể cả lỗi và endpoint công khai).
+        var client = factory.CreateRawClient();
+        foreach (var url in new[] { "/health", "/api/v1/auth/login" })
+        {
+            var res = await client.GetAsync(url, Ct);
+            Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+            Assert.Equal("SAMEORIGIN", res.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Equal("strict-origin-when-cross-origin", res.Headers.GetValues("Referrer-Policy").Single());
+        }
+    }
+
+    [Fact]
+    public async Task Bo_dem_dang_nhap_sai_nam_trong_SQL_Server_va_bi_xoa_khi_dang_nhap_dung()
+    {
+        // Phần 15.2: bộ đếm lưu trong bảng DangNhapSai (dùng chung mọi instance), không còn trong bộ nhớ.
+        await factory.TaoTaiKhoanAsync("do.mk.sql", MatKhau, Ct);
+        var client = factory.CreateRawClient();
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized,
+                (await client.PostAsJsonAsync("/api/v1/auth/login", new DangNhapRequest("do.mk.sql", "sai"), Ct)).StatusCode);
+        }
+
+        await using (var scope = factory.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Upm.Infrastructure.Persistence.UpmDbContext>();
+            var dem = await db.DangNhapSai.AsNoTracking().SingleAsync(x => x.Khoa.StartsWith("do.mk.sql:"), Ct);
+            Assert.Equal(3, dem.SoLan);
+        }
+
+        // Đăng nhập đúng: đăng nhập được và bộ đếm của cặp này bị xóa.
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PostAsJsonAsync("/api/v1/auth/login", new DangNhapRequest("do.mk.sql", MatKhau), Ct)).StatusCode);
+        await using var scope2 = factory.CreateScope();
+        var db2 = scope2.ServiceProvider.GetRequiredService<Upm.Infrastructure.Persistence.UpmDbContext>();
+        Assert.False(await db2.DangNhapSai.AnyAsync(x => x.Khoa.StartsWith("do.mk.sql:"), Ct));
     }
 
     [Fact]

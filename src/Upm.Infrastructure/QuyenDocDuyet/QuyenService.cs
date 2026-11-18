@@ -239,7 +239,9 @@ public sealed class QuyenService(
         var pb = await db.PhienBanQuyen.AsNoTracking().SingleOrDefaultAsync(x => x.Id == phienBanId, ct)
             ?? throw Loi("UPM_QUYEN_NOT_FOUND", "Không tìm thấy phiên bản quyển.");
         var tep = await truyCapTep.KiemTraTruyCapAsync(pb.FileId, ct);
-        return (await files.DocAsync(tep.DuongDan, ct), tep.ContentType, tep.TenGoc);
+        // Bản ghi cũ có thể còn kiểu rỗng: trả về kiểu nhị phân thay vì làm lỗi header (Phần 15.2).
+        var kieu = string.IsNullOrWhiteSpace(tep.ContentType) ? "application/octet-stream" : tep.ContentType;
+        return (await files.DocAsync(tep.DuongDan, ct), kieu, tep.TenGoc);
     }
 
     // ------------------------------------------------------------------ Ý kiến GVHD (D05)
@@ -568,11 +570,12 @@ public sealed class QuyenService(
     {
         var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
         await using var noiDaKiem = await Upm.Infrastructure.Files.KiemTraTepUpload.DocVaKiemTraAsync(noi, tenFile, gioiHan, ct);
-        var luu = await files.LuuAsync(noiDaKiem, tenFile, contentType, ct);
+        var kieu = Upm.Infrastructure.Files.KiemTraTepUpload.KieuNoiDung(tenFile); // không tin kiểu do client gửi
+        var luu = await files.LuuAsync(noiDaKiem, tenFile, kieu, ct);
         var tep = new TepDinhKem
         {
             TenGoc = Path.GetFileName(tenFile),
-            ContentType = contentType,
+            ContentType = kieu,
             KichThuocByte = luu.KichThuocByte,
             DuongDan = luu.DuongDan,
             HashSHA256 = luu.HashSHA256,

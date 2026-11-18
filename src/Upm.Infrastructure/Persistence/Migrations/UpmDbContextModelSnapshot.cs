@@ -671,6 +671,35 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.ToTable("DangKyNguyenVong", (string)null);
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.DangNhapSai", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Khoa")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SoLan")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HetHanLuc");
+
+                    b.HasIndex("Khoa")
+                        .IsUnique();
+
+                    b.ToTable("DangNhapSai", (string)null);
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.DeTai", b =>
                 {
                     b.Property<long>("Id")

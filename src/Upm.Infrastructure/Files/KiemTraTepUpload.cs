@@ -9,6 +9,17 @@ namespace Upm.Infrastructure.Files;
 /// </summary>
 internal static class KiemTraTepUpload
 {
+    /// <summary>
+    /// Kiểu nội dung lưu cùng tệp, suy từ phần mở rộng (đã được kiểm chữ ký trong DocVaKiemTraAsync). Không tin kiểu
+    /// do trình duyệt gửi: kiểu rỗng từng làm tải về lỗi 500 (Phần 15.2).
+    /// </summary>
+    public static string KieuNoiDung(string tenFile) => Path.GetExtension(tenFile).ToLowerInvariant() switch
+    {
+        ".pdf" => "application/pdf",
+        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        _ => "application/octet-stream",
+    };
+
     /// <summary>Trả về một MemoryStream đã kiểm (vị trí = 0). Người gọi dispose.</summary>
     public static async Task<MemoryStream> DocVaKiemTraAsync(Stream file, string tenFile, long gioiHanByte, CancellationToken ct)
     {

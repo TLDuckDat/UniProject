@@ -146,6 +146,21 @@ var app = builder.Build();
 await app.Services.MigrateDatabaseIfConfiguredAsync();
 
 app.UseForwardedHeaders(); // phải đứng đầu để mọi middleware sau thấy IP thật
+
+// Phần 15.2: header bảo mật cho mọi phản hồi API – chống MIME sniffing, chống nhúng khung khác nguồn, hạn chế lộ Referer.
+// SAMEORIGIN (không DENY) để trình xem PDF đặt trong khung cùng nguồn vẫn chạy.
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.OnStarting(() =>
+    {
+        var h = ctx.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["X-Frame-Options"] = "SAMEORIGIN";
+        h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 app.UseExceptionHandler();
 app.UseStatusCodePages(); // 401/403/404/429 rỗng → ProblemDetails tiếng Việt
 app.UseSerilogRequestLogging();
