@@ -24,6 +24,32 @@ QUY TẮC TỰ VẬN HÀNH:
 - Dùng lại: ITruyCapTepService (mọi file + kiểm quyền), IPdfRenderer, bang-server, DATNWorkflow.Transition(), TinhDiemDATN/XetBaoVe của Phần 4 (không viết lại công thức). Mọi thao tác mới thêm vào test ma trận quyền + docs/PHAN-QUYEN.md.
 - Sau API mới: `npm run gen:api` (chạy API cục bộ trên SQL Server Docker) trước khi làm màn hình.
 
+## KẾ HOẠCH CHẠY TỰ ĐỘNG – PHIÊN 2 (BA đã trả lời; làm theo thứ tự, mỗi mục ít nhất một commit)
+
+Nguyên văn yêu cầu phiên 2 (tóm tắt đầy đủ):
+1. BA trả lời 3 quyết định tạm:
+  - a) Đẩy xét tốt nghiệp: vẫn chỉ xuất Excel, KHÔNG đổi trạng thái; nhưng lưu mỗi lượt đẩy (thời điểm, người đẩy, danh sách SV), đánh dấu SV đã đẩy trên giao diện, cảnh báo khi đẩy lại SV đã đẩy.
+  - b) Khung đơn: cấu hình được N bước duyệt theo loại đơn (vai trò + phạm vi mỗi bước) để chuyển đơn cũ sang (vd đổi GVHD: Trưởng BM → PĐT). Tạm dừng C03: PĐT duyệt, hạn 7 ngày – giữ.
+  - c) Quyết định: trạng thái Nháp → Ban hành. Nháp sửa tự do (số, ngày, đối tượng); Ban hành bắt buộc có số + file scan, lúc đó mới DaKhoaDuLieu = 1 và khóa dữ liệu liên quan; sau ban hành chỉ thay đổi qua QĐ điều chỉnh. Migration + chuyển dữ liệu dev hiện có thành Ban hành.
+2. Làm theo thứ tự: 12.8 còn lại → 13.4 (chuyển đơn cũ Phần 8–12 sang khung chung, không phá test) → 13.5 (gắn đối tượng, luồng điều chỉnh) → 13.8 (Thư viện hàng đợi tiếp nhận; SV "Hồ sơ ĐATN của tôi" dòng thời gian; nút tải 4 báo cáo Excel) → 15.4 (2 file test lỗi worker trên Linux: tăng timeout/giới hạn worker, mục tiêu xanh 100%; Dockerfile API + web nginx, docker-compose.prod.yml, migration có kiểm soát, docs/TRIEN-KHAI.md) → 15.1 (Playwright E2E luồng chính + làm lại) → 15.3 (seed 5.000 SV, đo job và trang danh sách) → 15.5 (docs/HUONG-DAN-SU-DUNG.md theo vai trò, dọn nợ kỹ thuật).
+3. Khi kết thúc: cập nhật docs/BAO-CAO-SANG.md, thêm mục "Danh sách việc trước khi demo/triển khai" (còn thiếu để chạy thật ở trường), commit.
+
+Checklist:
+- [ ] P2.1a Đẩy xét: lưu lượt đẩy (thời điểm, người đẩy, danh sách SV), đánh dấu SV đã đẩy trên giao diện, cảnh báo khi đẩy lại. Vẫn không đổi trạng thái.
+- [ ] P2.1b Khung đơn N bước (vai trò + phạm vi mỗi bước, theo loại đơn); C03 PĐT duyệt, 7 ngày.
+- [ ] P2.1c Quyết định Nháp → Ban hành (khóa khi ban hành, điều chỉnh qua QĐ mới); migration; dữ liệu dev hiện có → Ban hành.
+- [ ] P2.2 12.8 còn lại: test FE trang chấm điểm (cờ E09, nút xuất Excel).
+- [ ] P2.3 13.4 chuyển các đơn cũ (Phần 8–12) sang khung chung, không phá test.
+- [ ] P2.4 13.5 gắn đối tượng quyết định, luồng điều chỉnh.
+- [ ] P2.5 13.8 Thư viện hàng đợi tiếp nhận; SV "Hồ sơ ĐATN của tôi" (dòng thời gian); nút tải 4 báo cáo Excel.
+- [ ] P2.6 15.4 Linux xanh 100% (timeout/giới hạn worker); Docker API + web, compose prod, migration có kiểm soát, TRIEN-KHAI.
+- [ ] P2.7 15.1 Playwright E2E luồng chính + làm lại.
+- [ ] P2.8 15.3 seed 5.000 SV/đợt; đo job xét giao/bảo vệ và trang danh sách; ghi số đo.
+- [ ] P2.9 15.5 HUONG-DAN-SU-DUNG theo vai trò; dọn nợ kỹ thuật.
+- [ ] P2.10 BAO-CAO-SANG.md + mục "Danh sách việc trước khi demo/triển khai"; commit.
+
+Quy tắc phiên 2 (kế thừa phiên 1): không push, không reset --hard, không xóa commit; test trước mỗi commit (build + test đầy đủ; web: build, lint, test); không làm yếu test; quyết định chưa rõ → phương án bảo thủ ghi vào "Quyết định tạm"; Bash lỗi hạ tầng → dừng sửa code, ghi BAO-CAO-SANG, kết thúc.
+
 PHẦN 12 – CHẤM ĐIỂM & CHỐT (tài liệu: ERD-06, UC-5, ngoại lệ E09–E11, F01–F07, T11–T15, mục 8 đặc tả)
 - [x] 12.1 (API và test xong; giao diện nhập phiếu ở 12.8) PhieuDiem: thành viên CÓ MẶT tự nhập phiếu từng SV trong phiên đã mở; không xem phiếu người khác trước khi nộp; nộp xong khóa; Thư ký nhập hộ có cờ NhapHo (E11); trừ điểm vi phạm F07 (−25%/−50%/0) có lý do.
 - [x] 12.2 (xong; mục "Việc dời sang Phần 12" về E07 đã xóa. Điểm quá trình chưa có nguồn → ghi 0, kết quả vẫn KHÔNG ĐẠT; nợ: lấy QT thật khi có dữ liệu GVHD/GVĐD) E07: SV vắng không lý do → DiemDATN điểm bảo vệ 0 đủ thành phần; tạo bù cho hồ sơ cũ đã KHONG_DAT do E07 mà thiếu DiemDATN (có log). Xóa khỏi "Việc dời sang Phần 12".
