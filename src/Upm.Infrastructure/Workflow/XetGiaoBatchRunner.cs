@@ -50,27 +50,218 @@ public sealed class XetGiaoBatchRunner(
         progress?.Report(new XetGiaoTienDo(0, ids.Count, loi.ToArray()));
         foreach (var lo in ids.Chunk(KichThuocLo))
         {
-            foreach (var id in lo)
+            ct.ThrowIfCancellationRequested();
+            // Một lô = một giao dịch (Phần 15.3): nạp dữ liệu theo lô, ghi snapshot một lần, chuyển trạng thái trong cùng lô.
+            var loLoi = await XetLoAsync(dot, lo, nguoiChayId, ct)
+                // Lô không xét trọn trong một giao dịch: xét lại từng hồ sơ như trước (ngữ nghĩa từng hồ sơ).
+                ?? await XetTungHoSoAsync(lo, nguoiChayId, ct);
+            foreach (var item in loLoi)
             {
-                ct.ThrowIfCancellationRequested();
-                try
-                {
-                    await XetMotHoSoAsync(id, LoaiXet.Giao, nguoiChayId, laJob: true, ct);
-                }
-                catch (DomainException ex)
-                {
-                    // Lỗi dữ liệu của MỘT SV (thiếu tiến độ, RuleSet…) không dừng cả đợt; chạy lại sau khi bổ sung dữ liệu.
-                    var maSV = await db.SVTrongDot.Where(x => x.Id == id).Select(x => x.SinhVien.MaSV).SingleAsync(ct);
-                    logger.LogWarning("Xét giao hồ sơ {SVTrongDotId} ({MaSV}) lỗi {Code}: {Message}", id, maSV, ex.Code, ex.Message);
-                    if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(new XetGiaoLoiItem(id, maSV, ex.Code, ex.Message));
-                }
-                daXuLy++;
-                progress?.Report(new XetGiaoTienDo(daXuLy, ids.Count, loi.ToArray()));
+                if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(item);
             }
+            daXuLy += lo.Length;
             db.ChangeTracker.Clear();
+            progress?.Report(new XetGiaoTienDo(daXuLy, ids.Count, loi.ToArray()));
         }
         logger.LogInformation("Xét giao đợt {DotId}: {DaXuLy}/{Tong} hồ sơ, {SoLoi} lỗi.", dotId, daXuLy, ids.Count, loi.Count);
         return new XetGiaoTienDo(daXuLy, ids.Count, loi);
+    }
+
+    /// <summary>
+    /// Xét một lô trong MỘT giao dịch: khóa cả lô, nạp dữ liệu theo lô (mỗi loại một truy vấn), tính trong bộ nhớ,
+    /// ghi snapshot một lần cho cả lô, rồi chuyển trạng thái từng hồ sơ trong cùng giao dịch. Lỗi nghiệp vụ của MỘT
+    /// hồ sơ (thiếu tiến độ, RuleSet…) chỉ bỏ qua hồ sơ đó. Trả null nếu một chuyển trạng thái ném lỗi nghiệp vụ
+    /// (giao dịch đã hủy, dữ liệu không đổi): người gọi xét lại từng hồ sơ.
+    /// </summary>
+    private async Task<List<XetGiaoLoiItem>?> XetLoAsync(DotDATN dot, long[] lo, long? nguoiChayId, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await KhoaNhieuHoSoAsync(lo, ct);
+            // Đọc sau khi đã khóa: job khác có thể vừa xét xong hồ sơ nào đó trong lô.
+            var hoSos = await db.SVTrongDot.Include(x => x.SinhVien).Include(x => x.CTDT)
+                .Where(x => lo.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync(ct);
+            var daCoSnapshot = (await db.XetDieuKien.AsNoTracking()
+                    .Where(x => lo.Contains(x.SVTrongDotId) && (x.LoaiXet == LoaiXet.Giao || x.LoaiXet == LoaiXet.XetLai))
+                    .Select(x => x.SVTrongDotId).Distinct().ToListAsync(ct))
+                .ToHashSet();
+            var nap = await NapDuLieuLoAsync(hoSos, ct);
+            var kyXet = KyXetCuaDot(dot);
+            var hoSoTheoId = hoSos.ToDictionary(x => x.Id);
+
+            var loi = new List<XetGiaoLoiItem>();
+            var thanhCong = new List<(SVTrongDot HoSo, KetQuaXetGiao KetQua)>();
+            var snapshots = new List<XetDieuKien>();
+            foreach (var id in lo)
+            {
+                if (!hoSoTheoId.TryGetValue(id, out var hoSo))
+                {
+                    logger.LogWarning("Xét giao hồ sơ {SVTrongDotId} lỗi UPM_DOT_HO_SO_NOT_FOUND.", id);
+                    loi.Add(new XetGiaoLoiItem(id, string.Empty, "UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ sinh viên trong đợt."));
+                    continue;
+                }
+                // Đã có snapshot xét giao (chạy lại): bỏ qua, không báo lỗi.
+                if (daCoSnapshot.Contains(id)) continue;
+                if (hoSo.TrangThai != TrangThaiSVTrongDot.CHO_XET)
+                {
+                    GhiLoi(loi, hoSo, "UPM_XET_GIAO_TRANG_THAI_KHONG_HOP_LE", "Chỉ hồ sơ CHO_XET được chạy xét giao.");
+                    continue;
+                }
+                try
+                {
+                    var ruleSet = await ChonRuleSetAsync(hoSo.SinhVien.KhoaHoc, ct);
+                    if (!nap.TienDo.TryGetValue(hoSo.SinhVienId, out var tienDo))
+                        throw new DomainException("UPM_XET_GIAO_THIEU_TIEN_DO",
+                            "Chưa đồng bộ thông tin tiến độ (kỳ cuối kế hoạch, hạn học tối đa) của sinh viên.");
+                    var input = new HoSoXetGiao
+                    {
+                        TrangThaiHocTap = hoSo.SinhVien.TrangThaiHocTap,
+                        KyLuat = nap.KyLuat.TryGetValue(hoSo.SinhVienId, out var kyLuat) ? kyLuat : [],
+                        HanToiDa = tienDo.HanToiDa,
+                        HocTap = new DuLieuHocTapSV
+                        {
+                            HocPhanCTDT = _hocPhanTheoCTDT[hoSo.CTDTId],
+                            BangDiem = nap.BangDiem.TryGetValue(hoSo.SinhVienId, out var bangDiem) ? bangDiem : [],
+                            KyCuoiKeHoach = HocKy.Parse(tienDo.KyCuoiKeHoach),
+                        },
+                        CTDTCoHocPhanThayThe = hoSo.CTDT.CoHocPhanThayThe,
+                    };
+                    var ketQua = XetGiao.Xet(input, ThamSoQuyChe.Tu(ruleSet), kyXet, clock.Today);
+                    snapshots.Add(TaoSnapshot(hoSo.Id, LoaiXet.Giao, ruleSet, ketQua, nguoiChayId));
+                    hoSo.CoNoTinChi = ketQua.Co.Contains(CoXetGiao.NO_TIN_CHI);
+                    hoSo.ChuaQuaTTTN = !ketQua.TinChi.DaDatTTTN;
+                    thanhCong.Add((hoSo, ketQua));
+                }
+                catch (DomainException ex)
+                {
+                    GhiLoi(loi, hoSo, ex.Code, ex.Message);
+                }
+            }
+
+            if (snapshots.Count > 0)
+            {
+                // Snapshot của cả lô ghi MỘT lần; chuyển trạng thái (T01/T02) đọc snapshot này nên phải ghi trước.
+                db.XetDieuKien.AddRange(snapshots);
+                await db.SaveChangesAsync(ct);
+            }
+            try
+            {
+                foreach (var (hoSo, ketQua) in thanhCong)
+                {
+                    await DongBoTrangThaiAsync(hoSo, ketQua, laJob: true, ct);
+                }
+            }
+            catch (DomainException)
+            {
+                throw new LoCanXetTungHoSoException();
+            }
+            await tx.CommitAsync(ct);
+            return loi;
+        }
+        catch (LoCanXetTungHoSoException)
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            return null;
+        }
+    }
+
+    /// <summary>Đường dự phòng: xét từng hồ sơ trong lô, mỗi hồ sơ một giao dịch (như trước khi có xét theo lô).</summary>
+    private async Task<List<XetGiaoLoiItem>> XetTungHoSoAsync(long[] lo, long? nguoiChayId, CancellationToken ct)
+    {
+        var loi = new List<XetGiaoLoiItem>();
+        foreach (var id in lo)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                await XetMotHoSoAsync(id, LoaiXet.Giao, nguoiChayId, laJob: true, ct);
+            }
+            catch (DomainException ex)
+            {
+                // Lỗi dữ liệu của MỘT SV (thiếu tiến độ, RuleSet…) không dừng cả đợt; chạy lại sau khi bổ sung dữ liệu.
+                var maSV = await db.SVTrongDot.Where(x => x.Id == id).Select(x => x.SinhVien.MaSV).SingleAsync(ct);
+                logger.LogWarning("Xét giao hồ sơ {SVTrongDotId} ({MaSV}) lỗi {Code}: {Message}", id, maSV, ex.Code, ex.Message);
+                loi.Add(new XetGiaoLoiItem(id, maSV, ex.Code, ex.Message));
+            }
+        }
+        db.ChangeTracker.Clear();
+        return loi;
+    }
+
+    private void GhiLoi(List<XetGiaoLoiItem> loi, SVTrongDot hoSo, string code, string message)
+    {
+        logger.LogWarning("Xét giao hồ sơ {SVTrongDotId} ({MaSV}) lỗi {Code}: {Message}", hoSo.Id, hoSo.SinhVien.MaSV, code, message);
+        loi.Add(new XetGiaoLoiItem(hoSo.Id, hoSo.SinhVien.MaSV, code, message));
+    }
+
+    /// <summary>Dữ liệu đọc một lần cho cả lô (chỉ đọc, không theo dõi thay đổi).</summary>
+    private sealed record DuLieuNapLo(
+        Dictionary<long, ThongTinTienDoSV> TienDo,
+        Dictionary<long, List<DiemHocPhan>> BangDiem,
+        Dictionary<long, KyLuat[]> KyLuat);
+
+    /// <summary>
+    /// Nạp cho cả lô: tiến độ, bảng điểm, kỷ luật (mỗi loại một truy vấn theo danh sách SV) và học phần CTĐT
+    /// của các CTĐT còn thiếu trong bộ nhớ đệm của lượt chạy.
+    /// </summary>
+    private async Task<DuLieuNapLo> NapDuLieuLoAsync(List<SVTrongDot> hoSos, CancellationToken ct)
+    {
+        var svIds = hoSos.Select(x => x.SinhVienId).Distinct().ToArray();
+        var ctdtThieu = hoSos.Select(x => x.CTDTId).Distinct().Where(id => !_hocPhanTheoCTDT.ContainsKey(id)).ToArray();
+        if (ctdtThieu.Length > 0)
+        {
+            var hocPhan = await db.CTDTHocPhan.AsNoTracking().Where(x => ctdtThieu.Contains(x.CTDTId))
+                .Select(x => new
+                {
+                    x.CTDTId,
+                    HocPhan = new HocPhanCTDT(x.HocPhan.Id, x.HocPhan.MaHP, x.HocPhan.SoTC, x.HocPhan.LoaiHP, x.HocPhan.TinhDiem,
+                        x.LaHPThayTheDATN),
+                })
+                .ToListAsync(ct);
+            var theoCtdt = hocPhan.ToLookup(x => x.CTDTId);
+            foreach (var id in ctdtThieu)
+            {
+                _hocPhanTheoCTDT[id] = theoCtdt[id].Select(x => x.HocPhan).ToList();
+            }
+        }
+
+        var tienDo = await db.ThongTinTienDoSV.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId)).ToListAsync(ct);
+        var bangDiem = await db.BangDiem.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId))
+            .Select(x => new { x.SinhVienId, x.HocPhanId, x.TrangThaiDiem, x.LanHoc }).ToListAsync(ct);
+        var kyLuat = await db.KyLuatSV.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId))
+            .Select(x => new { x.SinhVienId, x.MucKyLuat, x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu })
+            .ToListAsync(ct);
+
+        return new DuLieuNapLo(
+            tienDo.ToDictionary(x => x.SinhVienId),
+            bangDiem.GroupBy(x => x.SinhVienId).ToDictionary(g => g.Key,
+                g => g.Select(x => new DiemHocPhan(x.HocPhanId, x.TrangThaiDiem, x.LanHoc)).ToList()),
+            // Nợ kỹ thuật Phần 4: chuỗi mức kỷ luật từ CTSV chưa có bảng ánh xạ; G1 chỉ dựa vào cờ đình chỉ / hình sự.
+            kyLuat.GroupBy(x => x.SinhVienId).ToDictionary(g => g.Key,
+                g => g.Select(x => new KyLuat(
+                    Enum.TryParse<MucKyLuat>(x.MucKyLuat, true, out var muc) ? muc : MucKyLuat.KhienTrach,
+                    x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu)).ToArray()));
+    }
+
+    /// <summary>Khóa độc quyền cho cả lô trong giao dịch hiện tại, cùng tài nguyên với <see cref="KhoaHoSoAsync"/>.</summary>
+    private async Task KhoaNhieuHoSoAsync(long[] ids, CancellationToken ct)
+    {
+        var sb = new System.Text.StringBuilder("DECLARE @r int;\n");
+        var thamSo = new object[ids.Length];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            sb.Append($"EXEC @r = sp_getapplock @Resource = {{{i}}}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000;\n");
+            sb.Append("IF @r < 0 THROW 51001, N'Không giữ được khóa xét giao của hồ sơ.', 1;\n");
+            thamSo[i] = $"upm:xet-giao:{ids[i].ToString(CultureInfo.InvariantCulture)}";
+        }
+        await db.Database.ExecuteSqlRawAsync(sb.ToString(), thamSo, ct);
+    }
+
+    /// <summary>Nội bộ: chuyển trạng thái của một hồ sơ trong lô bị từ chối → hủy giao dịch lô, xét lại từng hồ sơ.</summary>
+    private sealed class LoCanXetTungHoSoException : Exception
+    {
     }
 
     public Task<XetGiaoSnapshotItem> XetLaiAsync(long svTrongDotId, long? nguoiChayId, CancellationToken ct = default) =>
