@@ -99,6 +99,17 @@ export const routes: Routes = [
         loadChildren: () => import('./features/ho-so/ho-so.routes').then((m) => m.HO_SO_ROUTES),
       },
       {
+        path: 'quan-ly-pdt',
+        title: 'Quản lý PĐT – UPM',
+        canActivate: [roleGuard],
+        data: {
+          ...menu('Quản lý PĐT', 'file-text', 15),
+          quyen: [Quyen.DotQuanLy],
+        },
+        loadChildren: () =>
+          import('./features/quan-ly-pdt/quan-ly-pdt.routes').then((m) => m.QUAN_LY_PDT_ROUTES),
+      },
+      {
         path: 'quan-tri',
         title: 'Quản trị – UPM',
         canActivate: [roleGuard],
