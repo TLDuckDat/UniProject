@@ -782,7 +782,7 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 |  | PhamVi | enum(CoSo,BoMon,HoSoGVHD): phạm vi dữ liệu của người duyệt ở bước này |
 |  | SoNgayXuLy | int (> 0): hạn xử lý của bước |
 
-Dữ liệu seed: TamDung có một bước → PhongDaoTao, phạm vi CoSo, 7 ngày (quyết định BA). DonTu.BuocHienTai (int, mặc định 1) là bước đang chờ; bước cuối đồng ý thì DaDuyet. Các loại đơn cũ (gia hạn, xin dừng, đổi đề tài…) còn dùng luồng riêng ở Phần 9/12; chuyển sang khung này là nợ kỹ thuật (PROGRESS.md).
+Dữ liệu seed (P2.3): TamDung một bước → PhongDaoTao, phạm vi CoSo, 7 ngày (quyết định BA); GiaHan một bước → GVHD, phạm vi HoSoGVHD, 7 ngày; XinDung một bước → TruongBoMon, phạm vi BoMon, 7 ngày. Loại đơn khác (đổi GVHD, đổi đề tài, nghỉ bảo vệ, khiếu nại, phúc khảo) chưa có dòng cấu hình và vẫn dùng luồng riêng (P2.3 còn lại). DonTu.BuocHienTai (int, mặc định 1) là bước đang chờ; bước cuối đồng ý thì DaDuyet.
 
 #### `HoSoLiemChinh` (Phần 13.6, D11/G06)
 

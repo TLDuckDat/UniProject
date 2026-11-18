@@ -51,6 +51,26 @@ internal static class ReferenceData
             PhamVi = PhamViDuyet.CoSo,
             SoNgayXuLy = 7,
         },
+        new()
+        {
+            Id = 2,
+            NgayTao = NgaySeed,
+            LoaiDon = LoaiDon.GiaHan,
+            BuocSo = 1,
+            VaiTroDuyet = VaiTroDuyetDon.GVHD,
+            PhamVi = PhamViDuyet.HoSoGVHD,
+            SoNgayXuLy = 7,
+        },
+        new()
+        {
+            Id = 3,
+            NgayTao = NgaySeed,
+            LoaiDon = LoaiDon.XinDung,
+            BuocSo = 1,
+            VaiTroDuyet = VaiTroDuyetDon.TruongBoMon,
+            PhamVi = PhamViDuyet.BoMon,
+            SoNgayXuLy = 7,
+        },
     ];
 
     /// <summary>Tham số theo docs/dac-ta-nghiep-vu.html mục 5.</summary>

@@ -3,13 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Upm.Application.Abstractions;
 using Upm.Application.DonTuTongQuat;
 using Upm.Application.PhanQuyen;
-using Upm.Application.Workflow;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
 using Upm.Domain.PhanQuyen;
 using Upm.Domain.Rules;
-using Upm.Domain.Workflow;
 using Upm.Infrastructure.Persistence;
 
 namespace Upm.Infrastructure.DonTuTongQuat;
@@ -26,7 +24,7 @@ public sealed class DonTuTongQuatService(
     IQuyenHienTai quyen,
     ICurrentUser currentUser,
     IClock clock,
-    IWorkflowService workflow,
+    IEnumerable<IHieuLucDonTu> hieuLucs,
     IScopeFilter scopeFilter) : IDonTuTongQuatService
 {
     private static readonly Expression<Func<DonTu, DonTuTongQuatItem>> ChieuItem = x => new DonTuTongQuatItem(
@@ -131,22 +129,15 @@ public sealed class DonTuTongQuatService(
             return;
         }
 
-        // Bước cuối: đơn được duyệt xong.
-        if (don.LoaiDon == LoaiDon.TamDung)
-        {
-            // C03: đồng ý → T05 qua máy trạng thái; điều kiện SV nghỉ học tạm thời do máy trạng thái kiểm.
-            var hoSo = don.SVTrongDot;
-            await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
-                MaChuyen: "T05", LyDo: Cat(don.NoiDung, 500)), ct);
-            don.KetQuaXuLy = "Đã chuyển tạm dừng (T05).";
-        }
-        else
-        {
-            don.KetQuaXuLy = "Đã duyệt.";
-        }
+        // Bước cuối: đơn được duyệt. Ghi trạng thái trước khi áp hiệu lực: máy trạng thái (T06) kiểm điều kiện trên trạng thái đã ghi.
         don.TrangThai = TrangThaiDonTu.DaDuyet;
         don.NguoiXuLyId = currentUser.TaiKhoanId;
         don.NgayXuLy = now;
+        await db.SaveChangesAsync(ct);
+        // Áp hiệu lực của loại đơn (gia hạn, xin dừng, tạm dừng…) nếu có. Lỗi ở đây làm hủy cả giao dịch (đơn vẫn chờ xử lý).
+        var hieuLuc = hieuLucs.FirstOrDefault(x => x.LoaiDon == don.LoaiDon);
+        if (hieuLuc is not null) await hieuLuc.ApAsync(don, request, ct);
+        else don.KetQuaXuLy = "Đã duyệt.";
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
     }

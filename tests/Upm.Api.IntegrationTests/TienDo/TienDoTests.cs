@@ -325,6 +325,42 @@ public sealed class TienDoTests(UpmApiFactory factory)
         }
     }
 
+    /// <summary>P2.3: duyệt gia hạn qua khung đơn chung (xu-ly) áp hạn mới; hạn không hợp lệ bị chặn và đơn vẫn chờ xử lý.</summary>
+    [Fact]
+    public async Task P23_xu_ly_chung_gia_han_ap_hieu_luc_va_chan_han_khong_hop_le()
+    {
+        var pdt = await Login("pdt.hn");
+        var gv = await Login("gv001");
+        var dot = await TaoDotAsync(pdt, Today(-25));
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
+        var sv = await Login("sv.65hn001");
+        var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
+        var hanM1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1).NgayHan;
+        var don = await Doc<DonTienDoItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tien-do",
+            new DonTienDoTaoRequest(LoaiDon.GiaHan, "Cần thêm thời gian (kiểm khung chung)."), Json, Ct));
+
+        // Hạn mới không sau hạn cũ: bị chặn, đơn vẫn chờ xử lý (C05).
+        await AssertLoiAsync(await gv.PostAsJsonAsync($"/api/v1/don-tu/{don.DonTuId}/xu-ly",
+            new DonTuXuLyRequest(true, null, hanM1), Json, Ct), "UPM_C05_HAN_MOI_KHONG_HOP_LE");
+        await using (var scope = factory.CreateScope())
+        {
+            var row = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().DonTu.AsNoTracking()
+                .Where(x => x.Id == don.DonTuId).Select(x => new { x.TrangThai, x.HanMoi }).SingleAsync(Ct);
+            Assert.Equal(TrangThaiDonTu.ChoXuLy, row.TrangThai);
+            Assert.Null(row.HanMoi);
+        }
+
+        // Hạn hợp lệ: đơn duyệt xong, hạn mới được ghi trên đơn.
+        var hanMoi = hanM1.AddDays(14);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await gv.PostAsJsonAsync($"/api/v1/don-tu/{don.DonTuId}/xu-ly", new DonTuXuLyRequest(true, null, hanMoi), Json, Ct)).StatusCode);
+        await using var scope2 = factory.CreateScope();
+        var fin = await scope2.ServiceProvider.GetRequiredService<UpmDbContext>().DonTu.AsNoTracking()
+            .Where(x => x.Id == don.DonTuId).Select(x => new { x.TrangThai, x.HanMoi }).SingleAsync(Ct);
+        Assert.Equal(TrangThaiDonTu.DaDuyet, fin.TrangThai);
+        Assert.Equal(hanMoi, fin.HanMoi);
+    }
+
     /// <summary>P2.1b: luồng N bước — GVHD duyệt bước 1 thì đơn sang bước 2 (PĐT), PĐT duyệt bước cuối thì đơn DaDuyet.</summary>
     [Fact]
     public async Task P21b_luong_hai_buoc_GVHD_roi_PDT_duyet_xong_don()

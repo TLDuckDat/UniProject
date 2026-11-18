@@ -3,5 +3,6 @@
 
 export interface DonTuXuLyRequest {
   dongY: boolean;
+  hanMoi?: string | null;
   lyDo?: string | null;
 }

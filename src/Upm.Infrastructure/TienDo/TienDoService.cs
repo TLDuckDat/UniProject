@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Upm.Application.Abstractions;
+using Upm.Application.DonTuTongQuat;
 using Upm.Application.PhanQuyen;
 using Upm.Application.TienDo;
 using Upm.Application.Workflow;
@@ -29,7 +30,8 @@ public sealed class TienDoService(
     IFileStorage files,
     IOptions<TepOptions> tepOptions,
     IPdfRenderer pdf,
-    IScopeFilter scopeFilter) : ITienDoService
+    IScopeFilter scopeFilter,
+    IDonTuTongQuatService donTuTongQuat) : ITienDoService
 {
     private static readonly string[] DinhDangTepCho = [".pdf", ".docx"];
 
@@ -269,64 +271,10 @@ public sealed class TienDoService(
     public async Task DuyetDonAsync(long donTuId, DuyetDonTienDoRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var don = await db.DonTu.Include(x => x.SVTrongDot).SingleOrDefaultAsync(x => x.Id == donTuId
-            && (x.LoaiDon == LoaiDon.GiaHan || x.LoaiDon == LoaiDon.XinDung), ct)
-            ?? throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn tiến độ.");
-        if (don.TrangThai != TrangThaiDonTu.ChoXuLy) throw Loi("UPM_DON_DA_XU_LY", "Đơn đã được xử lý.");
-        var q = await quyen.LayAsync(ct);
-        var laBm = q.CoQuyen(Quyen.PhanCongQuanLy);
-        // Trưởng BM chỉ xử lý đơn của hồ sơ trong phạm vi bộ môn (BA 15.2); ngoài phạm vi coi như không tìm thấy.
-        if (laBm && !await TrongPhamViAsync(don.SVTrongDotId, ct))
-            throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn tiến độ trong phạm vi bộ môn của bạn.");
-        if (don.LoaiDon == LoaiDon.XinDung && !laBm)
-            throw Loi("UPM_PERMISSION_DENIED", "Chỉ Trưởng Bộ môn duyệt đơn xin dừng.");
-        if (don.LoaiDon == LoaiDon.GiaHan && !laBm) await KiemTraLaGvhdAsync(don.SVTrongDotId, ct);
-
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var now = clock.Now.UtcDateTime;
-        if (!request.DongY)
-        {
-            if (string.IsNullOrWhiteSpace(request.LyDo)) throw Loi("UPM_DON_LY_DO_TU_CHOI_BAT_BUOC", "Từ chối đơn phải ghi lý do.");
-            don.TrangThai = TrangThaiDonTu.TuChoi;
-            don.KetQuaXuLy = request.LyDo.Trim();
-            don.NguoiXuLyId = currentUser.TaiKhoanId;
-            don.NgayXuLy = now;
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return;
-        }
-
-        if (don.LoaiDon == LoaiDon.GiaHan)
-        {
-            var hanCu = await HanHienTaiCuaMocChuaNopAsync(don.SVTrongDot, ct);
-            var hanMoi = request.HanMoi ?? throw Loi("UPM_GIA_HAN_THIEU_HAN", "Cần nhập hạn mới khi gia hạn.");
-            var kq = TienDoRules.KiemTraHanGiaHan(hanCu, hanMoi);
-            if (!kq.Dat) throw Loi("UPM_C05_HAN_MOI_KHONG_HOP_LE", kq.LyDo);
-            don.HanMoi = hanMoi;
-            don.KetQuaXuLy = $"Đã gia hạn đến {hanMoi:dd/MM/yyyy}.";
-        }
-        else
-        {
-            var lyDo = string.IsNullOrWhiteSpace(request.LyDo) ? don.NoiDung : request.LyDo.Trim();
-            don.KetQuaXuLy = "Đã duyệt xin dừng; chuyển trạng thái RUT.";
-            await db.SaveChangesAsync(ct);
-            // C04: dừng do đơn đã duyệt – chuyển qua máy trạng thái (T06 cho phép Trưởng BM), có lý do.
-            var hoSo = await db.SVTrongDot.SingleAsync(x => x.Id == don.SVTrongDotId, ct);
-            don.TrangThai = TrangThaiDonTu.DaDuyet;
-            don.NguoiXuLyId = currentUser.TaiKhoanId;
-            don.NgayXuLy = now;
-            await db.SaveChangesAsync(ct);
-            await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
-                MaChuyen: "T06", LyDo: Cat(lyDo, 500)), ct);
-            await tx.CommitAsync(ct);
-            return;
-        }
-
-        don.TrangThai = TrangThaiDonTu.DaDuyet;
-        don.NguoiXuLyId = currentUser.TaiKhoanId;
-        don.NgayXuLy = now;
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        // P2.3: đơn gia hạn (C05) và xin dừng (C04) đi qua khung đơn tổng quát; hiệu lực từng loại ở GiaHanHieuLuc / XinDungHieuLuc.
+        var loai = await db.DonTu.AsNoTracking().Where(x => x.Id == donTuId).Select(x => (LoaiDon?)x.LoaiDon).SingleOrDefaultAsync(ct);
+        if (loai is not (LoaiDon.GiaHan or LoaiDon.XinDung)) throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn tiến độ.");
+        await donTuTongQuat.XuLyAsync(donTuId, new DonTuXuLyRequest(request.DongY, request.LyDo, request.HanMoi), ct);
     }
 
     /// <summary>C03: nghỉ học tạm thời → Phòng ĐT chuyển TAM_DUNG (T05) qua máy trạng thái (điều kiện: SV nghỉ tạm thời).</summary>
@@ -443,19 +391,7 @@ public sealed class TienDoService(
 
     // ================================================================== Tiện ích truy cập & dữ liệu
 
-    private async Task<List<MocTienDo>> LayMocAsync(long dotId, CancellationToken ct)
-    {
-        var mocs = await db.MocTienDo.Where(x => x.DotId == dotId).OrderBy(x => x.MaMoc).ToListAsync(ct);
-        if (mocs.Count == 0)
-        {
-            // Đợt tạo trước khi có tính năng mốc: sinh mặc định một lần.
-            var dot = await db.DotDATN.AsNoTracking().SingleAsync(x => x.Id == dotId, ct);
-            db.MocTienDo.AddRange(DotDATNService.SinhMocMacDinh(dot));
-            await db.SaveChangesAsync(ct);
-            mocs = await db.MocTienDo.Where(x => x.DotId == dotId).OrderBy(x => x.MaMoc).ToListAsync(ct);
-        }
-        return mocs;
-    }
+    private Task<List<MocTienDo>> LayMocAsync(long dotId, CancellationToken ct) => TienDoHan.LayMocAsync(db, dotId, ct);
 
     private async Task KiemTraTruyCapDotAsync(long dotId, CancellationToken ct)
     {
@@ -531,18 +467,6 @@ public sealed class TienDoService(
     private async Task<bool> TrongPhamViAsync(long svTrongDotId, CancellationToken ct) =>
         await (await scopeFilter.LocAsync(db.SVTrongDot.AsNoTracking(), ct: ct)).AnyAsync(x => x.Id == svTrongDotId, ct);
 
-    private async Task<DateOnly> HanHienTaiCuaMocChuaNopAsync(SVTrongDot hoSo, CancellationToken ct)
-    {
-        var mocs = (await LayMocAsync(hoSo.DotId, ct)).Select(m => new MocRow(m.Id, m.MaMoc, m.NgayHan, m.YeuCauToiThieuPct)).ToArray();
-        var bao = await db.BaoCaoTienDo.AsNoTracking().Where(b => b.SVTrongDotId == hoSo.Id)
-            .Select(b => new BaoRow(b.Id, b.SVTrongDotId, b.MocTienDoId, b.NgayNop, b.FileId, b.TyLeHoanThanhPct, b.KetQua, b.DiemTienDo, b.GVHDNhanXet, b.CamKetAI))
-            .ToListAsync(ct);
-        var theo = bao.GroupBy(b => b.MocTienDoId).ToDictionary(g => g.Key, g => g.First());
-        var chuaNop = mocs.Where(m => !theo.ContainsKey(m.Id)).OrderBy(m => m.MaMoc).FirstOrDefault()
-            ?? mocs.OrderBy(m => m.MaMoc).Last();
-        var tinh = TinhHan(mocs, theo.ToDictionary(kv => kv.Key, kv => kv.Value), null);
-        return tinh.Single(t => t.Moc.Id == chuaNop.Id).Han;
-    }
 
     private async Task<LuuTepResult> LuuTepAsync(Stream file, string tenFile, string contentType, CancellationToken ct)
     {

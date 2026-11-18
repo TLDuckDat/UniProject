@@ -481,6 +481,26 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             PhamVi = "CoSo",
                             SoNgayXuLy = 7,
                             VaiTroDuyet = "PhongDaoTao"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            BuocSo = 1,
+                            LoaiDon = "GiaHan",
+                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PhamVi = "HoSoGVHD",
+                            SoNgayXuLy = 7,
+                            VaiTroDuyet = "GVHD"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            BuocSo = 1,
+                            LoaiDon = "XinDung",
+                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PhamVi = "BoMon",
+                            SoNgayXuLy = 7,
+                            VaiTroDuyet = "TruongBoMon"
                         });
                 });
 

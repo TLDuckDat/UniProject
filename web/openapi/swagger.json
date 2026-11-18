@@ -7615,6 +7615,11 @@
           "lyDo": {
             "type": "string",
             "nullable": true
+          },
+          "hanMoi": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "additionalProperties": false
