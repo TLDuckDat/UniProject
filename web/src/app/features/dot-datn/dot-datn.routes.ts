@@ -37,6 +37,11 @@ export const DOT_DATN_ROUTES: Routes = [
     loadComponent: () => import('./xet-tot-nghiep.page').then((m) => m.XetTotNghiepPage),
   },
   {
+    path: ':id/thong-ke',
+    title: 'Thống kê đợt – UPM',
+    loadComponent: () => import('./thong-ke-dot.page').then((m) => m.ThongKeDotPage),
+  },
+  {
     path: ':id/phien-bao-ve',
     title: 'Phiên bảo vệ – UPM',
     loadComponent: () => import('./phien-bao-ve.page').then((m) => m.PhienBaoVePage),

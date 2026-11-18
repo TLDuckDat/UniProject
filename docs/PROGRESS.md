@@ -46,7 +46,7 @@ PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, 
 
 PHẦN 14 – DASHBOARD & BÁO CÁO
 - [x] 14.1 (xong: `GET dot-datn/{id}/thong-ke` (PĐT), các nhóm là GROUP BY phía SQL; chưa có chỉ mục bổ sung, sẽ đo ở 15.3) API thống kê bằng truy vấn tổng hợp phía SQL (không kéo cả bảng về RAM), thêm index nếu cần.
-- [ ] 14.2 Dashboard theo vai trò (ngx-echarts): PĐT/Lãnh đạo Khoa – SV theo nhóm trạng thái, tỉ lệ đủ ĐK giao, hoãn/làm lại, phân bố điểm, HN vs UTC2, theo khoa; Trưởng BM – tải GV (x/quota), SV chậm tiến độ, GVĐD trễ; GV – việc cần làm hôm nay; SV – bước tiếp theo + hạn gần nhất. Thẻ số liệu bấm vào được để lọc danh sách.
+- [~] 14.2 (phiên này: `dot-datn/:id/thong-ke` cho PĐT — thẻ tổng quan (tổng, đạt, hoãn/làm lại, không đủ ĐK), cột theo trạng thái, tròn phân bố điểm chữ, cột theo cơ sở (HN/UTC2) bằng ngx-echarts 21.0.0 (MIT) và echarts 6.0.0 (Apache-2.0), cả hai ghim phiên bản, phát hành trên 2 tuần; `scripts\check-licenses.cmd` đạt (exit 0). Test: `thong-ke-dot.options.spec.ts` (hàm dựng biểu đồ thuần). Chưa có: dashboard cho Lãnh đạo Khoa/Trưởng BM, nhóm theo khoa, tỉ lệ đủ ĐK giao (cần API riêng). Yêu cầu gốc: Dashboard theo vai trò (ngx-echarts): PĐT/Lãnh đạo Khoa – SV theo nhóm trạng thái, tỉ lệ đủ ĐK giao, hoãn/làm lại, phân bố điểm, HN vs UTC2, theo khoa; Trưởng BM – tải GV (x/quota), SV chậm tiến độ, GVĐD trễ; GV – việc cần làm hôm nay; SV – bước tiếp theo + hạn gần nhất. Thẻ số liệu bấm vào được để lọc danh sách.
 - [x] 14.3 (xong backend: `GET api/v1/dot-datn/{id}/bao-cao/{xet-giao|phan-cong|lich-bao-ve|hoan-lam-lai}/xlsx` cho PĐT, phạm vi qua IScopeFilter, dùng chung `XuatExcelService`; test `BaoCaoExcelTests` (4 ca theo loại + quyền/phạm vi). Chưa có nút tải trên giao diện (nợ 13.8).) Báo cáo Excel lọc theo phạm vi quyền: danh sách xét giao kèm lý do; phân công; lịch bảo vệ theo HĐ; bảng điểm đợt; danh sách hoãn/làm lại.
 - [x] 14.4 Test: số liệu dashboard khớp truy vấn đếm trực tiếp trên dữ liệu seed. (xong: `ThongKeTests`, cộng một bộ kiểm tổng; chưa phủ đủ các trạng thái và cơ sở HCM)
 
@@ -608,6 +608,9 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **Nâng Angular 22 + NG-ZORRO 22**: nâng Node.js lên ≥ 22.22.3 (hoặc 24 LTS) rồi `ng update @angular/core@22 @angular/cli@22` và `ng-zorro-antd@22`. Phần 11 bỏ qua vì `node -v` = v22.21.0 < 22.22.3 (xem 11.6a, 11.6b).
 
 ## Nợ kỹ thuật
+- [15.1] Chưa có E2E Playwright (web/e2e): cần tải trình duyệt, dựng API và web, và thêm gói dev (kiểm giấy phép trước). Để phiên sau.
+- [15.3] Chưa đo hiệu năng: chưa seed 5.000 SV/đợt, chưa đo job xét giao/xét bảo vệ (< 2 phút) và trang danh sách (< 1 giây). Để phiên sau.
+- [15.4] Kiểm Linux chưa xanh: 2 file test không khởi động worker trong container chậm (xem BAO-CAO-SANG mục 4).
 - [13.6] Test hậu kiểm G06 chỉ kiểm nhánh CHƯA tốt nghiệp (422) và luật (`LiemChinhRulesTests`). Chưa có test end-to-end hồ sơ đi đến HOAN_TAT rồi mở hậu kiểm, vì cần cả chuỗi T-state sau bảo vệ (nợ test, không phải nợ tính năng).
 - [13.6] Chưa có: đính kèm nhiều tệp (hiện một `FileDinhKemId`); nhắc việc hạn xử lý hồ sơ liêm chính; «chặn bảo vệ» vẫn là lý do K-check (D11) chứ chưa có trạng thái riêng; giao diện (13.8).
 - [13.5] Chưa gắn đối tượng (`QuyetDinhDoiTuong`) qua API: các QĐ giao ĐATN, hội đồng, sửa điểm vẫn được tạo bởi luồng riêng; danh sách tập trung chỉ đọc được, chưa đếm đủ mọi loại đối tượng.
