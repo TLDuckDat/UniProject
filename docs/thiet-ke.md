@@ -737,7 +737,9 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 |  | LoaiQD | enum(GiaoDATN,DieuChinh,ThanhLapHD,SuaDiem,Khac) |
 |  | NguoiKy | nvarchar(100) |
 |  | FileScanId | bigint null |
-|  | DaKhoaDuLieu | bit |
+|  | DaKhoaDuLieu | bit (true khi BAN HÀNH: có số và bản scan, khóa dữ liệu liên quan – P2.1c) |
+|  | TrangThai | enum(Nhap,BanHanh) – mặc định Nhap; dữ liệu cũ là BanHanh (migration QuyetDinhNhapBanHanh) |
+|  | QuyetDinhGocId | bigint null (FK tự tham chiếu): quyết định điều chỉnh trỏ tới quyết định gốc đã ban hành |
 |  | GhiChu | nvarchar(300) |
 
 #### `QuyetDinhDoiTuong`

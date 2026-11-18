@@ -15,6 +15,11 @@ public class QuyetDinh : AuditableEntity
     public string? NguoiKy { get; set; }
     public long? FileScanId { get; set; }
     public bool DaKhoaDuLieu { get; set; }
+    /// <summary>Nháp: sửa tự do (số, ngày, đối tượng). Ban hành: đã gắn số và bản scan, khóa dữ liệu liên quan; sau đó chỉ đổi qua quyết định điều chỉnh (P2.1c).</summary>
+    public TrangThaiQuyetDinh TrangThai { get; set; } = TrangThaiQuyetDinh.Nhap;
+    /// <summary>Quyết định gốc khi đây là quyết định điều chỉnh (null nếu là quyết định gốc).</summary>
+    public long? QuyetDinhGocId { get; set; }
+    public QuyetDinh? QuyetDinhGoc { get; set; }
     public string? GhiChu { get; set; }
 
     public ICollection<QuyetDinhDoiTuong> DoiTuongs { get; set; } = [];

@@ -2424,10 +2424,18 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<long?>("NguoiTaoId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("QuyetDinhGocId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("SoQuyetDinh")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
 
@@ -2436,6 +2444,8 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.HasIndex("NguoiSuaId");
 
                     b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("QuyetDinhGocId");
 
                     b.HasIndex("CoSoId", "SoQuyetDinh")
                         .IsUnique();
@@ -4807,7 +4817,14 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasForeignKey("NguoiTaoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Upm.Domain.Entities.QuyetDinh", "QuyetDinhGoc")
+                        .WithMany()
+                        .HasForeignKey("QuyetDinhGocId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CoSo");
+
+                    b.Navigation("QuyetDinhGoc");
                 });
 
             modelBuilder.Entity("Upm.Domain.Entities.QuyetDinhDoiTuong", b =>

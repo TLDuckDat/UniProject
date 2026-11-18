@@ -137,6 +137,7 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
             NguoiKy = Cat(r.NguoiKy),
             FileScanId = r.FileScanId,
             DaKhoaDuLieu = true,
+            TrangThai = TrangThaiQuyetDinh.BanHanh,
         };
         qd.DoiTuongs.Add(new QuyetDinhDoiTuong { HoiDongId = hd.Id });
         hd.QuyetDinh = qd;
@@ -186,6 +187,7 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
                 LoaiQD = LoaiQuyetDinh.DieuChinh,
                 FileScanId = r.FileScanId,
                 DaKhoaDuLieu = true,
+                TrangThai = TrangThaiQuyetDinh.BanHanh,
                 GhiChu = $"Thay thành viên HĐ {hd.MaHD}: {lyDo}",
             };
             qd.DoiTuongs.Add(new QuyetDinhDoiTuong { HoiDongId = hd.Id });

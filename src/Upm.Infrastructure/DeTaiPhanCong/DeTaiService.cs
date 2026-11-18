@@ -582,6 +582,7 @@ public sealed class DeTaiService(
             NgayKy = ngayKy,
             LoaiQD = LoaiQuyetDinh.DieuChinh,
             DaKhoaDuLieu = true,
+            TrangThai = TrangThaiQuyetDinh.BanHanh,
             GhiChu = $"Điều chỉnh {(don.LoaiDon == LoaiDon.DoiGVHD ? "GVHD" : "đề tài")}: {hoSo.SinhVien.MaSV}.",
         };
         var soQdCu = auditContext.SoQDBatBuoc;

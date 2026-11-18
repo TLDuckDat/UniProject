@@ -76,7 +76,7 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
             <th>Ngày ký</th>
             <th>Người ký</th>
             <th>Đối tượng</th>
-            <th>Khóa dữ liệu</th>
+            <th>Trạng thái</th>
             <th>Bản scan</th>
           </tr>
         </thead>
@@ -89,10 +89,10 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
               <td>{{ qd.nguoiKy ?? '—' }}</td>
               <td>{{ qd.soDoiTuong }}</td>
               <td>
-                @if (qd.daKhoaDuLieu) {
-                  <nz-tag nzColor="gold">Đã khóa</nz-tag>
+                @if (qd.trangThai === 'BanHanh') {
+                  <nz-tag nzColor="gold">Ban hành (đã khóa)</nz-tag>
                 } @else {
-                  <nz-tag>Mở</nz-tag>
+                  <nz-tag>Nháp</nz-tag>
                 }
               </td>
               <td>{{ qd.fileScanId ? 'Có' : '—' }}</td>

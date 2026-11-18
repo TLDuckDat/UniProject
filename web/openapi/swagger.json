@@ -4252,6 +4252,45 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Sửa nháp (số, ngày, loại, người ký, ghi chú). Đã ban hành: 422 UPM_QD_DA_BAN_HANH.",
+        "operationId": "quyetDinhCapNhat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuyetDinhCapNhatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/quyet-dinh/{id}/file-scan": {
@@ -4259,7 +4298,7 @@
         "tags": [
           "QuyetDinh"
         ],
-        "summary": "Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.",
+        "summary": "Gắn hoặc thay bản scan khi quyết định còn là nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.",
         "operationId": "quyetDinhGanFileScan",
         "parameters": [
           {
@@ -4277,6 +4316,79 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/QuyetDinhGanFileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quyet-dinh/{id}/ban-hanh": {
+      "post": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Ban hành: cần số quyết định và bản scan. Khóa dữ liệu liên quan (DaKhoaDuLieu). Thiếu: 422 UPM_QD_CHUA_DU_DE_BAN_HANH.",
+        "operationId": "quyetDinhBanHanh",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quyet-dinh/{id}/dieu-chinh": {
+      "post": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "Quyết định điều chỉnh cho quyết định gốc đã ban hành: tạo nháp loại DieuChinh liên kết tới gốc.",
+        "operationId": "quyetDinhDieuChinh",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuyetDinhDieuChinhRequest"
               }
             }
           }
@@ -9962,6 +10074,35 @@
         },
         "additionalProperties": false
       },
+      "QuyetDinhCapNhatRequest": {
+        "required": [
+          "loaiQD",
+          "ngayKy",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "loaiQD": {
+            "$ref": "#/components/schemas/LoaiQuyetDinh"
+          },
+          "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "QuyetDinhChiTietItem": {
         "required": [
           "doiTuong",
@@ -9977,6 +10118,31 @@
             "items": {
               "$ref": "#/components/schemas/QuyetDinhDoiTuongItem"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhDieuChinhRequest": {
+        "required": [
+          "ngayKy",
+          "soQuyetDinh"
+        ],
+        "type": "object",
+        "properties": {
+          "soQuyetDinh": {
+            "type": "string"
+          },
+          "ngayKy": {
+            "type": "string",
+            "format": "date"
+          },
+          "nguoiKy": {
+            "type": "string",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10116,7 +10282,8 @@
           "loaiQD",
           "ngayKy",
           "soDoiTuong",
-          "soQuyetDinh"
+          "soQuyetDinh",
+          "trangThai"
         ],
         "type": "object",
         "properties": {
@@ -10157,6 +10324,14 @@
           "soDoiTuong": {
             "type": "integer",
             "format": "int32"
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiQuyetDinh"
+          },
+          "quyetDinhGocId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -11611,6 +11786,13 @@
           "ChoDuyet",
           "TrungTuyen",
           "Truot"
+        ],
+        "type": "string"
+      },
+      "TrangThaiQuyetDinh": {
+        "enum": [
+          "Nhap",
+          "BanHanh"
         ],
         "type": "string"
       },

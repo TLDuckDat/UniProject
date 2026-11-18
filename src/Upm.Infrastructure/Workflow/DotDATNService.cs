@@ -512,6 +512,7 @@ public sealed class DotDATNService(
             NguoiKy = string.IsNullOrWhiteSpace(request.NguoiKy) ? null : request.NguoiKy.Trim(),
             // Khóa dữ liệu (CLAUDE.md §5.6): sau QĐ, không xét lại / khiếu nại kết quả giao của các hồ sơ này.
             DaKhoaDuLieu = true,
+            TrangThai = TrangThaiQuyetDinh.BanHanh,
             GhiChu = $"Quyết định giao ĐATN đợt {dot.MaDot}.",
         };
         var oldDecision = auditContext.SoQDBatBuoc;

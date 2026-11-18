@@ -235,8 +235,14 @@ export type { QuyetDinhTao$Params as QuyetDinhTao$Params } from './fn/quyet-dinh
 export { quyetDinhTao as quyetDinhTao } from './fn/quyet-dinh/quyet-dinh-tao';
 export type { QuyetDinhChiTiet$Params as QuyetDinhChiTiet$Params } from './fn/quyet-dinh/quyet-dinh-chi-tiet';
 export { quyetDinhChiTiet as quyetDinhChiTiet } from './fn/quyet-dinh/quyet-dinh-chi-tiet';
+export type { QuyetDinhCapNhat$Params as QuyetDinhCapNhat$Params } from './fn/quyet-dinh/quyet-dinh-cap-nhat';
+export { quyetDinhCapNhat as quyetDinhCapNhat } from './fn/quyet-dinh/quyet-dinh-cap-nhat';
 export type { QuyetDinhGanFileScan$Params as QuyetDinhGanFileScan$Params } from './fn/quyet-dinh/quyet-dinh-gan-file-scan';
 export { quyetDinhGanFileScan as quyetDinhGanFileScan } from './fn/quyet-dinh/quyet-dinh-gan-file-scan';
+export type { QuyetDinhBanHanh$Params as QuyetDinhBanHanh$Params } from './fn/quyet-dinh/quyet-dinh-ban-hanh';
+export { quyetDinhBanHanh as quyetDinhBanHanh } from './fn/quyet-dinh/quyet-dinh-ban-hanh';
+export type { QuyetDinhDieuChinh$Params as QuyetDinhDieuChinh$Params } from './fn/quyet-dinh/quyet-dinh-dieu-chinh';
+export { quyetDinhDieuChinh as quyetDinhDieuChinh } from './fn/quyet-dinh/quyet-dinh-dieu-chinh';
 export type { ApiV1RuleSetGet$Params as ApiV1RuleSetGet$Params } from './fn/rule-set/api-v-1-rule-set-get';
 export { apiV1RuleSetGet as apiV1RuleSetGet } from './fn/rule-set/api-v-1-rule-set-get';
 export type { ApiV1RuleSetPost$Params as ApiV1RuleSetPost$Params } from './fn/rule-set/api-v-1-rule-set-post';

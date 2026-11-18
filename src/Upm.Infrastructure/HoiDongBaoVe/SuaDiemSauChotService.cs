@@ -47,6 +47,7 @@ public sealed class SuaDiemSauChotService(UpmDbContext db, IScopeFilter scope) :
             NgayKy = r.NgayKy,
             LoaiQD = LoaiQuyetDinh.SuaDiem,
             DaKhoaDuLieu = true,
+            TrangThai = TrangThaiQuyetDinh.BanHanh,
             GhiChu = r.LyDo.Trim(),
         };
         db.QuyetDinh.Add(qd);

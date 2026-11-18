@@ -16,6 +16,7 @@ internal sealed class QuyetDinhConfiguration : IEntityTypeConfiguration<QuyetDin
         b.Property(x => x.GhiChu).Str(300);
         b.HasFk(x => x.CoSo, x => x.CoSoId);
         b.HasIndex(x => new { x.CoSoId, x.SoQuyetDinh }).IsUnique();
+        b.HasFk(x => x.QuyetDinhGoc, x => x.QuyetDinhGocId);
     }
 }
 

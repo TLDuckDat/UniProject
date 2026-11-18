@@ -55,3 +55,8 @@ export function ngayHomNay(d: Date = new Date()): string {
 export function coQuaHan(han: string | null | undefined, homNay: string): boolean {
   return !!han && han < homNay;
 }
+
+/** Nhãn trạng thái quyết định (P2.1c): nháp sửa tự do, ban hành đã khóa dữ liệu liên quan. */
+export function tenTrangThaiQuyetDinh(trangThai: 'Nhap' | 'BanHanh'): string {
+  return trangThai === 'BanHanh' ? 'Ban hành' : 'Nháp';
+}

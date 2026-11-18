@@ -72,6 +72,9 @@ public enum VaiTroDuyetDon { GVHD, TruongBoMon, PhongDaoTao }
 /// <summary>Phạm vi dữ liệu của người duyệt ở một bước (P2.1b): cơ sở, bộ môn, hoặc hồ sơ mà người đó là GVHD.</summary>
 public enum PhamViDuyet { CoSo, BoMon, HoSoGVHD }
 
+/// <summary>Trạng thái quyết định (P2.1c): Nháp sửa tự do; Ban hành đã gắn số + bản scan và khóa dữ liệu liên quan.</summary>
+public enum TrangThaiQuyetDinh { Nhap, BanHanh }
+
 /// <summary>Trạng thái hồ sơ liêm chính (Phần 13.6): đang xử lý hoặc đã kết luận.</summary>
 public enum TrangThaiLiemChinh { DangXuLy, DaKetLuan }
 

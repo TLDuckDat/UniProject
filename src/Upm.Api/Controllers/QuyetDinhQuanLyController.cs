@@ -30,9 +30,26 @@ public sealed class QuyetDinhQuanLyController(IQuyetDinhQuanLyService service) :
     [CoQuyen(Quyen.DotQuanLy)]
     public Task<QuyetDinhItem> Tao([FromBody] QuyetDinhTaoRequest request, CancellationToken ct) => service.TaoAsync(request, ct);
 
-    /// <summary>Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.</summary>
+    /// <summary>Gắn hoặc thay bản scan khi quyết định còn là nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
     [HttpPut("{id:long}/file-scan", Name = "quyetDinhGanFileScan")]
     [CoQuyen(Quyen.DotQuanLy)]
     public Task<QuyetDinhItem> GanFileScan(long id, [FromBody] QuyetDinhGanFileRequest request, CancellationToken ct) =>
         service.GanFileScanAsync(id, request.FileId, ct);
+
+    /// <summary>Sửa nháp (số, ngày, loại, người ký, ghi chú). Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    [HttpPut("{id:long}", Name = "quyetDinhCapNhat")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhItem> CapNhat(long id, [FromBody] QuyetDinhCapNhatRequest request, CancellationToken ct) =>
+        service.CapNhatAsync(id, request, ct);
+
+    /// <summary>Ban hành: cần số quyết định và bản scan. Khóa dữ liệu liên quan (DaKhoaDuLieu). Thiếu: 422 UPM_QD_CHUA_DU_DE_BAN_HANH.</summary>
+    [HttpPost("{id:long}/ban-hanh", Name = "quyetDinhBanHanh")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhItem> BanHanh(long id, CancellationToken ct) => service.BanHanhAsync(id, ct);
+
+    /// <summary>Quyết định điều chỉnh cho quyết định gốc đã ban hành: tạo nháp loại DieuChinh liên kết tới gốc.</summary>
+    [HttpPost("{id:long}/dieu-chinh", Name = "quyetDinhDieuChinh")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhItem> DieuChinh(long id, [FromBody] QuyetDinhDieuChinhRequest request, CancellationToken ct) =>
+        service.DieuChinhAsync(id, request, ct);
 }

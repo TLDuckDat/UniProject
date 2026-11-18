@@ -10,11 +10,17 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { quyetDinhBanHanh } from '../fn/quyet-dinh/quyet-dinh-ban-hanh';
+import { QuyetDinhBanHanh$Params } from '../fn/quyet-dinh/quyet-dinh-ban-hanh';
+import { quyetDinhCapNhat } from '../fn/quyet-dinh/quyet-dinh-cap-nhat';
+import { QuyetDinhCapNhat$Params } from '../fn/quyet-dinh/quyet-dinh-cap-nhat';
 import { quyetDinhChiTiet } from '../fn/quyet-dinh/quyet-dinh-chi-tiet';
 import { QuyetDinhChiTiet$Params } from '../fn/quyet-dinh/quyet-dinh-chi-tiet';
 import { QuyetDinhChiTietItem } from '../models/quyet-dinh-chi-tiet-item';
 import { quyetDinhDanhSach } from '../fn/quyet-dinh/quyet-dinh-danh-sach';
 import { QuyetDinhDanhSach$Params } from '../fn/quyet-dinh/quyet-dinh-danh-sach';
+import { quyetDinhDieuChinh } from '../fn/quyet-dinh/quyet-dinh-dieu-chinh';
+import { QuyetDinhDieuChinh$Params } from '../fn/quyet-dinh/quyet-dinh-dieu-chinh';
 import { quyetDinhGanFileScan } from '../fn/quyet-dinh/quyet-dinh-gan-file-scan';
 import { QuyetDinhGanFileScan$Params } from '../fn/quyet-dinh/quyet-dinh-gan-file-scan';
 import { QuyetDinhItem } from '../models/quyet-dinh-item';
@@ -133,11 +139,46 @@ export class QuyetDinhService extends BaseService {
     );
   }
 
+  /** Path part for operation `quyetDinhCapNhat()` */
+  static readonly QuyetDinhCapNhatPath = '/api/v1/quyet-dinh/{id}';
+
+  /**
+   * Sửa nháp (số, ngày, loại, người ký, ghi chú). Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyetDinhCapNhat()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhCapNhat$Response(params: QuyetDinhCapNhat$Params, context?: HttpContext): Observable<StrictHttpResponse<QuyetDinhItem>> {
+    const obs = quyetDinhCapNhat(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Sửa nháp (số, ngày, loại, người ký, ghi chú). Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyetDinhCapNhat$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhCapNhat(params: QuyetDinhCapNhat$Params, context?: HttpContext): Observable<QuyetDinhItem> {
+    const resp = this.quyetDinhCapNhat$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<QuyetDinhItem>): QuyetDinhItem => r.body)
+    );
+  }
+
   /** Path part for operation `quyetDinhGanFileScan()` */
   static readonly QuyetDinhGanFileScanPath = '/api/v1/quyet-dinh/{id}/file-scan';
 
   /**
-   * Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.
+   * Gắn hoặc thay bản scan khi quyết định còn là nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
    *
    *
    *
@@ -152,7 +193,7 @@ export class QuyetDinhService extends BaseService {
   }
 
   /**
-   * Gắn bản scan (tệp đã tải lên) cho quyết định; chỉ một lần. Đã có scan: 422 UPM_QD_DA_CO_SCAN.
+   * Gắn hoặc thay bản scan khi quyết định còn là nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
    *
    *
    *
@@ -163,6 +204,76 @@ export class QuyetDinhService extends BaseService {
    */
   quyetDinhGanFileScan(params: QuyetDinhGanFileScan$Params, context?: HttpContext): Observable<QuyetDinhItem> {
     const resp = this.quyetDinhGanFileScan$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<QuyetDinhItem>): QuyetDinhItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyetDinhBanHanh()` */
+  static readonly QuyetDinhBanHanhPath = '/api/v1/quyet-dinh/{id}/ban-hanh';
+
+  /**
+   * Ban hành: cần số quyết định và bản scan. Khóa dữ liệu liên quan (DaKhoaDuLieu). Thiếu: 422 UPM_QD_CHUA_DU_DE_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyetDinhBanHanh()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyetDinhBanHanh$Response(params: QuyetDinhBanHanh$Params, context?: HttpContext): Observable<StrictHttpResponse<QuyetDinhItem>> {
+    const obs = quyetDinhBanHanh(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Ban hành: cần số quyết định và bản scan. Khóa dữ liệu liên quan (DaKhoaDuLieu). Thiếu: 422 UPM_QD_CHUA_DU_DE_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyetDinhBanHanh$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyetDinhBanHanh(params: QuyetDinhBanHanh$Params, context?: HttpContext): Observable<QuyetDinhItem> {
+    const resp = this.quyetDinhBanHanh$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<QuyetDinhItem>): QuyetDinhItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyetDinhDieuChinh()` */
+  static readonly QuyetDinhDieuChinhPath = '/api/v1/quyet-dinh/{id}/dieu-chinh';
+
+  /**
+   * Quyết định điều chỉnh cho quyết định gốc đã ban hành: tạo nháp loại DieuChinh liên kết tới gốc.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyetDinhDieuChinh()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhDieuChinh$Response(params: QuyetDinhDieuChinh$Params, context?: HttpContext): Observable<StrictHttpResponse<QuyetDinhItem>> {
+    const obs = quyetDinhDieuChinh(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Quyết định điều chỉnh cho quyết định gốc đã ban hành: tạo nháp loại DieuChinh liên kết tới gốc.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyetDinhDieuChinh$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhDieuChinh(params: QuyetDinhDieuChinh$Params, context?: HttpContext): Observable<QuyetDinhItem> {
+    const resp = this.quyetDinhDieuChinh$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<QuyetDinhItem>): QuyetDinhItem => r.body)
     );

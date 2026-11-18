@@ -6,18 +6,21 @@ using Upm.Application.QuyetDinhQuanLy;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
 using Upm.Domain.Enums;
+using Upm.Domain.Rules;
 using Upm.Infrastructure.Persistence;
 
 namespace Upm.Infrastructure.QuyetDinhQuanLy;
 
 /// <summary>
-/// Quản lý tập trung quyết định (Phần 13.5). Phạm vi theo cơ sở (CLAUDE.md §5.8: QuyetDinh có CoSoId, qua IScopeFilter);
-/// ngoài phạm vi coi như không tìm thấy. Quyết định tạo ở đây đã gắn số → DaKhoaDuLieu = true (§5.6).
+/// Quản lý tập trung quyết định (Phần 13.5, P2.1c). Phạm vi theo cơ sở (CLAUDE.md §5.8: QuyetDinh có CoSoId, qua IScopeFilter);
+/// ngoài phạm vi coi như không tìm thấy. Nháp sửa tự do; Ban hành (số + bản scan) đặt DaKhoaDuLieu = true (§5.6);
+/// đã ban hành thì chỉ đổi qua quyết định điều chỉnh (liên kết QuyetDinhGocId).
 /// </summary>
 public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen, IScopeFilter scope) : IQuyetDinhQuanLyService
 {
     private static readonly Expression<Func<QuyetDinh, QuyetDinhItem>> ChieuItem = x => new QuyetDinhItem(
-        x.Id, x.CoSoId, x.SoQuyetDinh, x.NgayKy, x.LoaiQD, x.NguoiKy, x.FileScanId, x.DaKhoaDuLieu, x.GhiChu, x.DoiTuongs.Count);
+        x.Id, x.CoSoId, x.SoQuyetDinh, x.NgayKy, x.LoaiQD, x.NguoiKy, x.FileScanId, x.DaKhoaDuLieu, x.GhiChu, x.DoiTuongs.Count,
+        x.TrangThai, x.QuyetDinhGocId);
 
     public async Task<PagedResult<QuyetDinhItem>> DanhSachAsync(LoaiQuyetDinh? loai, int page, int pageSize, CancellationToken ct = default)
     {
@@ -49,16 +52,14 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
         return new QuyetDinhChiTietItem(qd, doiTuong);
     }
 
+    /// <summary>Tạo NHÁP (chưa khóa dữ liệu). Bản scan có thể gắn ngay hoặc gắn sau.</summary>
     public async Task<QuyetDinhItem> TaoAsync(QuyetDinhTaoRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var q = await quyen.LayAsync(ct);
         if (!q.CoSoDuocPhep.Contains(request.CoSoId))
             throw Loi("UPM_PERMISSION_DENIED", "Chỉ tạo quyết định cho cơ sở của bạn.");
-        var soQd = (request.SoQuyetDinh ?? string.Empty).Trim();
-        if (soQd.Length is 0 or > 50) throw Loi("UPM_QD_SO_KHONG_HOP_LE", "Số quyết định từ 1 đến 50 ký tự.");
-        if (await db.QuyetDinh.AnyAsync(x => x.CoSoId == request.CoSoId && x.SoQuyetDinh == soQd, ct))
-            throw Loi("UPM_QD_TRUNG_SO", "Số quyết định đã tồn tại trong cơ sở này.");
+        var soQd = await KiemSoQuyetDinhAsync(request.CoSoId, request.SoQuyetDinh, null, ct);
         if (request.FileScanId is { } fileId) await KiemTraTepAsync(fileId, ct);
 
         var entity = new QuyetDinh
@@ -69,7 +70,8 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
             LoaiQD = request.LoaiQD,
             NguoiKy = Cat(request.NguoiKy?.Trim(), 100),
             FileScanId = request.FileScanId,
-            DaKhoaDuLieu = true,
+            DaKhoaDuLieu = false,
+            TrangThai = TrangThaiQuyetDinh.Nhap,
             GhiChu = Cat(request.GhiChu?.Trim(), 300),
         };
         db.QuyetDinh.Add(entity);
@@ -77,16 +79,86 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
         return (await ChiTietAsync(entity.Id, ct)).QuyetDinh;
     }
 
+    /// <summary>Sửa nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH (thay đổi qua quyết định điều chỉnh).</summary>
+    public async Task<QuyetDinhItem> CapNhatAsync(long id, QuyetDinhCapNhatRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var qd = await TaiTrongPhamViAsync(id, ct);
+        if (!QuyetDinhRules.CoTheSua(qd.TrangThai)) throw Loi("UPM_QD_DA_BAN_HANH", DaBanHanhMsg);
+        qd.SoQuyetDinh = await KiemSoQuyetDinhAsync(qd.CoSoId, request.SoQuyetDinh, qd.Id, ct);
+        qd.NgayKy = request.NgayKy;
+        qd.LoaiQD = request.LoaiQD;
+        qd.NguoiKy = Cat(request.NguoiKy?.Trim(), 100);
+        qd.GhiChu = Cat(request.GhiChu?.Trim(), 300);
+        await db.SaveChangesAsync(ct);
+        return (await ChiTietAsync(id, ct)).QuyetDinh;
+    }
+
+    /// <summary>Gắn hoặc thay bản scan khi còn là nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
     public async Task<QuyetDinhItem> GanFileScanAsync(long id, long fileId, CancellationToken ct = default)
     {
-        var qd = await (await scope.LocAsync(db.QuyetDinh, ct: ct)).SingleOrDefaultAsync(x => x.Id == id, ct)
-            ?? throw Loi("UPM_QD_NOT_FOUND", "Không tìm thấy quyết định trong phạm vi được phép.");
-        if (qd.FileScanId is not null)
-            throw Loi("UPM_QD_DA_CO_SCAN", "Quyết định đã có bản scan; không thay đổi tại đây (sửa sau chốt cần quy trình riêng).");
+        var qd = await TaiTrongPhamViAsync(id, ct);
+        if (!QuyetDinhRules.CoTheSua(qd.TrangThai)) throw Loi("UPM_QD_DA_BAN_HANH", DaBanHanhMsg);
         await KiemTraTepAsync(fileId, ct);
         qd.FileScanId = fileId;
         await db.SaveChangesAsync(ct);
         return (await ChiTietAsync(id, ct)).QuyetDinh;
+    }
+
+    /// <summary>
+    /// Ban hành: cần nháp, có số quyết định và bản scan. Khi đó DaKhoaDuLieu = true và dữ liệu liên quan bị khóa (§5.6).
+    /// </summary>
+    public async Task<QuyetDinhItem> BanHanhAsync(long id, CancellationToken ct = default)
+    {
+        var qd = await TaiTrongPhamViAsync(id, ct);
+        if (!QuyetDinhRules.CoTheSua(qd.TrangThai)) throw Loi("UPM_QD_DA_BAN_HANH", DaBanHanhMsg);
+        if (!QuyetDinhRules.CoTheBanHanh(qd.TrangThai, qd.SoQuyetDinh, qd.FileScanId))
+            throw Loi("UPM_QD_CHUA_DU_DE_BAN_HANH", "Ban hành cần số quyết định và bản scan đã tải lên.");
+        qd.TrangThai = TrangThaiQuyetDinh.BanHanh;
+        qd.DaKhoaDuLieu = true;
+        await db.SaveChangesAsync(ct);
+        return (await ChiTietAsync(id, ct)).QuyetDinh;
+    }
+
+    /// <summary>Quyết định điều chỉnh cho quyết định gốc đã ban hành: tạo nháp loại DieuChinh liên kết tới gốc.</summary>
+    public async Task<QuyetDinhItem> DieuChinhAsync(long idGoc, QuyetDinhDieuChinhRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var goc = await TaiTrongPhamViAsync(idGoc, ct);
+        if (!QuyetDinhRules.CoTheDieuChinh(goc.TrangThai))
+            throw Loi("UPM_QD_GOC_CHUA_BAN_HANH", "Chỉ lập quyết định điều chỉnh cho quyết định đã ban hành.");
+        var soQd = await KiemSoQuyetDinhAsync(goc.CoSoId, request.SoQuyetDinh, null, ct);
+        var entity = new QuyetDinh
+        {
+            CoSoId = goc.CoSoId,
+            SoQuyetDinh = soQd,
+            NgayKy = request.NgayKy,
+            LoaiQD = LoaiQuyetDinh.DieuChinh,
+            NguoiKy = Cat(request.NguoiKy?.Trim(), 100),
+            DaKhoaDuLieu = false,
+            TrangThai = TrangThaiQuyetDinh.Nhap,
+            QuyetDinhGocId = goc.Id,
+            GhiChu = Cat(request.GhiChu?.Trim(), 300),
+        };
+        db.QuyetDinh.Add(entity);
+        await db.SaveChangesAsync(ct);
+        return (await ChiTietAsync(entity.Id, ct)).QuyetDinh;
+    }
+
+    /// <summary>Quyết định trong phạm vi quyền (IScopeFilter theo cơ sở); ngoài phạm vi: 422 UPM_QD_NOT_FOUND.</summary>
+    private async Task<QuyetDinh> TaiTrongPhamViAsync(long id, CancellationToken ct) =>
+        await (await scope.LocAsync(db.QuyetDinh, ct: ct)).SingleOrDefaultAsync(x => x.Id == id, ct)
+        ?? throw Loi("UPM_QD_NOT_FOUND", "Không tìm thấy quyết định trong phạm vi được phép.");
+
+    /// <summary>Số quyết định: 1–50 ký tự, không trùng trong cơ sở (trừ chính quyết định đang sửa).</summary>
+    private async Task<string> KiemSoQuyetDinhAsync(long coSoId, string? so, long? boQua, CancellationToken ct)
+    {
+        var soQd = (so ?? string.Empty).Trim();
+        if (soQd.Length is 0 or > 50) throw Loi("UPM_QD_SO_KHONG_HOP_LE", "Số quyết định từ 1 đến 50 ký tự.");
+        var trung = db.QuyetDinh.Where(x => x.CoSoId == coSoId && x.SoQuyetDinh == soQd);
+        if (boQua is { } bq) trung = trung.Where(x => x.Id != bq);
+        if (await trung.AnyAsync(ct)) throw Loi("UPM_QD_TRUNG_SO", "Số quyết định đã tồn tại trong cơ sở này.");
+        return soQd;
     }
 
     private async Task KiemTraTepAsync(long fileId, CancellationToken ct)
@@ -94,6 +166,8 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
         if (!await db.TepDinhKem.AnyAsync(x => x.Id == fileId, ct))
             throw Loi("UPM_QD_FILE_KHONG_TON_TAI", "Không tìm thấy tệp scan đã tải lên.");
     }
+
+    private const string DaBanHanhMsg = "Quyết định đã ban hành; chỉ thay đổi qua quyết định điều chỉnh.";
 
     private static string? Cat(string? value, int max) =>
         string.IsNullOrEmpty(value) ? null : value.Length <= max ? value : value[..(max - 1)] + "…";
