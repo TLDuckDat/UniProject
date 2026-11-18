@@ -171,6 +171,18 @@ export type { LichBaoVeNopMinhChung$Params as LichBaoVeNopMinhChung$Params } fro
 export { lichBaoVeNopMinhChung as lichBaoVeNopMinhChung } from './fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
 export type { LichBaoVeDuyetMinhChung$Params as LichBaoVeDuyetMinhChung$Params } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 export { lichBaoVeDuyetMinhChung as lichBaoVeDuyetMinhChung } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
+export type { LiemChinhDanhSach$Params as LiemChinhDanhSach$Params } from './fn/liem-chinh/liem-chinh-danh-sach';
+export { liemChinhDanhSach as liemChinhDanhSach } from './fn/liem-chinh/liem-chinh-danh-sach';
+export type { LiemChinhChiTiet$Params as LiemChinhChiTiet$Params } from './fn/liem-chinh/liem-chinh-chi-tiet';
+export { liemChinhChiTiet as liemChinhChiTiet } from './fn/liem-chinh/liem-chinh-chi-tiet';
+export type { LiemChinhGhiNhan$Params as LiemChinhGhiNhan$Params } from './fn/liem-chinh/liem-chinh-ghi-nhan';
+export { liemChinhGhiNhan as liemChinhGhiNhan } from './fn/liem-chinh/liem-chinh-ghi-nhan';
+export type { LiemChinhKetLuan$Params as LiemChinhKetLuan$Params } from './fn/liem-chinh/liem-chinh-ket-luan';
+export { liemChinhKetLuan as liemChinhKetLuan } from './fn/liem-chinh/liem-chinh-ket-luan';
+export type { LiemChinhDinhKem$Params as LiemChinhDinhKem$Params } from './fn/liem-chinh/liem-chinh-dinh-kem';
+export { liemChinhDinhKem as liemChinhDinhKem } from './fn/liem-chinh/liem-chinh-dinh-kem';
+export type { LiemChinhMoHauKiem$Params as LiemChinhMoHauKiem$Params } from './fn/liem-chinh/liem-chinh-mo-hau-kiem';
+export { liemChinhMoHauKiem as liemChinhMoHauKiem } from './fn/liem-chinh/liem-chinh-mo-hau-kiem';
 export type { PhongBaoVeDanhSach$Params as PhongBaoVeDanhSach$Params } from './fn/phong-bao-ve/phong-bao-ve-danh-sach';
 export { phongBaoVeDanhSach as phongBaoVeDanhSach } from './fn/phong-bao-ve/phong-bao-ve-danh-sach';
 export type { PhongBaoVeTao$Params as PhongBaoVeTao$Params } from './fn/phong-bao-ve/phong-bao-ve-tao';

@@ -105,6 +105,7 @@ public sealed class ScopeFilter(IQuyenHienTai quyen, UpmDbContext db) : IScopeFi
         [typeof(MocTienDo)] = S<MocTienDo>(x => x.Dot.CoSoId),
         [typeof(PhanCong)] = S<PhanCong>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),
         [typeof(DonTu)] = S<DonTu>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),
+        [typeof(HoSoLiemChinh)] = S<HoSoLiemChinh>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),
         [typeof(PhienBanQuyen)] = S<PhienBanQuyen>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),
         [typeof(BaoCaoTienDo)] = S<BaoCaoTienDo>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),
         [typeof(DiemDATN)] = S<DiemDATN>(x => x.SVTrongDot.CoSoId, x => x.SVTrongDot.CTDT.KhoaId),

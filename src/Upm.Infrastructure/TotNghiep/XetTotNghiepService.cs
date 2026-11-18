@@ -66,6 +66,11 @@ public sealed class XetTotNghiepService(UpmDbContext db, IScopeFilter scope) : I
             .ToDictionary(g => g.Key, g => g.Select(x => new KyLuat(
                 Enum.TryParse<MucKyLuat>(x.MucKyLuat, true, out var muc) ? muc : MucKyLuat.KhienTrach,
                 x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu)).ToList());
+        // D11/Phần 13.6: hồ sơ có kết luận vi phạm liêm chính (chỉ tác động khi RuleSet bật HaHangKhiViPhamLiemChinh).
+        var viPhamLiemChinh = (await db.HoSoLiemChinh.AsNoTracking()
+            .Where(x => svIds.Contains(x.SVTrongDotId) && x.CoViPham == true)
+            .Select(x => x.SVTrongDotId)
+            .ToListAsync(ct)).ToHashSet();
 
         var ketQua = new List<DuKienTotNghiepItem>();
         foreach (var sv in svs.OrderBy(x => x.MaSV))
@@ -90,7 +95,7 @@ public sealed class XetTotNghiepService(UpmDbContext db, IScopeFilter scope) : I
             var canCuGoiY = new List<string>();
             if (sv.TongTCYeuCau > 0)
             {
-                var hh = XetTotNghiep.HaHang(new HoSoXetHaHang(xepLoai, tcLai, sv.TongTCYeuCau, dsKyLuat), ts);
+                var hh = XetTotNghiep.HaHang(new HoSoXetHaHang(xepLoai, tcLai, sv.TongTCYeuCau, dsKyLuat, viPhamLiemChinh.Contains(sv.Id)), ts);
                 xepLoaiGoiY = hh.XepLoaiSauXet;
                 canCuGoiY.AddRange(hh.CanCu);
             }

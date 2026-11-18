@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Upm.Api.IntegrationTests.Infrastructure;
 using Upm.Application.Common;
 using Upm.Application.DeTaiPhanCong;
+using Upm.Application.LiemChinh;
 using Upm.Application.QuyenDocDuyet;
 using Upm.Application.TienDo;
 using Upm.Application.Workflow;
@@ -153,6 +154,115 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
             var res = await (await Login(tk)).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct);
             Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task D11_vuot_nguong_dao_van_mo_ho_so_liem_chinh_mot_lan_roi_PDT_ghi_nhan_va_ket_luan()
+    {
+        var (tsId, batGoc) = await BatDaoVanAsync("65HN005");
+        try
+        {
+            await ChayD11Async();
+        }
+        finally
+        {
+            await KhoiPhucDaoVanAsync(tsId, batGoc);
+        }
+    }
+
+    /// <summary>Bật kiểm đạo văn cho khoa × CTDT của SV (dữ liệu dùng chung) để nhập tay được; trả về bản ghi và giá trị gốc.</summary>
+    private async Task<(long Id, bool BatGoc)> BatDaoVanAsync(string maSV)
+    {
+        var ctdtId = await CtdtIdAsync(maSV);
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var ct = await db.ChuongTrinhDaoTao.AsNoTracking().Where(x => x.Id == ctdtId).Select(x => new { x.KhoaId, x.ChuongTrinh }).SingleAsync(Ct);
+        var ts = await db.ThamSoDaoVan.SingleAsync(x => x.KhoaId == ct.KhoaId && x.ChuongTrinh == ct.ChuongTrinh, Ct);
+        var goc = ts.Bat;
+        ts.Bat = true;
+        await db.SaveChangesAsync(Ct);
+        return (ts.Id, goc);
+    }
+
+    private async Task KhoiPhucDaoVanAsync(long id, bool batGoc)
+    {
+        await using var scope = factory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+        var ts = await db.ThamSoDaoVan.SingleAsync(x => x.Id == id, Ct);
+        ts.Bat = batGoc;
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task ChayD11Async()
+    {
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen d11");
+
+        // Tỉ lệ trùng 99% luôn vượt ngưỡng (20–25%) → mở hồ sơ liêm chính tự động.
+        var kq = await Doc<KiemTraDaoVanItem>(await pdt.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
+            new NhapTayDaoVanRequest("Turnitin (khoa)", 99m), Json, Ct));
+        Assert.True(kq.VuotNguong);
+
+        var dangMo = await Doc<PagedResult<HoSoLiemChinhItem>>(await pdt.GetAsync("/api/v1/liem-chinh?trangThai=DangXuLy&pageSize=100", Ct));
+        var hs = Assert.Single(dangMo.Items, x => x.SVTrongDotId == hoSo);
+        Assert.Contains("D11", hs.LyDoMo);
+
+        // Vượt ngưỡng lần nữa khi còn hồ sơ đang xử lý: không mở thêm hồ sơ.
+        await pdt.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay", new NhapTayDaoVanRequest("Turnitin (khoa)", 99m), Json, Ct);
+        var sauLanNuaDangMo = await Doc<PagedResult<HoSoLiemChinhItem>>(await pdt.GetAsync("/api/v1/liem-chinh?trangThai=DangXuLy&pageSize=100", Ct));
+        Assert.Single(sauLanNuaDangMo.Items, x => x.SVTrongDotId == hoSo);
+
+        var ghiNhan = await Doc<HoSoLiemChinhItem>(await pdt.PostAsJsonAsync($"/api/v1/liem-chinh/{hs.Id}/ghi-nhan",
+            new LiemChinhGhiNhanRequest("Đã đối chiếu nguồn trùng."), Json, Ct));
+        Assert.Equal("Đã đối chiếu nguồn trùng.", ghiNhan.GhiNhan);
+
+        var ketLuan = await Doc<HoSoLiemChinhItem>(await pdt.PostAsJsonAsync($"/api/v1/liem-chinh/{hs.Id}/ket-luan",
+            new LiemChinhKetLuanRequest(true, "Vi phạm liêm chính học thuật."), Json, Ct));
+        Assert.Equal(TrangThaiLiemChinh.DaKetLuan, ketLuan.TrangThai);
+        Assert.True(ketLuan.CoViPham);
+        await AssertLoiAsync(await pdt.PostAsJsonAsync($"/api/v1/liem-chinh/{hs.Id}/ket-luan",
+            new LiemChinhKetLuanRequest(false, "Đổi ý."), Json, Ct), "UPM_LIEM_CHINH_DA_KET_LUAN");
+
+        // G06 chỉ mở sau tốt nghiệp: hồ sơ chưa tốt nghiệp bị chặn.
+        await AssertLoiAsync(await pdt.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/mo-hau-kiem",
+            new LiemChinhMoHauKiemRequest("Hậu kiểm thử."), Json, Ct), "UPM_LIEM_CHINH_CHUA_TOT_NGHIEP");
+
+        // Chi tiết kèm mọi phiên bản quyển theo băm SHA-256 (64 ký tự hex).
+        var chiTiet = await Doc<HoSoLiemChinhChiTietItem>(await pdt.GetAsync($"/api/v1/liem-chinh/{hs.Id}", Ct));
+        Assert.NotEmpty(chiTiet.PhienBan);
+        Assert.All(chiTiet.PhienBan, pb => Assert.Equal(64, pb.HashSHA256.Length));
+    }
+
+    [Fact]
+    public async Task Liem_chinh_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay()
+    {
+        var (tsId, batGoc) = await BatDaoVanAsync("65HN005");
+        try
+        {
+            await ChayLiemChinhNgoaiPhamViAsync();
+        }
+        finally
+        {
+            await KhoiPhucDaoVanAsync(tsId, batGoc);
+        }
+    }
+
+    private async Task ChayLiemChinhNgoaiPhamViAsync()
+    {
+        var pdtHn = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdtHn, Today(-1));
+        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "65HN005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen liem chinh ngoai pham vi");
+        await pdtHn.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay", new NhapTayDaoVanRequest("Turnitin (khoa)", 99m), Json, Ct);
+        var dangMo = await Doc<PagedResult<HoSoLiemChinhItem>>(await pdtHn.GetAsync("/api/v1/liem-chinh?trangThai=DangXuLy&pageSize=100", Ct));
+        var hs = Assert.Single(dangMo.Items, x => x.SVTrongDotId == hoSo);
+
+        var pdtHcm = await Login("pdt.hcm");
+        await AssertLoiAsync(await pdtHcm.GetAsync($"/api/v1/liem-chinh/{hs.Id}", Ct), "UPM_LIEM_CHINH_NOT_FOUND");
+        await AssertLoiAsync(await pdtHcm.PostAsJsonAsync($"/api/v1/liem-chinh/{hs.Id}/ghi-nhan",
+            new LiemChinhGhiNhanRequest("Không được ghi."), Json, Ct), "UPM_LIEM_CHINH_NOT_FOUND");
     }
 
     [Fact]

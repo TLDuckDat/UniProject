@@ -69,6 +69,9 @@ public enum LoaiDon { DoiDeTai, DoiGVHD, GiaHan, HoanBaoVe, VangBaoVe, XinDung, 
 /// <summary>Vai trò được cấu hình duyệt một loại đơn (Phần 13.4); phạm vi kiểm riêng qua IScopeFilter.</summary>
 public enum VaiTroDuyetDon { GVHD, TruongBoMon, PhongDaoTao }
 
+/// <summary>Trạng thái hồ sơ liêm chính (Phần 13.6): đang xử lý hoặc đã kết luận.</summary>
+public enum TrangThaiLiemChinh { DangXuLy, DaKetLuan }
+
 public enum TrangThaiDonTu { ChoXuLy, DaDuyet, TuChoi }
 
 public enum HanhDongAudit { Insert, Update, Delete, Transition }

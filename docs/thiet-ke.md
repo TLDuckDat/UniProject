@@ -780,6 +780,26 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 
 Dữ liệu seed: TamDung → PhongDaoTao, 7 ngày (quyết định tạm, chờ BA xác nhận). Các loại đơn cũ (gia hạn, xin dừng, đổi đề tài…) còn dùng luồng riêng ở Phần 9/12; chuyển sang khung này là nợ kỹ thuật (PROGRESS.md).
 
+#### `HoSoLiemChinh` (Phần 13.6, D11/G06)
+
+| Khóa | Cột | Kiểu / ghi chú |
+|---|---|---|
+| PK | Id | bigint |
+| FK | SVTrongDotId | bigint (lọc phạm vi qua SVTrongDot.CoSoId) |
+| FK | KetQuaKiemTraDaoVanId | bigint null (kết quả đạo văn vượt ngưỡng đã mở hồ sơ) |
+|  | TrangThai | enum(DangXuLy,DaKetLuan) |
+|  | HauKiemSauTotNghiep | bit (mở lại sau tốt nghiệp, G06) |
+|  | NgayMo | datetime2 |
+|  | LyDoMo | nvarchar(500) |
+|  | GhiNhan | nvarchar(max) null |
+|  | CoViPham | bit null (null = chưa kết luận) |
+|  | KetLuan | nvarchar(max) null |
+|  | NgayKetLuan | datetime2 null |
+|  | NguoiKetLuanId | bigint null |
+|  | FileDinhKemId | bigint null |
+
+Quy tắc: một SV chỉ có một hồ sơ DangXuLy tại một thời điểm; kết luận vi phạm là đầu vào G05 (`HaHangKhiViPhamLiemChinh`).
+
 #### `LichSuTrangThai`
 
 | Khóa | Cột | Kiểu / ghi chú |

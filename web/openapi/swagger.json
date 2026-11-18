@@ -3106,6 +3106,250 @@
         }
       }
     },
+    "/api/v1/liem-chinh": {
+      "get": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "Danh sách hồ sơ liêm chính trong phạm vi cơ sở, lọc theo trạng thái, phân trang.",
+        "operationId": "liemChinhDanhSach",
+        "parameters": [
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TrangThaiLiemChinh"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhItemPagedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/liem-chinh/{id}": {
+      "get": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "Chi tiết hồ sơ liêm chính kèm các phiên bản quyển theo băm SHA-256 (G06).",
+        "operationId": "liemChinhChiTiet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhChiTietItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/liem-chinh/{id}/ghi-nhan": {
+      "post": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "Ghi nhận của PĐT (chỉ khi đang xử lý).",
+        "operationId": "liemChinhGhiNhan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiemChinhGhiNhanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/liem-chinh/{id}/ket-luan": {
+      "post": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "Kết luận: vi phạm hoặc không vi phạm (một lần). Vi phạm là đầu vào G05 khi RuleSet bật.",
+        "operationId": "liemChinhKetLuan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiemChinhKetLuanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/liem-chinh/{id}/tep-dinh-kem": {
+      "put": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "Đính kèm tệp đã tải lên qua API tệp đính kèm (chỉ khi đang xử lý).",
+        "operationId": "liemChinhDinhKem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiemChinhDinhKemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/svtrongdot/{id}/mo-hau-kiem": {
+      "post": {
+        "tags": [
+          "LiemChinh"
+        ],
+        "summary": "G06: PĐT mở hậu kiểm cho SV đã tốt nghiệp (HOAN_TAT), kèm lý do.",
+        "operationId": "liemChinhMoHauKiem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiemChinhMoHauKiemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoSoLiemChinhItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/phong-bao-ve": {
       "get": {
         "tags": [
@@ -7594,6 +7838,125 @@
         },
         "additionalProperties": false
       },
+      "HoSoLiemChinhChiTietItem": {
+        "required": [
+          "hoSo",
+          "phienBan"
+        ],
+        "type": "object",
+        "properties": {
+          "hoSo": {
+            "$ref": "#/components/schemas/HoSoLiemChinhItem"
+          },
+          "phienBan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhienBanHashItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoSoLiemChinhItem": {
+        "required": [
+          "dotId",
+          "hauKiemSauTotNghiep",
+          "hoTen",
+          "id",
+          "lyDoMo",
+          "maSV",
+          "ngayMo",
+          "svTrongDotId",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiLiemChinh"
+          },
+          "hauKiemSauTotNghiep": {
+            "type": "boolean"
+          },
+          "ngayMo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lyDoMo": {
+            "type": "string"
+          },
+          "ghiNhan": {
+            "type": "string",
+            "nullable": true
+          },
+          "coViPham": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "ketLuan": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayKetLuan": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fileDinhKemId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoSoLiemChinhItemPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoSoLiemChinhItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "HoSoTienDoItem": {
         "required": [
           "cacMoc",
@@ -8272,6 +8635,59 @@
         },
         "additionalProperties": false
       },
+      "LiemChinhDinhKemRequest": {
+        "required": [
+          "fileId"
+        ],
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LiemChinhGhiNhanRequest": {
+        "required": [
+          "noiDung"
+        ],
+        "type": "object",
+        "properties": {
+          "noiDung": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LiemChinhKetLuanRequest": {
+        "required": [
+          "coViPham",
+          "ketLuan"
+        ],
+        "type": "object",
+        "properties": {
+          "coViPham": {
+            "type": "boolean"
+          },
+          "ketLuan": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LiemChinhMoHauKiemRequest": {
+        "required": [
+          "lyDo"
+        ],
+        "type": "object",
+        "properties": {
+          "lyDo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "LoaiBanQuyen": {
         "enum": [
           "NopQuyen",
@@ -8918,6 +9334,41 @@
             "nullable": true
           },
           "vuotQuotaXacNhan": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhienBanHashItem": {
+        "required": [
+          "hashSHA256",
+          "id",
+          "laBanBaoVe",
+          "loaiBan",
+          "ngayNop",
+          "soPhienBan"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "soPhienBan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "loaiBan": {
+            "$ref": "#/components/schemas/LoaiBanQuyen"
+          },
+          "hashSHA256": {
+            "type": "string"
+          },
+          "ngayNop": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "laBanBaoVe": {
             "type": "boolean"
           }
         },
@@ -10839,6 +11290,13 @@
         ],
         "type": "string"
       },
+      "TrangThaiLiemChinh": {
+        "enum": [
+          "DangXuLy",
+          "DaKetLuan"
+        ],
+        "type": "string"
+      },
       "TrangThaiMocItem": {
         "required": [
           "daGiaHan",
@@ -11678,6 +12136,9 @@
     },
     {
       "name": "LichBaoVe"
+    },
+    {
+      "name": "LiemChinh"
     },
     {
       "name": "PhongBaoVe"

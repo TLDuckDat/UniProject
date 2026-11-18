@@ -98,6 +98,7 @@ public static class DependencyInjection
         services.AddScoped<ITienDoService, Upm.Infrastructure.TienDo.TienDoService>();
         services.AddScoped<Upm.Application.DonTuTongQuat.IDonTuTongQuatService, Upm.Infrastructure.DonTuTongQuat.DonTuTongQuatService>();
         services.AddScoped<Upm.Application.QuyetDinhQuanLy.IQuyetDinhQuanLyService, Upm.Infrastructure.QuyetDinhQuanLy.QuyetDinhQuanLyService>();
+        services.AddScoped<Upm.Application.LiemChinh.IHoSoLiemChinhService, Upm.Infrastructure.LiemChinh.HoSoLiemChinhService>();
         services.AddScoped<INhacViecService, Upm.Infrastructure.TienDo.NhacViecService>();
         services.AddScoped<Upm.Infrastructure.TienDo.NhacViecHangfireJob>();
         services.AddSingleton<IFileStorage, Upm.Infrastructure.TienDo.LocalFileStorage>();

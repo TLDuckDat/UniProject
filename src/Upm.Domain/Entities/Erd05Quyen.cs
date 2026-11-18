@@ -85,3 +85,27 @@ public class LuuTruThuVien : AuditableEntity
     public DateTime? NgayGVHDXacNhan { get; set; }
     public string? GhiChu { get; set; }
 }
+
+/// <summary>
+/// Hồ sơ liêm chính (Phần 13.6, D11/G06). Mở tự động khi tỉ lệ trùng vượt ngưỡng (một hồ sơ đang mở tối đa một lần),
+/// hoặc PĐT mở lại sau tốt nghiệp (hậu kiểm, <see cref="HauKiemSauTotNghiep"/>). PĐT ghi nhận, kết luận, đính kèm.
+/// </summary>
+public class HoSoLiemChinh : AuditableEntity
+{
+    public long SVTrongDotId { get; set; }
+    public SVTrongDot SVTrongDot { get; set; } = null!;
+    public long? KetQuaKiemTraDaoVanId { get; set; }
+    public KetQuaKiemTraDaoVan? KetQuaKiemTraDaoVan { get; set; }
+    public TrangThaiLiemChinh TrangThai { get; set; }
+    public bool HauKiemSauTotNghiep { get; set; }
+    public DateTime NgayMo { get; set; }
+    public string LyDoMo { get; set; } = string.Empty;
+    public string? GhiNhan { get; set; }
+    /// <summary>Null khi chưa kết luận; true = vi phạm liêm chính học thuật (đầu vào G05 khi RuleSet bật).</summary>
+    public bool? CoViPham { get; set; }
+    public string? KetLuan { get; set; }
+    public DateTime? NgayKetLuan { get; set; }
+    public long? NguoiKetLuanId { get; set; }
+    public TaiKhoan? NguoiKetLuan { get; set; }
+    public long? FileDinhKemId { get; set; }
+}

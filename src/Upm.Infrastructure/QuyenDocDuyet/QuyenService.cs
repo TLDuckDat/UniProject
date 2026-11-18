@@ -542,6 +542,24 @@ public sealed class QuyenService(
         };
         db.KetQuaKiemTraDaoVan.Add(row);
         await db.SaveChangesAsync(ct);
+
+        // D11 (Phần 13.6): vượt ngưỡng → mở hồ sơ liêm chính; một SV chỉ có một hồ sơ đang xử lý tại một thời điểm.
+        if (row.VuotNguong)
+        {
+            var svTrongDotId = await db.PhienBanQuyen.AsNoTracking().Where(x => x.Id == phienBanId).Select(x => x.SVTrongDotId).SingleAsync(ct);
+            if (!await db.HoSoLiemChinh.AnyAsync(x => x.SVTrongDotId == svTrongDotId && x.TrangThai == TrangThaiLiemChinh.DangXuLy, ct))
+            {
+                db.HoSoLiemChinh.Add(new HoSoLiemChinh
+                {
+                    SVTrongDotId = svTrongDotId,
+                    KetQuaKiemTraDaoVanId = row.Id,
+                    TrangThai = TrangThaiLiemChinh.DangXuLy,
+                    NgayMo = row.NgayQuet,
+                    LyDoMo = $"D11: tỉ lệ trùng {tyLe}% vượt ngưỡng {nguong}%.",
+                });
+                await db.SaveChangesAsync(ct);
+            }
+        }
         return new KiemTraDaoVanItem(row.Id, phienBanId, phanMem, tyLe, nguong, row.VuotNguong, row.NgayQuet);
     }
 

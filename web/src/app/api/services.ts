@@ -16,6 +16,7 @@ export { HoiDongService } from './services/hoi-dong.service';
 export { HoSoCuaToiService } from './services/ho-so-cua-toi.service';
 export { LamLaiService } from './services/lam-lai.service';
 export { LichBaoVeService } from './services/lich-bao-ve.service';
+export { LiemChinhService } from './services/liem-chinh.service';
 export { PhongBaoVeService } from './services/phong-bao-ve.service';
 export { PhucKhaoService } from './services/phuc-khao.service';
 export { QuyenDocDuyetService } from './services/quyen-doc-duyet.service';

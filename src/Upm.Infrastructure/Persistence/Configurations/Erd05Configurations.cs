@@ -66,3 +66,18 @@ internal sealed class LuuTruThuVienConfiguration : IEntityTypeConfiguration<LuuT
         b.HasFk(x => x.NguoiNhan, x => x.NguoiNhanId);
     }
 }
+
+internal sealed class HoSoLiemChinhConfiguration : IEntityTypeConfiguration<HoSoLiemChinh>
+{
+    public void Configure(EntityTypeBuilder<HoSoLiemChinh> b)
+    {
+        b.ToUpmTable("HoSoLiemChinh");
+        b.Property(x => x.LyDoMo).Str(500);
+        b.Property(x => x.GhiNhan).StrMax();
+        b.Property(x => x.KetLuan).StrMax();
+        b.HasFk(x => x.SVTrongDot, x => x.SVTrongDotId);
+        b.HasFk(x => x.KetQuaKiemTraDaoVan, x => x.KetQuaKiemTraDaoVanId);
+        b.HasFk(x => x.NguoiKetLuan, x => x.NguoiKetLuanId);
+        b.HasIndex(x => new { x.SVTrongDotId, x.TrangThai });
+    }
+}
