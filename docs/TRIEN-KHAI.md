@@ -118,7 +118,19 @@ Mọi lỗi trên là ProblemDetails tiếng Việt có `code`. nginx trả 413 
 - Trang 413 của nginx ghi sẵn số MB lúc khởi động, nên đổi tham số phải khởi động lại container nginx (lệnh `up --build` ở trên đã làm việc này).
 - Yêu cầu không có `Content-Length` (gửi chunked) không bị middleware chặn sớm. Lỗi vẫn đi qua kiểm dữ liệu của API và trả 413 cùng mã; nginx và Kestrel vẫn chặn theo giới hạn truyền tải.
 
-## 9. Đo hiệu năng (Phần 15.3)
+## 9. Kiểm thử trình duyệt E2E (Phần 15.1)
+
+Bộ `web/e2e/*.e2e.ts` chạy bằng Playwright. Điều kiện: API dev trên `http://localhost:5080` (Development, CSDL dev đã seed) và web dev server trên `http://localhost:4200`. Cấu hình `web/playwright.config.ts` tự khởi động `npm start` nếu cổng 4200 chưa mở.
+
+```
+cd web
+npx playwright install chromium     # lần đầu; hoặc đặt PW_CHROMIUM_PATH tới một Chromium có sẵn
+npm run e2e
+```
+
+Tài khoản dùng mật khẩu dev (`UPM_E2E_MAT_KHAU`, mặc định là mật khẩu seed). Kết quả lần chạy cuối: 4/4 đạt (PĐT, sinh viên, thư viện, phân quyền 403). Trọn luồng một đợt và luồng làm lại chưa có bộ kiểm; xem `docs/PROGRESS.md`.
+
+## 10. Đo hiệu năng (Phần 15.3)
 
 Harness `tests/Upm.Perf.Tests` (không nằm trong `Upm.sln`, vì chạy khoảng 25 phút và cần Docker):
 
