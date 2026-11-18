@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
@@ -133,6 +134,7 @@ export class TabSvQuyenComponent implements OnInit {
   private readonly api = inject(QuyenDocDuyetService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gioiHanTep = inject(GioiHanTepService);
 
   protected readonly loai = nhanLoaiBan;
   protected readonly rutGon = hashRutGon;
@@ -178,7 +180,18 @@ export class TabSvQuyenComponent implements OnInit {
       this.message.warning('Bản chính quyển chỉ nhận file PDF.');
       return;
     }
-    this.fileDaChon.set(f);
+    // Quyển ĐATN có giới hạn riêng (Phần 15.4): kiểm trước khi cho nộp, vượt thì báo kèm giới hạn.
+    this.gioiHanTep
+      .kiemFile(f, 'QuyenDATN')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loi) => {
+        if (loi) {
+          this.message.error(loi);
+          this.fileDaChon.set(null);
+          return;
+        }
+        this.fileDaChon.set(f);
+      });
   }
 
   protected nop(): void {

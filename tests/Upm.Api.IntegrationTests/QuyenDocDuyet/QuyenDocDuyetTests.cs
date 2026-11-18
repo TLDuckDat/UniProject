@@ -36,6 +36,28 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     // ================================================================= Nộp quyển, hash, T07
 
     [Fact]
+    public async Task P26_Quyen_vuot_gioi_han_quyen_bi_tu_choi_voi_ma_UPM_QUYEN_QUA_GIOI_HAN_va_khong_tao_phien_ban()
+    {
+        var pdt = await Login("pdt.hn");
+        var dot = await TaoDotAsync(pdt, Today(-1));
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
+        var sv = await Login("sv.65hn001");
+
+        // Quyển giới hạn 3 MB trong factory test: 3,5 MB vượt quyển nhưng còn dưới trần truyền tải (≈ 4,4 MB).
+        using (var vuot = new MultipartFormDataContent())
+        {
+            vuot.Add(new ByteArrayContent(new byte[3_500_000]), "File", "quyen-lon.pdf");
+            var res = await sv.PostAsync($"/api/v1/svtrongdot/{hoSo}/quyen", vuot, Ct);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
+            var doc = await res.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal("UPM_QUYEN_QUA_GIOI_HAN", doc.GetProperty("code").GetString());
+            Assert.Contains("vượt giới hạn 3 MB", doc.GetProperty("detail").GetString());
+        }
+        // Không tạo phiên bản và hồ sơ vẫn đang thực hiện.
+        Assert.Equal(TrangThaiSVTrongDot.DANG_THUC_HIEN, await TrangThaiAsync(hoSo));
+    }
+
+    [Fact]
     public async Task Nop_quyen_luu_hash_chuyen_T07_va_khong_nop_lai_khi_da_nop()
     {
         var pdt = await Login("pdt.hn");

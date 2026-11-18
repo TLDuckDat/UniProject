@@ -19,6 +19,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
@@ -301,6 +302,7 @@ export class PhienBaoVePage implements OnInit {
   private readonly tepApi = inject(TepDinhKemService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gioiHanTep = inject(GioiHanTepService);
 
   readonly dsHd = signal<HoiDongItem[]>([]);
   readonly lichDot = signal<LichBaoVeItem[]>([]);
@@ -417,7 +419,25 @@ export class PhienBaoVePage implements OnInit {
   }
 
   chonTepVang(e: Event): void {
-    this.fileVang.set((e.target as HTMLInputElement).files?.[0] ?? null);
+    const input = e.target as HTMLInputElement;
+    const tep = input.files?.[0] ?? null;
+    if (!tep) {
+      this.fileVang.set(null);
+      return;
+    }
+    // Kiểm dung lượng ngay khi chọn (Phần 15.4): vượt giới hạn tệp khác thì không giữ tệp.
+    this.gioiHanTep
+      .kiemFile(tep, 'TaiLieuKhac')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loi) => {
+        if (loi) {
+          this.loi.set(loi);
+          input.value = '';
+          this.fileVang.set(null);
+          return;
+        }
+        this.fileVang.set(tep);
+      });
   }
 
   luuGhiVang(): void {

@@ -287,6 +287,8 @@ export type { ApiV1TaiKhoanQuanLyIdPut$Params as ApiV1TaiKhoanQuanLyIdPut$Params
 export { apiV1TaiKhoanQuanLyIdPut as apiV1TaiKhoanQuanLyIdPut } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-put';
 export type { ApiV1TaiKhoanQuanLyIdDelete$Params as ApiV1TaiKhoanQuanLyIdDelete$Params } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-delete';
 export { apiV1TaiKhoanQuanLyIdDelete as apiV1TaiKhoanQuanLyIdDelete } from './fn/tai-khoan-quan-ly/api-v-1-tai-khoan-quan-ly-id-delete';
+export type { TepGioiHan$Params as TepGioiHan$Params } from './fn/tep-dinh-kem/tep-gioi-han';
+export { tepGioiHan as tepGioiHan } from './fn/tep-dinh-kem/tep-gioi-han';
 export type { TepTai$Params as TepTai$Params } from './fn/tep-dinh-kem/tep-tai';
 export { tepTai as tepTai } from './fn/tep-dinh-kem/tep-tai';
 export type { TepTaiLen$Params as TepTaiLen$Params } from './fn/tep-dinh-kem/tep-tai-len';

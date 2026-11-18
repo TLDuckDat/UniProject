@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Upm.Infrastructure.TienDo;
 
 namespace Upm.Api.Errors;
 
@@ -21,6 +23,21 @@ public static class ProblemDetailsSetup
     {
         services.AddProblemDetails(options => options.CustomizeProblemDetails = Customize);
         services.AddExceptionHandler<GlobalExceptionHandler>();
+        // Form vượt trần truyền tải (không có Content-Length): MVC báo lỗi kiểm dữ liệu → đổi thành 413 cùng mã.
+        // Các lỗi kiểm dữ liệu khác giữ nguyên hành vi mặc định (PostConfigure chạy sau cấu hình gốc).
+        services.PostConfigure<ApiBehaviorOptions>(o =>
+        {
+            var macDinh = o.InvalidModelStateResponseFactory;
+            o.InvalidModelStateResponseFactory = ctx =>
+            {
+                if (GioiHanTepProblem.LaVuotTranTrongModelState(ctx.ModelState))
+                {
+                    var gioiHan = ctx.HttpContext.RequestServices.GetRequiredService<IOptions<TepOptions>>().Value.GioiHanToiDaMB;
+                    return new ObjectResult(GioiHanTepProblem.VuotTran(gioiHan)) { StatusCode = StatusCodes.Status413PayloadTooLarge };
+                }
+                return macDinh(ctx);
+            };
+        });
         return services;
     }
 

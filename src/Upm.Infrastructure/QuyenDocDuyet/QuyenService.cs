@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Upm.Application.Abstractions;
+using Upm.Application.Files;
 using Upm.Application.PhanQuyen;
 using Upm.Application.QuyenDocDuyet;
 using Upm.Application.TienDo;
@@ -77,14 +78,15 @@ public sealed class QuyenService(
         var kqHan = QuyenRules.KiemTraHanNopQuyen(clock.Today, hoSo.Dot.NgayNopQuyenHan, hanGiaHan);
         if (loai == LoaiBanQuyen.NopQuyen && !kqHan.Dat) throw Loi("UPM_D12_QUA_HAN_NOP", kqHan.LyDo);
 
-        var tep = await LuuTepMoiAsync(file, tenFile, contentType, ct);
+        var tep = await LuuTepMoiAsync(file, tenFile, contentType, LoaiTepTaiLen.QuyenDATN, ct);
 
         long? fileDinhKemId = null;
         if (fileDinhKem is not null)
         {
             var extDk = Path.GetExtension(tenFileDinhKem ?? string.Empty).ToLowerInvariant();
             if (extDk != ".docx") throw Loi("UPM_TEP_DINH_DANG", "File đính kèm của quyển chỉ nhận DOCX.");
-            var tepDk = await LuuTepMoiAsync(fileDinhKem, tenFileDinhKem!, contentTypeDinhKem ?? "application/octet-stream", ct);
+            var tepDk = await LuuTepMoiAsync(fileDinhKem, tenFileDinhKem!, contentTypeDinhKem ?? "application/octet-stream",
+                LoaiTepTaiLen.TaiLieuKhac, ct);
             fileDinhKemId = tepDk.Id;
         }
 
@@ -141,7 +143,7 @@ public sealed class QuyenService(
         if (clock.Today > han)
             throw Loi("UPM_BAN_CUOI_QUA_HAN", $"Quá hạn nộp bản cuối ({ts.SoNgayNopBanCuoi} ngày sau bảo vệ, đến {han:dd/MM/yyyy}).");
 
-        var tep = await LuuTepMoiAsync(file, tenFile, contentType, ct);
+        var tep = await LuuTepMoiAsync(file, tenFile, contentType, LoaiTepTaiLen.QuyenDATN, ct);
         var soPhienBan = (await db.PhienBanQuyen.Where(x => x.SVTrongDotId == hoSo.Id).Select(x => (int?)x.SoPhienBan).MaxAsync(ct) ?? 0) + 1;
         var pb = new PhienBanQuyen
         {
@@ -581,9 +583,10 @@ public sealed class QuyenService(
     }
 
     /// <summary>Kiểm nội dung + dung lượng, lưu kho tệp, tạo bản ghi TepDinhKem (dùng chung cho bản chính và file đính kèm).</summary>
-    private async Task<TepDinhKem> LuuTepMoiAsync(Stream noi, string tenFile, string contentType, CancellationToken ct)
+    private async Task<TepDinhKem> LuuTepMoiAsync(Stream noi, string tenFile, string contentType, LoaiTepTaiLen loai, CancellationToken ct)
     {
-        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
+        var gioiHan = tepOptions.Value.GioiHan(loai);
+        if (noi.CanSeek) GioiHanTaiLen.KiemKichThuoc(noi.Length, gioiHan);
         await using var noiDaKiem = await Upm.Infrastructure.Files.KiemTraTepUpload.DocVaKiemTraAsync(noi, tenFile, gioiHan, ct);
         var kieu = Upm.Infrastructure.Files.KiemTraTepUpload.KieuNoiDung(tenFile); // không tin kiểu do client gửi
         var luu = await files.LuuAsync(noiDaKiem, tenFile, kieu, ct);

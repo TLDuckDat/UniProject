@@ -29,6 +29,7 @@ import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -526,6 +527,7 @@ export class HoiDongPage implements OnInit {
   private readonly tepApi = inject(TepDinhKemService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gioiHanTep = inject(GioiHanTepService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly nhanChucDanh = (c: ChucDanhHoiDong) => NHAN_CHUC_DANH[c];
@@ -829,14 +831,26 @@ export class HoiDongPage implements OnInit {
 
   /** Tải file scan lên kho (PDF/DOCX), giữ id để gắn vào QĐ hoặc QĐ thay thế. */
   chonFile(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
-    this.tepApi
-      .tepTaiLen({ body: { File: file } })
+    // Kiểm dung lượng TRƯỚC khi tải lên (Phần 15.4): vượt thì báo kèm giới hạn và không gửi.
+    this.gioiHanTep
+      .kiemFile(file, 'TaiLieuKhac')
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (r) => this.fileScanId.set(r.tepId),
-        error: (e: unknown) => this.formLoi.set(thongBaoLoi(e)),
+      .subscribe((loi) => {
+        if (loi) {
+          this.formLoi.set(loi);
+          input.value = '';
+          return;
+        }
+        this.tepApi
+          .tepTaiLen({ body: { File: file } })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (r) => this.fileScanId.set(r.tepId),
+            error: (e: unknown) => this.formLoi.set(thongBaoLoi(e)),
+          });
       });
   }
 }

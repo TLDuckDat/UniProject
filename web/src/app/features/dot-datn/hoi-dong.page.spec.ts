@@ -109,7 +109,10 @@ describe('HoiDongPage', () => {
         { provide: DanhMucService, useValue: danhMucApi },
         {
           provide: TepDinhKemService,
-          useValue: { tepTaiLen: () => of({ tepId: 5, tenGoc: 'qd.pdf' }) },
+          useValue: {
+            tepTaiLen: () => of({ tepId: 5, tenGoc: 'qd.pdf' }),
+            tepGioiHan: () => of({ quyenMB: 100, taiLieuKhacMB: 20, tongMB: 110 }),
+          },
         },
         {
           provide: AuthService,

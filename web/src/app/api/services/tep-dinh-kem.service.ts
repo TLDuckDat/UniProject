@@ -10,6 +10,9 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { GioiHanTaiLenItem } from '../models/gioi-han-tai-len-item';
+import { tepGioiHan } from '../fn/tep-dinh-kem/tep-gioi-han';
+import { TepGioiHan$Params } from '../fn/tep-dinh-kem/tep-gioi-han';
 import { tepTai } from '../fn/tep-dinh-kem/tep-tai';
 import { TepTai$Params } from '../fn/tep-dinh-kem/tep-tai';
 import { tepTaiLen } from '../fn/tep-dinh-kem/tep-tai-len';
@@ -20,6 +23,41 @@ import { TepTaiLenKetQua } from '../models/tep-tai-len-ket-qua';
 export class TepDinhKemService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `tepGioiHan()` */
+  static readonly TepGioiHanPath = '/api/v1/tep/gioi-han';
+
+  /**
+   * Giới hạn tải tệp hiện hành (MB) để FE kiểm kích thước TRƯỚC khi gửi. Mọi người đăng nhập đều đọc được (Phần 15.4).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `tepGioiHan()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  tepGioiHan$Response(params?: TepGioiHan$Params, context?: HttpContext): Observable<StrictHttpResponse<GioiHanTaiLenItem>> {
+    const obs = tepGioiHan(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Giới hạn tải tệp hiện hành (MB) để FE kiểm kích thước TRƯỚC khi gửi. Mọi người đăng nhập đều đọc được (Phần 15.4).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `tepGioiHan$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  tepGioiHan(params?: TepGioiHan$Params, context?: HttpContext): Observable<GioiHanTaiLenItem> {
+    const resp = this.tepGioiHan$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<GioiHanTaiLenItem>): GioiHanTaiLenItem => r.body)
+    );
   }
 
   /** Path part for operation `tepTai()` */

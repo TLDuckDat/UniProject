@@ -1,17 +1,59 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
+using Upm.Application.Files;
 using Upm.Application.TienDo;
 using Upm.Domain.Common;
 
 namespace Upm.Infrastructure.TienDo;
 
-/// <summary>Cấu hình lưu file: <c>Files:Root</c> (mặc định App_Data/tep cạnh assembly) và giới hạn dung lượng.</summary>
+/// <summary>
+/// Cấu hình lưu file: <c>Files:Root</c> (mặc định App_Data/tep cạnh assembly) và giới hạn tải tệp (Phần 15.4).
+/// <c>GioiHanToiDaMB</c> là THAM SỐ DUY NHẤT của giới hạn truyền tải: nginx, IIS, Kestrel và FormOptions đều dẫn xuất từ đó.
+/// </summary>
 public sealed class TepOptions
 {
     public const string Section = "Files";
     public string? Root { get; set; }
-    /// <summary>Giới hạn dung lượng một file (MB) – quyển và báo cáo.</summary>
-    public int KichThuocToiDaMB { get; set; } = 50;
+
+    /// <summary>Trần dung lượng mọi tệp tải lên (MB). Dẫn xuất ra nginx/IIS/Kestrel/FormOptions (+10%).</summary>
+    public int GioiHanToiDaMB { get; set; } = 100;
+
+    /// <summary>Quyết định tạm – cần Khoa xác nhận: quyển ĐATN (NopQuyen, BanSuaGap, BanSuaSauBV, BanCuoi).</summary>
+    public int GioiHanQuyenMB { get; set; } = 100;
+
+    /// <summary>Quyết định tạm – cần Khoa xác nhận: scan QĐ, minh chứng, báo cáo tiến độ, đính kèm, file import.</summary>
+    public int GioiHanTaiLieuKhacMB { get; set; } = 20;
+
+    public GioiHanTepTaiLen GioiHan(LoaiTepTaiLen loai) => loai switch
+    {
+        LoaiTepTaiLen.QuyenDATN => new GioiHanTepTaiLen(loai, GioiHanQuyenMB, GioiHanTaiLen.MaQuyenQuaGioiHan),
+        _ => new GioiHanTepTaiLen(loai, GioiHanTaiLieuKhacMB, GioiHanTaiLen.MaTepQuaGioiHan),
+    };
+
+    /// <summary>Danh sách lỗi cấu hình giới hạn (rỗng = hợp lệ).</summary>
+    public IReadOnlyList<string> LoiCauHinhGioiHan()
+    {
+        var loi = new List<string>();
+        if (GioiHanToiDaMB is < 1 or > 1024)
+            loi.Add($"Files:GioiHanToiDaMB phải trong khoảng 1–1024 MB (hiện {GioiHanToiDaMB}).");
+        if (GioiHanQuyenMB is < 1 || GioiHanQuyenMB > GioiHanToiDaMB)
+            loi.Add($"Files:GioiHanQuyenMB phải trong khoảng 1 – GioiHanToiDaMB ({GioiHanToiDaMB}) (hiện {GioiHanQuyenMB}).");
+        if (GioiHanTaiLieuKhacMB is < 1 || GioiHanTaiLieuKhacMB > GioiHanToiDaMB)
+            loi.Add($"Files:GioiHanTaiLieuKhacMB phải trong khoảng 1 – GioiHanToiDaMB ({GioiHanToiDaMB}) (hiện {GioiHanTaiLieuKhacMB}).");
+        return loi;
+    }
+}
+
+/// <summary>Kiểm cấu hình giới hạn tải tệp khi khởi động: sai thì không chạy (tránh giới hạn lệch giữa các lớp).</summary>
+public sealed class TepOptionsValidator : Microsoft.Extensions.Options.IValidateOptions<TepOptions>
+{
+    public Microsoft.Extensions.Options.ValidateOptionsResult Validate(string? name, TepOptions options)
+    {
+        var loi = options.LoiCauHinhGioiHan();
+        return loi.Count == 0
+            ? Microsoft.Extensions.Options.ValidateOptionsResult.Success
+            : Microsoft.Extensions.Options.ValidateOptionsResult.Fail(loi);
+    }
 }
 
 /// <summary>

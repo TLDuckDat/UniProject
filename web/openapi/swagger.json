@@ -5169,6 +5169,27 @@
         }
       }
     },
+    "/api/v1/tep/gioi-han": {
+      "get": {
+        "tags": [
+          "TepDinhKem"
+        ],
+        "summary": "Giới hạn tải tệp hiện hành (MB) để FE kiểm kích thước TRƯỚC khi gửi. Mọi người đăng nhập đều đọc được (Phần 15.4).",
+        "operationId": "tepGioiHan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GioiHanTaiLenItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tep/{id}": {
       "get": {
         "tags": [
@@ -8228,6 +8249,29 @@
           },
           "loaiGV": {
             "$ref": "#/components/schemas/LoaiGiangVien"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GioiHanTaiLenItem": {
+        "required": [
+          "quyenMB",
+          "taiLieuKhacMB",
+          "tongMB"
+        ],
+        "type": "object",
+        "properties": {
+          "tongMB": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quyenMB": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "taiLieuKhacMB": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

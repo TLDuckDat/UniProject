@@ -30,6 +30,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
         "bienBanPdf",             // PDF biên bản: LayBuoiVaThanhVienAsync (thành viên HĐ còn hiệu lực của buổi)
         "lichBaoVeNopMinhChung",  // SV chính chủ của lịch
         "lichBaoVeMinhChungVang", // tệp: ITruyCapTepService kiểm quyền theo lịch
+        "tepGioiHan",             // chỉ trả 3 số giới hạn tải tệp (cấu hình), không có dữ liệu nghiệp vụ; FE đọc để kiểm dung lượng trước khi tải
         "phucKhaoTao",            // SV chính chủ của hồ sơ
         "svLamLai",               // (đổi tên thành dang-ky-lam-lai) SV chính chủ
         "hoiDongMoPhien",         // quyền HĐ kiểm trong MoPhienService (Chủ tịch/Thư ký của chính HĐ, PĐT, Giáo vụ)

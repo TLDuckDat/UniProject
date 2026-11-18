@@ -13,6 +13,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
@@ -175,6 +176,7 @@ export class LichCuaToiPage implements OnInit {
   private readonly lichApi = inject(LichBaoVeService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gioiHanTep = inject(GioiHanTepService);
 
   readonly lichSv = signal<LichBaoVeItem[]>([]);
   readonly lichHd = signal<LichBaoVeItem[]>([]);
@@ -207,7 +209,25 @@ export class LichCuaToiPage implements OnInit {
   }
 
   chonTep(e: Event): void {
-    this.tepNop.set((e.target as HTMLInputElement).files?.[0] ?? null);
+    const input = e.target as HTMLInputElement;
+    const tep = input.files?.[0] ?? null;
+    if (!tep) {
+      this.tepNop.set(null);
+      return;
+    }
+    // Kiểm dung lượng ngay khi chọn minh chứng (tệp khác, Phần 15.4).
+    this.gioiHanTep
+      .kiemFile(tep, 'TaiLieuKhac')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loi) => {
+        if (loi) {
+          this.loi.set(loi);
+          input.value = '';
+          this.tepNop.set(null);
+          return;
+        }
+        this.tepNop.set(tep);
+      });
   }
 
   luuNopMinhChung(): void {

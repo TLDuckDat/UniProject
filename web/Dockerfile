@@ -8,6 +8,9 @@ COPY web/ ./
 RUN npm run build -- --configuration production
 
 FROM nginx:1.27-alpine AS runtime
-COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+# Giới hạn tải tệp (Phần 15.4): template + script khởi động đọc Files__GioiHanToiDaMB (mặc định 100 MB).
+COPY web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY web/nginx/10-gioi-han-tai-len.sh /docker-entrypoint.d/10-gioi-han-tai-len.sh
+RUN chmod +x /docker-entrypoint.d/10-gioi-han-tai-len.sh
 COPY --from=build /app/dist/web/browser /usr/share/nginx/html
 EXPOSE 80

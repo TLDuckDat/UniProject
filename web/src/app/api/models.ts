@@ -53,6 +53,7 @@ export type { DuyetMinhChungRequest } from './models/duyet-minh-chung-request';
 export type { GhiNhanQuyetDinhHoiDongRequest } from './models/ghi-nhan-quyet-dinh-hoi-dong-request';
 export type { GhiVangRequest } from './models/ghi-vang-request';
 export type { GiangVienTomTat } from './models/giang-vien-tom-tat';
+export type { GioiHanTaiLenItem } from './models/gioi-han-tai-len-item';
 export type { GoiYPhanCongItem } from './models/goi-y-phan-cong-item';
 export type { GvddTreHanItem } from './models/gvdd-tre-han-item';
 export type { HinhThucBaoVe } from './models/hinh-thuc-bao-ve';

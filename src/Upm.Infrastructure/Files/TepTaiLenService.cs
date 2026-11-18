@@ -10,7 +10,8 @@ internal sealed class TepTaiLenService(UpmDbContext db, IFileStorage files, IOpt
 {
     public async Task<TepTaiLenKetQua> TaiLenAsync(Stream noiDung, string tenFile, string contentType, CancellationToken ct = default)
     {
-        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
+        // Tệp đính kèm dùng chung (scan QĐ, minh chứng đơn, báo cáo…) thuộc nhóm tệp khác.
+        var gioiHan = tepOptions.Value.GioiHan(LoaiTepTaiLen.TaiLieuKhac);
         var id = await TepUploadHelper.LuuAsync(db, files, gioiHan, noiDung, tenFile, contentType, ct);
         return new TepTaiLenKetQua(id, Path.GetFileName(tenFile));
     }

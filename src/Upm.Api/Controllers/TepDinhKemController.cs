@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Upm.Api.Authorization;
 using Upm.Application.Files;
 using Upm.Application.TienDo;
 using Upm.Domain.PhanQuyen;
+using Upm.Infrastructure.TienDo;
 
 namespace Upm.Api.Controllers;
 
@@ -16,8 +18,16 @@ public sealed class TaiLenTepForm
 [ApiController]
 [Route("api/v1/tep")]
 [Tags("TepDinhKem")]
-public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorage files, ITepTaiLenService taiLen) : ControllerBase
+public sealed class TepDinhKemController(ITruyCapTepService truyCap, IFileStorage files, ITepTaiLenService taiLen, IOptions<TepOptions> tepOptions) : ControllerBase
 {
+    /// <summary>Giới hạn tải tệp hiện hành (MB) để FE kiểm kích thước TRƯỚC khi gửi. Mọi người đăng nhập đều đọc được (Phần 15.4).</summary>
+    [HttpGet("gioi-han", Name = "tepGioiHan")]
+    public ActionResult<GioiHanTaiLenItem> GioiHan()
+    {
+        var o = tepOptions.Value;
+        return new GioiHanTaiLenItem(o.GioiHanToiDaMB, o.GioiHanQuyenMB, o.GioiHanTaiLieuKhacMB);
+    }
+
     [HttpGet("{id:long}", Name = "tepTai")]
     public async Task<IActionResult> Tai(long id, CancellationToken ct)
     {

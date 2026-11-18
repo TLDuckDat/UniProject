@@ -1,3 +1,4 @@
+using Upm.Application.Files;
 using Upm.Domain.Common;
 using Upm.Domain.Rules;
 
@@ -21,7 +22,7 @@ internal static class KiemTraTepUpload
     };
 
     /// <summary>Trả về một MemoryStream đã kiểm (vị trí = 0). Người gọi dispose.</summary>
-    public static async Task<MemoryStream> DocVaKiemTraAsync(Stream file, string tenFile, long gioiHanByte, CancellationToken ct)
+    public static async Task<MemoryStream> DocVaKiemTraAsync(Stream file, string tenFile, GioiHanTepTaiLen gioiHan, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
         var ext = Path.GetExtension(tenFile).ToLowerInvariant();
@@ -33,8 +34,8 @@ internal static class KiemTraTepUpload
             int doc;
             while ((doc = await file.ReadAsync(dem.AsMemory(), ct)) > 0)
             {
-                if (mem.Length + doc > gioiHanByte)
-                    throw new DomainException("UPM_TEP_QUA_DUNG_LUONG", "File vượt dung lượng cho phép.");
+                if (mem.Length + doc > gioiHan.DungLuongByte)
+                    throw new DomainException(gioiHan.MaLoi, GioiHanTaiLen.ThongDiepVuotGioiHan(gioiHan, mem.Length + doc));
                 await mem.WriteAsync(dem.AsMemory(0, doc), ct);
             }
             mem.Position = 0;

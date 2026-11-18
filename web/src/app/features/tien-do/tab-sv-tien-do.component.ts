@@ -17,6 +17,7 @@ import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -265,6 +266,7 @@ export class TabSvTienDoComponent implements OnInit {
   private readonly taiFile = inject(TienDoTaiService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gioiHanTep = inject(GioiHanTepService);
 
   protected readonly moc = tenMoc;
   protected readonly nhan = nhanTrangThaiMoc;
@@ -301,7 +303,24 @@ export class TabSvTienDoComponent implements OnInit {
 
   protected chonFile(e: Event): void {
     const input = e.target as HTMLInputElement;
-    this.file.set(input.files?.[0] ?? null);
+    const tep = input.files?.[0] ?? null;
+    if (!tep) {
+      this.file.set(null);
+      return;
+    }
+    // Báo cáo tiến độ là tệp khác: kiểm dung lượng ngay khi chọn (Phần 15.4).
+    this.gioiHanTep
+      .kiemFile(tep, 'TaiLieuKhac')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loi) => {
+        if (loi) {
+          this.message.error(loi);
+          input.value = '';
+          this.file.set(null);
+          return;
+        }
+        this.file.set(tep);
+      });
   }
 
   protected gui(): void {

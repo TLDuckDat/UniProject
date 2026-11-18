@@ -106,7 +106,11 @@ public static class DependencyInjection
         services.AddScoped<Upm.Infrastructure.TienDo.NhacViecHangfireJob>();
         services.AddSingleton<IFileStorage, Upm.Infrastructure.TienDo.LocalFileStorage>();
         services.AddScoped<IEmailSender, Upm.Infrastructure.TienDo.SmtpEmailSender>();
-        services.AddOptions<Upm.Infrastructure.TienDo.TepOptions>().BindConfiguration(Upm.Infrastructure.TienDo.TepOptions.Section);
+        services.AddOptions<Upm.Infrastructure.TienDo.TepOptions>()
+            .BindConfiguration(Upm.Infrastructure.TienDo.TepOptions.Section)
+            .ValidateOnStart();
+        services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<Upm.Infrastructure.TienDo.TepOptions>,
+            Upm.Infrastructure.TienDo.TepOptionsValidator>();
 
         // UC-3b: nộp quyển, ý kiến, đọc duyệt, đạo văn (giả lập), bảo vệ
         services.AddScoped<IQuyenService, Upm.Infrastructure.QuyenDocDuyet.QuyenService>();

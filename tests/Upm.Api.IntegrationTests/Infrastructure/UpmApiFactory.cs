@@ -60,6 +60,11 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Hangfire:DashboardEnabled", "true");
 
         builder.UseSetting("Files:Root", TepThuMuc);
+        // Giới hạn tải tệp NHỎ để test kiểm nhanh: trần 4 MB (truyền tải ≈ 4,4 MB), quyển 3 MB, tệp khác 1 MB.
+        // Giá trị thật (100/100/20) nằm trong appsettings.json và được kiểm trong GioiHanTaiLenTests.
+        builder.UseSetting("Files:GioiHanToiDaMB", "4");
+        builder.UseSetting("Files:GioiHanQuyenMB", "3");
+        builder.UseSetting("Files:GioiHanTaiLieuKhacMB", "1");
         // Test kiểm soát đạo văn bằng nhập tay; không để giả lập tự quét (kết quả phụ thuộc nội dung file).
         builder.UseSetting("Quyen:DaoVanTuDong", "false");
         // Lịch học kỳ cho hạn hoãn bảo vệ (D01): học kỳ liền kề 2026.2 kết thúc 15/02/2027.

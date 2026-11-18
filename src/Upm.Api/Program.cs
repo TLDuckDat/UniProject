@@ -24,6 +24,15 @@ const string WebCorsPolicy = "web";
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ---------- Giới hạn tải tệp (Phần 15.4): MỘT tham số Files:GioiHanToiDaMB → Kestrel, IIS (in-process), FormOptions (+10% header multipart) ----------
+// nginx và IIS web.config (deploy/) cùng dẫn xuất từ đúng tham số này. Giá trị mặc định nằm trong TepOptions.
+var tepMacDinh = new Upm.Infrastructure.TienDo.TepOptions();
+builder.Configuration.GetSection(Upm.Infrastructure.TienDo.TepOptions.Section).Bind(tepMacDinh);
+var gioiHanTranByte = Upm.Application.Files.GioiHanTaiLen.TranByte(tepMacDinh.GioiHanToiDaMB);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = gioiHanTranByte);
+builder.Services.Configure<Microsoft.AspNetCore.Builder.IISServerOptions>(o => o.MaxRequestBodySize = gioiHanTranByte);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = gioiHanTranByte);
+
 // ---------- Logging: Serilog (console + file, cấu hình trong appsettings "Serilog") ----------
 builder.Services.AddSerilog((services, logger) => logger
     .ReadFrom.Configuration(builder.Configuration)
@@ -162,6 +171,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseExceptionHandler();
+app.UseMiddleware<GioiHanTepMiddleware>(); // 413 tiếng Việt khi Content-Length vượt giới hạn tải tệp (Phần 15.4)
 app.UseStatusCodePages(); // 401/403/404/429 rỗng → ProblemDetails tiếng Việt
 app.UseSerilogRequestLogging();
 

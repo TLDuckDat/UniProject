@@ -173,7 +173,8 @@ public sealed class MoPhienService(
         if (today > han)
             throw Loi("UPM_E06_QUA_HAN_MINH_CHUNG", $"Quá hạn nộp minh chứng ({ts.SoNgayNopMinhChungVang} ngày làm việc, đến {han:dd/MM/yyyy}).");
 
-        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
+        // Minh chứng vắng là tệp khác (giới hạn 20 MB), không phải quyển.
+        var gioiHan = tepOptions.Value.GioiHan(LoaiTepTaiLen.TaiLieuKhac);
         var tepId = await TepUploadHelper.LuuAsync(db, files, gioiHan, file, tenFile, contentType, ct);
         lich.MinhChungVangFileId = tepId;
         lich.LyDoVang = Cat(request.LyDo.Trim());

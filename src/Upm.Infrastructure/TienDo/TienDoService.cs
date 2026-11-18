@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Upm.Application.Abstractions;
 using Upm.Application.DonTuTongQuat;
+using Upm.Application.Files;
 using Upm.Application.PhanQuyen;
 using Upm.Application.TienDo;
 using Upm.Application.Workflow;
@@ -472,11 +473,11 @@ public sealed class TienDoService(
     {
         var ext = Path.GetExtension(tenFile).ToLowerInvariant();
         if (!DinhDangTepCho.Contains(ext)) throw Loi("UPM_TEP_DINH_DANG", "Chỉ nhận file PDF hoặc DOCX.");
-        var gioiHan = (long)tepOptions.Value.KichThuocToiDaMB * 1024 * 1024;
-        if (file.CanSeek && file.Length > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
+        // Báo cáo tiến độ là tệp khác (giới hạn 20 MB). Luồng đã được chặn theo giới hạn trước khi lưu.
+        var gioiHan = tepOptions.Value.GioiHan(LoaiTepTaiLen.TaiLieuKhac);
+        if (file.CanSeek) GioiHanTaiLen.KiemKichThuoc(file.Length, gioiHan);
         await using var noi = await Upm.Infrastructure.Files.KiemTraTepUpload.DocVaKiemTraAsync(file, tenFile, gioiHan, ct);
         var luu = await files.LuuAsync(noi, tenFile, contentType, ct);
-        if (luu.KichThuocByte > gioiHan) throw Loi("UPM_TEP_QUA_DUNG_LUONG", $"File vượt {tepOptions.Value.KichThuocToiDaMB} MB.");
         var tep = new TepDinhKem
         {
             TenGoc = Path.GetFileName(tenFile),

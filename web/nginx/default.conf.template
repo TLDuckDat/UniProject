@@ -1,8 +1,14 @@
+# UPM · nginx phục vụ web Angular và chuyển tiếp /api sang API.
+# Giới hạn tải tệp (client_max_body_size + trang 413 JSON tiếng Việt) được sinh lúc khởi động bởi
+# /docker-entrypoint.d/10-gioi-han-tai-len.sh từ biến Files__GioiHanToiDaMB (cùng tham số với API, Phần 15.4).
+
 server {
   listen 80;
   server_name _;
   root /usr/share/nginx/html;
   index index.html;
+
+  include /etc/nginx/upm/gioi-han-tai-len.inc;
 
   # API cùng origin (cookie refresh SameSite=Strict cần cùng site).
   location /api/ {

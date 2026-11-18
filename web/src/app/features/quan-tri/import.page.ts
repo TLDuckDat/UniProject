@@ -8,6 +8,7 @@ import { NzStepsModule } from 'ng-zorro-antd/steps';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { GioiHanTepService } from '../../shared/tep/gioi-han-tep.service';
 
 import { ImportPreview, QuanTriApiService } from './quan-tri-api.service';
 
@@ -138,6 +139,7 @@ export class ImportPage {
   private readonly api = inject(QuanTriApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly message = inject(NzMessageService);
+  private readonly gioiHanTep = inject(GioiHanTepService);
   readonly loai = signal('SinhVien');
   readonly step = signal(0);
   readonly file = signal<File | null>(null);
@@ -145,7 +147,25 @@ export class ImportPage {
   readonly result = signal('');
   readonly loading = signal(false);
   protected chonFile(event: Event): void {
-    this.file.set((event.target as HTMLInputElement).files?.item(0) ?? null);
+    const input = event.target as HTMLInputElement;
+    const tep = input.files?.item(0) ?? null;
+    if (!tep) {
+      this.file.set(null);
+      return;
+    }
+    // File import là tệp khác: kiểm dung lượng trước khi xem trước (Phần 15.4).
+    this.gioiHanTep
+      .kiemFile(tep, 'TaiLieuKhac')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loi) => {
+        if (loi) {
+          this.message.error(loi);
+          input.value = '';
+          this.file.set(null);
+          return;
+        }
+        this.file.set(tep);
+      });
   }
   protected taiMau(): void {
     this.api

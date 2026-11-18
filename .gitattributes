@@ -1,0 +1,2 @@
+# Script khởi động nginx phải giữ LF (chạy trong container Linux).
+web/nginx/*.sh text eol=lf

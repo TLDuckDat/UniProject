@@ -22,7 +22,10 @@ ConnectionStrings__Upm=Server=sqlserver,1433;Database=Upm;User Id=sa;Password=<m
 Jwt__SigningKey=<chuỗi ngẫu nhiên ≥ 32 byte>
 PUBLIC_ORIGIN=https://<tên-miền-trường>
 WEB_PORT=80
+Files__GioiHanToiDaMB=100
 ```
+
+`Files__GioiHanToiDaMB` là trần dung lượng mọi tệp tải lên (MB, mặc định 100); xem mục 8.
 
 `Jwt__SigningKey` bắt buộc ≥ 32 byte (kiểm khi khởi động). Không dùng khóa mẫu của môi trường dev.
 
@@ -51,7 +54,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 curl -fsS http://localhost/health
 ```
 
-Windows Server (IIS hoặc Docker Desktop): dùng cùng Dockerfile; hoặc publish API (`dotnet publish src/Upm.Api -c Release`) đặt sau IIS (ASP.NET Core Module) và phục vụ `web/dist/web/browser` bằng IIS với URL Rewrite cho fallback SPA và reverse proxy `/api` sang API.
+Windows Server (IIS hoặc Docker Desktop): dùng cùng Dockerfile; hoặc publish API (`dotnet publish src/Upm.Api -c Release -o <thư mục>`) đặt sau IIS (ASP.NET Core Module), chạy `deploy/iis/sinh-web-config.ps1 -ThuMucPublish <thư mục>` để sinh giới hạn tải tệp (mục 8), và phục vụ `web/dist/web/browser` bằng IIS với URL Rewrite cho fallback SPA và reverse proxy `/api` sang API.
 
 ## 6. Kiểm chứng đã thực hiện
 
@@ -59,9 +62,58 @@ Windows Server (IIS hoặc Docker Desktop): dùng cùng Dockerfile; hoặc publi
 - Chạy image API ở `ASPNETCORE_ENVIRONMENT=Production` với CSDL dev: `/api/v1/ping` 200, `/health` 200.
 - `docker build -f web/Dockerfile` (ghi tại `upm-web:verify`): thành công (npm ci + build production + nginx).
 - Chạy image web cùng mạng với một container giả tên `api`: trang gốc 200, mọi đường dẫn SPA trả `index.html` (200), `/api/...` được proxy (502 vì giả lập không phục vụ API).
+- Giới hạn tải tệp (Phần 15.4):
+  - `docker build -f web/Dockerfile -t upm-web-test .` thành công. Trong image, `nginx -T` cho `client_max_body_size 110m` và trang 413 JSON.
+  - Container web nhận yêu cầu `Content-Length` 200 MB: trả 413 `application/problem+json`, mã `UPM_TEP_VUOT_TRAN_GIOI_HAN`, không có trang HTML.
+  - Script nginx chạy bằng `sh` trên bản sao: mặc định 110m; trần 10 MB → 11m; giá trị `abc` hoặc `0` → thoát lỗi 1.
+  - Script IIS chạy trên thư mục publish giả (web.config kiểu `dotnet publish`): `maxAllowedContentLength = 115343360` (khớp `TranByte(100)` của API); chạy lại hai lần không nhân đôi `security`/`httpErrors`.
+  - Test tích hợp `P26_*` (9 test): dẫn xuất từ một tham số, giới hạn theo loại trả đúng mã, 413 khi vượt truyền tải, đường không có Content-Length, `GET api/v1/tep/gioi-han`.
+  - Chưa kiểm trên IIS thật (cần máy Windows Server có IIS và module ASP.NET Core); xem "Vấn đề mở" trong `docs/PROGRESS.md`.
 - Chưa kiểm chứng: chạy đầy đủ stack `docker-compose.prod.yml` trên máy sạch, khôi phục sao lưu, triển khai IIS, HTTPS.
 
 ## 7. Lưu ý vận hành
 
 - Hangfire cần CSDL khi khởi động: API không chạy được nếu chuỗi kết nối sai (đây là hành vi có sẵn, không phải lỗi đóng gói).
 - Nginx phân giải tên `api` lúc khởi động: chỉ chạy được khi service `api` đã có trong cùng mạng (như compose).
+
+## 8. Giới hạn tải tệp (Phần 15.4)
+
+Một tham số duy nhất: **`Files:GioiHanToiDaMB`** (MB, mặc định 100) là trần của mọi tệp tải lên. Từ đó dẫn xuất giới hạn truyền tải = trần × 1,10 (dư 10% cho phần header multipart), đặt cùng một giá trị ở bốn nơi:
+
+| Nơi | Cấu hình | Với trần 100 MB | Nguồn giá trị |
+|---|---|---|---|
+| nginx (web) | `client_max_body_size` | `110m` (làm tròn lên MB) | `web/nginx/10-gioi-han-tai-len.sh` đọc `Files__GioiHanToiDaMB` lúc khởi động container |
+| IIS (`web.config`) | `requestLimits maxAllowedContentLength` | 115 343 360 byte | `deploy/iis/sinh-web-config.ps1` đọc `Files:GioiHanToiDaMB` (biến môi trường trước, rồi `appsettings.json` cạnh web.config) |
+| Kestrel (API) | `Limits.MaxRequestBodySize` | 115 343 360 byte | `Program.cs` đọc `Files:GioiHanToiDaMB` lúc khởi động |
+| FormOptions (API) | `MultipartBodyLengthLimit` | 115 343 360 byte | cùng tham số; `IISServerOptions.MaxRequestBodySize` nhận cùng giá trị khi API chạy in-process trên IIS |
+
+Giới hạn theo loại kiểm trong ứng dụng, không được vượt trần (API không khởi động nếu sai, xem `TepOptionsValidator`):
+
+| Loại tệp | Tham số | Mặc định | Mã lỗi khi vượt |
+|---|---|---|---|
+| Quyển ĐATN (NopQuyen, BanSuaGap, BanSuaSauBV, BanCuoi) | `Files:GioiHanQuyenMB` | 100 MB | `UPM_QUYEN_QUA_GIOI_HAN` (422) |
+| Tệp khác (scan QĐ, minh chứng, báo cáo tiến độ, đính kèm quyển, file import) | `Files:GioiHanTaiLieuKhacMB` | 20 MB | `UPM_TEP_QUA_GIOI_HAN` (422) |
+| Vượt giới hạn truyền tải | (theo trần) | 110 MB | `UPM_TEP_VUOT_TRAN_GIOI_HAN` (413) |
+
+> **Quyết định tạm – cần Khoa xác nhận:** 100 MB cho quyển ĐATN và 20 MB cho tệp khác. Mục "Quyết định tạm" trong `docs/PROGRESS.md` ghi chi tiết.
+
+Mọi lỗi trên là ProblemDetails tiếng Việt có `code`. nginx trả 413 bằng JSON (`application/problem+json`); IIS trả 413 và 404.13 bằng tệp `tep-qua-lon.json` đặt cạnh web.config. Giao diện gọi `GET api/v1/tep/gioi-han` và kiểm kích thước ngay khi chọn tệp, trước khi tải lên.
+
+### Cách đặt tham số
+
+- **Docker/Linux:** thêm `Files__GioiHanToiDaMB=<MB>` vào `.env.prod`. Compose truyền biến này cho cả `api` và `web`; không đặt thì cả hai dùng 100. Đổi xong chạy lại `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build`.
+- **IIS:** đổi `Files:GioiHanToiDaMB` trong `appsettings.json` của thư mục publish (hoặc đặt biến môi trường `Files__GioiHanToiDaMB`), rồi chạy lại:
+
+  ```
+  dotnet publish src/Upm.Api -c Release -o C:\inetpub\upm-api
+  powershell -ExecutionPolicy Bypass -File deploy\iis\sinh-web-config.ps1 -ThuMucPublish C:\inetpub\upm-api
+  ```
+
+  Script được lưu UTF-8 có BOM (Windows PowerShell 5.1 cần BOM để đọc tiếng Việt). Chạy lại nhiều lần đều an toàn.
+
+- **Phải khớp nhau:** nginx, IIS và API dùng cùng một trần. Nếu đổi một nơi mà quên nơi khác, tệp nằm giữa hai giới hạn sẽ bị chặn ở proxy với lỗi không có mã nghiệp vụ.
+
+### Lưu ý
+
+- Trang 413 của nginx ghi sẵn số MB lúc khởi động, nên đổi tham số phải khởi động lại container nginx (lệnh `up --build` ở trên đã làm việc này).
+- Yêu cầu không có `Content-Length` (gửi chunked) không bị middleware chặn sớm. Lỗi vẫn đi qua kiểm dữ liệu của API và trả 413 cùng mã; nginx và Kestrel vẫn chặn theo giới hạn truyền tải.

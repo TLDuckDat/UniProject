@@ -1,3 +1,4 @@
+using Upm.Application.Files;
 using Upm.Application.TienDo;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
@@ -13,15 +14,14 @@ internal static class TepUploadHelper
 {
     private static readonly string[] DinhDangTepCho = [".pdf", ".docx"];
 
-    public static async Task<long> LuuAsync(UpmDbContext db, IFileStorage files, long gioiHanByte, Stream file,
+    public static async Task<long> LuuAsync(UpmDbContext db, IFileStorage files, GioiHanTepTaiLen gioiHan, Stream file,
         string tenFile, string contentType, CancellationToken ct)
     {
         var ext = Path.GetExtension(tenFile).ToLowerInvariant();
         if (!DinhDangTepCho.Contains(ext)) throw new DomainException("UPM_TEP_DINH_DANG", "Chỉ nhận file PDF hoặc DOCX.");
-        if (file.CanSeek && file.Length > gioiHanByte)
-            throw new DomainException("UPM_TEP_QUA_DUNG_LUONG", "File vượt dung lượng cho phép.");
+        if (file.CanSeek) GioiHanTaiLen.KiemKichThuoc(file.Length, gioiHan);
 
-        await using var noi = await KiemTraTepUpload.DocVaKiemTraAsync(file, tenFile, gioiHanByte, ct);
+        await using var noi = await KiemTraTepUpload.DocVaKiemTraAsync(file, tenFile, gioiHan, ct);
         var kieu = KiemTraTepUpload.KieuNoiDung(tenFile); // không tin kiểu do client gửi (Phần 15.2)
         var luu = await files.LuuAsync(noi, tenFile, kieu, ct);
         var tep = new TepDinhKem
