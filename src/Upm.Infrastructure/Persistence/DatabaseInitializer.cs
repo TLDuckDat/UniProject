@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Upm.Infrastructure.Persistence;
@@ -31,6 +32,19 @@ public static class DatabaseInitializer
         if (configuration.GetValue<bool>("Database:SeedSampleData"))
         {
             await scope.ServiceProvider.GetRequiredService<Seed.DevDataSeeder>().SeedAsync(ct);
+        }
+
+        // Bộ dữ liệu demo (docs/DEMO.md): chỉ Development và chỉ khi Seed:Demo = true.
+        if (configuration.GetValue<bool>("Seed:Demo"))
+        {
+            if (scope.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+            {
+                await scope.ServiceProvider.GetRequiredService<Seed.Demo.DemoDataSeeder>().SeedAsync(ct);
+            }
+            else
+            {
+                logger.LogWarning("Seed:Demo chỉ áp dụng ở môi trường Development; bỏ qua.");
+            }
         }
     }
 }

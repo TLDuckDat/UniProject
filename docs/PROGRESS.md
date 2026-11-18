@@ -336,6 +336,17 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Bộ dữ liệu demo (Seed:Demo, mục 2 phiên 4)
+
+- `DemoDataSeeder` (chỉ Development, `Seed:Demo=true`): mỗi cơ sở một đợt «Đợt demo HK1 2026–2027» (mã `DEMO-HK1-26-27-HN/HCM`; mã đợt tối đa 20 ký tự), 20 SV, đủ các trạng thái đầu vòng đời. Chi tiết và kịch bản: `docs/DEMO.md`.
+- MỌI thay đổi trạng thái đi qua service/workflow với tài khoản thật (`SeedActor` gắn principal vào `IHttpContextAccessor`, mỗi bước một scope DI vì `QuyenHienTai` cache quyền theo scope). Dữ liệu nguồn (SV, bảng điểm, danh mục) ghi thẳng như seed mẫu.
+- **DA_BAO_VE không lưu lại được**: T17 chỉ chạy trong thao tác chốt (rồi T18/T19 ngay sau đó). Hội đồng chưa chốt giữ hồ sơ ở DUOC_BAO_VE. Không ép trạng thái để có DA_BAO_VE giả.
+- **Dữ liệu dev có đổi**: bật kiểm đạo văn cho khoa CT đại trà (ngưỡng 25%) để demo liêm chính; seed mẫu tắt cho Kỹ thuật. Chỉ có khi bật `Seed:Demo`.
+- Tài khoản bổ sung (không có trong seed mẫu): `gv005`, `gv007`–`gv010`, `ldk.ct.hcm`, `giaovu.ct.hcm`, `thuvien.hcm`, và một tài khoản SV cho mỗi SV demo. Hội đồng do Lãnh đạo Khoa đề xuất, lịch do Giáo vụ xếp, chốt do PĐT (theo `Quyen`).
+- Idempotent: có quyết định nháp `DEMO-NHAP-HCM-01` (bước cuối) thì bỏ qua; đợt có mà thiếu bước cuối thì báo lỗi, cần tạo lại CSDL dev.
+- **Hai `UpmApiFactory` trong cùng tiến trình test làm lẫn job Hangfire** («Không tìm thấy đợt để xét bảo vệ»): test demo chạy trong fixture dùng chung. Nguyên nhân gốc chưa xác định sâu (nghi cấu hình Hangfire dùng chung); ghi vào «Vấn đề mở».
+- Chưa có: đơn tạm dừng C03 (`DonTuTongQuat`) trong bộ demo; màn hình duyệt đơn tiến độ của bộ môn trên web.
+
 ### Hiệu năng xét bảo vệ: chấp nhận hiện trạng (18/11/2026, quyết định của người phụ trách)
 
 - **Mục tiêu harness xét bảo vệ đổi từ 120 s thành 360 s** (`HieuNangTests.GioiHanJobBaoVeMs`; xét giao giữ 120 s). Lý do: job chạy nền một lần mỗi đợt và có tiến độ; quy mô thực tế mỗi cơ sở nhỏ hơn 5.000 SV. Số đo gần nhất 292,3 s cho 5.008 hồ sơ (lô 500, Docker Desktop, 16 CPU, 31 GB RAM) nằm trong mục tiêu mới.

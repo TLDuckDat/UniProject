@@ -10,6 +10,9 @@ namespace Upm.Api.IntegrationTests.Persistence;
 [Collection(SharedApiFixture.Name)]
 public sealed class DevDataSeederTests(UpmApiFactory factory)
 {
+    /// <summary>Mã GV do bộ dữ liệu demo bổ sung (không thuộc seed mẫu).</summary>
+    private static readonly string[] DemoGv = ["GV007", "GV008", "GV009", "GV010"];
+
     [Fact]
     public async Task Seed_tao_du_lieu_mau_va_chay_lai_khong_nhan_doi()
     {
@@ -23,11 +26,12 @@ public sealed class DevDataSeederTests(UpmApiFactory factory)
         Assert.Equal(4, await db.Khoa.CountAsync(ct));
         Assert.Equal(2, await db.Khoa.CountAsync(k => k.KhoiNganh == KhoiNganh.KyThuat, ct));
         Assert.Equal(8, await db.BoMon.CountAsync(ct));
-        Assert.Equal(6, await db.GiangVien.CountAsync(ct));
+        // Chỉ đếm GV seed: bỏ GV bổ sung của bộ demo (GV007–GV010, Seed:Demo).
+        Assert.Equal(6, await db.GiangVien.CountAsync(x => !DemoGv.Contains(x.MaGV), ct));
         Assert.Equal(4, await db.ChuongTrinhDaoTao.CountAsync(ct));
-        // Chỉ đếm SV seed: các test khác tạo SV kiểm thử bằng SinhVienMau (mã T7…).
-        Assert.Equal(20, await db.SinhVien.CountAsync(x => !x.MaSV.StartsWith("T7"), ct));
-        Assert.Equal(20, await db.ThongTinTienDoSV.CountAsync(x => !x.SinhVien.MaSV.StartsWith("T7"), ct));
+        // Chỉ đếm SV seed: các test khác tạo SV kiểm thử bằng SinhVienMau (mã T7…); bỏ SV của bộ demo (65HN1xx, 65HCM1xx).
+        Assert.Equal(20, await db.SinhVien.CountAsync(x => !x.MaSV.StartsWith("T7") && !x.MaSV.StartsWith("65HN1") && !x.MaSV.StartsWith("65HCM1"), ct));
+        Assert.Equal(20, await db.ThongTinTienDoSV.CountAsync(x => !x.SinhVien.MaSV.StartsWith("T7") && !x.SinhVien.MaSV.StartsWith("65HN1") && !x.SinhVien.MaSV.StartsWith("65HCM1"), ct));
         Assert.Equal(16, await db.ThamSoBoMon.CountAsync(ct)); // 8 bộ môn × 2 RuleSet
 
         var hpTheoCtdt = await db.CTDTHocPhan.GroupBy(x => x.CTDTId).Select(g => g.Count()).ToListAsync(ct);
