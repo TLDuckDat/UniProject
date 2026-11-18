@@ -544,7 +544,10 @@ public sealed class DeTaiService(
     {
         ArgumentNullException.ThrowIfNull(request);
         await KiemTraQuyenAsync(Quyen.PhanCongQuanLy, ct);
-        var hoSoBmIds = await (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), [VaiTroMa.TruongBoMon], ct)).Select(h => h.Id).ToListAsync(ct);
+        // KHÔNG dùng AsNoTracking trong subquery phạm vi: EF áp AsNoTracking của bất kỳ phần nào trong cây truy vấn
+        // lên cả truy vấn ngoài, khi đó đơn bị tách khỏi bộ theo dõi và thay đổi trạng thái không bao giờ được ghi
+        // (triệu chứng: 204 nhưng DB vẫn ChoXuLy). Xem Phần 15.5 trong PROGRESS.md.
+        var hoSoBmIds = (await scope.LocAsync(db.SVTrongDot, [VaiTroMa.TruongBoMon], ct)).Select(h => h.Id);
         var don = await db.DonTu.Where(x => hoSoBmIds.Contains(x.SVTrongDotId))
             .SingleOrDefaultAsync(x => x.Id == donTuId && (x.LoaiDon == LoaiDon.DoiGVHD || x.LoaiDon == LoaiDon.DoiDeTai), ct)
             ?? throw Loi("UPM_DON_NOT_FOUND", "Không tìm thấy đơn điều chỉnh trong phạm vi được phép.");

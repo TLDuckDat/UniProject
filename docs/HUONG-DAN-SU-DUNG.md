@@ -16,7 +16,8 @@ Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Ph�
 | Nộp minh chứng vắng có lý do | `/lich-cua-toi` → "Nộp minh chứng vắng": nhập lý do, đính kèm PDF/DOCX. Chỉ nộp khi vắng có lý do, trong hạn quy định |
 | Đăng ký làm lại ĐATN ở đợt sau | API `POST /api/v1/svtrongdot/{id}/dang-ky-lam-lai` (chỉ khi hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK và còn trong thời gian học tối đa). **(chưa có giao diện)** |
 | Gửi đơn phúc khảo điểm | API `POST /api/v1/diem/{svTrongDotId}/phuc-khao` (sau khi có điểm đã chốt; mỗi lần chỉ một đơn đang chờ). **(chưa có giao diện; quy trình xử lý đơn chưa có)** |
-| Nộp bản sửa sau bảo vệ, bản cuối | **(chưa có)** |
+| Nộp bản cuối (PDF) sau bảo vệ | API `POST /api/v1/svtrongdot/{id}/ban-cuoi` khi hồ sơ đã đạt (DAT) hoặc đang chờ bản cuối, trong hạn `SoNgayNopBanCuoi` (mặc định 14 ngày lịch sau buổi bảo vệ). GVHD xác nhận, Thư viện tiếp nhận. **(chưa có giao diện)** |
+| Gửi đơn tạm dừng (C03) khi nghỉ học tạm thời | API `POST /api/v1/svtrongdot/{id}/don-tu` với loại `TamDung` và nội dung. Phòng ĐT duyệt trong 7 ngày; đồng ý thì hồ sơ chuyển tạm dừng. **(chưa có giao diện)** |
 
 ## Giảng viên (GVHD, GVĐD, thành viên Hội đồng)
 
@@ -46,8 +47,11 @@ Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Ph�
 | Phiên bảo vệ: mở phiên, ghi vắng, duyệt minh chứng | `/dot-datn/{id}/phien-bao-ve` |
 | Chấm điểm: xem phiếu, biên bản, **chốt điểm Hội đồng** | `/dot-datn/{id}/cham-diem` → chọn Hội đồng → **Chốt điểm Hội đồng**. Nếu bị chặn, thông báo nêu rõ lý do (thiếu phiếu, chênh lệch chưa xác nhận, thiếu điểm quá trình) |
 | Sửa điểm sau chốt (F06) | `/dot-datn/{id}/cham-diem` → "Sửa điểm (PĐT)" → bắt buộc số quyết định và lý do. Không đổi được kết quả đạt/không đạt |
-| Danh sách đủ điều kiện đẩy xét tốt nghiệp | API `GET /api/v1/dot-datn/{id}/xet-tot-nghiep` (GPA ≥ 2,00 và có bản cuối). **(chưa có giao diện)** |
-| Xuất Excel kết quả | **(chưa có)** |
+| Xét tốt nghiệp và đẩy xét | `/dot-datn/{id}/xet-tot-nghiep`: danh sách SV đạt ĐATN với điều kiện G01/G02, xếp loại theo GPA, **cảnh báo G03** (thiếu chứng chỉ, chỉ cảnh báo) và **gợi ý G05** (hạ hạng, chỉ gợi ý). Nút **Đẩy xét (xuất Excel)** tải danh sách; **nút chỉ xuất, không đổi trạng thái hồ sơ** (quyết định tạm, chờ BA xác nhận) |
+| Xuất Excel bảng điểm đợt | `/dot-datn/{id}/cham-diem` → **Xuất bảng điểm đợt (Excel)** (theo phạm vi cơ sở) |
+| Hộp đơn chờ xử lý (tạm dừng C03) | `/quan-ly-pdt/hop-don`: **Đồng ý** hoặc **Từ chối** (từ chối bắt buộc lý do) |
+| Hồ sơ liêm chính (D11, G06) | `/quan-ly-pdt/liem-chinh`: hồ sơ mở tự động khi tỉ lệ đạo văn vượt ngưỡng. Ghi nhận, kết luận một lần (vi phạm hoặc không). Chi tiết hiện các phiên bản quyển kèm băm SHA-256 |
+| Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: danh sách theo loại. Tạo quyết định và gắn bản scan trên giao diện **(chưa có)** |
 
 ## Giáo vụ
 
