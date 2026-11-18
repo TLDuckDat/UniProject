@@ -19,4 +19,13 @@ export class XetTotNghiepExcelService {
       `xet-tot-nghiep-dot-${dotId}.xlsx`,
     );
   }
+
+  /** Tải Excel của một lượt đẩy xét (chỉ SV trong lượt). */
+  taiLuot(dotId: number, luotId: number): Observable<FileTai> {
+    return taiTepXlsx(
+      this.http,
+      `/api/v1/dot-datn/${dotId}/xet-tot-nghiep/luot/${luotId}/xlsx`,
+      `xet-tot-nghiep-dot-${dotId}-luot-${luotId}.xlsx`,
+    );
+  }
 }

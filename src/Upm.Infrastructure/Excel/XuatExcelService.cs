@@ -98,7 +98,28 @@ public sealed class XuatExcelService(UpmDbContext db, IScopeFilter scope, IXetTo
 
         // Cùng nguồn với màn hình xét tốt nghiệp: đã kiểm phạm vi trong DanhSachAsync.
         var ds = await xetTotNghiep.DanhSachAsync(dotId, ct);
+        return (DungBangXetTotNghiep(ds), $"xet-tot-nghiep-{dot.MaDot}.xlsx");
+    }
 
+    /// <summary>
+    /// P2.1a: xuất danh sách của MỘT lượt đẩy xét (các SV trong lượt). Lượt phải thuộc đợt và trong phạm vi quyền.
+    /// </summary>
+    public async Task<(byte[] Noi, string TenFile)> DanhSachLuotXetTotNghiepAsync(long dotId, long luotId, CancellationToken ct = default)
+    {
+        var dot = await DotTrongPhamViAsync(dotId, ct);
+        var luotTrongPhamVi = await (await scope.LocAsync(db.LuotDayXet.AsNoTracking(), ct: ct))
+            .AnyAsync(x => x.Id == luotId && x.DotId == dotId, ct);
+        if (!luotTrongPhamVi)
+            throw new DomainException("UPM_DAY_XET_LUOT_NOT_FOUND", "Không tìm thấy lượt đẩy xét trong phạm vi được phép.");
+
+        var svTrongLuot = await db.LuotDayXetSV.AsNoTracking().Where(x => x.LuotDayXetId == luotId)
+            .Select(x => x.SVTrongDotId).ToListAsync(ct);
+        var ds = (await xetTotNghiep.DanhSachAsync(dotId, ct)).Where(x => svTrongLuot.Contains(x.SVTrongDotId)).ToList();
+        return (DungBangXetTotNghiep(ds), $"xet-tot-nghiep-{dot.MaDot}-luot-{luotId}.xlsx");
+    }
+
+    private static byte[] DungBangXetTotNghiep(IReadOnlyList<Upm.Application.TotNghiep.DuKienTotNghiepItem> ds)
+    {
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Đẩy xét tốt nghiệp");
         for (var c = 0; c < TieuDeTotNghiep.Length; c++) ws.Cell(1, c + 1).Value = TieuDeTotNghiep[c];
@@ -127,7 +148,7 @@ public sealed class XuatExcelService(UpmDbContext db, IScopeFilter scope, IXetTo
         ws.SheetView.FreezeRows(1);
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
-        return (ms.ToArray(), $"xet-tot-nghiep-{dot.MaDot}.xlsx");
+        return ms.ToArray();
     }
 
     /// <summary>14.3: kết quả xét giao (lần xét gần nhất) kèm lý do và mã ngoại lệ, trong phạm vi quyền.</summary>

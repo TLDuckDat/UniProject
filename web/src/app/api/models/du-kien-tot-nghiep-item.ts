@@ -6,12 +6,14 @@ export interface DuKienTotNghiepItem {
   banCuoiDaNop: boolean;
   canCuGoiY: Array<string>;
   canhBao: Array<string>;
+  daDayXet: boolean;
   duDieuKienDayXet: boolean;
   gpa: number;
   gpaDat: boolean;
   hoTen: string;
   lyDo: Array<string>;
   maSV: string;
+  ngayDayXetGanNhat?: string | null;
   svTrongDotId: number;
   xepLoai: XepLoaiTotNghiep;
   xepLoaiGoiY: XepLoaiTotNghiep;

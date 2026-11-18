@@ -18,7 +18,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static readonly string[] BangKhongAudit =
-        ["AuditLog", "LichSuTrangThai", "RefreshToken", "DangNhapSai", "BangDiem", "KyLuatSV", "ThongTinTienDoSV"];
+        ["AuditLog", "LichSuTrangThai", "RefreshToken", "DangNhapSai", "LuotDayXetSV", "BangDiem", "KyLuatSV", "ThongTinTienDoSV"];
 
     [Fact]
     public async Task Cot_audit_co_o_moi_bang_nghiep_vu_tru_6_bang_ngoai_le()
@@ -33,7 +33,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
             r => r.GetString(0));
 
         var coAudit = tatCaBang.Except(BangKhongAudit).ToList();
-        Assert.Equal(48, coAudit.Count); // + HoSoLiemChinh (Phần 13.6) + CauHinhLuongDon (Phần 13.4) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4) + CaBaoVe (Phần 11.6b · A3)
+        Assert.Equal(49, coAudit.Count); // + LuotDayXet (P2.1a) + HoSoLiemChinh (Phần 13.6) + CauHinhLuongDon (Phần 13.4) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4) + CaBaoVe (Phần 11.6b · A3)
         foreach (var bang in coAudit)
         {
             var c = cot.Where(x => x.Bang == bang).ToDictionary(x => x.Cot);
@@ -55,7 +55,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
               AND f.delete_referential_action = 0
             """,
             r => r.GetInt32(0));
-        Assert.Equal(48 * 2, fk.Single()); // 48 bảng có cột audit (gồm HoSoLiemChinh, Phần 13.6; CauHinhLuongDon, Phần 13.4; CaBaoVe, Phần 11.6b · A3)
+        Assert.Equal(49 * 2, fk.Single()); // 49 bảng có cột audit (gồm LuotDayXet, P2.1a; HoSoLiemChinh, Phần 13.6; CauHinhLuongDon, Phần 13.4; CaBaoVe, Phần 11.6b · A3)
     }
 
     [Fact]

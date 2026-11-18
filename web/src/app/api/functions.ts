@@ -341,3 +341,9 @@ export type { XetTotNghiepDanhSach$Params as XetTotNghiepDanhSach$Params } from 
 export { xetTotNghiepDanhSach as xetTotNghiepDanhSach } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
 export type { XetTotNghiepXlsx$Params as XetTotNghiepXlsx$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
 export { xetTotNghiepXlsx as xetTotNghiepXlsx } from './fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
+export type { XetTotNghiepDayXet$Params as XetTotNghiepDayXet$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-day-xet';
+export { xetTotNghiepDayXet as xetTotNghiepDayXet } from './fn/xet-tot-nghiep/xet-tot-nghiep-day-xet';
+export type { XetTotNghiepDanhSachLuot$Params as XetTotNghiepDanhSachLuot$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach-luot';
+export { xetTotNghiepDanhSachLuot as xetTotNghiepDanhSachLuot } from './fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach-luot';
+export type { XetTotNghiepLuotXlsx$Params as XetTotNghiepLuotXlsx$Params } from './fn/xet-tot-nghiep/xet-tot-nghiep-luot-xlsx';
+export { xetTotNghiepLuotXlsx as xetTotNghiepLuotXlsx } from './fn/xet-tot-nghiep/xet-tot-nghiep-luot-xlsx';

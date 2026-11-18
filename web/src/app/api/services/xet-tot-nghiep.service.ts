@@ -11,8 +11,15 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { DuKienTotNghiepItem } from '../models/du-kien-tot-nghiep-item';
+import { LuotDayXetItem } from '../models/luot-day-xet-item';
 import { xetTotNghiepDanhSach } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
 import { XetTotNghiepDanhSach$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach';
+import { xetTotNghiepDanhSachLuot } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach-luot';
+import { XetTotNghiepDanhSachLuot$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-danh-sach-luot';
+import { xetTotNghiepDayXet } from '../fn/xet-tot-nghiep/xet-tot-nghiep-day-xet';
+import { XetTotNghiepDayXet$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-day-xet';
+import { xetTotNghiepLuotXlsx } from '../fn/xet-tot-nghiep/xet-tot-nghiep-luot-xlsx';
+import { XetTotNghiepLuotXlsx$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-luot-xlsx';
 import { xetTotNghiepXlsx } from '../fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
 import { XetTotNghiepXlsx$Params } from '../fn/xet-tot-nghiep/xet-tot-nghiep-xlsx';
 
@@ -53,7 +60,7 @@ export class XetTotNghiepService extends BaseService {
   static readonly XetTotNghiepXlsxPath = '/api/v1/dot-datn/{dotId}/xet-tot-nghiep/xlsx';
 
   /**
-   * Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
+   * Danh sách đủ điều kiện (.xlsx) không ghi lượt. Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
    *
    *
    *
@@ -68,7 +75,7 @@ export class XetTotNghiepService extends BaseService {
   }
 
   /**
-   * Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
+   * Danh sách đủ điều kiện (.xlsx) không ghi lượt. Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.
    *
    *
    *
@@ -79,6 +86,113 @@ export class XetTotNghiepService extends BaseService {
    */
   xetTotNghiepXlsx(params: XetTotNghiepXlsx$Params, context?: HttpContext): Observable<void> {
     const resp = this.xetTotNghiepXlsx$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `xetTotNghiepDayXet()` */
+  static readonly XetTotNghiepDayXetPath = '/api/v1/dot-datn/{dotId}/xet-tot-nghiep/day-xet';
+
+  /**
+   * Đẩy xét các SV đã chọn: ghi một lượt (thời điểm, người đẩy, SV). SV chưa đủ điều kiện: 422 UPM_DAY_XET_KHONG_DU_DK.
+   * SV đã đẩy trước đó: 422 UPM_DAY_XET_DA_DAY trừ khi `xacNhanDayLai` = true.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `xetTotNghiepDayXet()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  xetTotNghiepDayXet$Response(params: XetTotNghiepDayXet$Params, context?: HttpContext): Observable<StrictHttpResponse<LuotDayXetItem>> {
+    const obs = xetTotNghiepDayXet(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Đẩy xét các SV đã chọn: ghi một lượt (thời điểm, người đẩy, SV). SV chưa đủ điều kiện: 422 UPM_DAY_XET_KHONG_DU_DK.
+   * SV đã đẩy trước đó: 422 UPM_DAY_XET_DA_DAY trừ khi `xacNhanDayLai` = true.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `xetTotNghiepDayXet$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  xetTotNghiepDayXet(params: XetTotNghiepDayXet$Params, context?: HttpContext): Observable<LuotDayXetItem> {
+    const resp = this.xetTotNghiepDayXet$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LuotDayXetItem>): LuotDayXetItem => r.body)
+    );
+  }
+
+  /** Path part for operation `xetTotNghiepDanhSachLuot()` */
+  static readonly XetTotNghiepDanhSachLuotPath = '/api/v1/dot-datn/{dotId}/xet-tot-nghiep/luot';
+
+  /**
+   * Các lượt đẩy xét của đợt, mới nhất trước.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `xetTotNghiepDanhSachLuot()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepDanhSachLuot$Response(params: XetTotNghiepDanhSachLuot$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<LuotDayXetItem>>> {
+    const obs = xetTotNghiepDanhSachLuot(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Các lượt đẩy xét của đợt, mới nhất trước.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `xetTotNghiepDanhSachLuot$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepDanhSachLuot(params: XetTotNghiepDanhSachLuot$Params, context?: HttpContext): Observable<Array<LuotDayXetItem>> {
+    const resp = this.xetTotNghiepDanhSachLuot$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<LuotDayXetItem>>): Array<LuotDayXetItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `xetTotNghiepLuotXlsx()` */
+  static readonly XetTotNghiepLuotXlsxPath = '/api/v1/dot-datn/{dotId}/xet-tot-nghiep/luot/{luotId}/xlsx';
+
+  /**
+   * Danh sách (.xlsx) của một lượt đẩy xét. Lượt ngoài phạm vi: 422 UPM_DAY_XET_LUOT_NOT_FOUND.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `xetTotNghiepLuotXlsx()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepLuotXlsx$Response(params: XetTotNghiepLuotXlsx$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = xetTotNghiepLuotXlsx(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Danh sách (.xlsx) của một lượt đẩy xét. Lượt ngoài phạm vi: 422 UPM_DAY_XET_LUOT_NOT_FOUND.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `xetTotNghiepLuotXlsx$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  xetTotNghiepLuotXlsx(params: XetTotNghiepLuotXlsx$Params, context?: HttpContext): Observable<void> {
+    const resp = this.xetTotNghiepLuotXlsx$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<void>): void => r.body)
     );

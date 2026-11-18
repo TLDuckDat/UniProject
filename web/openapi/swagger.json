@@ -6022,11 +6022,121 @@
         "tags": [
           "XetTotNghiep"
         ],
-        "summary": "Danh sách đẩy xét (.xlsx). Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.",
+        "summary": "Danh sách đủ điều kiện (.xlsx) không ghi lượt. Chỉ xuất, không đổi trạng thái hồ sơ. Ngoài phạm vi: 422 UPM_DOT_NOT_FOUND.",
         "operationId": "xetTotNghiepXlsx",
         "parameters": [
           {
             "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/xet-tot-nghiep/day-xet": {
+      "post": {
+        "tags": [
+          "XetTotNghiep"
+        ],
+        "summary": "Đẩy xét các SV đã chọn: ghi một lượt (thời điểm, người đẩy, SV). SV chưa đủ điều kiện: 422 UPM_DAY_XET_KHONG_DU_DK.\r\nSV đã đẩy trước đó: 422 UPM_DAY_XET_DA_DAY trừ khi `xacNhanDayLai` = true.",
+        "operationId": "xetTotNghiepDayXet",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayXetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuotDayXetItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/xet-tot-nghiep/luot": {
+      "get": {
+        "tags": [
+          "XetTotNghiep"
+        ],
+        "summary": "Các lượt đẩy xét của đợt, mới nhất trước.",
+        "operationId": "xetTotNghiepDanhSachLuot",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LuotDayXetItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/xet-tot-nghiep/luot/{luotId}/xlsx": {
+      "get": {
+        "tags": [
+          "XetTotNghiep"
+        ],
+        "summary": "Danh sách (.xlsx) của một lượt đẩy xét. Lượt ngoài phạm vi: 422 UPM_DAY_XET_LUOT_NOT_FOUND.",
+        "operationId": "xetTotNghiepLuotXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "luotId",
             "in": "path",
             "required": true,
             "schema": {
@@ -6791,6 +6901,26 @@
         },
         "additionalProperties": false
       },
+      "DayXetRequest": {
+        "required": [
+          "svTrongDotIds",
+          "xacNhanDayLai"
+        ],
+        "type": "object",
+        "properties": {
+          "svTrongDotIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "xacNhanDayLai": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "DeTaiItem": {
         "required": [
           "boMonId",
@@ -7550,6 +7680,7 @@
           "banCuoiDaNop",
           "canCuGoiY",
           "canhBao",
+          "daDayXet",
           "duDieuKienDayXet",
           "gpa",
           "gpaDat",
@@ -7608,6 +7739,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "ngayDayXetGanNhat": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "daDayXet": {
+            "type": "boolean",
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -8874,6 +9014,33 @@
           "XetLai"
         ],
         "type": "string"
+      },
+      "LuotDayXetItem": {
+        "required": [
+          "id",
+          "nguoiDay",
+          "soSinhVien",
+          "thoiDiem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "thoiDiem": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nguoiDay": {
+            "type": "string"
+          },
+          "soSinhVien": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
       },
       "LuuCaBaoVeRequest": {
         "required": [
