@@ -65,7 +65,7 @@ public sealed record QuyetDinhGanDoiTuongRequest(long? SVTrongDotId, long? HoiDo
 /// </summary>
 public interface IQuyetDinhQuanLyService
 {
-    Task<PagedResult<QuyetDinhItem>> DanhSachAsync(LoaiQuyetDinh? loai, int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<QuyetDinhItem>> DanhSachAsync(LoaiQuyetDinh? loai, TrangThaiQuyetDinh? trangThai, int page, int pageSize, CancellationToken ct = default);
 
     Task<QuyetDinhChiTietItem> ChiTietAsync(long id, CancellationToken ct = default);
 

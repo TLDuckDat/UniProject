@@ -22,12 +22,13 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
         x.Id, x.CoSoId, x.SoQuyetDinh, x.NgayKy, x.LoaiQD, x.NguoiKy, x.FileScanId, x.DaKhoaDuLieu, x.GhiChu, x.DoiTuongs.Count,
         x.TrangThai, x.QuyetDinhGocId);
 
-    public async Task<PagedResult<QuyetDinhItem>> DanhSachAsync(LoaiQuyetDinh? loai, int page, int pageSize, CancellationToken ct = default)
+    public async Task<PagedResult<QuyetDinhItem>> DanhSachAsync(LoaiQuyetDinh? loai, TrangThaiQuyetDinh? trangThai, int page, int pageSize, CancellationToken ct = default)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = await scope.LocAsync(db.QuyetDinh.AsNoTracking(), ct: ct);
         if (loai is { } loaiQd) query = query.Where(x => x.LoaiQD == loaiQd);
+        if (trangThai is { } trangThaiQd) query = query.Where(x => x.TrangThai == trangThaiQd);
         var tong = await query.CountAsync(ct);
         var items = await query
             .OrderByDescending(x => x.NgayKy).ThenByDescending(x => x.Id)

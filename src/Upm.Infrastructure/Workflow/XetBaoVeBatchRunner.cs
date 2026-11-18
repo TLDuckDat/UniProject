@@ -29,6 +29,10 @@ public sealed class XetBaoVeBatchRunner(
 
     private const int SoLoiGhiLaiToiDa = 200;
 
+    private readonly Dictionary<long, IReadOnlyList<HocPhanCTDT>> _hocPhanTheoCTDT = [];
+    private List<AnhXaRuleSetKhoa>? _anhXaRuleSet;
+    private Dictionary<string, RuleSet>? _ruleSetTheoMa;
+
     public async Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default,
         bool boQuaNeuDauVaoKhongDoi = false)
     {
@@ -46,23 +50,265 @@ public sealed class XetBaoVeBatchRunner(
         progress?.Report(new XetBaoVeTienDo(0, ids.Count, []));
         foreach (var lo in ids.Chunk(KichThuocLo))
         {
+            ct.ThrowIfCancellationRequested();
+            // Một lô = một giao dịch (Phần 15.3): nạp dữ liệu theo lô, ghi snapshot một lần, chuyển trạng thái trong cùng lô.
+            var ketQuaLo = await XetLoAsync(dot, lo, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct)
+                // Lô không xét trọn trong một giao dịch: xét lại từng hồ sơ như trước (ngữ nghĩa từng hồ sơ).
+                ?? await XetTungHoSoAsync(dot, lo, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct);
+            ketQua.AddRange(ketQuaLo.KetQua);
+            foreach (var item in ketQuaLo.Loi)
+            {
+                if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(item);
+            }
+            db.ChangeTracker.Clear();
+            progress?.Report(new XetBaoVeTienDo(ketQua.Count + loi.Count, ids.Count, loi.ToArray()));
+        }
+        return new XetBaoVeTongKet(ids.Count, ketQua, loi);
+    }
+
+    /// <summary>Dữ liệu đọc một lần cho cả lô (chỉ đọc, không theo dõi thay đổi).</summary>
+    private sealed record DuLieuBaoVeLo(
+        Dictionary<long, YKienGVHDDong> YKien,
+        Dictionary<long, DocDuyetDong> DocDuyet,
+        Dictionary<long, ThongTinTienDoSV> TienDo,
+        Dictionary<long, List<BangDiemDong>> BangDiem,
+        Dictionary<long, KyLuat[]> KyLuat,
+        Dictionary<long, string?> HashLanTruoc);
+
+    private sealed record YKienGVHDDong(bool DongY, string? LyDoKhongDongY);
+
+    private sealed record DocDuyetDong(byte VongDoc, KetQuaDocDuyetLoai KetQua);
+
+    private sealed record BangDiemDong(long HocPhanId, int LanHoc, TrangThaiDiem TrangThaiDiem, decimal? Diem4, int SoTC, bool TinhDiem);
+
+    /// <summary>
+    /// Xét một lô trong MỘT giao dịch: khóa cả lô, nạp dữ liệu theo lô, tính trong bộ nhớ, ghi snapshot một lần cho
+    /// cả lô, chuyển trạng thái từng hồ sơ trong cùng giao dịch, rồi gửi thông báo sau khi commit. Lỗi nghiệp vụ của
+    /// một hồ sơ chỉ bỏ qua hồ sơ đó. Trả null nếu một chuyển trạng thái ném lỗi nghiệp vụ (giao dịch đã hủy):
+    /// người gọi xét lại từng hồ sơ.
+    /// </summary>
+    private async Task<(List<XetBaoVeKetQuaItem> KetQua, List<XetBaoVeLoiItem> Loi)?> XetLoAsync(
+        DotDATN dot, long[] lo, long? nguoiChayId, bool boQuaNeuDauVaoKhongDoi, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await KhoaNhieuHoSoAsync(lo, ct);
+            // Đọc sau khi đã khóa: job khác có thể vừa xét xong hồ sơ nào đó trong lô.
+            var hoSos = await db.SVTrongDot.Include(x => x.SinhVien).Include(x => x.CTDT)
+                .Where(x => lo.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync(ct);
+            var hoSoTheoId = hoSos.ToDictionary(x => x.Id);
+            var nap = await NapDuLieuBaoVeLoAsync(hoSos, lo, boQuaNeuDauVaoKhongDoi, ct);
+            var kyXet = KyXetCuaDot(dot);
+
+            var loi = new List<XetBaoVeLoiItem>();
+            var thanhCong = new List<(SVTrongDot HoSo, KetQuaXetBaoVe KetLuan, string? CanhBaoGpa)>();
+            var snapshots = new List<XetDieuKien>();
             foreach (var id in lo)
             {
-                ct.ThrowIfCancellationRequested();
+                if (!hoSoTheoId.TryGetValue(id, out var hoSo))
+                {
+                    loi.Add(new XetBaoVeLoiItem(id, string.Empty, "UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ sinh viên trong đợt."));
+                    continue;
+                }
                 try
                 {
-                    ketQua.Add(await XetMotHoSoAsync(id, dot, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct));
+                    if (hoSo.TrangThai is not (TrangThaiSVTrongDot.DA_NOP_QUYEN or TrangThaiSVTrongDot.HOAN_BAO_VE))
+                        throw new DomainException("UPM_BAO_VE_TRANG_THAI_KHONG_HOP_LE", "Chỉ hồ sơ đã nộp quyển hoặc đang hoãn bảo vệ mới được xét.");
+
+                    var ruleSet = await ChonRuleSetAsync(hoSo.SinhVien.KhoaHoc, ct);
+                    if (!nap.YKien.TryGetValue(id, out var ykien))
+                        throw new DomainException("UPM_BAO_VE_THIEU_Y_KIEN_GVHD", "Chưa có ý kiến của GVHD (K2).");
+                    if (!nap.DocDuyet.TryGetValue(id, out var docDuyet))
+                        throw new DomainException("UPM_BAO_VE_THIEU_DOC_DUYET", "Chưa có kết quả đọc duyệt của GVĐD (K3).");
+                    if (!nap.TienDo.TryGetValue(hoSo.SinhVienId, out var tienDo))
+                        throw new DomainException("UPM_XET_GIAO_THIEU_TIEN_DO", "Chưa đồng bộ thông tin tiến độ (kỳ cuối kế hoạch) của sinh viên.");
+
+                    var bangDiem = nap.BangDiem.TryGetValue(hoSo.SinhVienId, out var bd) ? bd : [];
+                    var kyLuat = nap.KyLuat.TryGetValue(hoSo.SinhVienId, out var kl) ? kl : [];
+                    var hocPhan = HocPhanCTDTDaNap(hoSo.CTDTId);
+
+                    // GPA: ưu tiên GPA chính thức của QLĐT; nếu chưa có thì tự tính theo CachLayDiemHocLai (BA xác nhận).
+                    var lanHocDiem = bangDiem.Select(x => new LanHocDiem(x.HocPhanId, x.LanHoc, x.Diem4 ?? 0m, x.SoTC, x.TrangThaiDiem, x.TinhDiem)).ToList();
+                    var gpaTinhLai = GpaRules.GpaTinhLai(lanHocDiem, ruleSet.CachLayDiemHocLai);
+                    var gpaChinhThuc = tienDo.GpaChinhThuc;
+                    var canhBaoGpa = CanhBaoLechGpa(gpaChinhThuc, gpaTinhLai);
+
+                    var hoSoXet = new HoSoXetBaoVe
+                    {
+                        KyLuat = kyLuat,
+                        GVHDDongY = ykien.DongY,
+                        LyDoGVHD = ykien.LyDoKhongDongY,
+                        KetQuaGVDD = docDuyet.KetQua,
+                        // Đã đọc lại vượt số vòng sửa gấp cho phép (D08): GVĐD phải quyết định, không mở vòng 2.
+                        DaHetVongSuaGap = XetBaoVe.DaHetVongSuaGap(docDuyet.VongDoc, ruleSet.SoVongSuaGap),
+                        GpaTichLuyTho = gpaChinhThuc ?? gpaTinhLai,
+                        HocTap = new DuLieuHocTapSV
+                        {
+                            HocPhanCTDT = hocPhan,
+                            BangDiem = bangDiem.Select(x => new DiemHocPhan(x.HocPhanId, x.TrangThaiDiem, x.LanHoc)).ToArray(),
+                            KyCuoiKeHoach = HocKy.Parse(tienDo.KyCuoiKeHoach),
+                        },
+                    };
+                    var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), kyXet, clock.Today, lichHocKy);
+
+                    // Job hằng ngày: dữ liệu đầu vào không đổi so với lần xét gần nhất → không ghi snapshot trùng (nợ Phần 11).
+                    var inputHash = XetBaoVeDauVaoHash.Tinh(hoSoXet, lanHocDiem, ketLuan.RuleVersion, gpaChinhThuc, gpaTinhLai, clock.Today);
+                    var hashLanTruoc = nap.HashLanTruoc.TryGetValue(id, out var h) ? h : null;
+                    if (!boQuaNeuDauVaoKhongDoi || hashLanTruoc != inputHash)
+                    {
+                        snapshots.Add(TaoSnapshot(hoSo.Id, ruleSet, ketLuan, nguoiChayId, gpaChinhThuc, gpaTinhLai, canhBaoGpa, inputHash));
+                    }
+                    thanhCong.Add((hoSo, ketLuan, canhBaoGpa));
                 }
                 catch (DomainException ex)
                 {
-                    var maSV = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == id).Select(x => x.SinhVien.MaSV).SingleAsync(ct);
-                    if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(new XetBaoVeLoiItem(id, maSV, ex.Code, ex.Message));
+                    GhiLoi(loi, hoSo, ex.Code, ex.Message);
                 }
-                progress?.Report(new XetBaoVeTienDo(ketQua.Count + loi.Count, ids.Count, loi.ToArray()));
             }
-            db.ChangeTracker.Clear();
+
+            if (snapshots.Count > 0)
+            {
+                // Snapshot của cả lô ghi MỘT lần; chuyển trạng thái đọc snapshot này nên phải ghi trước.
+                db.XetDieuKien.AddRange(snapshots);
+                await db.SaveChangesAsync(ct);
+            }
+
+            var thu = new List<LichNhacViec>();
+            try
+            {
+                foreach (var (hoSo, ketLuan, _) in thanhCong)
+                {
+                    await DongBoTrangThaiAsync(hoSo, ketLuan, thu, ct);
+                }
+            }
+            catch (DomainException)
+            {
+                throw new LoCanXetTungHoSoException();
+            }
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            foreach (var lich in thu) await emailChos.GuiAsync(lich.Id, ct);
+
+            var ketQua = thanhCong.Select(x => new XetBaoVeKetQuaItem(x.HoSo.Id, x.HoSo.SinhVien.MaSV, x.KetLuan.KetLuan.ToString(),
+                x.KetLuan.MaNgoaiLe, x.KetLuan.LyDo, x.CanhBaoGpa)).ToList();
+            return (ketQua, loi);
         }
-        return new XetBaoVeTongKet(ids.Count, ketQua, loi);
+        catch (LoCanXetTungHoSoException)
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            return null;
+        }
+    }
+
+    /// <summary>Đường dự phòng: xét từng hồ sơ trong lô, mỗi hồ sơ một giao dịch (như trước khi có xét theo lô).</summary>
+    private async Task<(List<XetBaoVeKetQuaItem> KetQua, List<XetBaoVeLoiItem> Loi)> XetTungHoSoAsync(
+        DotDATN dot, long[] lo, long? nguoiChayId, bool boQuaNeuDauVaoKhongDoi, CancellationToken ct)
+    {
+        var ketQua = new List<XetBaoVeKetQuaItem>();
+        var loi = new List<XetBaoVeLoiItem>();
+        foreach (var id in lo)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                ketQua.Add(await XetMotHoSoAsync(id, dot, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct));
+            }
+            catch (DomainException ex)
+            {
+                var maSV = await db.SVTrongDot.AsNoTracking().Where(x => x.Id == id).Select(x => x.SinhVien.MaSV).SingleAsync(ct);
+                loi.Add(new XetBaoVeLoiItem(id, maSV, ex.Code, ex.Message));
+            }
+        }
+        db.ChangeTracker.Clear();
+        return (ketQua, loi);
+    }
+
+    private void GhiLoi(List<XetBaoVeLoiItem> loi, SVTrongDot hoSo, string code, string message) =>
+        loi.Add(new XetBaoVeLoiItem(hoSo.Id, hoSo.SinhVien.MaSV, code, message));
+
+    private async Task<DuLieuBaoVeLo> NapDuLieuBaoVeLoAsync(List<SVTrongDot> hoSos, long[] lo, bool boQuaNeuDauVaoKhongDoi,
+        CancellationToken ct)
+    {
+        var svIds = hoSos.Select(x => x.SinhVienId).Distinct().ToArray();
+        var ctdtThieu = hoSos.Select(x => x.CTDTId).Distinct().Where(id => !_hocPhanTheoCTDT.ContainsKey(id)).ToArray();
+        if (ctdtThieu.Length > 0)
+        {
+            var hocPhan = await db.CTDTHocPhan.AsNoTracking().Where(x => ctdtThieu.Contains(x.CTDTId))
+                .Select(x => new
+                {
+                    x.CTDTId,
+                    HocPhan = new HocPhanCTDT(x.HocPhan.Id, x.HocPhan.MaHP, x.HocPhan.SoTC, x.HocPhan.LoaiHP, x.HocPhan.TinhDiem,
+                        x.LaHPThayTheDATN),
+                })
+                .ToListAsync(ct);
+            var theoCtdt = hocPhan.ToLookup(x => x.CTDTId);
+            foreach (var id in ctdtThieu)
+            {
+                _hocPhanTheoCTDT[id] = theoCtdt[id].Select(x => x.HocPhan).ToList();
+            }
+        }
+
+        // Ý kiến GVHD và kết quả đọc duyệt MỚI NHẤT của mỗi hồ sơ (sắp giảm dần rồi lấy dòng đầu theo hồ sơ).
+        var ykien = await db.YKienGVHD.AsNoTracking().Where(x => lo.Contains(x.SVTrongDotId))
+            .OrderByDescending(x => x.NgayCho).Select(x => new { x.SVTrongDotId, x.DongY, x.LyDoKhongDongY }).ToListAsync(ct);
+        var docDuyet = await db.KetQuaDocDuyet.AsNoTracking()
+            .Where(x => lo.Contains(x.SVTrongDotId) && x.NgayQuyet != null)
+            .OrderByDescending(x => x.NgayQuyet).ThenByDescending(x => x.Id)
+            .Select(x => new { x.SVTrongDotId, x.VongDoc, x.KetQua }).ToListAsync(ct);
+        var tienDo = await db.ThongTinTienDoSV.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId)).ToListAsync(ct);
+        var bangDiem = await db.BangDiem.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId))
+            .Select(x => new { x.SinhVienId, x.HocPhanId, x.LanHoc, x.TrangThaiDiem, x.Diem4, x.HocPhan.SoTC, x.HocPhan.TinhDiem })
+            .ToListAsync(ct);
+        var kyLuat = await db.KyLuatSV.AsNoTracking().Where(x => svIds.Contains(x.SinhVienId))
+            .Select(x => new { x.SinhVienId, x.MucKyLuat, x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu })
+            .ToListAsync(ct);
+
+        var hashLanTruoc = new Dictionary<long, string?>();
+        if (boQuaNeuDauVaoKhongDoi)
+        {
+            // Hash đầu vào của snapshot bảo vệ gần nhất mỗi hồ sơ: một truy vấn theo lô (id lớn nhất theo hồ sơ).
+            var idMoiNhat = await db.XetDieuKien.AsNoTracking()
+                .Where(x => lo.Contains(x.SVTrongDotId) && x.LoaiXet == LoaiXet.BaoVe)
+                .GroupBy(x => x.SVTrongDotId).Select(g => g.Max(x => x.Id)).ToListAsync(ct);
+            var hashTheoId = await db.XetDieuKien.AsNoTracking().Where(x => idMoiNhat.Contains(x.Id))
+                .Select(x => new { x.Id, x.SVTrongDotId, x.InputHash }).ToListAsync(ct);
+            foreach (var h in hashTheoId) hashLanTruoc[h.SVTrongDotId] = h.InputHash;
+        }
+
+        return new DuLieuBaoVeLo(
+            ykien.GroupBy(x => x.SVTrongDotId).ToDictionary(g => g.Key, g => new YKienGVHDDong(g.First().DongY, g.First().LyDoKhongDongY)),
+            docDuyet.GroupBy(x => x.SVTrongDotId).ToDictionary(g => g.Key, g => new DocDuyetDong(g.First().VongDoc, g.First().KetQua)),
+            tienDo.ToDictionary(x => x.SinhVienId),
+            bangDiem.GroupBy(x => x.SinhVienId).ToDictionary(g => g.Key, g => g.Select(x => new BangDiemDong(
+                x.HocPhanId, x.LanHoc, x.TrangThaiDiem, x.Diem4, x.SoTC, x.TinhDiem)).ToList()),
+            // Nợ kỹ thuật Phần 4: chuỗi mức kỷ luật từ CTSV chưa có bảng ánh xạ; G1 chỉ dựa vào cờ đình chỉ / hình sự.
+            kyLuat.GroupBy(x => x.SinhVienId).ToDictionary(g => g.Key, g => g.Select(x => new KyLuat(
+                Enum.TryParse<MucKyLuat>(x.MucKyLuat, true, out var muc) ? muc : MucKyLuat.KhienTrach,
+                x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu)).ToArray()),
+            hashLanTruoc);
+    }
+
+    private IReadOnlyList<HocPhanCTDT> HocPhanCTDTDaNap(long ctdtId) => _hocPhanTheoCTDT[ctdtId];
+
+    /// <summary>Khóa độc quyền cho cả lô trong giao dịch hiện tại, cùng tài nguyên với <see cref="KhoaHoSoAsync"/>.</summary>
+    private async Task KhoaNhieuHoSoAsync(long[] ids, CancellationToken ct)
+    {
+        var sb = new System.Text.StringBuilder("DECLARE @r int;\n");
+        var thamSo = new object[ids.Length];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            sb.Append($"EXEC @r = sp_getapplock @Resource = {{{i}}}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000;\n");
+            sb.Append("IF @r < 0 THROW 51002, N'Không giữ được khóa xét bảo vệ của hồ sơ.', 1;\n");
+            thamSo[i] = $"upm:xet-bao-ve:{ids[i].ToString(CultureInfo.InvariantCulture)}";
+        }
+        await db.Database.ExecuteSqlRawAsync(sb.ToString(), thamSo, ct);
+    }
+
+    /// <summary>Nội bộ: chuyển trạng thái của một hồ sơ trong lô bị từ chối → hủy giao dịch lô, xét lại từng hồ sơ.</summary>
+    private sealed class LoCanXetTungHoSoException : Exception
+    {
     }
 
     public async Task<int> ChuyenQuaHanHoanAsync(DateOnly homNay, CancellationToken ct = default)
@@ -282,13 +528,17 @@ public sealed class XetBaoVeBatchRunner(
     private static HocKy KyXetCuaDot(DotDATN dot) =>
         new(int.Parse(dot.NamHoc.AsSpan(0, 4), CultureInfo.InvariantCulture), dot.HocKy);
 
+    /// <summary>A15/A16: RuleSet theo KHÓA sinh viên. Nạp một lần trong lượt chạy (bộ đệm theo runner, scoped theo job).</summary>
     private async Task<RuleSet> ChonRuleSetAsync(int khoaHoc, CancellationToken ct)
     {
-        var rows = await db.RuleSetKhoaHoc.AsNoTracking()
-            .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan }).ToListAsync(ct);
-        var anhXa = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToList();
-        var ruleSets = await db.RuleSet.AsNoTracking().ToDictionaryAsync(x => x.MaRuleSet, StringComparer.Ordinal, ct);
-        return ruleSets[ChonRuleSet.TheoKhoa(khoaHoc, anhXa).MaRuleSet];
+        if (_anhXaRuleSet is null || _ruleSetTheoMa is null)
+        {
+            var rows = await db.RuleSetKhoaHoc.AsNoTracking()
+                .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan }).ToListAsync(ct);
+            _anhXaRuleSet = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToList();
+            _ruleSetTheoMa = await db.RuleSet.AsNoTracking().ToDictionaryAsync(x => x.MaRuleSet, StringComparer.Ordinal, ct);
+        }
+        return _ruleSetTheoMa[ChonRuleSet.TheoKhoa(khoaHoc, _anhXaRuleSet).MaRuleSet];
     }
 
     /// <summary>Khóa độc quyền theo hồ sơ trong transaction hiện tại (giải phóng khi commit/rollback).</summary>

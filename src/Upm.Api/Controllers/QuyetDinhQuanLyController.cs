@@ -16,9 +16,9 @@ public sealed class QuyetDinhQuanLyController(IQuyetDinhQuanLyService service) :
     /// <summary>Danh sách quyết định trong phạm vi cơ sở, lọc theo loại, phân trang.</summary>
     [HttpGet(Name = "quyetDinhDanhSach")]
     [CoQuyen(Quyen.DotQuanLy)]
-    public Task<PagedResult<QuyetDinhItem>> DanhSach([FromQuery] LoaiQuyetDinh? loai, [FromQuery] int page = 1,
+    public Task<PagedResult<QuyetDinhItem>> DanhSach([FromQuery] LoaiQuyetDinh? loai, [FromQuery] TrangThaiQuyetDinh? trangThai, [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
-        service.DanhSachAsync(loai, page, pageSize, ct);
+        service.DanhSachAsync(loai, trangThai, page, pageSize, ct);
 
     /// <summary>Chi tiết quyết định và danh sách đối tượng chịu tác động. Ngoài phạm vi: 422 UPM_QD_NOT_FOUND.</summary>
     [HttpGet("{id:long}", Name = "quyetDinhChiTiet")]
