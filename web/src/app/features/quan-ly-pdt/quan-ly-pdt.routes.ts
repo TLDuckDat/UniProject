@@ -23,4 +23,9 @@ export const QUAN_LY_PDT_ROUTES: Routes = [
     title: 'Quyết định – UPM',
     loadComponent: () => import('./quyet-dinh-danh-sach.page').then((m) => m.QuyetDinhDanhSachPage),
   },
+  {
+    path: 'quyet-dinh/:id',
+    title: 'Chi tiết quyết định – UPM',
+    loadComponent: () => import('./quyet-dinh-chi-tiet.page').then((m) => m.QuyetDinhChiTietPage),
+  },
 ];

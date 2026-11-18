@@ -8,9 +8,21 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzCardModule } from 'ng-zorro-antd/card';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -18,14 +30,20 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import type { LoaiQuyetDinh } from '../../api/models/loai-quyet-dinh';
 import type { QuyetDinhItem } from '../../api/models/quyet-dinh-item';
+import type { TrangThaiQuyetDinh } from '../../api/models/trang-thai-quyet-dinh';
 import { QuyetDinhService } from '../../api/services/quyet-dinh.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
-import { tenLoaiQuyetDinh } from './quan-ly-pdt.helpers';
+import { ngayIsoTuDate, tenLoaiQuyetDinh, tenTrangThaiQuyetDinh } from './quan-ly-pdt.helpers';
 
 const CO_TRANG = 20;
 const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem', 'Khac'];
+const TRANG_THAI: TrangThaiQuyetDinh[] = ['Nhap', 'BanHanh'];
 
-/** Quản lý tập trung quyết định (Phần 13.5): danh sách theo loại trong phạm vi cơ sở. Tạo mới và gắn scan làm ở bước sau. */
+/**
+ * Quản lý tập trung quyết định (Phần 13.5): danh sách lọc theo loại và trạng thái trong phạm vi cơ sở,
+ * tạo quyết định NHÁP (cơ sở làm việc hiện tại). Sửa nháp, gắn scan, ban hành và điều chỉnh làm ở trang chi tiết.
+ */
 @Component({
   selector: 'app-quyet-dinh-danh-sach-page',
   imports: [
@@ -33,10 +51,16 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
     FormsModule,
     NzAlertModule,
     NzBreadCrumbModule,
+    NzButtonModule,
+    NzCardModule,
+    NzDatePickerModule,
+    NzInputModule,
     NzPaginationModule,
     NzSelectModule,
     NzTableModule,
     NzTagModule,
+    ReactiveFormsModule,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -45,10 +69,59 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
       <nz-breadcrumb-item>Quyết định</nz-breadcrumb-item>
     </nz-breadcrumb>
 
-    <h1>Quyết định</h1>
+    <div class="tieu-de">
+      <h1>Quyết định</h1>
+      <button nz-button nzType="primary" (click)="moTaoNhap()">
+        {{ dangMoTao() ? 'Đóng' : 'Tạo quyết định nháp' }}
+      </button>
+    </div>
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
+    }
+
+    @if (dangMoTao()) {
+      <nz-card class="tao" nzTitle="Quyết định nháp mới">
+        <form [formGroup]="formTao" (ngSubmit)="tao()">
+          <div class="luoi">
+            <label>
+              Số quyết định
+              <input nz-input formControlName="soQuyetDinh" maxlength="50" />
+              @if (formTao.controls.soQuyetDinh.touched && formTao.controls.soQuyetDinh.invalid) {
+                <span class="loi-truong">Nhập số quyết định (tối đa 50 ký tự).</span>
+              }
+            </label>
+            <label>
+              Ngày ký
+              <nz-date-picker formControlName="ngayKy" nzFormat="dd/MM/yyyy" style="width: 100%" />
+              @if (formTao.controls.ngayKy.touched && formTao.controls.ngayKy.invalid) {
+                <span class="loi-truong">Chọn ngày ký.</span>
+              }
+            </label>
+            <label>
+              Loại quyết định
+              <nz-select formControlName="loaiQD" nzPlaceHolder="Chọn loại" style="width: 100%">
+                @for (l of loaiChon; track l) {
+                  <nz-option [nzValue]="l" [nzLabel]="tenLoai(l)" />
+                }
+              </nz-select>
+            </label>
+            <label>
+              Người ký
+              <input nz-input formControlName="nguoiKy" maxlength="200" />
+            </label>
+            <label class="toan-bo">
+              Ghi chú
+              <textarea nz-input formControlName="ghiChu" rows="2" maxlength="1000"></textarea>
+            </label>
+          </div>
+          <div class="hang-nut">
+            <button nz-button nzType="primary" type="submit" [nzLoading]="dangTao()">
+              Tạo nháp
+            </button>
+          </div>
+        </form>
+      </nz-card>
     }
 
     <div class="loc">
@@ -61,6 +134,17 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
       >
         @for (l of loaiChon; track l) {
           <nz-option [nzValue]="l" [nzLabel]="tenLoai(l)"></nz-option>
+        }
+      </nz-select>
+      <nz-select
+        [ngModel]="trangThai()"
+        (ngModelChange)="doiTrangThai($event)"
+        nzPlaceHolder="Tất cả trạng thái"
+        nzAllowClear
+        style="min-width: 220px"
+      >
+        @for (t of trangThaiChon; track t) {
+          <nz-option [nzValue]="t" [nzLabel]="tenTrangThai(t)"></nz-option>
         }
       </nz-select>
     </div>
@@ -83,7 +167,9 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
         <tbody>
           @for (qd of ds(); track qd.id) {
             <tr>
-              <td>{{ qd.soQuyetDinh }}</td>
+              <td>
+                <a [routerLink]="['/quan-ly-pdt/quyet-dinh', qd.id]">{{ qd.soQuyetDinh }}</a>
+              </td>
               <td>{{ tenLoai(qd.loaiQD) }}</td>
               <td>{{ qd.ngayKy | date: 'dd/MM/yyyy' }}</td>
               <td>{{ qd.nguoiKy ?? '—' }}</td>
@@ -111,7 +197,42 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
     }
   `,
   styles: `
+    .tieu-de {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tieu-de h1 {
+      margin: 0;
+    }
+    .tao {
+      margin: 12px 0;
+    }
+    .luoi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .luoi label {
+      display: grid;
+      gap: 4px;
+    }
+    .toan-bo {
+      grid-column: 1 / -1;
+    }
+    .loi-truong {
+      color: #cf1322;
+      font-size: 12px;
+    }
+    .hang-nut {
+      margin-top: 12px;
+      text-align: right;
+    }
     .loc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       margin: 12px 0;
     }
     .phan-trang {
@@ -122,18 +243,37 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
 })
 export class QuyetDinhDanhSachPage implements OnInit {
   private readonly api = inject(QuyetDinhService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loaiChon = LOAI;
+  protected readonly trangThaiChon = TRANG_THAI;
   protected readonly tenLoai = tenLoaiQuyetDinh;
+  protected readonly tenTrangThai = tenTrangThaiQuyetDinh;
   readonly coTrang = CO_TRANG;
 
   readonly ds = signal<QuyetDinhItem[]>([]);
   readonly tong = signal(0);
   readonly trang = signal(1);
   readonly loai = signal<LoaiQuyetDinh | null>(null);
+  readonly trangThai = signal<TrangThaiQuyetDinh | null>(null);
   readonly dangTai = signal(false);
   readonly loi = signal<string | null>(null);
+  readonly dangMoTao = signal(false);
+  readonly dangTao = signal(false);
+
+  readonly formTao = new FormGroup({
+    soQuyetDinh: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(50)],
+    }),
+    ngayKy: new FormControl<Date | null>(null, Validators.required),
+    loaiQD: new FormControl<LoaiQuyetDinh | null>(null, Validators.required),
+    nguoiKy: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
+    ghiChu: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
+  });
 
   ngOnInit(): void {
     this.tai();
@@ -145,9 +285,60 @@ export class QuyetDinhDanhSachPage implements OnInit {
     this.tai();
   }
 
+  doiTrangThai(trangThai: TrangThaiQuyetDinh | null): void {
+    this.trangThai.set(trangThai);
+    this.trang.set(1);
+    this.tai();
+  }
+
   chuyenTrang(trang: number): void {
     this.trang.set(trang);
     this.tai();
+  }
+
+  moTaoNhap(): void {
+    this.dangMoTao.update((mo) => !mo);
+    this.loi.set(null);
+  }
+
+  /** Tạo quyết định NHÁP ở cơ sở đang làm việc; thành công thì mở trang chi tiết để sửa và gắn scan. */
+  tao(): void {
+    if (this.formTao.invalid) {
+      this.formTao.markAllAsTouched();
+      return;
+    }
+    const coSo = this.auth.coSoDangLamViec();
+    const v = this.formTao.getRawValue();
+    if (!coSo || !v.ngayKy || !v.loaiQD) {
+      this.loi.set('Chọn cơ sở làm việc và điền đủ thông tin quyết định.');
+      return;
+    }
+    this.dangTao.set(true);
+    this.loi.set(null);
+    this.api
+      .quyetDinhTao({
+        body: {
+          coSoId: coSo.id,
+          soQuyetDinh: v.soQuyetDinh.trim(),
+          ngayKy: ngayIsoTuDate(v.ngayKy),
+          loaiQD: v.loaiQD,
+          nguoiKy: v.nguoiKy.trim() || null,
+          fileScanId: null,
+          ghiChu: v.ghiChu.trim() || null,
+        },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (qd) => {
+          this.dangTao.set(false);
+          this.message.success('Đã tạo quyết định nháp. Hãy gắn bản scan rồi ban hành.');
+          this.router.navigate(['/quan-ly-pdt/quyet-dinh', qd.id]);
+        },
+        error: (e: unknown) => {
+          this.loi.set(thongBaoLoi(e));
+          this.dangTao.set(false);
+        },
+      });
   }
 
   tai(): void {
@@ -156,6 +347,7 @@ export class QuyetDinhDanhSachPage implements OnInit {
     this.api
       .quyetDinhDanhSach({
         loai: this.loai() ?? undefined,
+        trangThai: this.trangThai() ?? undefined,
         page: this.trang(),
         pageSize: this.coTrang,
       })

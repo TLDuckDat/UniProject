@@ -4218,6 +4218,13 @@
             }
           },
           {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TrangThaiQuyetDinh"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {

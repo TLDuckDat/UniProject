@@ -9,9 +9,11 @@ import { RequestBuilder } from '../../request-builder';
 
 import { LoaiQuyetDinh } from '../../models/loai-quyet-dinh';
 import { QuyetDinhItemPagedResult } from '../../models/quyet-dinh-item-paged-result';
+import { TrangThaiQuyetDinh } from '../../models/trang-thai-quyet-dinh';
 
 export interface QuyetDinhDanhSach$Params {
   loai?: LoaiQuyetDinh;
+  trangThai?: TrangThaiQuyetDinh;
   page?: number;
   pageSize?: number;
 }
@@ -20,6 +22,7 @@ export function quyetDinhDanhSach(http: HttpClient, rootUrl: string, params?: Qu
   const rb = new RequestBuilder(rootUrl, quyetDinhDanhSach.PATH, 'get');
   if (params) {
     rb.query('loai', params.loai, {});
+    rb.query('trangThai', params.trangThai, {});
     rb.query('page', params.page, {});
     rb.query('pageSize', params.pageSize, {});
   }

@@ -60,3 +60,14 @@ export function coQuaHan(han: string | null | undefined, homNay: string): boolea
 export function tenTrangThaiQuyetDinh(trangThai: 'Nhap' | 'BanHanh'): string {
   return trangThai === 'BanHanh' ? 'Ban hành' : 'Nháp';
 }
+
+/** Chuyển Date của ô chọn ngày sang yyyy-mm-dd (định dạng DateOnly của API). */
+export function ngayIsoTuDate(d: Date): string {
+  return ngayHomNay(d);
+}
+
+/** Chuyển yyyy-mm-dd từ API sang Date (giờ địa phương) để gán vào ô chọn ngày. */
+export function dateTuNgayIso(iso: string): Date {
+  const [nam, thang, ngay] = iso.split('-').map(Number);
+  return new Date(nam, thang - 1, ngay);
+}
