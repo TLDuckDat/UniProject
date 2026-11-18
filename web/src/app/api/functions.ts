@@ -243,6 +243,10 @@ export type { QuyetDinhBanHanh$Params as QuyetDinhBanHanh$Params } from './fn/qu
 export { quyetDinhBanHanh as quyetDinhBanHanh } from './fn/quyet-dinh/quyet-dinh-ban-hanh';
 export type { QuyetDinhDieuChinh$Params as QuyetDinhDieuChinh$Params } from './fn/quyet-dinh/quyet-dinh-dieu-chinh';
 export { quyetDinhDieuChinh as quyetDinhDieuChinh } from './fn/quyet-dinh/quyet-dinh-dieu-chinh';
+export type { QuyetDinhGanDoiTuong$Params as QuyetDinhGanDoiTuong$Params } from './fn/quyet-dinh/quyet-dinh-gan-doi-tuong';
+export { quyetDinhGanDoiTuong as quyetDinhGanDoiTuong } from './fn/quyet-dinh/quyet-dinh-gan-doi-tuong';
+export type { QuyetDinhBoDoiTuong$Params as QuyetDinhBoDoiTuong$Params } from './fn/quyet-dinh/quyet-dinh-bo-doi-tuong';
+export { quyetDinhBoDoiTuong as quyetDinhBoDoiTuong } from './fn/quyet-dinh/quyet-dinh-bo-doi-tuong';
 export type { ApiV1RuleSetGet$Params as ApiV1RuleSetGet$Params } from './fn/rule-set/api-v-1-rule-set-get';
 export { apiV1RuleSetGet as apiV1RuleSetGet } from './fn/rule-set/api-v-1-rule-set-get';
 export type { ApiV1RuleSetPost$Params as ApiV1RuleSetPost$Params } from './fn/rule-set/api-v-1-rule-set-post';

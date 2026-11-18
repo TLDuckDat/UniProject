@@ -49,7 +49,14 @@ public sealed record QuyetDinhDoiTuongItem(
     long? PhanCongId,
     long? DiemDATNId);
 
-public sealed record QuyetDinhChiTietItem(QuyetDinhItem QuyetDinh, IReadOnlyList<QuyetDinhDoiTuongItem> DoiTuong);
+/// <summary>Chi tiết: đối tượng gắn vào quyết định và các quyết định điều chỉnh trỏ tới nó (P2.4).</summary>
+public sealed record QuyetDinhChiTietItem(
+    QuyetDinhItem QuyetDinh,
+    IReadOnlyList<QuyetDinhDoiTuongItem> DoiTuong,
+    IReadOnlyList<QuyetDinhItem> DieuChinh);
+
+/// <summary>Gắn đúng một đối tượng vào nháp: SV trong đợt, hội đồng, phân công GV, hoặc bản ghi điểm (P2.4).</summary>
+public sealed record QuyetDinhGanDoiTuongRequest(long? SVTrongDotId, long? HoiDongId, long? PhanCongId, long? DiemDATNId);
 
 /// <summary>
 /// Quản lý tập trung quyết định (Phần 13.5, P2.1c). Vòng đời: Nháp (sửa tự do; gắn đối tượng ở 13.5 sau) → Ban hành
@@ -71,4 +78,10 @@ public interface IQuyetDinhQuanLyService
     Task<QuyetDinhItem> BanHanhAsync(long id, CancellationToken ct = default);
 
     Task<QuyetDinhItem> DieuChinhAsync(long idGoc, QuyetDinhDieuChinhRequest request, CancellationToken ct = default);
+
+    /// <summary>P2.4: gắn một đối tượng vào nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    Task<QuyetDinhChiTietItem> GanDoiTuongAsync(long id, QuyetDinhGanDoiTuongRequest request, CancellationToken ct = default);
+
+    /// <summary>P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    Task<QuyetDinhChiTietItem> BoDoiTuongAsync(long id, long doiTuongId, CancellationToken ct = default);
 }

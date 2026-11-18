@@ -128,6 +128,7 @@ export type { QuyetDinhCapNhatRequest } from './models/quyet-dinh-cap-nhat-reque
 export type { QuyetDinhChiTietItem } from './models/quyet-dinh-chi-tiet-item';
 export type { QuyetDinhDieuChinhRequest } from './models/quyet-dinh-dieu-chinh-request';
 export type { QuyetDinhDoiTuongItem } from './models/quyet-dinh-doi-tuong-item';
+export type { QuyetDinhGanDoiTuongRequest } from './models/quyet-dinh-gan-doi-tuong-request';
 export type { QuyetDinhGanFileRequest } from './models/quyet-dinh-gan-file-request';
 export type { QuyetDinhGiaoItem } from './models/quyet-dinh-giao-item';
 export type { QuyetDinhGiaoRequest } from './models/quyet-dinh-giao-request';

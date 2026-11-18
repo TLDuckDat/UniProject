@@ -4407,6 +4407,88 @@
         }
       }
     },
+    "/api/v1/quyet-dinh/{id}/doi-tuong": {
+      "post": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "P2.4: gắn đúng một đối tượng (SV trong đợt, hội đồng, phân công, hoặc bản ghi điểm) vào nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.",
+        "operationId": "quyetDinhGanDoiTuong",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuyetDinhGanDoiTuongRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhChiTietItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quyet-dinh/{id}/doi-tuong/{doiTuongId}": {
+      "delete": {
+        "tags": [
+          "QuyetDinh"
+        ],
+        "summary": "P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.",
+        "operationId": "quyetDinhBoDoiTuong",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "doiTuongId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuyetDinhChiTietItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rule-set": {
       "get": {
         "tags": [
@@ -10110,6 +10192,7 @@
       },
       "QuyetDinhChiTietItem": {
         "required": [
+          "dieuChinh",
           "doiTuong",
           "quyetDinh"
         ],
@@ -10122,6 +10205,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QuyetDinhDoiTuongItem"
+            }
+          },
+          "dieuChinh": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuyetDinhItem"
             }
           }
         },
@@ -10169,6 +10258,32 @@
           },
           "maSV": {
             "type": "string",
+            "nullable": true
+          },
+          "hoiDongId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "phanCongId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "diemDATNId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuyetDinhGanDoiTuongRequest": {
+        "type": "object",
+        "properties": {
+          "svTrongDotId": {
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           },
           "hoiDongId": {

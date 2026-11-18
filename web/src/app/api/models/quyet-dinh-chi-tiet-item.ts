@@ -4,6 +4,7 @@
 import { QuyetDinhDoiTuongItem } from '../models/quyet-dinh-doi-tuong-item';
 import { QuyetDinhItem } from '../models/quyet-dinh-item';
 export interface QuyetDinhChiTietItem {
+  dieuChinh: Array<QuyetDinhItem>;
   doiTuong: Array<QuyetDinhDoiTuongItem>;
   quyetDinh: QuyetDinhItem;
 }

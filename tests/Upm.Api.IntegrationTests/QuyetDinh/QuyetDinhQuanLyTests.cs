@@ -118,6 +118,45 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
             new QuyetDinhGanFileRequest(987_654_321L), Json, Ct), "UPM_QD_FILE_KHONG_TON_TAI");
     }
 
+    /// <summary>P2.4: gắn đúng một đối tượng vào nháp (chặn trùng, hai đối tượng, khác cơ sở, không tồn tại); bỏ được; khóa sau ban hành; xem điều chỉnh.</summary>
+    [Fact]
+    public async Task P24_gan_doi_tuong_vao_nhap_va_khoa_sau_ban_hanh_xem_dieu_chinh()
+    {
+        var lt = new LichBaoVeTests(factory);
+        var c = await lt.ChuanBiAsync(soSV: 1);
+        var svId = c.SVIds[0];
+        var pdt = c.Pdt;
+        var nhap = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
+            new QuyetDinhTaoRequest(1, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.GiaoDATN, null, null, null), Json, Ct));
+        var url = $"/api/v1/quyet-dinh/{nhap.Id}/doi-tuong";
+
+        // Gắn một SV trong đợt cơ sở HN.
+        var chiTiet = await lt.Doc<QuyetDinhChiTietItem>(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct));
+        var dt = Assert.Single(chiTiet.DoiTuong);
+        Assert.Equal(svId, dt.SVTrongDotId);
+        Assert.False(string.IsNullOrEmpty(dt.MaSV));
+
+        // Trùng, hai đối tượng cùng lúc, SV không tồn tại, PĐT cơ sở khác: bị chặn.
+        await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_DOI_TUONG_DA_GAN");
+        await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, 999_999L, null, null), Json, Ct), "UPM_QD_DOI_TUONG_KHONG_HOP_LE");
+        await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(987_654_321L, null, null, null), Json, Ct), "UPM_QD_DOI_TUONG_NOT_FOUND");
+        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("pdt.hcm")).PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_NOT_FOUND");
+
+        // Bỏ đối tượng khi còn là nháp.
+        var saBo = await lt.Doc<QuyetDinhChiTietItem>(await pdt.DeleteAsync($"{url}/{dt.Id}", Ct));
+        Assert.Empty(saBo.DoiTuong);
+
+        // Ban hành (cần số và bản scan), rồi không gắn/bỏ được nữa; điều chỉnh thì hiện trong chi tiết gốc.
+        var file = await TaoTepAsync("qd-p24.pdf");
+        await pdt.PutAsJsonAsync($"/api/v1/quyet-dinh/{nhap.Id}/file-scan", new QuyetDinhGanFileRequest(file), Json, Ct);
+        await lt.Doc<QuyetDinhItem>(await pdt.PostAsync($"/api/v1/quyet-dinh/{nhap.Id}/ban-hanh", null, Ct));
+        await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_DA_BAN_HANH");
+        var dieuChinh = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync($"/api/v1/quyet-dinh/{nhap.Id}/dieu-chinh",
+            new QuyetDinhDieuChinhRequest(SoMoi(), new DateOnly(2026, 11, 22), null, "Điều chỉnh."), Json, Ct));
+        var goc = await lt.Doc<QuyetDinhChiTietItem>(await pdt.GetAsync($"/api/v1/quyet-dinh/{nhap.Id}", Ct));
+        Assert.Contains(goc.DieuChinh, x => x.Id == dieuChinh.Id);
+    }
+
     /// <summary>Tạo một tệp đính kèm (bản ghi TepDinhKem) để gắn làm bản scan; trả về mã tệp.</summary>
     private async Task<long> TaoTepAsync(string tenFile)
     {

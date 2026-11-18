@@ -52,4 +52,16 @@ public sealed class QuyetDinhQuanLyController(IQuyetDinhQuanLyService service) :
     [CoQuyen(Quyen.DotQuanLy)]
     public Task<QuyetDinhItem> DieuChinh(long id, [FromBody] QuyetDinhDieuChinhRequest request, CancellationToken ct) =>
         service.DieuChinhAsync(id, request, ct);
+
+    /// <summary>P2.4: gắn đúng một đối tượng (SV trong đợt, hội đồng, phân công, hoặc bản ghi điểm) vào nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    [HttpPost("{id:long}/doi-tuong", Name = "quyetDinhGanDoiTuong")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhChiTietItem> GanDoiTuong(long id, [FromBody] QuyetDinhGanDoiTuongRequest request, CancellationToken ct) =>
+        service.GanDoiTuongAsync(id, request, ct);
+
+    /// <summary>P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    [HttpDelete("{id:long}/doi-tuong/{doiTuongId:long}", Name = "quyetDinhBoDoiTuong")]
+    [CoQuyen(Quyen.DotQuanLy)]
+    public Task<QuyetDinhChiTietItem> BoDoiTuong(long id, long doiTuongId, CancellationToken ct) =>
+        service.BoDoiTuongAsync(id, doiTuongId, ct);
 }

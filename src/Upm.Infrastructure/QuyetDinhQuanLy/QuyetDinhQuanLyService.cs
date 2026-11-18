@@ -49,7 +49,70 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
             .OrderBy(x => x.Id)
             .Select(x => new QuyetDinhDoiTuongItem(x.Id, x.SVTrongDotId, x.SVTrongDot!.SinhVien.MaSV, x.HoiDongId, x.PhanCongId, x.DiemDATNId))
             .ToListAsync(ct);
-        return new QuyetDinhChiTietItem(qd, doiTuong);
+        var dieuChinh = await (await scope.LocAsync(db.QuyetDinh.AsNoTracking(), ct: ct))
+            .Where(x => x.QuyetDinhGocId == id)
+            .OrderBy(x => x.NgayKy).ThenBy(x => x.Id)
+            .Select(ChieuItem)
+            .ToListAsync(ct);
+        return new QuyetDinhChiTietItem(qd, doiTuong, dieuChinh);
+    }
+
+    /// <summary>
+    /// P2.4: gắn đúng một đối tượng vào nháp. Đối tượng phải thuộc cơ sở của quyết định (SV trong đợt, hội đồng, phân công,
+    /// bản ghi điểm), không trùng với đối tượng đã gắn. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+    /// </summary>
+    public async Task<QuyetDinhChiTietItem> GanDoiTuongAsync(long id, QuyetDinhGanDoiTuongRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var qd = await TaiTrongPhamViAsync(id, ct);
+        if (!QuyetDinhRules.CoTheSua(qd.TrangThai)) throw Loi("UPM_QD_DA_BAN_HANH", DaBanHanhMsg);
+        var soLuong = new[] { request.SVTrongDotId, request.HoiDongId, request.PhanCongId, request.DiemDATNId }.Count(x => x is not null);
+        if (soLuong != 1) throw Loi("UPM_QD_DOI_TUONG_KHONG_HOP_LE", "Mỗi lần gắn đúng một đối tượng.");
+
+        var dt = new QuyetDinhDoiTuong { QuyetDinhId = qd.Id };
+        if (request.SVTrongDotId is { } svId)
+        {
+            if (!await db.SVTrongDot.AsNoTracking().AnyAsync(x => x.Id == svId && x.CoSoId == qd.CoSoId, ct))
+                throw Loi("UPM_QD_DOI_TUONG_NOT_FOUND", "Không tìm thấy sinh viên trong đợt thuộc cơ sở của quyết định.");
+            dt.SVTrongDotId = svId;
+        }
+        else if (request.HoiDongId is { } hdId)
+        {
+            if (!await db.HoiDong.AsNoTracking().AnyAsync(x => x.Id == hdId && x.CoSoId == qd.CoSoId, ct))
+                throw Loi("UPM_QD_DOI_TUONG_NOT_FOUND", "Không tìm thấy hội đồng thuộc cơ sở của quyết định.");
+            dt.HoiDongId = hdId;
+        }
+        else if (request.PhanCongId is { } pcId)
+        {
+            if (!await db.PhanCong.AsNoTracking().AnyAsync(x => x.Id == pcId && x.SVTrongDot.CoSoId == qd.CoSoId, ct))
+                throw Loi("UPM_QD_DOI_TUONG_NOT_FOUND", "Không tìm thấy phân công thuộc cơ sở của quyết định.");
+            dt.PhanCongId = pcId;
+        }
+        else if (request.DiemDATNId is { } diemId)
+        {
+            if (!await db.DiemDATN.AsNoTracking().AnyAsync(x => x.Id == diemId && x.SVTrongDot.CoSoId == qd.CoSoId, ct))
+                throw Loi("UPM_QD_DOI_TUONG_NOT_FOUND", "Không tìm thấy bản ghi điểm thuộc cơ sở của quyết định.");
+            dt.DiemDATNId = diemId;
+        }
+
+        if (await db.QuyetDinhDoiTuong.AnyAsync(x => x.QuyetDinhId == qd.Id && x.SVTrongDotId == dt.SVTrongDotId
+                && x.HoiDongId == dt.HoiDongId && x.PhanCongId == dt.PhanCongId && x.DiemDATNId == dt.DiemDATNId, ct))
+            throw Loi("UPM_QD_DOI_TUONG_DA_GAN", "Đối tượng này đã được gắn vào quyết định.");
+        db.QuyetDinhDoiTuong.Add(dt);
+        await db.SaveChangesAsync(ct);
+        return await ChiTietAsync(id, ct);
+    }
+
+    /// <summary>P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.</summary>
+    public async Task<QuyetDinhChiTietItem> BoDoiTuongAsync(long id, long doiTuongId, CancellationToken ct = default)
+    {
+        var qd = await TaiTrongPhamViAsync(id, ct);
+        if (!QuyetDinhRules.CoTheSua(qd.TrangThai)) throw Loi("UPM_QD_DA_BAN_HANH", DaBanHanhMsg);
+        var dt = await db.QuyetDinhDoiTuong.SingleOrDefaultAsync(x => x.Id == doiTuongId && x.QuyetDinhId == qd.Id, ct)
+            ?? throw Loi("UPM_QD_DOI_TUONG_NOT_FOUND", "Không tìm thấy đối tượng trong quyết định này.");
+        db.QuyetDinhDoiTuong.Remove(dt);
+        await db.SaveChangesAsync(ct);
+        return await ChiTietAsync(id, ct);
     }
 
     /// <summary>Tạo NHÁP (chưa khóa dữ liệu). Bản scan có thể gắn ngay hoặc gắn sau.</summary>

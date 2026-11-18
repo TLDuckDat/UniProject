@@ -12,6 +12,8 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { quyetDinhBanHanh } from '../fn/quyet-dinh/quyet-dinh-ban-hanh';
 import { QuyetDinhBanHanh$Params } from '../fn/quyet-dinh/quyet-dinh-ban-hanh';
+import { quyetDinhBoDoiTuong } from '../fn/quyet-dinh/quyet-dinh-bo-doi-tuong';
+import { QuyetDinhBoDoiTuong$Params } from '../fn/quyet-dinh/quyet-dinh-bo-doi-tuong';
 import { quyetDinhCapNhat } from '../fn/quyet-dinh/quyet-dinh-cap-nhat';
 import { QuyetDinhCapNhat$Params } from '../fn/quyet-dinh/quyet-dinh-cap-nhat';
 import { quyetDinhChiTiet } from '../fn/quyet-dinh/quyet-dinh-chi-tiet';
@@ -21,6 +23,8 @@ import { quyetDinhDanhSach } from '../fn/quyet-dinh/quyet-dinh-danh-sach';
 import { QuyetDinhDanhSach$Params } from '../fn/quyet-dinh/quyet-dinh-danh-sach';
 import { quyetDinhDieuChinh } from '../fn/quyet-dinh/quyet-dinh-dieu-chinh';
 import { QuyetDinhDieuChinh$Params } from '../fn/quyet-dinh/quyet-dinh-dieu-chinh';
+import { quyetDinhGanDoiTuong } from '../fn/quyet-dinh/quyet-dinh-gan-doi-tuong';
+import { QuyetDinhGanDoiTuong$Params } from '../fn/quyet-dinh/quyet-dinh-gan-doi-tuong';
 import { quyetDinhGanFileScan } from '../fn/quyet-dinh/quyet-dinh-gan-file-scan';
 import { QuyetDinhGanFileScan$Params } from '../fn/quyet-dinh/quyet-dinh-gan-file-scan';
 import { QuyetDinhItem } from '../models/quyet-dinh-item';
@@ -276,6 +280,76 @@ export class QuyetDinhService extends BaseService {
     const resp = this.quyetDinhDieuChinh$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<QuyetDinhItem>): QuyetDinhItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyetDinhGanDoiTuong()` */
+  static readonly QuyetDinhGanDoiTuongPath = '/api/v1/quyet-dinh/{id}/doi-tuong';
+
+  /**
+   * P2.4: gắn đúng một đối tượng (SV trong đợt, hội đồng, phân công, hoặc bản ghi điểm) vào nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyetDinhGanDoiTuong()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhGanDoiTuong$Response(params: QuyetDinhGanDoiTuong$Params, context?: HttpContext): Observable<StrictHttpResponse<QuyetDinhChiTietItem>> {
+    const obs = quyetDinhGanDoiTuong(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * P2.4: gắn đúng một đối tượng (SV trong đợt, hội đồng, phân công, hoặc bản ghi điểm) vào nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyetDinhGanDoiTuong$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  quyetDinhGanDoiTuong(params: QuyetDinhGanDoiTuong$Params, context?: HttpContext): Observable<QuyetDinhChiTietItem> {
+    const resp = this.quyetDinhGanDoiTuong$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<QuyetDinhChiTietItem>): QuyetDinhChiTietItem => r.body)
+    );
+  }
+
+  /** Path part for operation `quyetDinhBoDoiTuong()` */
+  static readonly QuyetDinhBoDoiTuongPath = '/api/v1/quyet-dinh/{id}/doi-tuong/{doiTuongId}';
+
+  /**
+   * P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `quyetDinhBoDoiTuong()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyetDinhBoDoiTuong$Response(params: QuyetDinhBoDoiTuong$Params, context?: HttpContext): Observable<StrictHttpResponse<QuyetDinhChiTietItem>> {
+    const obs = quyetDinhBoDoiTuong(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * P2.4: bỏ một đối tượng khỏi nháp. Đã ban hành: 422 UPM_QD_DA_BAN_HANH.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `quyetDinhBoDoiTuong$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  quyetDinhBoDoiTuong(params: QuyetDinhBoDoiTuong$Params, context?: HttpContext): Observable<QuyetDinhChiTietItem> {
+    const resp = this.quyetDinhBoDoiTuong$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<QuyetDinhChiTietItem>): QuyetDinhChiTietItem => r.body)
     );
   }
 
