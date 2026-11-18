@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Kiểm hiệu năng (Phần 15.3): seed 5.000 SV qua đường nhập CSV thật, đo import, đợt, xét giao, xét bảo vệ, trang danh sách.
+    Không nằm trong Upm.sln (chạy lâu, cần Docker): chạy riêng bằng
+      dotnet test tests/Upm.Perf.Tests -c Release
+    Kết quả ghi ra tệp UPM_PERF_KET_QUA (mặc định: perf-ket-qua.md cạnh tệp chạy).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Upm.Api\Upm.Api.csproj" />
+  </ItemGroup>
+</Project>

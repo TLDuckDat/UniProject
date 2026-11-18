@@ -117,3 +117,31 @@ Mọi lỗi trên là ProblemDetails tiếng Việt có `code`. nginx trả 413 
 
 - Trang 413 của nginx ghi sẵn số MB lúc khởi động, nên đổi tham số phải khởi động lại container nginx (lệnh `up --build` ở trên đã làm việc này).
 - Yêu cầu không có `Content-Length` (gửi chunked) không bị middleware chặn sớm. Lỗi vẫn đi qua kiểm dữ liệu của API và trả 413 cùng mã; nginx và Kestrel vẫn chặn theo giới hạn truyền tải.
+
+## 9. Đo hiệu năng (Phần 15.3)
+
+Harness `tests/Upm.Perf.Tests` (không nằm trong `Upm.sln`, vì chạy khoảng 25 phút và cần Docker):
+
+```
+dotnet test tests/Upm.Perf.Tests -c Release
+```
+
+Tùy chọn: `UPM_PERF_SO_SV=<số>` (mặc định 5000), `UPM_PERF_KET_QUA=<đường dẫn .md>` (mặc định cạnh tệp chạy). Harness seed SV, điểm và tiến độ qua đường nhập CSV thật, tạo đợt, thêm hồ sơ theo lọc, chạy job xét giao và xét bảo vệ qua Hangfire, rồi đo trang danh sách (5 lần, lấy trung vị).
+
+Số đo lần cuối (Windows 10, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop, cấu hình Release, 2026-11-18):
+
+| Bước | Thời gian | Ghi chú |
+|---|---|---|
+| Khởi động API + migrate + seed mẫu | 23,8 s | |
+| Nhập SV 5.000 dòng: xem trước / ghi | 21,9 s / 35,9 s | hợp lệ 5.000 |
+| Nhập điểm 65.000 dòng: xem trước / ghi | 268,3 s / 458,5 s | hợp lệ 65.000 |
+| Nhập tiến độ 5.000 dòng: xem trước / ghi | 10,2 s / 24,0 s | |
+| Thêm hồ sơ theo lọc khóa 65 | 6,8 s | 5.012 hồ sơ |
+| **Job xét giao, 5.012 hồ sơ** | **338,7 s** | **KHÔNG ĐẠT** (mục tiêu < 120 s) |
+| Job xét bảo vệ | chưa đo được | không có hồ sơ DA_NOP_QUYEN/HOAN_BAO_VE |
+| Danh sách hồ sơ trong đợt (50 dòng) | 66 ms (trung vị) | ĐẠT (< 1 s) |
+| Tìm hồ sơ (q=65PF0) | 48 ms | ĐẠT |
+| Danh sách khiếu nại theo đợt | 13 ms | ĐẠT |
+| Hộp đơn chờ xử lý | 11 ms | ĐẠT |
+
+Hạn chế: số đo xét giao phụ thuộc độ trễ của Docker Desktop (mỗi lệnh SQL ~3–4 ms); trên SQL Server thật có độ trễ thấp hơn, nhưng vẫn không đủ cho mục tiêu 120 s nếu chưa đổi thiết kế (xem `docs/PROGRESS.md`, «Vấn đề mở»).

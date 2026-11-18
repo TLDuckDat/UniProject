@@ -211,7 +211,7 @@ public sealed class DotDATNService(
         if (loc.KhoaHoc is null && string.IsNullOrWhiteSpace(loc.Nganh) && string.IsNullOrWhiteSpace(loc.Q))
             throw Loi("UPM_DOT_LOC_RONG", "Cần chọn ít nhất một điều kiện lọc (khóa, ngành hoặc từ khóa).");
         var dot = await LayDotMoAsync(dotId, ct);
-        var candidates = await TruyVanUngVienAsync(dot, loc.KhoaHoc, loc.Nganh, loc.Q, ct);
+        var candidates = await TruyVanUngVienAsync(dot, loc.KhoaHoc, loc.Nganh, loc.Q, ct, gioiHan: null);
         var boQua = new List<ThemHoSoBoQuaItem>();
         var prepared = new List<(SinhVien SinhVien, long CTDTId, long? HoSoTruocId)>();
         var students = await db.SinhVien.AsNoTracking()
@@ -284,7 +284,7 @@ public sealed class DotDATNService(
         await tx.CommitAsync(ct);
     }
 
-    private async Task<List<SinhVienUngVienItem>> TruyVanUngVienAsync(DotDATN dot, int? khoaHoc, string? nganh, string? q, CancellationToken ct)
+    private async Task<List<SinhVienUngVienItem>> TruyVanUngVienAsync(DotDATN dot, int? khoaHoc, string? nganh, string? q, CancellationToken ct, int? gioiHan = 1000)
     {
         var students = await scope.LocAsync(db.SinhVien.AsNoTracking(), ct: ct);
         var programs = await scope.LocAsync(db.ChuongTrinhDaoTao.AsNoTracking(), ct: ct);
@@ -305,7 +305,10 @@ public sealed class DotDATNService(
             query = query.Where(x => x.student.MaSV.Contains(term) || x.student.HoTen.Contains(term)
                 || x.program.MaCTDT.Contains(term) || x.program.TenCTDT.Contains(term));
         }
-        return await query.OrderBy(x => x.student.MaSV).Take(1000).Select(x => new SinhVienUngVienItem(
+        var sapXep = query.OrderBy(x => x.student.MaSV);
+        // Gợi ý trên giao diện giới hạn 1.000 dòng; thêm hàng loạt theo lọc (gioiHan = null) lấy đủ mọi ứng viên.
+        var ketQuaQuery = gioiHan is { } soDong ? sapXep.Take(soDong) : sapXep;
+        return await ketQuaQuery.Select(x => new SinhVienUngVienItem(
             x.student.Id, x.student.MaSV, x.student.HoTen, x.student.KhoaHoc, x.program.Id,
             x.program.MaCTDT, x.program.TenCTDT, x.program.Nganh, x.student.TrangThaiHocTap, true, null, null)).ToListAsync(ct);
     }
