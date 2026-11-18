@@ -49,6 +49,7 @@ Tài liệu này mô tả các màn hình đã có (tính đến Phần 12). Ph�
 | Sửa điểm sau chốt (F06) | `/dot-datn/{id}/cham-diem` → "Sửa điểm (PĐT)" → bắt buộc số quyết định và lý do. Không đổi được kết quả đạt/không đạt |
 | Xét tốt nghiệp và đẩy xét | `/dot-datn/{id}/xet-tot-nghiep`: danh sách SV đạt ĐATN với điều kiện G01/G02, xếp loại theo GPA, **cảnh báo G03** (thiếu chứng chỉ, chỉ cảnh báo) và **gợi ý G05** (hạ hạng, chỉ gợi ý). Nút **Đẩy xét (xuất Excel)** tải danh sách; **nút chỉ xuất, không đổi trạng thái hồ sơ** (quyết định tạm, chờ BA xác nhận) |
 | Xuất Excel bảng điểm đợt | `/dot-datn/{id}/cham-diem` → **Xuất bảng điểm đợt (Excel)** (theo phạm vi cơ sở) |
+| Báo cáo Excel: xét giao, phân công, lịch bảo vệ, hoãn/làm lại | API `GET /api/v1/dot-datn/{id}/bao-cao/xet-giao/xlsx` (và `phan-cong`, `lich-bao-ve`, `hoan-lam-lai` cùng kiểu). Theo phạm vi cơ sở. **(chưa có nút trên giao diện)** |
 | Hộp đơn chờ xử lý (tạm dừng C03) | `/quan-ly-pdt/hop-don`: **Đồng ý** hoặc **Từ chối** (từ chối bắt buộc lý do) |
 | Hồ sơ liêm chính (D11, G06) | `/quan-ly-pdt/liem-chinh`: hồ sơ mở tự động khi tỉ lệ đạo văn vượt ngưỡng. Ghi nhận, kết luận một lần (vi phạm hoặc không). Chi tiết hiện các phiên bản quyển kèm băm SHA-256 |
 | Quyết định (quản lý tập trung) | `/quan-ly-pdt/quyet-dinh`: danh sách theo loại. Tạo quyết định và gắn bản scan trên giao diện **(chưa có)** |

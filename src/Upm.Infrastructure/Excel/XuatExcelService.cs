@@ -5,6 +5,7 @@ using Upm.Application.PhanQuyen;
 using Upm.Application.TotNghiep;
 using Upm.Domain.Common;
 using Upm.Domain.Entities;
+using Upm.Domain.Enums;
 using Upm.Domain.Rules;
 using Upm.Infrastructure.Persistence;
 
@@ -127,6 +128,140 @@ public sealed class XuatExcelService(UpmDbContext db, IScopeFilter scope, IXetTo
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"xet-tot-nghiep-{dot.MaDot}.xlsx");
+    }
+
+    /// <summary>14.3: kết quả xét giao (lần xét gần nhất) kèm lý do và mã ngoại lệ, trong phạm vi quyền.</summary>
+    public async Task<(byte[] Noi, string TenFile)> BaoCaoXetGiaoAsync(long dotId, CancellationToken ct = default)
+    {
+        var dot = await DotTrongPhamViAsync(dotId, ct);
+        var hoSos = await (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), ct: ct))
+            .Where(x => x.DotId == dotId)
+            .OrderBy(x => x.SinhVien.MaSV)
+            .Select(x => new { x.Id, x.SinhVien.MaSV, x.SinhVien.HoTen, x.TrangThai })
+            .ToListAsync(ct);
+        var ids = hoSos.Select(x => x.Id).ToList();
+        var xetMoi = (await db.XetDieuKien.AsNoTracking()
+            .Where(x => ids.Contains(x.SVTrongDotId) && (x.LoaiXet == LoaiXet.Giao || x.LoaiXet == LoaiXet.XetLai))
+            .OrderByDescending(x => x.ThoiDiemXet).ThenByDescending(x => x.Id)
+            .Select(x => new { x.SVTrongDotId, x.KetQua, x.MaNgoaiLe, x.LyDo, x.ThoiDiemXet })
+            .ToListAsync(ct))
+            .GroupBy(x => x.SVTrongDotId)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var dong = hoSos.Select((hs, i) =>
+        {
+            var xet = xetMoi.GetValueOrDefault(hs.Id);
+            return new object?[] { i + 1, hs.MaSV, hs.HoTen, hs.TrangThai.ToString(), xet?.KetQua, xet?.MaNgoaiLe, xet?.LyDo, xet?.ThoiDiemXet };
+        });
+        return DungBang($"bao-cao-xet-giao-{dot.MaDot}.xlsx", "Xét giao",
+            ["STT", "MSSV", "Họ và tên", "Trạng thái", "Kết quả xét", "Mã ngoại lệ", "Lý do", "Thời điểm xét"], dong);
+    }
+
+    /// <summary>14.3: phân công GVHD/GVĐD còn hiệu lực theo hồ sơ.</summary>
+    public async Task<(byte[] Noi, string TenFile)> BaoCaoPhanCongAsync(long dotId, CancellationToken ct = default)
+    {
+        var dot = await DotTrongPhamViAsync(dotId, ct);
+        var pcs = await (await scope.LocAsync(db.PhanCong.AsNoTracking(), ct: ct))
+            .Where(x => x.SVTrongDot.DotId == dotId && x.NgayKetThuc == null)
+            .OrderBy(x => x.SVTrongDot.SinhVien.MaSV).ThenBy(x => x.VaiTro)
+            .Select(x => new
+            {
+                x.SVTrongDot.SinhVien.MaSV,
+                x.SVTrongDot.SinhVien.HoTen,
+                DeTai = x.SVTrongDot.DeTai != null ? x.SVTrongDot.DeTai.TenDeTai : null,
+                x.VaiTro,
+                x.GiangVien.MaGV,
+                GiangVien = x.GiangVien.HoTen,
+                x.NgayBatDau,
+            })
+            .ToListAsync(ct);
+        var dong = pcs.Select(x => new object?[] { x.MaSV, x.HoTen, x.DeTai, x.VaiTro.ToString(), x.MaGV, x.GiangVien, x.NgayBatDau });
+        return DungBang($"bao-cao-phan-cong-{dot.MaDot}.xlsx", "Phân công",
+            ["MSSV", "Họ và tên", "Đề tài", "Vai trò", "Mã GV", "Giảng viên", "Từ ngày"], dong);
+    }
+
+    /// <summary>14.3: lịch bảo vệ theo hội đồng (ngày, ca, thứ tự, phòng, trạng thái).</summary>
+    public async Task<(byte[] Noi, string TenFile)> BaoCaoLichBaoVeAsync(long dotId, CancellationToken ct = default)
+    {
+        var dot = await DotTrongPhamViAsync(dotId, ct);
+        var lich = await (await scope.LocAsync(db.LichBaoVe.AsNoTracking(), ct: ct))
+            .Where(x => x.HoiDong.DotId == dotId)
+            .OrderBy(x => x.NgayBaoVe).ThenBy(x => x.Ca).ThenBy(x => x.ThuTu)
+            .Select(x => new
+            {
+                x.HoiDong.MaHD,
+                x.HoiDong.TenHD,
+                x.NgayBaoVe,
+                x.Ca,
+                x.ThuTu,
+                Phong = x.PhongBaoVe.TenPhong,
+                x.SVTrongDot.SinhVien.MaSV,
+                x.SVTrongDot.SinhVien.HoTen,
+                x.TrangThai,
+            })
+            .ToListAsync(ct);
+        var dong = lich.Select(x => new object?[] { x.MaHD, x.TenHD, x.NgayBaoVe, x.Ca, x.ThuTu, x.Phong, x.MaSV, x.HoTen, x.TrangThai.ToString() });
+        return DungBang($"bao-cao-lich-bao-ve-{dot.MaDot}.xlsx", "Lịch bảo vệ",
+            ["Mã HĐ", "Tên hội đồng", "Ngày bảo vệ", "Ca", "Thứ tự", "Phòng", "MSSV", "Họ và tên", "Trạng thái lịch"], dong);
+    }
+
+    /// <summary>14.3: danh sách hoãn bảo vệ, phải làm lại, không đủ điều kiện, kèm hạn hoãn.</summary>
+    public async Task<(byte[] Noi, string TenFile)> BaoCaoHoanLamLaiAsync(long dotId, CancellationToken ct = default)
+    {
+        var dot = await DotTrongPhamViAsync(dotId, ct);
+        TrangThaiSVTrongDot[] canXem =
+        [
+            TrangThaiSVTrongDot.HOAN_BAO_VE, TrangThaiSVTrongDot.PHAI_LAM_LAI,
+            TrangThaiSVTrongDot.KHONG_DU_DK, TrangThaiSVTrongDot.KHONG_DU_DK_CHUYEN_THAY_THE,
+        ];
+        var hoSos = await (await scope.LocAsync(db.SVTrongDot.AsNoTracking(), ct: ct))
+            .Where(x => x.DotId == dotId && canXem.Contains(x.TrangThai))
+            .OrderBy(x => x.NgayHanHoanBaoVe).ThenBy(x => x.SinhVien.MaSV)
+            .Select(x => new { x.SinhVien.MaSV, x.SinhVien.HoTen, x.TrangThai, x.LanLamLai, x.NgayHanHoanBaoVe })
+            .ToListAsync(ct);
+        var dong = hoSos.Select(x => new object?[] { x.MaSV, x.HoTen, x.TrangThai.ToString(), x.LanLamLai, x.NgayHanHoanBaoVe });
+        return DungBang($"bao-cao-hoan-lam-lai-{dot.MaDot}.xlsx", "Hoãn - làm lại",
+            ["MSSV", "Họ và tên", "Trạng thái", "Lần làm lại", "Hạn hoãn bảo vệ"], dong);
+    }
+
+    private async Task<DotDATN> DotTrongPhamViAsync(long dotId, CancellationToken ct) =>
+        await (await scope.LocAsync(db.DotDATN.AsNoTracking(), ct: ct)).SingleOrDefaultAsync(x => x.Id == dotId, ct)
+        ?? throw new DomainException("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt trong phạm vi được phép.");
+
+    /// <summary>Dựng một sheet: dòng 1 là tiêu đề (in đậm, cố định), các dòng sau là dữ liệu.</summary>
+    private static (byte[] Noi, string TenFile) DungBang(string tenFile, string tenSheet, string[] tieuDe, IEnumerable<object?[]> dong)
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add(tenSheet);
+        for (var c = 0; c < tieuDe.Length; c++) ws.Cell(1, c + 1).Value = tieuDe[c];
+        ws.Row(1).Style.Font.Bold = true;
+        var r = 2;
+        foreach (var d in dong)
+        {
+            for (var c = 0; c < d.Length; c++) GhiO(ws.Cell(r, c + 1), d[c]);
+            r++;
+        }
+        ws.Columns().AdjustToContents();
+        ws.SheetView.FreezeRows(1);
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return (ms.ToArray(), tenFile);
+    }
+
+    private static void GhiO(IXLCell o, object? v)
+    {
+        switch (v)
+        {
+            case null: o.Value = string.Empty; break;
+            case string s: o.Value = s; break;
+            case DateTime dt: o.Value = dt; o.Style.DateFormat.Format = "dd/MM/yyyy HH:mm"; break;
+            case DateOnly d: o.Value = d.ToDateTime(TimeOnly.MinValue); o.Style.DateFormat.Format = "dd/MM/yyyy"; break;
+            case decimal m: o.Value = m; o.Style.NumberFormat.Format = "0.00"; break;
+            case int i: o.Value = i; break;
+            case long l: o.Value = l; break;
+            case bool b: o.Value = b ? "Có" : "Không"; break;
+            default: o.Value = v.ToString() ?? string.Empty; break;
+        }
     }
 
     private static string TenXepLoai(XepLoaiTotNghiep xepLoai) => xepLoai switch

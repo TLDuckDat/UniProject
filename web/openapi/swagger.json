@@ -6,6 +6,106 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/dot-datn/{dotId}/bao-cao/xet-giao/xlsx": {
+      "get": {
+        "tags": [
+          "BaoCaoExcel"
+        ],
+        "summary": "Kết quả xét giao kèm lý do và mã ngoại lệ (lần xét gần nhất).",
+        "operationId": "baoCaoXetGiaoXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/bao-cao/phan-cong/xlsx": {
+      "get": {
+        "tags": [
+          "BaoCaoExcel"
+        ],
+        "summary": "Phân công GVHD/GVĐD còn hiệu lực theo hồ sơ.",
+        "operationId": "baoCaoPhanCongXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/bao-cao/lich-bao-ve/xlsx": {
+      "get": {
+        "tags": [
+          "BaoCaoExcel"
+        ],
+        "summary": "Lịch bảo vệ theo hội đồng: ngày, ca, thứ tự, phòng, trạng thái.",
+        "operationId": "baoCaoLichBaoVeXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{dotId}/bao-cao/hoan-lam-lai/xlsx": {
+      "get": {
+        "tags": [
+          "BaoCaoExcel"
+        ],
+        "summary": "Danh sách hoãn bảo vệ, phải làm lại, không đủ điều kiện, kèm hạn hoãn.",
+        "operationId": "baoCaoHoanLamLaiXlsx",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/lich-bao-ve/{id}/bien-ban": {
       "get": {
         "tags": [
@@ -12092,6 +12192,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "BaoCaoExcel"
+    },
     {
       "name": "BienBan"
     },

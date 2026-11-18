@@ -47,7 +47,7 @@ PHẦN 13 – SAU BẢO VỆ, ĐƠN TỪ, QUYẾT ĐỊNH (tài liệu: ERD-05, 
 PHẦN 14 – DASHBOARD & BÁO CÁO
 - [x] 14.1 (xong: `GET dot-datn/{id}/thong-ke` (PĐT), các nhóm là GROUP BY phía SQL; chưa có chỉ mục bổ sung, sẽ đo ở 15.3) API thống kê bằng truy vấn tổng hợp phía SQL (không kéo cả bảng về RAM), thêm index nếu cần.
 - [ ] 14.2 Dashboard theo vai trò (ngx-echarts): PĐT/Lãnh đạo Khoa – SV theo nhóm trạng thái, tỉ lệ đủ ĐK giao, hoãn/làm lại, phân bố điểm, HN vs UTC2, theo khoa; Trưởng BM – tải GV (x/quota), SV chậm tiến độ, GVĐD trễ; GV – việc cần làm hôm nay; SV – bước tiếp theo + hạn gần nhất. Thẻ số liệu bấm vào được để lọc danh sách.
-- [ ] 14.3 Báo cáo Excel lọc theo phạm vi quyền: danh sách xét giao kèm lý do; phân công; lịch bảo vệ theo HĐ; bảng điểm đợt; danh sách hoãn/làm lại.
+- [x] 14.3 (xong backend: `GET api/v1/dot-datn/{id}/bao-cao/{xet-giao|phan-cong|lich-bao-ve|hoan-lam-lai}/xlsx` cho PĐT, phạm vi qua IScopeFilter, dùng chung `XuatExcelService`; test `BaoCaoExcelTests` (4 ca theo loại + quyền/phạm vi). Chưa có nút tải trên giao diện (nợ 13.8).) Báo cáo Excel lọc theo phạm vi quyền: danh sách xét giao kèm lý do; phân công; lịch bảo vệ theo HĐ; bảng điểm đợt; danh sách hoãn/làm lại.
 - [x] 14.4 Test: số liệu dashboard khớp truy vấn đếm trực tiếp trên dữ liệu seed. (xong: `ThongKeTests`, cộng một bộ kiểm tổng; chưa phủ đủ các trạng thái và cơ sở HCM)
 
 PHẦN 15 – KIỂM THỬ TỔNG, BẢO MẬT, TRIỂN KHAI

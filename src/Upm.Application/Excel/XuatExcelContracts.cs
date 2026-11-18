@@ -11,4 +11,16 @@ public interface IXuatExcelService
 
     /// <summary>Danh sách đẩy xét tốt nghiệp (Phần 13.2): điều kiện G01/G02, xếp loại, gợi ý hạ hạng và cảnh báo G03.</summary>
     Task<(byte[] Noi, string TenFile)> DanhSachXetTotNghiepAsync(long dotId, CancellationToken ct = default);
+
+    /// <summary>Phần 14.3 · Kết quả xét giao (lần xét gần nhất) kèm lý do và mã ngoại lệ.</summary>
+    Task<(byte[] Noi, string TenFile)> BaoCaoXetGiaoAsync(long dotId, CancellationToken ct = default);
+
+    /// <summary>Phần 14.3 · Phân công GVHD/GVĐD còn hiệu lực theo hồ sơ.</summary>
+    Task<(byte[] Noi, string TenFile)> BaoCaoPhanCongAsync(long dotId, CancellationToken ct = default);
+
+    /// <summary>Phần 14.3 · Lịch bảo vệ theo hội đồng (ngày, ca, thứ tự, phòng, trạng thái).</summary>
+    Task<(byte[] Noi, string TenFile)> BaoCaoLichBaoVeAsync(long dotId, CancellationToken ct = default);
+
+    /// <summary>Phần 14.3 · Danh sách hoãn bảo vệ, phải làm lại, không đủ điều kiện, theo hạn.</summary>
+    Task<(byte[] Noi, string TenFile)> BaoCaoHoanLamLaiAsync(long dotId, CancellationToken ct = default);
 }
