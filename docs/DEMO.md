@@ -74,6 +74,10 @@ Chưa có trên giao diện: duyệt đơn tiến độ (xin dừng, gia hạn) 
 
 - Đợt chỉ có tám đến mười hai trạng thái đầu của vòng đời. Kịch bản đầy đủ từng nhánh được kiểm trong `DemoDataSeederTests` (tích hợp, SQL Server thật).
 - Đơn tạm dừng C03 (`DonTuTongQuat`) chưa có trong bộ demo; đơn đang có là đơn xin dừng và gia hạn qua khung đơn tiến độ (không hiện trong hộp đơn PĐT).
+- Luồng làm lại (đăng ký làm lại từ PHAI_LAM_LAI, `POST …/dang-ky-lam-lai`) chưa có giao diện; API có sẵn. Không có kịch bản làm lại trên trình duyệt.
+- Bản cuối đã có giao diện: SV nộp ở «Quyển của tôi», GVHD xác nhận ở «Hướng dẫn & đọc duyệt», Thư viện tiếp nhận ở «Tiếp nhận bản cuối».
+- E2E trình duyệt `web/e2e/luong-demo.e2e.ts` chạy trên CSDL demo mới: đặt `ConnectionStrings__Upm` trỏ tới một CSDL riêng (ví dụ `UpmE2E`, tạo mới trên cùng server, không xóa CSDL nào), `Seed__Demo=true`, rồi `npm run e2e`. Các test «ghi» đổi trạng thái hồ sơ demo nên chỉ chạy đúng một lần trên CSDL mới; test «chỉ đọc» chạy lại được.
+- CSDL dev `Upm` (đã seed trước đây) thiếu vài tài khoản mẫu (gv002, tbm.duong.hn, sv.65hn004/005) và có đợt demo dở dang: không chạy được `Seed:Demo` trên đó. Cần tạo lại CSDL dev (`docker compose down -v`, `docker compose up -d`) — quyết định của người phụ trách vì xóa dữ liệu.
 - Ngưỡng 25% kiểm đạo văn cho khoa CT đại trà được bật trong bộ demo (ở dữ liệu seed mẫu đang tắt cho Kỹ thuật). Đây là thay đổi dữ liệu dev, chỉ áp dụng khi bật `Seed:Demo`.
 - Quyển và bản cuối là tệp PDF mẫu rất nhỏ, không phải tài liệu thật.
 - Tài khoản GV bổ sung (`gv005`, `gv007`–`gv010`), Lãnh đạo Khoa và Giáo vụ HCM, Thư viện HCM được bộ demo tạo thêm, không có trong seed mẫu.

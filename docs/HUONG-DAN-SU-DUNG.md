@@ -19,7 +19,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 | Nộp minh chứng vắng có lý do | `/lich-cua-toi` → "Nộp minh chứng vắng": nhập lý do, đính kèm PDF/DOCX. Chỉ nộp khi vắng có lý do, trong hạn quy định |
 | Đăng ký làm lại ĐATN ở đợt sau | API `POST /api/v1/svtrongdot/{id}/dang-ky-lam-lai` (chỉ khi hồ sơ đang PHAI_LAM_LAI hoặc KHONG_DU_DK và còn trong thời gian học tối đa). **(chưa có giao diện)** |
 | Gửi đơn phúc khảo điểm | API `POST /api/v1/diem/{svTrongDotId}/phuc-khao` (sau khi có điểm đã chốt; mỗi lần chỉ một đơn đang chờ). **(chưa có giao diện; quy trình xử lý đơn chưa có)** |
-| Nộp bản cuối (PDF) sau bảo vệ | API `POST /api/v1/svtrongdot/{id}/ban-cuoi` khi hồ sơ đã đạt (DAT) hoặc đang chờ bản cuối, trong hạn `SoNgayNopBanCuoi` (mặc định 14 ngày lịch sau buổi bảo vệ). GVHD xác nhận, Thư viện tiếp nhận. **(chưa có giao diện)** |
+| Nộp bản cuối (PDF) sau bảo vệ | `/quyen` → tab «Quyển của tôi» → mục «Bản cuối (sau bảo vệ)» khi hồ sơ đạt (DAT) hoặc đang chờ bản cuối. Trong hạn `SoNgayNopBanCuoi` (mặc định 14 ngày lịch sau buổi bảo vệ). Nộp lại được khi GVHD yêu cầu. Sau đó GVHD xác nhận, Thư viện tiếp nhận |
 | Gửi đơn tạm dừng (C03) khi nghỉ học tạm thời | API `POST /api/v1/svtrongdot/{id}/don-tu` với loại `TamDung` và nội dung. Phòng ĐT duyệt trong 7 ngày; đồng ý thì hồ sơ chuyển tạm dừng. **(chưa có giao diện)** |
 
 ## Giảng viên (GVHD, GVĐD, thành viên Hội đồng)
@@ -32,6 +32,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 | Lập biên bản (Thư ký) | `/dot-datn/{id}/cham-diem` → "Biên bản" → nội dung → **Lưu biên bản**. Chênh lệch điểm được tính tự động |
 | Xác nhận chênh lệch (Chủ tịch) | Khi chênh lệch từ 2,0 điểm trở lên: Chủ tịch bấm **Chủ tịch xác nhận** trong biên bản. Bắt buộc trước khi chốt |
 | GVHD cho ý kiến, GVĐD đọc duyệt | Trên màn hình quyển và đọc duyệt (Phần 10, đã có) |
+| GVHD xác nhận bản cuối | `/quyen` → «Hướng dẫn & đọc duyệt» → «Bản cuối chờ xác nhận (GVHD)»: **Đồng ý**, hoặc **Yêu cầu nộp lại** (bắt buộc nhận xét). Chỉ hiện hồ sơ mà GV là GVHD |
 
 ## Trưởng bộ môn / Lãnh đạo Khoa
 
