@@ -3,10 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -142,7 +143,7 @@ import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-d
     }
   `,
 })
-export class TabSvQuyenComponent implements OnInit {
+export class TabSvQuyenComponent {
   readonly dotId = input.required<number>();
 
   private readonly hoSoApi = inject(HoSoCuaToiService);
@@ -164,8 +165,14 @@ export class TabSvQuyenComponent implements OnInit {
     'Nộp bản chính quyển ở dạng PDF. Nộp đúng hạn để tránh quá hạn; bản sửa gấp chỉ nộp khi GVĐD yêu cầu.',
   );
 
-  ngOnInit(): void {
-    this.taiHoSo();
+  constructor() {
+    // Đổi đợt (dotId) thì tải lại dữ liệu của đợt mới.
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.taiHoSo();
+      });
+    });
   }
 
   /** Tải hồ sơ của SV trong đợt (mã và trạng thái), rồi lịch sử phiên bản. */

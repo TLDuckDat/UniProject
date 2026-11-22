@@ -3,10 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -94,7 +95,7 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
     }
   `,
 })
-export class BanCuoiGvhdComponent implements OnInit {
+export class BanCuoiGvhdComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(QuyenDocDuyetService);
@@ -105,8 +106,14 @@ export class BanCuoiGvhdComponent implements OnInit {
   protected readonly dang = signal<number | null>(null);
   protected readonly lyDo = signal('');
 
-  ngOnInit(): void {
-    this.tai();
+  constructor() {
+    // Đổi đợt (dotId) thì tải lại dữ liệu của đợt mới.
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
   }
 
   protected xacNhan(b: BanCuoiChoTiepNhanItem, dongY: boolean): void {

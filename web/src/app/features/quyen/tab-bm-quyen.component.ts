@@ -3,10 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -137,7 +138,7 @@ import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
     }
   `,
 })
-export class TabBmQuyenComponent implements OnInit {
+export class TabBmQuyenComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(QuyenDocDuyetService);
@@ -153,12 +154,18 @@ export class TabBmQuyenComponent implements OnInit {
   protected giangVienMoi: number | null = null;
   protected lyDo = '';
 
-  ngOnInit(): void {
-    this.tai();
-    this.deTai
-      .deTaiGvDeNghi({ dotId: this.dotId() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ds) => this.gvs.set(ds));
+  constructor() {
+    // Đổi đợt (dotId) thì tải lại dữ liệu của đợt mới.
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+        this.deTai
+          .deTaiGvDeNghi({ dotId: this.dotId() })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((ds) => this.gvs.set(ds));
+      });
+    });
   }
 
   protected moThay(t: GvddTreHanItem): void {

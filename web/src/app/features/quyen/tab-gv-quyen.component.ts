@@ -4,10 +4,11 @@ import {
   Component,
   DestroyRef,
   OnDestroy,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -236,7 +237,7 @@ import { QuyenTaiService } from './quyen-tai.service';
     }
   `,
 })
-export class TabGvQuyenComponent implements OnInit, OnDestroy {
+export class TabGvQuyenComponent implements OnDestroy {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(QuyenDocDuyetService);
@@ -271,8 +272,14 @@ export class TabGvQuyenComponent implements OnInit, OnDestroy {
   protected lyDoGvhd = '';
   protected diemGvhd: number | null = null;
 
-  ngOnInit(): void {
-    this.tai();
+  constructor() {
+    // Đổi đợt (dotId) thì tải lại dữ liệu của đợt mới.
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
   }
 
   ngOnDestroy(): void {
