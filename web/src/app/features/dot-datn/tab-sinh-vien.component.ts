@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
@@ -48,6 +47,7 @@ import {
 } from '../../shared/components/snapshot-xet-giao/xet-giao-nhan';
 import { trangThaiStyle } from '../../shared/components/trang-thai-tag/trang-thai-style';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
+import { HoSoKhongXetComponent } from './ho-so-khong-xet.component';
 import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
 
 /** Tab "Sinh viên" của đợt: lọc theo trạng thái/cờ/kết quả, chạy xét giao + tiến độ, thêm SV, xem snapshot. */
@@ -57,7 +57,6 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    NzAlertModule,
     NzBadgeModule,
     NzButtonModule,
     NzCheckboxModule,
@@ -72,6 +71,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
     NzTableModule,
     NzTagModule,
     NzTooltipModule,
+    HoSoKhongXetComponent,
     KetQuaXetGiaoDrawer,
     TrangThaiTagComponent,
   ],
@@ -106,6 +106,9 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
           @if (j.soLoi > 0) {
             · <span class="loi">{{ j.soLoi }} lỗi</span>
           }
+          @if (j.boQua.length > 0) {
+            · <span class="bo-qua">{{ j.boQua.length }} bỏ qua</span>
+          }
         </span>
         <nz-progress
           [nzPercent]="phanTram()"
@@ -117,21 +120,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
                 : 'success'
           "
         />
-        @if (j.loi.length > 0) {
-          <nz-alert
-            nzType="warning"
-            nzShowIcon
-            nzMessage="Hồ sơ chưa xét được – bổ sung dữ liệu rồi chạy lại (chỉ xét hồ sơ còn thiếu)"
-            [nzDescription]="dsLoi"
-          />
-          <ng-template #dsLoi>
-            <ul>
-              @for (e of j.loi; track e.svTrongDotId) {
-                <li>{{ e.maSV }}: {{ e.message }}</li>
-              }
-            </ul>
-          </ng-template>
-        }
+        <app-ho-so-khong-xet [loi]="j.loi" [boQua]="j.boQua" />
       </div>
     }
 
@@ -382,6 +371,9 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
     }
     .loi {
       color: #cf1322;
+    }
+    .bo-qua {
+      color: rgba(0, 0, 0, 0.65);
     }
     .loc {
       display: flex;
@@ -694,7 +686,9 @@ export class TabSinhVienComponent implements OnInit {
       .subscribe((j) => {
         this.job.set(j);
         if (!jobDangChay(j.trangThai)) {
-          this.message.info(`Xét giao xong: ${j.daXuLy}/${j.tongSo} hồ sơ, ${j.soLoi} lỗi.`);
+          this.message.info(
+            `Xét giao xong: ${j.daXuLy}/${j.tongSo} hồ sơ, ${j.soLoi} lỗi, ${j.boQua.length} bỏ qua.`,
+          );
           this.tai();
           this.daThayDoi.emit();
         }

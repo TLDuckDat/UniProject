@@ -188,6 +188,12 @@ public sealed record QuyetDinhGiaoItem(
 
 public sealed record XetGiaoLoiItem(long SVTrongDotId, string MaSV, string Code, string Message);
 
+/// <summary>
+/// Hồ sơ CHO_XET của đợt KHÔNG được xét trong lượt chạy (không phải lỗi dữ liệu), kèm lý do. Nguyên tắc: lô xét không
+/// bỏ qua hồ sơ im lặng – mỗi hồ sơ không được xét nằm trong <c>Loi</c> (lỗi) hoặc <c>BoQua</c> (bỏ qua có chủ đích).
+/// </summary>
+public sealed record XetGiaoBoQuaItem(long SVTrongDotId, string MaSV, string Code, string LyDo);
+
 public sealed record XetGiaoJobItem(
     string JobId,
     long DotId,
@@ -195,10 +201,11 @@ public sealed record XetGiaoJobItem(
     int DaXuLy,
     int TongSo,
     int SoLoi,
-    IReadOnlyList<XetGiaoLoiItem> Loi);
+    IReadOnlyList<XetGiaoLoiItem> Loi,
+    IReadOnlyList<XetGiaoBoQuaItem> BoQua);
 
-/// <summary>Tiến độ job xét giao báo về sau mỗi hồ sơ.</summary>
-public sealed record XetGiaoTienDo(int DaXuLy, int TongSo, IReadOnlyList<XetGiaoLoiItem> Loi);
+/// <summary>Tiến độ job xét giao báo về sau mỗi lô. <c>Loi</c> và <c>BoQua</c> đầy đủ (không cắt bớt).</summary>
+public sealed record XetGiaoTienDo(int DaXuLy, int TongSo, IReadOnlyList<XetGiaoLoiItem> Loi, IReadOnlyList<XetGiaoBoQuaItem> BoQua);
 
 public interface IDotDATNService
 {

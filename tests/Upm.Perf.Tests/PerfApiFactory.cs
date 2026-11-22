@@ -43,7 +43,6 @@ public sealed class PerfApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Jwt:RefreshCookieSecure", "false");
         builder.UseSetting("Files:Root", TepThuMuc);
         builder.UseSetting("Quyen:DaoVanTuDong", "false");
-        builder.UseSetting("LichHocKy:NgayKetThuc:2026.2", "2027-02-15");
         // Đếm truy vấn SQL theo hồ sơ (chẩn đoán): ghi mỗi lệnh vào logs/ khi UPM_PERF_SQL_LOG=1.
         if (Environment.GetEnvironmentVariable("UPM_PERF_SQL_LOG") == "1")
             builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command", "Information");

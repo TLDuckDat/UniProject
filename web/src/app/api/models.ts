@@ -209,6 +209,7 @@ export type { XetBaoVeJobItem } from './models/xet-bao-ve-job-item';
 export type { XetBaoVeKetQuaItem } from './models/xet-bao-ve-ket-qua-item';
 export type { XetBaoVeLoiItem } from './models/xet-bao-ve-loi-item';
 export type { XetBaoVeTongKet } from './models/xet-bao-ve-tong-ket';
+export type { XetGiaoBoQuaItem } from './models/xet-giao-bo-qua-item';
 export type { XetGiaoJobItem } from './models/xet-giao-job-item';
 export type { XetGiaoLoiItem } from './models/xet-giao-loi-item';
 export type { XetGiaoSnapshotItem } from './models/xet-giao-snapshot-item';

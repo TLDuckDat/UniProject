@@ -25,7 +25,11 @@ public sealed class XetGiaoBatchRunner(
     /// <summary>Số hồ sơ mỗi lô: sau mỗi lô dọn ChangeTracker để job dài không phình bộ nhớ.</summary>
     internal const int KichThuocLo = 50;
 
-    private const int SoLoiGhiLaiToiDa = 200;
+    /// <summary>Mã bỏ qua: hồ sơ CHO_XET đã có kết quả xét giao (chờ đề tài + QĐ), lượt chạy không xét lại.</summary>
+    internal const string MaDaCoKetQua = "UPM_XET_GIAO_DA_CO_KET_QUA";
+
+    private const string LyDoDaCoKetQua =
+        "Đã có kết quả xét giao (đủ điều kiện, chờ đề tài và quyết định giao); lượt chạy không xét lại. Dùng «Xét lại» (A19) nếu dữ liệu đã đổi.";
 
     private readonly Dictionary<long, IReadOnlyList<HocPhanCTDT>> _hocPhanTheoCTDT = [];
     private List<AnhXaRuleSetKhoa>? _anhXaRuleSet;
@@ -45,26 +49,33 @@ public sealed class XetGiaoBatchRunner(
                 && !db.XetDieuKien.Any(k => k.SVTrongDotId == x.Id && (k.LoaiXet == LoaiXet.Giao || k.LoaiXet == LoaiXet.XetLai)))
             .OrderBy(x => x.Id).Select(x => x.Id).ToListAsync(ct);
 
+        // Không bỏ qua im lặng: hồ sơ CHO_XET đã có kết quả xét giao không được xét lại trong lượt này → báo trong BoQua.
+        var boQua = await db.SVTrongDot.AsNoTracking()
+            .Where(x => x.DotId == dotId && x.TrangThai == TrangThaiSVTrongDot.CHO_XET
+                && db.XetDieuKien.Any(k => k.SVTrongDotId == x.Id && (k.LoaiXet == LoaiXet.Giao || k.LoaiXet == LoaiXet.XetLai)))
+            .OrderBy(x => x.Id).Select(x => new XetGiaoBoQuaItem(x.Id, x.SinhVien.MaSV, MaDaCoKetQua, LyDoDaCoKetQua))
+            .ToListAsync(ct);
+
+        // Danh sách lỗi và bỏ qua giữ ĐẦY ĐỦ (không cắt bớt): mỗi hồ sơ không được xét phải có lý do trong kết quả lô.
         var loi = new List<XetGiaoLoiItem>();
         var daXuLy = 0;
-        progress?.Report(new XetGiaoTienDo(0, ids.Count, loi.ToArray()));
+        progress?.Report(new XetGiaoTienDo(0, ids.Count, loi.ToArray(), boQua.ToArray()));
         foreach (var lo in ids.Chunk(KichThuocLo))
         {
             ct.ThrowIfCancellationRequested();
             // Một lô = một giao dịch (Phần 15.3): nạp dữ liệu theo lô, ghi snapshot một lần, chuyển trạng thái trong cùng lô.
-            var loLoi = await XetLoAsync(dot, lo, nguoiChayId, ct)
+            var (loLoi, loBoQua) = await XetLoAsync(dot, lo, nguoiChayId, ct)
                 // Lô không xét trọn trong một giao dịch: xét lại từng hồ sơ như trước (ngữ nghĩa từng hồ sơ).
                 ?? await XetTungHoSoAsync(lo, nguoiChayId, ct);
-            foreach (var item in loLoi)
-            {
-                if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(item);
-            }
+            loi.AddRange(loLoi);
+            boQua.AddRange(loBoQua);
             daXuLy += lo.Length;
             db.ChangeTracker.Clear();
-            progress?.Report(new XetGiaoTienDo(daXuLy, ids.Count, loi.ToArray()));
+            progress?.Report(new XetGiaoTienDo(daXuLy, ids.Count, loi.ToArray(), boQua.ToArray()));
         }
-        logger.LogInformation("Xét giao đợt {DotId}: {DaXuLy}/{Tong} hồ sơ, {SoLoi} lỗi.", dotId, daXuLy, ids.Count, loi.Count);
-        return new XetGiaoTienDo(daXuLy, ids.Count, loi);
+        logger.LogInformation("Xét giao đợt {DotId}: {DaXuLy}/{Tong} hồ sơ, {SoLoi} lỗi, {SoBoQua} bỏ qua có lý do.",
+            dotId, daXuLy, ids.Count, loi.Count, boQua.Count);
+        return new XetGiaoTienDo(daXuLy, ids.Count, loi, boQua);
     }
 
     /// <summary>
@@ -73,7 +84,8 @@ public sealed class XetGiaoBatchRunner(
     /// hồ sơ (thiếu tiến độ, RuleSet…) chỉ bỏ qua hồ sơ đó. Trả null nếu một chuyển trạng thái ném lỗi nghiệp vụ
     /// (giao dịch đã hủy, dữ liệu không đổi): người gọi xét lại từng hồ sơ.
     /// </summary>
-    private async Task<List<XetGiaoLoiItem>?> XetLoAsync(DotDATN dot, long[] lo, long? nguoiChayId, CancellationToken ct)
+    private async Task<(List<XetGiaoLoiItem> Loi, List<XetGiaoBoQuaItem> BoQua)?> XetLoAsync(
+        DotDATN dot, long[] lo, long? nguoiChayId, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
@@ -91,6 +103,7 @@ public sealed class XetGiaoBatchRunner(
             var hoSoTheoId = hoSos.ToDictionary(x => x.Id);
 
             var loi = new List<XetGiaoLoiItem>();
+            var boQua = new List<XetGiaoBoQuaItem>();
             var thanhCong = new List<(SVTrongDot HoSo, KetQuaXetGiao KetQua)>();
             var snapshots = new List<XetDieuKien>();
             foreach (var id in lo)
@@ -101,8 +114,12 @@ public sealed class XetGiaoBatchRunner(
                     loi.Add(new XetGiaoLoiItem(id, string.Empty, "UPM_DOT_HO_SO_NOT_FOUND", "Không tìm thấy hồ sơ sinh viên trong đợt."));
                     continue;
                 }
-                // Đã có snapshot xét giao (chạy lại): bỏ qua, không báo lỗi.
-                if (daCoSnapshot.Contains(id)) continue;
+                // Lượt khác vừa xét xong hồ sơ này (sau khi chọn danh sách): không xét lại, báo trong BoQua.
+                if (daCoSnapshot.Contains(id))
+                {
+                    boQua.Add(new XetGiaoBoQuaItem(hoSo.Id, hoSo.SinhVien.MaSV, MaDaCoKetQua, LyDoDaCoKetQua));
+                    continue;
+                }
                 if (hoSo.TrangThai != TrangThaiSVTrongDot.CHO_XET)
                 {
                     GhiLoi(loi, hoSo, "UPM_XET_GIAO_TRANG_THAI_KHONG_HOP_LE", "Chỉ hồ sơ CHO_XET được chạy xét giao.");
@@ -157,7 +174,7 @@ public sealed class XetGiaoBatchRunner(
                 throw new LoCanXetTungHoSoException();
             }
             await tx.CommitAsync(ct);
-            return loi;
+            return (loi, boQua);
         }
         catch (LoCanXetTungHoSoException)
         {
@@ -168,9 +185,11 @@ public sealed class XetGiaoBatchRunner(
     }
 
     /// <summary>Đường dự phòng: xét từng hồ sơ trong lô, mỗi hồ sơ một giao dịch (như trước khi có xét theo lô).</summary>
-    private async Task<List<XetGiaoLoiItem>> XetTungHoSoAsync(long[] lo, long? nguoiChayId, CancellationToken ct)
+    private async Task<(List<XetGiaoLoiItem> Loi, List<XetGiaoBoQuaItem> BoQua)> XetTungHoSoAsync(
+        long[] lo, long? nguoiChayId, CancellationToken ct)
     {
         var loi = new List<XetGiaoLoiItem>();
+        var boQua = new List<XetGiaoBoQuaItem>();
         foreach (var id in lo)
         {
             ct.ThrowIfCancellationRequested();
@@ -180,14 +199,19 @@ public sealed class XetGiaoBatchRunner(
             }
             catch (DomainException ex)
             {
-                // Lỗi dữ liệu của MỘT SV (thiếu tiến độ, RuleSet…) không dừng cả đợt; chạy lại sau khi bổ sung dữ liệu.
                 var maSV = await db.SVTrongDot.Where(x => x.Id == id).Select(x => x.SinhVien.MaSV).SingleAsync(ct);
+                if (ex.Code == MaDaCoKetQua)
+                {
+                    boQua.Add(new XetGiaoBoQuaItem(id, maSV, ex.Code, ex.Message));
+                    continue;
+                }
+                // Lỗi dữ liệu của MỘT SV (thiếu tiến độ, RuleSet…) không dừng cả đợt; chạy lại sau khi bổ sung dữ liệu.
                 logger.LogWarning("Xét giao hồ sơ {SVTrongDotId} ({MaSV}) lỗi {Code}: {Message}", id, maSV, ex.Code, ex.Message);
                 loi.Add(new XetGiaoLoiItem(id, maSV, ex.Code, ex.Message));
             }
         }
         db.ChangeTracker.Clear();
-        return loi;
+        return (loi, boQua);
     }
 
     private void GhiLoi(List<XetGiaoLoiItem> loi, SVTrongDot hoSo, string code, string message)
@@ -288,10 +312,11 @@ public sealed class XetGiaoBatchRunner(
                     .Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
                 if (daCo is not null || hoSo.TrangThai != TrangThaiSVTrongDot.CHO_XET)
                 {
-                    if (ownsTransaction) await transaction!.CommitAsync(ct);
-                    return daCo is null
-                        ? throw new DomainException("UPM_XET_GIAO_TRANG_THAI_KHONG_HOP_LE", "Chỉ hồ sơ CHO_XET được chạy xét giao.")
-                        : await DocSnapshotAsync(db, daCo.Value, ct);
+                    // Không trả snapshot cũ im lặng: người gọi (lô) ghi hồ sơ vào BoQua kèm lý do.
+                    // Chưa ghi gì: khối catch hủy giao dịch (chỉ giải phóng applock).
+                    throw daCo is null
+                        ? new DomainException("UPM_XET_GIAO_TRANG_THAI_KHONG_HOP_LE", "Chỉ hồ sơ CHO_XET được chạy xét giao.")
+                        : new DomainException(MaDaCoKetQua, LyDoDaCoKetQua);
                 }
             }
             else if (hoSo.TrangThai is not (TrangThaiSVTrongDot.CHO_XET or TrangThaiSVTrongDot.KHONG_DU_DK

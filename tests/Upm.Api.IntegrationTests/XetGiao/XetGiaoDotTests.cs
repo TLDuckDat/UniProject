@@ -134,9 +134,19 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         {
             var lanHai = await scope.ServiceProvider.GetRequiredService<IXetGiaoBatchRunner>().ChayAsync(dot.Id, null, ct: Ct);
             Assert.Equal(0, lanHai.TongSo);
+            // Không bỏ qua im lặng: hồ sơ CHO_XET đã có kết quả (đủ ĐK chờ đề tài + QĐ) nằm trong BoQua kèm mã và lý do.
+            var choXet = hoSo.Values.Where(x => x.TrangThai == TrangThaiSVTrongDot.CHO_XET).Select(x => x.MaSV).Order().ToArray();
+            Assert.NotEmpty(choXet);
+            Assert.Equal(choXet, lanHai.BoQua.Select(x => x.MaSV).Order().ToArray());
+            Assert.All(lanHai.BoQua, x =>
+            {
+                Assert.Equal("UPM_XET_GIAO_DA_CO_KET_QUA", x.Code);
+                Assert.Contains("Xét lại", x.LyDo);
+            });
         }
         var job2 = await ChayQuaApiAsync(client, dot.Id);
         Assert.Equal(("Succeeded", 0), (job2.TrangThai, job2.TongSo));
+        Assert.Equal(hoSo.Values.Count(x => x.TrangThai == TrangThaiSVTrongDot.CHO_XET), job2.BoQua.Count);
         Assert.Equal((soSnapshot, soLichSu), await DemAsync(dot.Id));
         Assert.Equal(maSV.Length, soSnapshot);
 

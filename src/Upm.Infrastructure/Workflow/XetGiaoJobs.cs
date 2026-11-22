@@ -12,13 +12,14 @@ namespace Upm.Infrastructure.Workflow;
 /// <summary>
 /// Job Hangfire "Xét điều kiện giao" của một đợt – chỉ chạy theo lệnh của Phòng ĐT (không định kỳ).
 /// Không tự retry: lỗi dừng job thì Phòng ĐT bấm chạy lại (runner idempotent).
-/// Tiến độ ghi vào job parameter để API đọc: <c>Progress</c> = "đã xử lý/tổng/số lỗi", <c>Errors</c> = JSON lỗi từng SV.
+/// Tiến độ ghi vào job parameter để API đọc: <c>Progress</c> = "đã xử lý/tổng/số lỗi", <c>Errors</c> = JSON lỗi từng SV, <c>Skipped</c> = JSON hồ sơ bỏ qua kèm lý do.
 /// </summary>
 public sealed class XetGiaoDotHangfireJob(IXetGiaoBatchRunner runner)
 {
     internal const string ThamSoDot = "DotId";
     internal const string ThamSoTienDo = "Progress";
     internal const string ThamSoLoi = "Errors";
+    internal const string ThamSoBoQua = "Skipped";
 
     [Queue("default")]
     [AutomaticRetry(Attempts = 0)]
@@ -28,6 +29,7 @@ public sealed class XetGiaoDotHangfireJob(IXetGiaoBatchRunner runner)
         ArgumentNullException.ThrowIfNull(context);
         context.SetJobParameter(ThamSoDot, dotId.ToString(CultureInfo.InvariantCulture));
         var soLoiDaGhi = -1;
+        var soBoQuaDaGhi = -1;
         var progress = new DongBoProgress<XetGiaoTienDo>(item =>
         {
             context.SetJobParameter(ThamSoTienDo, $"{item.DaXuLy}/{item.TongSo}/{item.Loi.Count}");
@@ -35,6 +37,11 @@ public sealed class XetGiaoDotHangfireJob(IXetGiaoBatchRunner runner)
             {
                 soLoiDaGhi = item.Loi.Count;
                 context.SetJobParameter(ThamSoLoi, JsonSerializer.Serialize(item.Loi));
+            }
+            if (item.BoQua.Count != soBoQuaDaGhi)
+            {
+                soBoQuaDaGhi = item.BoQua.Count;
+                context.SetJobParameter(ThamSoBoQua, JsonSerializer.Serialize(item.BoQua));
             }
         });
         await runner.ChayAsync(dotId, nguoiChayId, progress, ct);
@@ -67,7 +74,7 @@ public sealed class XetGiaoJobScheduler(IBackgroundJobClient jobs, JobStorage st
             tx.SetRangeInHash(KhoaHash(dotId), [new KeyValuePair<string, string>("JobId", jobId)]);
             tx.Commit();
         }
-        return Lay(dotId, jobId) ?? new XetGiaoJobItem(jobId, dotId, EnqueuedState.StateName, 0, 0, 0, []);
+        return Lay(dotId, jobId) ?? new XetGiaoJobItem(jobId, dotId, EnqueuedState.StateName, 0, 0, 0, [], []);
     }
 
     public XetGiaoJobItem? LayGanNhat(long dotId)
@@ -90,7 +97,11 @@ public sealed class XetGiaoJobScheduler(IBackgroundJobClient jobs, JobStorage st
         var loi = string.IsNullOrEmpty(loiJson)
             ? []
             : JsonSerializer.Deserialize<List<XetGiaoLoiItem>>(loiJson) ?? [];
-        return new XetGiaoJobItem(jobId, dotId, trangThai, So(tienDo, 0), So(tienDo, 1), So(tienDo, 2), loi);
+        var boQuaJson = DocThamSo(connection, jobId, XetGiaoDotHangfireJob.ThamSoBoQua);
+        var boQua = string.IsNullOrEmpty(boQuaJson)
+            ? []
+            : JsonSerializer.Deserialize<List<XetGiaoBoQuaItem>>(boQuaJson) ?? [];
+        return new XetGiaoJobItem(jobId, dotId, trangThai, So(tienDo, 0), So(tienDo, 1), So(tienDo, 2), loi, boQua);
     }
 
     /// <summary>SetJobParameter lưu giá trị dạng JSON (chuỗi có dấu nháy) – connection trả chuỗi thô nên phải giải mã.</summary>

@@ -27,8 +27,6 @@ public sealed class XetBaoVeBatchRunner(
     /// <summary>Số hồ sơ mỗi lô: sau mỗi lô dọn ChangeTracker để job dài không phình bộ nhớ.</summary>
     internal const int KichThuocLo = 50;
 
-    private const int SoLoiGhiLaiToiDa = 200;
-
     private readonly Dictionary<long, IReadOnlyList<HocPhanCTDT>> _hocPhanTheoCTDT = [];
     private List<AnhXaRuleSetKhoa>? _anhXaRuleSet;
     private Dictionary<string, RuleSet>? _ruleSetTheoMa;
@@ -56,10 +54,8 @@ public sealed class XetBaoVeBatchRunner(
                 // Lô không xét trọn trong một giao dịch: xét lại từng hồ sơ như trước (ngữ nghĩa từng hồ sơ).
                 ?? await XetTungHoSoAsync(dot, lo, nguoiChayId, boQuaNeuDauVaoKhongDoi, ct);
             ketQua.AddRange(ketQuaLo.KetQua);
-            foreach (var item in ketQuaLo.Loi)
-            {
-                if (loi.Count < SoLoiGhiLaiToiDa) loi.Add(item);
-            }
+            // Giữ ĐẦY ĐỦ (không cắt bớt): mỗi hồ sơ không được xét phải có lý do trong kết quả lô.
+            loi.AddRange(ketQuaLo.Loi);
             db.ChangeTracker.Clear();
             progress?.Report(new XetBaoVeTienDo(ketQua.Count + loi.Count, ids.Count, loi.ToArray()));
         }

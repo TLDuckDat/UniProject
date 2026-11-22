@@ -408,8 +408,17 @@ public sealed class DemoDataSeeder(
         }
     }
 
-    private async Task XetGiaoAsync(long dotId, long coSoId, NguoiThucHien pdt, CancellationToken ct) =>
-        await _dong.ChayAsync(pdt, coSoId, sp => sp.GetRequiredService<IXetGiaoBatchRunner>().ChayAsync(dotId, pdt.TaiKhoanId, null, ct));
+    /// <summary>Xét giao cả đợt. Không bỏ qua kết quả lô: hồ sơ nào lỗi thì dừng seed và nêu lý do.</summary>
+    private async Task XetGiaoAsync(long dotId, long coSoId, NguoiThucHien pdt, CancellationToken ct)
+    {
+        var ketQua = await _dong.ChayAsync(pdt, coSoId,
+            sp => sp.GetRequiredService<IXetGiaoBatchRunner>().ChayAsync(dotId, pdt.TaiKhoanId, null, ct));
+        if (ketQua.Loi.Count > 0)
+        {
+            throw new InvalidOperationException("Demo: xét giao có hồ sơ không được xét: "
+                + string.Join("; ", ketQua.Loi.Select(l => $"{l.MaSV} {l.Code}: {l.Message}")));
+        }
+    }
 
     private async Task<IReadOnlyDictionary<string, long>> HoSoTheoMaSVAsync(long dotId, CancellationToken ct) =>
         await db.SVTrongDot.Where(x => x.DotId == dotId)
@@ -703,8 +712,21 @@ public sealed class DemoDataSeeder(
     }
 
     /// <summary>Xét bảo vệ cả đợt (job hằng đợt): K1–K6 chuyển DA_NOP_QUYEN sang DUOC_BAO_VE / HOAN_BAO_VE / PHAI_LAM_LAI.</summary>
-    private async Task XetBaoVeAsync(long dotId, long coSoId, NguoiThucHien pdt, CancellationToken ct) =>
-        await _dong.ChayAsync(pdt, coSoId, sp => sp.GetRequiredService<IXetBaoVeBatchRunner>().ChayAsync(dotId, pdt.TaiKhoanId, null, ct));
+    /// <remarks>
+    /// Không bỏ qua kết quả lô (nguyên nhân 65HN107/108 kẹt DA_NOP_QUYEN trước đây: lô báo UPM_LICH_HOC_KY_THIEU nhưng seeder
+    /// bỏ qua). Chỉ chấp nhận đúng ca thiết kế: hồ sơ GVĐD chưa đọc duyệt (UPM_BAO_VE_THIEU_DOC_DUYET); lỗi khác dừng seed.
+    /// </remarks>
+    private async Task XetBaoVeAsync(long dotId, long coSoId, NguoiThucHien pdt, CancellationToken ct)
+    {
+        var ketQua = await _dong.ChayAsync(pdt, coSoId,
+            sp => sp.GetRequiredService<IXetBaoVeBatchRunner>().ChayAsync(dotId, pdt.TaiKhoanId, null, ct));
+        var ngoaiDuKien = ketQua.Loi.Where(l => l.Code != "UPM_BAO_VE_THIEU_DOC_DUYET").ToList();
+        if (ngoaiDuKien.Count > 0)
+        {
+            throw new InvalidOperationException("Demo: xét bảo vệ có hồ sơ không được xét: "
+                + string.Join("; ", ngoaiDuKien.Select(l => $"{l.MaSV} {l.Code}: {l.Message}")));
+        }
+    }
 
     /// <summary>PDF tối thiểu (đủ chữ ký %PDF- để qua kiểm định dạng). Dữ liệu demo, không phải tài liệu thật.</summary>
     private static byte[] PdfMau(string noiDung) =>

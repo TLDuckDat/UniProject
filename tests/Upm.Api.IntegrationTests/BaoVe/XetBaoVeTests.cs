@@ -123,6 +123,33 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         Assert.Equal(TrangThaiSVTrongDot.DA_NOP_QUYEN, await TrangThaiAsync(hoSoThieu));
     }
 
+    /// <summary>
+    /// Tái hiện 65HN107/108 của bộ demo: HOAN_BAO_VE cần ngày kết thúc học kỳ liền kề (D01); thiếu cấu hình LichHocKy thì
+    /// hồ sơ không chuyển được. Nguyên tắc: lô không bỏ qua im lặng – hồ sơ phải nằm trong Loi của kết quả job (màn hình PĐT)
+    /// kèm mã và lý do, và mọi hồ sơ trong lô đều có mặt ở KetQua hoặc Loi.
+    /// </summary>
+    [Fact]
+    public async Task Lo_xet_bao_ve_khong_bo_qua_im_lang_ho_so_thieu_lich_hoc_ky_co_ly_do_trong_ket_qua()
+    {
+        var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
+        await using (var scope = factory.CreateScope())
+        {
+            // Học kỳ liền kề 2030.2 không có trong appsettings.json → UPM_LICH_HOC_KY_THIEU.
+            var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
+            await db.DotDATN.Where(x => x.Id == dotId).ExecuteUpdateAsync(s => s.SetProperty(x => x.NamHoc, "2030-2031"), Ct);
+        }
+
+        var job = await ChayXetBaoVeJobAsync(dotId);
+
+        var loi = Assert.Single(job.Loi, x => x.SVTrongDotId == hoSo);
+        Assert.Equal("UPM_LICH_HOC_KY_THIEU", loi.Code);
+        Assert.Contains("2030.2", loi.Message);
+        Assert.False(string.IsNullOrWhiteSpace(loi.MaSV));
+        var tongKet = job.KetQua!;
+        Assert.Equal(tongKet.TongSo, tongKet.KetQua.Count + tongKet.Loi.Count);
+        Assert.Equal(TrangThaiSVTrongDot.DA_NOP_QUYEN, await TrangThaiAsync(hoSo));
+    }
+
     [Fact]
     public async Task GPA_chinh_thuc_duoc_uu_tien_va_canh_bao_khi_lech_hon_0_01()
     {
