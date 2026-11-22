@@ -24,7 +24,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `DeTai.DeXuat` | | | | | | ✔ | ✔ | | GV: bộ môn của mình · SV: bản thân | UC-2 Đề xuất đề tài / SV tự đề xuất |
 | `DeTai.Duyet` | | | ✔⚠ | ✔ | | | | | TBM: bộ môn · LĐK: khoa | UC-2 Duyệt đề tài |
 | `PhanCong.QuanLy` | | | ⚠ | ✔ | | | | | Bộ môn | UC-2 Phân công GVHD/GVĐD, duyệt vượt quota, đổi GVHD |
-| `HoiDong.DeXuat` | | | ✔ | | | | | | Khoa | UC-4 Đề xuất Hội đồng |
+| `HoiDong.DeXuat` | | | ✔ | | | | | | Khoa (đợt: cơ sở chứa khoa) | UC-4 Đề xuất Hội đồng. Quyền hẹp (23/11/2026): vào đợt trong phạm vi, chỉ trang Hội đồng – tạo, sửa, thay thành viên khi còn nháp; không ghi nhận QĐ; đọc danh mục khoa và giảng viên – xem mục 1c |
 | `LichBaoVe.Xep` | | | | | ✔ | | | | Khoa | UC-4 Xếp lịch bảo vệ (phòng, ca) |
 | `LichBaoVe.Xem` | | ✔ | ✔ | | ✔ | | | | PĐT: cơ sở · LĐK: khoa · Giáo vụ: khoa | UC-4 Xem lịch bảo vệ TOÀN ĐỢT (thành viên HĐ dùng "Lịch của tôi", mục 5) |
 | `LichBaoVe.QuanLy` | | | | | ✔ | | | | Đợt của cơ sở chứa khoa của Giáo vụ (lọc phạm vi) · phòng: cơ sở | Quyền HẸP (22/11/2026): Giáo vụ vào đợt (danh sách, chi tiết) CHỈ để xếp lịch bảo vệ, xem hội đồng, quản lý phòng; KHÔNG có `Dot.QuanLy` – xem mục 1b |
@@ -53,6 +53,25 @@ Yêu cầu người phụ trách: Giáo vụ xếp lịch từ giao diện nhưn
 Giao diện: module `/dot-datn` cho vào với `LichBaoVe.QuanLy`; từng trang con có guard riêng – Giáo vụ vào được danh sách, chi tiết đợt, Hội đồng, Xếp lịch, Phòng (`/dot-datn/{id}/phong`) và Phiên bảo vệ (mở phiên – quyền `HoiDong.MoPhien` có sẵn); các trang khác (xét bảo vệ, chấm điểm, làm lại, xét tốt nghiệp, thống kê) chuyển `/403`. Chi tiết đợt ẩn tab Sinh viên, Quyết định giao, Khiếu nại và các nút ngoài phạm vi. Màn xếp lịch lấy SV chờ xếp từ endpoint mới thay cho danh sách hồ sơ của đợt.
 
 Test: `GiaoVuLichBaoVeQuanLyTests` (vào được; 14 thao tác khác của đợt bị 403; đợt và phòng cơ sở khác bị chặn; vai trò không có quyền vẫn 403), E2E `web/e2e/giao-vu-xep-lich.e2e.ts`.
+
+## 1c. Lãnh đạo Khoa đề xuất Hội đồng – quyền hẹp `HoiDong.DeXuat` (23/11/2026)
+
+Không cấp `Dot.QuanLy` hay `LichBaoVe.QuanLy` cho Lãnh đạo Khoa. Quyền `HoiDong.DeXuat` (đã có) mở thêm:
+
+| Thao tác | Endpoint | Quyền | Lãnh đạo Khoa |
+|---|---|---|---|
+| Danh sách, chi tiết đợt | `GET dot-datn`, `GET dot-datn/{id}` | `Dot.QuanLy`, `LichBaoVe.QuanLy` hoặc `HoiDong.DeXuat` | ✔ đợt của cơ sở chứa khoa; cơ sở khác: không thấy / lỗi |
+| Danh sách Hội đồng của đợt | `GET dot-datn/{id}/hoi-dong` | như cũ (có `HoiDong.DeXuat`) | ✔ chỉ HĐ của khoa mình (lọc phạm vi khoa) |
+| Tạo đề xuất HĐ (nháp) | `POST dot-datn/{id}/hoi-dong` | `HoiDong.DeXuat` | ✔ |
+| Sửa đề xuất nháp (mã, tên) | `PUT hoi-dong/{id}` (mới) | `HoiDong.DeXuat` | ✔ chỉ khi Nhap; đã có QĐ → `UPM_HOI_DONG_DA_CO_QUYET_DINH` (422) |
+| Thay thành viên, cấu hình trực tuyến khi nháp | `POST hoi-dong/{id}/thay-thanh-vien`, `PUT …/truc-tuyen` | như cũ | ✔ khi Nhap (sau QĐ: chỉ PĐT) |
+| Đọc danh mục khoa, giảng viên | `GET danh-muc/khoa`, `GET danh-muc/giang-vien` | `DanhMuc.QuanLy` hoặc `HoiDong.DeXuat` (loại khác: chỉ `DanhMuc.QuanLy`) | ✔ lọc phạm vi; `danh-muc/coso`, `phong-bao-ve`… 403 |
+| Ghi nhận QĐ thành lập (duyệt) | `POST hoi-dong/{id}/quyet-dinh` | `QuyetDinh.GhiNhan` | ✘ 403 |
+| Mọi thao tác khác của đợt, lịch bảo vệ, phòng, lịch học kỳ | | | ✘ 403 |
+
+Giao diện: module `/dot-datn` cho vào với `HoiDong.DeXuat`; route con chỉ danh sách, chi tiết và `/dot-datn/{id}/hoi-dong`; xếp lịch, phòng, phiên và các trang khác → `/403`. Chi tiết đợt chỉ có lối «Hội đồng bảo vệ». Trang Hội đồng: «Đề xuất Hội đồng», «Sửa đề xuất» và «Thay thành viên» khi còn nháp; sau QĐ, «Thay thành viên» chỉ hiện cho PĐT (trước đây hiện cho LĐK dù API trả 403).
+
+Test: `LanhDaoKhoaHoiDongTests` (vào được + tạo/sửa nháp + không duyệt + không sửa sau QĐ; 15 thao tác bị 403; cơ sở khác bị chặn), `dot-datn.routes.spec.ts`, E2E `web/e2e/lanh-dao-khoa-hoi-dong.e2e.ts`.
 
 ## 2. Các ô ⚠ – câu hỏi cho BA
 

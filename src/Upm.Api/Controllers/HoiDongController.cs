@@ -21,6 +21,10 @@ public sealed class HoiDongController(IHoiDongService service, IMoPhienService m
     public Task<HoiDongItem> Tao(long dotId, HoiDongTaoRequest request, CancellationToken ct) =>
         service.TaoAsync(dotId, request, ct);
 
+    [HttpPut("hoi-dong/{id:long}", Name = "hoiDongSua")]
+    [CoQuyen(Quyen.HoiDongDeXuat)]
+    public Task<HoiDongItem> Sua(long id, HoiDongSuaRequest request, CancellationToken ct) => service.SuaAsync(id, request, ct);
+
     [HttpPut("hoi-dong/{id:long}/truc-tuyen", Name = "hoiDongCauHinhTrucTuyen")]
     [CoQuyen(Quyen.HoiDongDeXuat)]
     public Task<HoiDongItem> CauHinhTrucTuyen(long id, HoiDongTrucTuyenRequest request, CancellationToken ct) =>

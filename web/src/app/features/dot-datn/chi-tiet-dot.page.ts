@@ -77,7 +77,11 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
         <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'hoi-dong']"
           >Hội đồng bảo vệ</a
         >
-        <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'xep-lich']"
+        <a
+          *coQuyen="[quyen.DotQuanLy, quyen.LichBaoVeQuanLy]"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'xep-lich']"
           >Xếp lịch bảo vệ</a
         >
         <a

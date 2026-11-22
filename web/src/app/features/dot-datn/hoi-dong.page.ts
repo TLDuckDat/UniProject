@@ -236,15 +236,56 @@ type ThanhVienForm = FormGroup<{
             >
               Ghi nhận QĐ thành lập
             </button>
-          }
-          @if (h.trangThai !== 'Nhap') {
+            <!-- Đề xuất còn nháp: Lãnh đạo Khoa sửa mã/tên và thay thành viên (không cần QĐ). -->
+            <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moSua()">Sửa đề xuất</button>
             <button *coQuyen="'HoiDong.DeXuat'" nz-button (click)="moThayThanhVien()">
+              Thay thành viên
+            </button>
+          } @else if (h.trangThai !== 'DaChot') {
+            <!-- Đã có QĐ: thay thành viên cần QĐ thay thế – chỉ Phòng ĐT (QuyetDinh.GhiNhan). -->
+            <button *coQuyen="'QuyetDinh.GhiNhan'" nz-button (click)="moThayThanhVien()">
               Thay thành viên
             </button>
           }
         </div>
       </section>
     }
+
+    <!-- Sửa đề xuất Hội đồng (nháp): Lãnh đạo Khoa -->
+    <nz-drawer
+      [nzVisible]="drawerSua()"
+      nzTitle="Sửa đề xuất Hội đồng"
+      [nzWidth]="420"
+      (nzOnClose)="drawerSua.set(false)"
+    >
+      <ng-container *nzDrawerContent>
+        <form nz-form nzLayout="vertical" [formGroup]="formSua" (ngSubmit)="luuSua()">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="sua-ma-hd">Mã Hội đồng</nz-form-label>
+            <nz-form-control nzErrorTip="Mã từ 1 đến 20 ký tự.">
+              <input nz-input id="sua-ma-hd" formControlName="maHD" maxlength="20" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="sua-ten-hd">Tên Hội đồng</nz-form-label>
+            <nz-form-control nzErrorTip="Tên từ 1 đến 200 ký tự.">
+              <input nz-input id="sua-ten-hd" formControlName="tenHD" maxlength="200" />
+            </nz-form-control>
+          </nz-form-item>
+          <div class="hanh-dong">
+            <button nz-button type="button" (click)="drawerSua.set(false)">Hủy</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [disabled]="formSua.invalid || dangLuu()"
+            >
+              Lưu
+            </button>
+          </div>
+        </form>
+      </ng-container>
+    </nz-drawer>
 
     <!-- Đề xuất Hội đồng -->
     <nz-drawer
@@ -541,6 +582,7 @@ export class HoiDongPage implements OnInit {
   readonly drawerQd = signal(false);
   readonly drawerThay = signal(false);
   readonly drawerTrucTuyen = signal(false);
+  readonly drawerSua = signal(false);
   readonly dangLuu = signal(false);
   readonly formLoi = signal<string | null>(null);
   readonly fileScanId = signal<number | null>(null);
@@ -562,6 +604,11 @@ export class HoiDongPage implements OnInit {
     linkGhiHinh: this.fb.control(''),
   });
   readonly thanhViens: FormArray<ThanhVienForm> = this.fb.array<ThanhVienForm>([]);
+
+  readonly formSua = this.fb.group({
+    maHD: this.fb.control('', [Validators.required, Validators.maxLength(20)]),
+    tenHD: this.fb.control('', [Validators.required, Validators.maxLength(200)]),
+  });
 
   readonly formQd = this.fb.group({
     soQuyetDinh: this.fb.control('', [Validators.required]),
@@ -784,6 +831,37 @@ export class HoiDongPage implements OnInit {
         error: (e: unknown) => {
           this.dangLuu.set(false);
           this.formLoi.set(thongBaoLoi(e));
+        },
+      });
+  }
+
+  /** Lãnh đạo Khoa sửa mã/tên đề xuất Hội đồng còn nháp (server chặn khi đã có QĐ). */
+  moSua(): void {
+    const h = this.hdChon();
+    if (!h) return;
+    this.formSua.reset({ maHD: h.maHD, tenHD: h.tenHD });
+    this.drawerSua.set(true);
+  }
+
+  luuSua(): void {
+    const h = this.hdChon();
+    if (!h || this.formSua.invalid) return;
+    const v = this.formSua.getRawValue();
+    this.dangLuu.set(true);
+    this.hdApi
+      .hoiDongSua({ id: h.id, body: { maHD: v.maHD.trim(), tenHD: v.tenHD.trim() } })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (hd) => {
+          this.dangLuu.set(false);
+          this.drawerSua.set(false);
+          this.message.success('Đã sửa đề xuất Hội đồng.');
+          this.taiDanhSach();
+          this.chonHd(hd);
+        },
+        error: (e: unknown) => {
+          this.dangLuu.set(false);
+          this.message.error(thongBaoLoi(e));
         },
       });
   }

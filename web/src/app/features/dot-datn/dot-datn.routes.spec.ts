@@ -63,6 +63,14 @@ describe('DOT_DATN_ROUTES – guard theo quyền', () => {
     expect(vaoDuoc(':id/phong')).toBe(false);
   });
 
+  it('Lãnh đạo Khoa (HoiDong.DeXuat) chỉ vào danh sách, chi tiết và Hội đồng; trang khác 403', () => {
+    quyen = [Quyen.HoiDongDeXuat];
+    for (const p of ['', ':id', ':id/hoi-dong']) expect(vaoDuoc(p), p).toBe(true);
+    for (const p of [':id/xep-lich', ':id/phong', ':id/phien-bao-ve', ...biChan]) {
+      expect(vaoDuoc(p), p).toBe(false);
+    }
+  });
+
   it('không quyền nào liên quan → chặn cả danh sách đợt', () => {
     quyen = [Quyen.DeTaiDeXuat];
     expect(vaoDuoc('')).toBe(false);

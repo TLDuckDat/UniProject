@@ -2471,6 +2471,46 @@
         }
       }
     },
+    "/api/v1/hoi-dong/{id}": {
+      "put": {
+        "tags": [
+          "HoiDong"
+        ],
+        "operationId": "hoiDongSua",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoiDongSuaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoiDongItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/hoi-dong/{id}/truc-tuyen": {
       "put": {
         "tags": [
@@ -9168,6 +9208,22 @@
             "items": {
               "type": "string"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoiDongSuaRequest": {
+        "required": [
+          "maHD",
+          "tenHD"
+        ],
+        "type": "object",
+        "properties": {
+          "maHD": {
+            "type": "string"
+          },
+          "tenHD": {
+            "type": "string"
           }
         },
         "additionalProperties": false

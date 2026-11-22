@@ -79,6 +79,26 @@ public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHi
         return (await DungItemsAsync([hd], ct)).Single();
     }
 
+    /// <summary>Lãnh đạo Khoa sửa đề xuất Hội đồng còn NHÁP (trong phạm vi khoa); đã có QĐ thì không sửa.</summary>
+    public async Task<HoiDongItem> SuaAsync(long hoiDongId, HoiDongSuaRequest r, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        await KiemTraQuyenAsync(Quyen.HoiDongDeXuat, ct);
+        var hd = await LayHoiDongAsync(hoiDongId, ct);
+        if (hd.TrangThai != TrangThaiHoiDong.Nhap)
+            throw Loi("UPM_HOI_DONG_DA_CO_QUYET_DINH", "Hội đồng đã có quyết định thành lập: không sửa đề xuất.");
+        var maHD = Cat(r.MaHD);
+        var tenHD = Cat(r.TenHD);
+        if (maHD is null || maHD.Length > 20) throw Loi("UPM_HOI_DONG_MA_KHONG_HOP_LE", "Mã Hội đồng phải có từ 1 đến 20 ký tự.");
+        if (tenHD is null || tenHD.Length > 200) throw Loi("UPM_HOI_DONG_TEN_KHONG_HOP_LE", "Tên Hội đồng phải có từ 1 đến 200 ký tự.");
+        if (await db.HoiDong.AnyAsync(x => x.DotId == hd.DotId && x.MaHD == maHD && x.Id != hd.Id, ct))
+            throw Loi("UPM_HOI_DONG_TRUNG_MA", $"Đợt đã có Hội đồng mã {maHD}.");
+        hd.MaHD = maHD;
+        hd.TenHD = tenHD;
+        await db.SaveChangesAsync(ct);
+        return (await DungItemsAsync([hd], ct)).Single();
+    }
+
     public async Task<HoiDongItem> CapNhatTrucTuyenAsync(long hoiDongId, HoiDongTrucTuyenRequest r, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(r);

@@ -19,6 +19,8 @@ import { HoiDongGhiNhanQuyetDinh$Params } from '../fn/hoi-dong/hoi-dong-ghi-nhan
 import { HoiDongItem } from '../models/hoi-dong-item';
 import { hoiDongMoPhien } from '../fn/hoi-dong/hoi-dong-mo-phien';
 import { HoiDongMoPhien$Params } from '../fn/hoi-dong/hoi-dong-mo-phien';
+import { hoiDongSua } from '../fn/hoi-dong/hoi-dong-sua';
+import { HoiDongSua$Params } from '../fn/hoi-dong/hoi-dong-sua';
 import { hoiDongTao } from '../fn/hoi-dong/hoi-dong-tao';
 import { HoiDongTao$Params } from '../fn/hoi-dong/hoi-dong-tao';
 import { hoiDongThayThanhVien } from '../fn/hoi-dong/hoi-dong-thay-thanh-vien';
@@ -80,6 +82,33 @@ export class HoiDongService extends BaseService {
    */
   hoiDongTao(params: HoiDongTao$Params, context?: HttpContext): Observable<HoiDongItem> {
     const resp = this.hoiDongTao$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<HoiDongItem>): HoiDongItem => r.body)
+    );
+  }
+
+  /** Path part for operation `hoiDongSua()` */
+  static readonly HoiDongSuaPath = '/api/v1/hoi-dong/{id}';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `hoiDongSua()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  hoiDongSua$Response(params: HoiDongSua$Params, context?: HttpContext): Observable<StrictHttpResponse<HoiDongItem>> {
+    const obs = hoiDongSua(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `hoiDongSua$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  hoiDongSua(params: HoiDongSua$Params, context?: HttpContext): Observable<HoiDongItem> {
+    const resp = this.hoiDongSua$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<HoiDongItem>): HoiDongItem => r.body)
     );

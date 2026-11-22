@@ -12,26 +12,32 @@ const QUAN_LY_DOT = [Quyen.DotQuanLy, Quyen.XetDieuKienChay];
  */
 const LICH_BAO_VE = [...QUAN_LY_DOT, Quyen.LichBaoVeQuanLy];
 
+/**
+ * Lãnh đạo Khoa (`HoiDong.DeXuat`, không có Dot.QuanLy / LichBaoVe.QuanLy) chỉ vào danh sách, chi tiết đợt và Hội đồng
+ * (đề xuất, sửa nháp). Giáo vụ cũng vào được ba trang này.
+ */
+const HOI_DONG = [...LICH_BAO_VE, Quyen.HoiDongDeXuat];
+
 export const DOT_DATN_ROUTES: Routes = [
   {
     path: '',
     pathMatch: 'full',
     canActivate: [roleGuard],
-    data: { quyen: LICH_BAO_VE },
+    data: { quyen: HOI_DONG },
     loadComponent: () => import('./danh-sach-dot.page').then((m) => m.DanhSachDotPage),
   },
   {
     path: ':id',
     title: 'Chi tiết đợt ĐATN – UPM',
     canActivate: [roleGuard],
-    data: { quyen: LICH_BAO_VE },
+    data: { quyen: HOI_DONG },
     loadComponent: () => import('./chi-tiet-dot.page').then((m) => m.ChiTietDotPage),
   },
   {
     path: ':id/hoi-dong',
     title: 'Hội đồng bảo vệ – UPM',
     canActivate: [roleGuard],
-    data: { quyen: LICH_BAO_VE },
+    data: { quyen: HOI_DONG },
     loadComponent: () => import('./hoi-dong.page').then((m) => m.HoiDongPage),
   },
   {

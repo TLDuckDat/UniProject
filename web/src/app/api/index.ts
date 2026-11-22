@@ -64,6 +64,7 @@ export type { GoiYPhanCongItem } from './models/goi-y-phan-cong-item';
 export type { GvddTreHanItem } from './models/gvdd-tre-han-item';
 export type { HinhThucBaoVe } from './models/hinh-thuc-bao-ve';
 export type { HoiDongItem } from './models/hoi-dong-item';
+export type { HoiDongSuaRequest } from './models/hoi-dong-sua-request';
 export type { HoiDongTaoRequest } from './models/hoi-dong-tao-request';
 export type { HoiDongTrucTuyenRequest } from './models/hoi-dong-truc-tuyen-request';
 export type { HoSoCuaToiDongThoiGianItem } from './models/ho-so-cua-toi-dong-thoi-gian-item';
@@ -400,6 +401,8 @@ export type { HoiDongDanhSach$Params as HoiDongDanhSach$Params } from './fn/hoi-
 export { hoiDongDanhSach as hoiDongDanhSach } from './fn/hoi-dong/hoi-dong-danh-sach';
 export type { HoiDongTao$Params as HoiDongTao$Params } from './fn/hoi-dong/hoi-dong-tao';
 export { hoiDongTao as hoiDongTao } from './fn/hoi-dong/hoi-dong-tao';
+export type { HoiDongSua$Params as HoiDongSua$Params } from './fn/hoi-dong/hoi-dong-sua';
+export { hoiDongSua as hoiDongSua } from './fn/hoi-dong/hoi-dong-sua';
 export type { HoiDongCauHinhTrucTuyen$Params as HoiDongCauHinhTrucTuyen$Params } from './fn/hoi-dong/hoi-dong-cau-hinh-truc-tuyen';
 export { hoiDongCauHinhTrucTuyen as hoiDongCauHinhTrucTuyen } from './fn/hoi-dong/hoi-dong-cau-hinh-truc-tuyen';
 export type { HoiDongGhiNhanQuyetDinh$Params as HoiDongGhiNhanQuyetDinh$Params } from './fn/hoi-dong/hoi-dong-ghi-nhan-quyet-dinh';

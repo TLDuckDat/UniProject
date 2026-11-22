@@ -6,6 +6,9 @@ namespace Upm.Application.HoiDongBaoVe;
 public sealed record ThanhVienHoiDongRequest(long GiangVienId, ChucDanhHoiDong ChucDanh);
 
 /// <summary>Lãnh đạo Khoa đề xuất Hội đồng cho một đợt (UC-4 · Đề xuất Hội đồng). Trạng thái ban đầu: Nhap.</summary>
+/// <summary>Sửa Hội đồng NHÁP (chưa có QĐ): mã, tên. Thành viên đổi bằng thay thành viên; hình thức bằng cấu hình trực tuyến.</summary>
+public sealed record HoiDongSuaRequest(string MaHD, string TenHD);
+
 public sealed record HoiDongTaoRequest(
     long KhoaId,
     string MaHD,
@@ -75,6 +78,7 @@ public interface IHoiDongService
 {
     Task<IReadOnlyList<HoiDongItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
     Task<HoiDongItem> TaoAsync(long dotId, HoiDongTaoRequest request, CancellationToken ct = default);
+    Task<HoiDongItem> SuaAsync(long hoiDongId, HoiDongSuaRequest request, CancellationToken ct = default);
     Task<HoiDongItem> CapNhatTrucTuyenAsync(long hoiDongId, HoiDongTrucTuyenRequest request, CancellationToken ct = default);
     Task<HoiDongItem> GhiNhanQuyetDinhAsync(long hoiDongId, GhiNhanQuyetDinhHoiDongRequest request, CancellationToken ct = default);
     Task<HoiDongItem> ThayThanhVienAsync(long hoiDongId, ThayThanhVienRequest request, CancellationToken ct = default);
