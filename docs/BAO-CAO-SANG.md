@@ -9,8 +9,11 @@ Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng m�
 | 1. Hiệu năng xét giao (lô 500) | **Xong, ĐẠT** | `7d8d3f2`, `ca55a91` | 5.012 hồ sơ: **35,3 s** (mục tiêu < 120 s) |
 | 1. Hiệu năng xét bảo vệ | **Quyết định: chấp nhận hiện trạng** | `881975a` | Mục tiêu harness đổi thành 360 s (lý do trong PROGRESS). Số đo **292,3 s** (5.008 hồ sơ). Hướng tối ưu để dành, KHÔNG cài đặt |
 | 2. Bộ dữ liệu demo (`Seed:Demo`) | **Xong** | `b6c384f` | 1 đợt mỗi cơ sở (HN, HCM), 40 SV, đi qua service/workflow, idempotent. `docs/DEMO.md` |
-| 2. Kiểm bộ demo trên CSDL mới (22/11) | **Xong, có lệch** | (commit tài liệu) | 61/61 tài khoản đăng nhập được. Điểm kịch bản đạt, trừ Giáo vụ (không vào được xếp lịch từ giao diện) và 65HN107/108 chưa chuyển HOAN_BAO_VE. `docs/DEMO.md` đã sửa theo thực tế, phần lệch ghi rõ |
-| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5`, `ac0e610` | 14/14 đạt trên CSDL mới `UpmDemo5` (22/11). Có test cho bản cuối, làm lại, quyết định. **Chưa có**: trọn luồng một đợt từ đầu bằng giao diện (nợ, mục 6) |
+| 2. Kiểm bộ demo trên `Upm` tạo lại (22/11) | **Xong, 74/74** | (commit tài liệu) | 61/61 tài khoản đăng nhập được; 13 điểm kịch bản theo vai trò đều đúng, gồm Giáo vụ xếp lịch và 65HN107/108 ở HOAN_BAO_VE. `docs/DEMO.md` cập nhật |
+| Lỗi 65HN107/108 kẹt DA_NOP_QUYEN | **Xong – nguyên nhân gốc** | `3ad5003` | Thiếu `LichHocKy` trong appsettings (UPM_LICH_HOC_KY_THIEU); test factory che lỗi; seeder bỏ qua lỗi lô. Sửa cấu hình (quyết định tạm, chờ BA), test đỏ→xanh, nguyên tắc «lô không bỏ qua im lặng» (BoQua có lý do, hết giới hạn 200 lỗi, hiện ở tab PĐT) |
+| Giáo vụ xếp lịch – quyền hẹp `LichBaoVe.QuanLy` | **Xong** | `f8ff48f` | Không cấp DotQuanLy. Vào đợt chỉ thấy lịch – hội đồng – phòng; 14 thao tác khác của đợt 403 (test). Endpoint SV chờ xếp riêng; phạm vi khoa thấy phòng của cơ sở. Guard FE từng route, E2E |
+| CSDL dev `Upm` | **Đã tạo lại** | (không có commit code) | Xóa `Upm`, `UpmDemo2`–`5`, `UpmE2EV` (được phép một lần); tạo lại bằng migration + Seed:Demo. Named volume `upm_upm-sqlserver-data`; cách reset đúng trong `docs/DEMO.md` |
+| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5`, `ac0e610`, `f8ff48f` | **16/16** đạt trên CSDL mới `UpmE2EGv` (22/11): bản cuối, làm lại, quyết định, Giáo vụ xếp lịch. **Chưa có**: trọn luồng một đợt từ đầu bằng giao diện (nợ, mục 6) |
 | 3. Luồng làm lại | **Xong (giao diện + E2E)** | `d4a3598`, `ac0e610` | SV đăng ký từ «Hồ sơ ĐATN của tôi» khi có đợt mở cùng cơ sở, hiện điều kiện G04 và lý do nếu không được. PĐT xem hồ sơ làm lại của đợt, có liên kết hồ sơ cũ. Test FE và E2E |
 | 4. Báo cáo này | **Xong** | (commit cuối) | |
 | 5. Giới hạn tải tệp (Khoa) | **Đã chốt** | (trước đó) | 100 MB quyển (gồm BanSuaSauBV), 20 MB tệp khác |
@@ -25,13 +28,15 @@ Trước đó trong cùng chuỗi: `9d5189c` npm audit fix + ECharts 6.1.0, `5b7
 
 Phiên 22/11/2026 (làm lại và kiểm demo): `d4a3598` backend làm lại và client sinh từ OpenAPI; `ac0e610` giao diện làm lại và E2E; `843090d` sửa tab Quyển không tải lại khi đổi đợt (lỗi E2E phát hiện); commit tài liệu (DEMO, PROGRESS, báo cáo này).
 
+Phiên 22/11/2026 (tiếp): `aa70a42` tài liệu kiểm demo → `3ad5003` sửa gốc 65HN107/108 + nguyên tắc lô không bỏ qua im lặng → `f8ff48f` quyền hẹp Giáo vụ xếp lịch → commit tài liệu (DEMO, PROGRESS, báo cáo này).
+
 ## 2. Test và cổng đã chạy (lần gần nhất, 22/11/2026)
 
 - `dotnet build Upm.sln`: exit 0.
-- `dotnet test Upm.sln --no-build`: exit 0. **Domain 437/437**, **Integration 271/271** (khoảng 8 phút; Docker Desktop chạy cho Testcontainers).
-- Web: `npm run lint` exit 0; `npm test` exit 0, **40 file / 166 test** đạt; `npm run build` exit 0.
-- E2E trình duyệt: `npm run e2e` exit 0, **14/14** đạt trên CSDL demo mới `UpmDemo5` (API `Seed:Demo=true`), chạy sau khi sửa tab Quyển. Gồm luồng bản cuối, GVĐD, PĐT chỉ đọc, SV xem hồ sơ, làm lại (đăng ký, PĐT xem), quyết định.
-- Kiểm demo một lần (không thuộc bộ E2E, script ngoài repo): CSDL mới `UpmDemo6`, API `Seed:Demo=true`, web dev server. Đăng nhập **61/61** tài khoản; 7 điểm theo vai trò đạt; 1 lỗi (Giáo vụ → `/403`, mục 4.2).
+- `dotnet test Upm.sln --no-build`: exit 0. **Domain 437/437**, **Integration 291/291** (khoảng 9 phút; Docker Desktop chạy cho Testcontainers). Trước commit `3ad5003`: 437 + 272, exit 0.
+- Web: `npm run lint` exit 0; `npm test` exit 0, **42 file / 175 test** đạt; `npm run build` exit 0.
+- E2E trình duyệt: `npm run e2e` exit 0, **16/16** đạt trên CSDL demo mới `UpmE2EGv` (API `Seed:Demo=true`; seed demo chạy hết, không có lỗi lô ngoài ca thiết kế). Chạy trước phần sửa lưới xếp lịch theo ca (phần này có spec và được kiểm demo).
+- Kiểm demo một lần (không thuộc bộ E2E, script ngoài repo) trên CSDL `Upm` tạo lại: đăng nhập **61/61** tài khoản; **74/74** kiểm đạt.
 - `scripts\check-licenses.cmd`: không chạy lại trong phiên này (không đổi gói; lần gần nhất là phiên trước).
 - Cấu hình máy đo: Windows 10 Pro 10.0.19045, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop (container `upm-sqlserver`), .NET 10 Release.
 
@@ -50,8 +55,8 @@ Lịch sử xét giao: 339 s khi xét từng hồ sơ → 35,3 s khi xét theo l
 
 ## 4. Vấn đề mở (cần bạn xem)
 
-1. **CSDL dev `Upm` chưa được tạo lại, khác với lời báo.** Bạn đã báo reset bằng `docker compose down -v` và `up -d`. Kiểm ngày 22/11: CSDL `Upm` vẫn có đợt cũ `DEMO-HK1-26-27-HN` và đợt `SMOKE-606d1856`; container `upm-sqlserver` tạo ngày 08/11 vẫn còn dữ liệu cũ. Không xóa CSDL nào trong phiên này. Cần bạn xác nhận chạy reset đúng thư mục compose, hoặc cho phép xóa. Mọi kiểm thử dùng CSDL mới (`UpmE2EV`, `UpmDemo2`–`UpmDemo6`).
-2. **Giáo vụ không vào được xếp lịch bảo vệ từ giao diện.** `giaovu.ct.hn` có quyền `LichBaoVeXep`, nhưng module Đợt ĐATN (`app.routes.ts`) chỉ cho `DotQuanLy` hoặc `XetDieuKienChay`, nên bị chuyển tới `/403` ở cả `/dot-datn` và `/dot-datn/{id}/xep-lich`. API xếp lịch vẫn cho quyền này. Cần quyết định phân quyền (`docs/PHAN-QUYEN.md`) hoặc mở lối vào cho Giáo vụ. `docs/DEMO.md` đã ghi lệch.
+1. ~~CSDL dev `Upm` chưa được tạo lại~~ **ĐÃ XỬ LÝ (22/11)**: theo cho phép một lần, đã xóa `Upm`, `UpmDemo2`–`UpmDemo5`, `UpmE2EV` (không đụng container/volume) và tạo lại `Upm` bằng migration + `Seed:Demo`. SQL Server dùng named volume `upm_upm-sqlserver-data`; lần `down -v` trước đó nhiều khả năng chạy ở thư mục/tên project khác (container vẫn tạo ngày 08/11). Còn lại trên server: `UpmDemo6`, `UpmE2E`, `UpmE2EGv` – không trong danh sách được xóa, giữ nguyên chờ bạn quyết định.
+2. ~~Giáo vụ không vào được xếp lịch~~ **ĐÃ XỬ LÝ (`f8ff48f`)** bằng quyền hẹp `LichBaoVe.QuanLy`. Phát hiện thêm: **Lãnh đạo Khoa cũng chưa vào được trang Hội đồng của đợt** (chỉ có `HoiDong.DeXuat`) – đề xuất hội đồng hiện chỉ qua API. Cần quyết định có mở tương tự không.
 3. **E2E từ đầu bằng giao diện chưa có**: mở đợt → xét giao → đề tài → phân công → QĐ → mốc và quyển → bảo vệ → chốt. Các bước này được kiểm qua service trong `DemoDataSeederTests` (SQL Server thật), chưa có test trình duyệt đi từ đầu.
 4. **Xét bảo vệ 292 s** (mục tiêu mới 360 s). Hướng tối ưu để dành: `DATNWorkflow.Transition` nhận ngữ cảnh bằng chứng nạp sẵn theo lô. Chỉ mở lại khi quy mô hoặc mục tiêu thay đổi.
 5. **Hai `UpmApiFactory` trong cùng tiến trình test làm lẫn job Hangfire.** Test demo đã chuyển vào fixture dùng chung. Nguyên nhân gốc chưa xác định sâu; kiểm tra lại nếu thêm fixture thứ hai.
@@ -60,7 +65,7 @@ Lịch sử xét giao: 339 s khi xét từng hồ sơ → 35,3 s khi xét theo l
 8. **IIS chưa kiểm trên máy thật** (413 khi vượt Content-Length, 404.13, `IISServerOptions`).
 9. **Bộ tích hợp chưa chạy trong container Linux** (cần Docker socket và cấu hình Testcontainers).
 10. **npm audit (dev, 37 cảnh báo)**: `@angular/cli` 16 và `angular-eslint` 18 là gợi ý fix major; `vitest`, `vite`, `fdir`, `@angular/build` chưa có bản vá trong dải. `typescript-eslint`: kết quả audit mâu thuẫn giữa 8.59.2 và 8.73.0, giữ 8.59.2. Chi tiết mục 4.6.
-11. **65HN107 và 65HN108 không chuyển HOAN_BAO_VE trên CSDL mới (22/11).** Cả hai ở DA_NOP_QUYEN (mỗi cơ sở) dù GVHD, GVĐD và dữ liệu xét đều đủ. Lô xét bảo vệ bỏ qua hai hồ sơ; `DemoDataSeeder` không hiện lỗi của lô nên chưa biết lý do. Kiểm tích hợp vẫn kỳ vọng HOAN_BAO_VE và đang pass. Ghi trong `docs/DEMO.md` («Lệch đã biết») và PROGRESS «Nợ kỹ thuật».
+11. ~~65HN107/108 không chuyển HOAN_BAO_VE~~ **ĐÃ XỬ LÝ (`3ad5003`)**: nguyên nhân gốc là thiếu cấu hình `LichHocKy` (ngày kết thúc học kỳ, D01). **Cần BA xác nhận** ngày kết thúc học kỳ (tạm: HK1 → 31/01, HK2 → 30/06 năm sau, 2024–2028) trong `appsettings.json`.
 
 ### 4.6 npm audit: danh sách còn lại (dev-only)
 
@@ -88,6 +93,8 @@ Việc tiếp theo cho nhóm này: nâng Node.js lên ≥ 22.22.3 rồi nâng An
 - Bản cuối: hàng đợi GVHD và Thư viện chỉ liệt kê phiên bản mới nhất của mỗi SV (SV nộp lại thì bản cũ không còn được xác nhận).
 
 **Còn mở, chờ BA hoặc người phụ trách:**
+- Ngày kết thúc học kỳ (`LichHocKy:NgayKetThuc`, D01): đang dùng giá trị tạm HK1 → 31/01, HK2 → 30/06 năm sau (2024–2028).
+- Lãnh đạo Khoa vào trang Hội đồng của đợt từ giao diện (hiện chỉ qua API).
 - Đơn cũ (đổi GVHD, đổi đề tài, hoãn bảo vệ, vắng, khiếu nại, phúc khảo) chưa chuyển sang khung chung; cần cấu hình bước duyệt từng loại.
 - Quyết định tạo ở trạng thái đã ban hành (`DaKhoaDuLieu = true`) khi tạo qua API với số; giao diện PĐT tạo nháp trước, ban hành sau. Cần xác nhận quy trình.
 - G05 hạ hạng và RuleSet K67+ chờ quy chế UTC-2026. K66 tạm dùng RuleSet UTC-2021 (O2).
@@ -96,8 +103,8 @@ Việc tiếp theo cho nhóm này: nâng Node.js lên ≥ 22.22.3 rồi nâng An
 ## 6. Nợ chưa làm (chi tiết trong PROGRESS «Nợ kỹ thuật»)
 
 - 13.4: chuyển đơn cũ; đính kèm và nhắc hạn đơn; job tự quay lại khi hết hạn tạm dừng.
-- Giáo vụ: lối vào xếp lịch bảo vệ từ giao diện (chờ quyết định phân quyền, mục 4.2).
-- Demo: 65HN107/108 không chuyển HOAN_BAO_VE (mục 4.11).
+- Lãnh đạo Khoa: lối vào trang Hội đồng của đợt từ giao diện (mục 4.2).
+- Bảng lịch học kỳ trong CSDL thay cho cấu hình `LichHocKy` (nợ Phần 11).
 - 13.6: nhiều tệp đính kèm; nhắc hạn liêm chính.
 - 14.2: dashboard Lãnh đạo Khoa, Trưởng BM.
 - 15.1: E2E trọn luồng một đợt từ đầu bằng giao diện (đã ghi nợ, để sau).
@@ -112,10 +119,13 @@ Những gì còn thiếu để chạy thật ở trường:
 - [x] Khoa xác nhận 100 MB (quyển, gồm BanSuaSauBV) và 20 MB (tệp khác).
 - [x] BA xác nhận nút «Đẩy xét» không đổi trạng thái.
 - [x] Chấp nhận hiện trạng xét bảo vệ (292 s), mục tiêu harness 360 s.
-- [ ] Tạo lại CSDL dev để dùng được bộ demo (mục 4.1). Quyết định xóa dữ liệu dev.
+- [x] Tạo lại CSDL dev `Upm` với bộ demo (22/11, mục 4.1).
+- [ ] Xóa các CSDL thử còn lại `UpmDemo6`, `UpmE2E`, `UpmE2EGv` nếu không cần (mục 4.1).
 - [x] Màn hình đăng ký làm lại và hồ sơ làm lại của PĐT (xong 22/11).
-- [ ] Quyết định phân quyền lối vào xếp lịch bảo vệ cho Giáo vụ (mục 4.2).
-- [ ] Tìm nguyên nhân 65HN107/108 không chuyển HOAN_BAO_VE trên CSDL mới (mục 4.11).
+- [x] Giáo vụ xếp lịch từ giao diện bằng quyền hẹp `LichBaoVe.QuanLy` (22/11).
+- [ ] Quyết định lối vào trang Hội đồng cho Lãnh đạo Khoa (mục 4.2).
+- [x] Nguyên nhân 65HN107/108 (thiếu `LichHocKy`) đã sửa (22/11).
+- [ ] BA xác nhận ngày kết thúc học kỳ trong `LichHocKy:NgayKetThuc` (mục 4.11).
 - [ ] BA cấu hình bước duyệt cho các đơn cũ (đổi GVHD, đổi đề tài, hoãn, vắng, khiếu nại, phúc khảo) và màn hình duyệt đơn tiến độ của bộ môn.
 - [ ] Xác nhận quy trình tạo quyết định ở trạng thái đã ban hành (mục 5).
 - [ ] Quy chế UTC-2026: G05 hạ hạng và RuleSet K67+.
@@ -148,8 +158,8 @@ Những gì còn thiếu để chạy thật ở trường:
 
 ## 8. Việc cần làm khi thức dậy
 
-1. Quyết định tái tạo CSDL dev (mục 4.1) nếu muốn dùng bộ demo trên máy phát triển.
-2. Quyết định phân quyền cho Giáo vụ xếp lịch (mục 4.2), và hướng xử lý 65HN107/108 (mục 4.11).
+1. Xác nhận ngày kết thúc học kỳ tạm (`appsettings.json` → `LichHocKy`, mục 4.11) với BA/Phòng ĐT.
+2. Quyết định lối vào trang Hội đồng cho Lãnh đạo Khoa (mục 4.2); xóa hay giữ CSDL thử `UpmDemo6`, `UpmE2E`, `UpmE2EGv` (mục 4.1).
 3. Chọn hướng xét bảo vệ: giữ 292 s (đã chấp nhận) hay mở lại tối ưu khi cần (mục 4.4).
 4. Xem các commit `881975a` … commit tài liệu cuối phiên trước khi push. Không push trong phiên này.
 5. Chạy thử trên trình duyệt: `/quyen` (bản cuối: SV nộp, GVHD xác nhận), `/thu-vien`, `/quan-ly-pdt/quyet-dinh`, `/quan-ly-pdt/liem-chinh`, và kịch bản trong `docs/DEMO.md`.

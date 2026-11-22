@@ -337,6 +337,18 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Giáo vụ xếp lịch – quyền hẹp `LichBaoVe.QuanLy` (22/11/2026, yêu cầu người phụ trách)
+
+- Không cấp `Dot.QuanLy` cho Giáo vụ. Quyền mới `LichBaoVe.QuanLy` (chỉ GiaoVu) mở: `GET dot-datn`, `GET dot-datn/{id}`, `GET dot-datn/{id}/hoi-dong`, `phong-bao-ve` (xem, thêm, sửa) và endpoint mới `GET dot-datn/{id}/lich-bao-ve/sinh-vien-cho-xep` (mã, họ tên SV DUOC_BAO_VE – màn xếp lịch không còn gọi danh sách hồ sơ của đợt). Mọi thao tác khác của đợt giữ quyền cũ → 403 (14 endpoint kiểm trong `GiaoVuLichBaoVeQuanLyTests`).
+- Phạm vi: `ScopeFilter` cho phạm vi KHOA thấy `PhongBaoVe` của cơ sở chứa khoa (như `DotDATN`); trước đây Giáo vụ nhận danh sách phòng RỖNG (200) – màn xếp lịch không có phòng. `PhongBaoVeService` cho tạo phòng ở cơ sở chứa khoa trong phạm vi.
+- Giao diện: mỗi route con của `/dot-datn` có `roleGuard` riêng (Giáo vụ: danh sách, chi tiết, hội đồng, xếp lịch, phòng `/dot-datn/{id}/phong`, phiên bảo vệ – mở phiên là quyền `HoiDong.MoPhien` có sẵn; trang khác → `/403`); chi tiết đợt ẩn tab Sinh viên, Quyết định giao và nút ngoài phạm vi. Spec `dot-datn.routes.spec.ts`, E2E `giao-vu-xep-lich.e2e.ts`.
+- Sửa kèm (phát hiện khi kiểm demo): lưới xếp lịch chỉ hiện `soCa` ca (mặc định 2 khi đợt chưa cấu hình giờ ca) nên suất đã lưu ở ca 3 (HĐ-B 65HN111) bị ẩn; nay số ca = max(số ca, ca cao nhất của suất đã lưu/xếp thử).
+
+### CSDL dev `Upm` tạo lại (22/11/2026, người phụ trách cho phép một lần)
+
+- Đã xóa `Upm`, `UpmDemo2`–`UpmDemo5`, `UpmE2EV` (`UpmFeGen`, `UpmDemo1` không tồn tại). Không xóa container/volume. `Upm` tạo lại bằng API Development (`MigrateOnStartup`, seed mẫu) + `Seed__Demo=true`: HN đúng kịch bản (HOAN_BAO_VE 2, DA_NOP_QUYEN 1).
+- SQL Server dùng named volume `upm_upm-sqlserver-data` (project `upm`); cách reset đúng ghi trong `docs/DEMO.md` («Tạo lại CSDL dev»). Lần «down -v» trước đó không xóa volume này (container vẫn tạo ngày 08/11) – nhiều khả năng chạy ở thư mục/tên project khác.
+
 ### Lỗi 65HN107/108 kẹt DA_NOP_QUYEN – nguyên nhân gốc (22/11/2026)
 
 - **Triệu chứng**: trên CSDL demo mới, 65HN107 (K6 ✘, chưa TTTN) và 65HN108 (K5 ✘, GPA thấp) ở DA_NOP_QUYEN thay vì HOAN_BAO_VE; không có snapshot `XetDieuKien` LoaiXet BaoVe. `DemoDataSeederTests` vẫn pass.
@@ -710,8 +722,11 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - CSS NG-ZORRO đang nạp toàn bộ (`ng-zorro-antd.min.css`); tối ưu bằng cách chỉ import style các component dùng (Less) và hạ budget.
 - **[15.1] E2E trọn luồng một đợt bằng giao diện (mở đợt → chốt) hoãn.** Hiện kiểm qua service và test tích hợp (`DemoDataSeederTests`, các test trong `Upm.Api.IntegrationTests`), chưa có test trình duyệt đi từ đầu đến chốt. Để sau.
 - ~~**[Demo] 65HN107 và 65HN108 không chuyển HOAN_BAO_VE trên CSDL mới (22/11/2026).** Hai hồ sơ ở DA_NOP_QUYEN (mỗi cơ sở), dù GVHD và GVĐD đã xong và có tiến độ, bảng điểm, kỷ luật đầy đủ. Lô xét bảo vệ bỏ qua hai hồ sơ này. `XetBaoVeBatchRunner` trả danh sách lỗi theo hồ sơ, còn `DemoDataSeeder.XetBaoVeAsync` bỏ qua danh sách đó nên không thấy lý do. Việc cần làm: ghi lỗi lô vào log hoặc để seeder báo lỗi, chạy lại trên CSDL mới, tìm nguyên nhân. Kiểm `DemoDataSeederTests` vẫn kỳ vọng HOAN_BAO_VE và đang pass, nên khác biệt có thể đến từ đồng hồ (ngày chạy) hoặc dữ liệu theo ngày; chưa kiểm chứng. Đã ghi lệch trong `docs/DEMO.md`.~~ **ĐÃ XỬ LÝ (22/11/2026)**: nguyên nhân gốc và cách sửa ở «Quyết định thiết kế → Lỗi 65HN107/108 kẹt DA_NOP_QUYEN».
-- **[Phân quyền] Giáo vụ không vào được xếp lịch bảo vệ từ giao diện.** Module Đợt ĐATN (`app.routes.ts`) chỉ cho `DotQuanLy` hoặc `XetDieuKienChay`; `giaovu.ct.hn` có `LichBaoVeXep` nhưng bị chuyển tới `/403` ở `/dot-datn` và `/dot-datn/{id}/xep-lich`. API xếp lịch vẫn cho quyền này. Cần quyết định phân quyền (`docs/PHAN-QUYEN.md`) trước khi mở lối vào giao diện.
+- ~~**[Phân quyền] Giáo vụ không vào được xếp lịch bảo vệ từ giao diện.** Module Đợt ĐATN (`app.routes.ts`) chỉ cho `DotQuanLy` hoặc `XetDieuKienChay`; `giaovu.ct.hn` có `LichBaoVeXep` nhưng bị chuyển tới `/403` ở `/dot-datn` và `/dot-datn/{id}/xep-lich`. API xếp lịch vẫn cho quyền này. Cần quyết định phân quyền (`docs/PHAN-QUYEN.md`) trước khi mở lối vào giao diện.~~ **ĐÃ XỬ LÝ (22/11/2026, commit `f8ff48f`)**: quyền hẹp `LichBaoVe.QuanLy` – xem «Quyết định thiết kế → Giáo vụ xếp lịch».
 - **[Quyển] Trang Nộp & đọc quyển chọn mặc định đợt chưa đóng đầu tiên.** Nếu đợt đó không có hồ sơ của SV (ví dụ đợt làm lại HK2), SV phải đổi đợt bằng dropdown. Đã sửa lỗi kèm theo: các tab không tải lại dữ liệu khi đổi đợt (commit `843090d`). Ghi chú sản phẩm, chưa đổi hành vi mặc định.
+- **[Phân quyền] Lãnh đạo Khoa chưa vào được trang Hội đồng của đợt từ giao diện** (phát hiện 22/11/2026): module `/dot-datn` cho `Dot.QuanLy`, `XetDieuKien.Chay`, `LichBaoVe.QuanLy`; LĐK chỉ có `HoiDong.DeXuat` nên đề xuất hội đồng chỉ làm được qua API (bộ demo dùng service). Chưa sửa vì ngoài phạm vi yêu cầu; nếu cần, làm như Giáo vụ (quyền hẹp hoặc thêm `HoiDong.DeXuat` vào guard danh sách/chi tiết/hội đồng và mở `GET dot-datn` cho quyền đó).
+- **[Dev] CSDL còn lại trên SQL Server dev** (22/11/2026): `UpmDemo6` (kiểm demo trước khi sửa), `UpmE2E` (có từ trước), `UpmE2EGv` (E2E 16/16 của phiên này). Không nằm trong danh sách được phép xóa nên giữ nguyên; xóa khi người phụ trách đồng ý.
+- **[E2E] `giao-vu-xep-lich.e2e.ts` chạy (16/16) trước khi sửa lưới xếp lịch theo ca cao nhất của suất đã lưu**; phần sửa có spec (`xep-lich.page.spec`) và kiểm demo 74/74 trên `Upm`, chưa chạy lại toàn bộ E2E trên CSDL mới sau sửa.
 - ~~Chưa có `IFileStorage`, `IQldtGateway`, gửi email (Mailpit mới chỉ có trong docker-compose) – làm ở các phần tương ứng.~~ **ĐÃ XỬ LÝ**: có `IFileStorage` (ổ đĩa), `IQldtGateway` (nhập CSV), `IEmailSender`.
 - Chưa cấu hình FluentValidation (chưa có request nào cần validate) – thêm khi có use case đầu tiên.
 - ~~Cảnh báo EF "No instantiatable types implementing IEntityTypeConfiguration"~~ – đã hết ở Phần 2.

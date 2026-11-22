@@ -7,7 +7,14 @@ Mật khẩu chung của mọi tài khoản demo: `Upm@123456` (chỉ môi trư�
 ## Chạy và làm lại
 
 - Lần đầu: khởi động API có `Seed:Demo=true`. Bộ dữ liệu tạo một đợt ở mỗi cơ sở (HN, HCM), mỗi đợt 20 sinh viên.
-- Chạy lại: nếu bộ đã đầy đủ thì bỏ qua (không nhân đôi). Nếu một lần chạy bị lỗi giữa chừng, API báo «đang dở dang»: tạo lại CSDL dev (`docker compose down -v`, `docker compose up -d`) rồi chạy lại.
+- Chạy lại: nếu bộ đã đầy đủ thì bỏ qua (không nhân đôi). Nếu một lần chạy bị lỗi giữa chừng, API báo «đang dở dang»; nếu lượt xét giao hoặc xét bảo vệ trong bộ demo có hồ sơ không được xét ngoài ca thiết kế, seed dừng và nêu mã SV, mã lỗi (không bỏ qua im lặng). Tạo lại CSDL theo mục «Tạo lại CSDL dev» rồi chạy lại.
+## Tạo lại CSDL dev
+
+SQL Server trong `docker-compose.yml` lưu dữ liệu ở **named volume** `upm-sqlserver-data`; với tên project `upm` (khai báo `name: upm` trong tệp), volume thật là **`upm_upm-sqlserver-data`**, gắn vào `/var/opt/mssql` của container `upm-sqlserver`. Không có bind mount: xóa thư mục trên máy không xóa dữ liệu.
+
+- **Cách 1 – chỉ tạo lại CSDL `Upm` (khuyên dùng, không đụng CSDL khác):** dừng API, chạy `docker exec upm-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Upm@Dev12345" -C -Q "ALTER DATABASE [Upm] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [Upm];"`, rồi khởi động API Development với `Seed__Demo=true` (`Database:MigrateOnStartup=true` tạo lại bảng bằng migration, seed mẫu rồi bộ demo). Cách này đã dùng ngày 22/11/2026.
+- **Cách 2 – xóa cả volume (mất MỌI CSDL trên server dev):** chạy **trong thư mục gốc repo** (nơi có `docker-compose.yml`): `docker compose down -v` rồi `docker compose up -d`. Kiểm bằng `docker volume ls`: volume `upm_upm-sqlserver-data` phải biến mất rồi được tạo lại, và `docker inspect upm-sqlserver --format "{{.Created}}"` phải là thời điểm mới. Chạy lệnh ở thư mục khác (hoặc với `-p` khác) sẽ KHÔNG xóa volume này – đây là lý do trước 22/11/2026 CSDL `Upm` vẫn còn dữ liệu cũ dù đã chạy `down -v`.
+
 - Bộ này ghi dữ liệu qua đúng service và workflow với tài khoản thật (kiểm quyền như khi đăng nhập). Dữ liệu nguồn (sinh viên, bảng điểm, danh mục) ghi thẳng như seed mẫu.
 
 ## Tài khoản theo vai trò
@@ -34,8 +41,8 @@ Mật khẩu chung của mọi tài khoản demo: `Upm@123456` (chỉ môi trư�
 | 65HN104 | DANG_THUC_HIEN | Có đơn xin dừng đang chờ xử lý |
 | 65HN105 | DANG_THUC_HIEN | Có đơn xin gia hạn đang chờ xử lý |
 | 65HN106 | YEU_CAU_CHINH_SUA | GVĐD yêu cầu sửa gấp (hạn 3 ngày) |
-| 65HN107 | DA_NOP_QUYEN (kịch bản là HOAN_BAO_VE, xem «Lệch đã biết») | K6 không đạt: chưa học TTTN |
-| 65HN108 | DA_NOP_QUYEN (kịch bản là HOAN_BAO_VE, xem «Lệch đã biết») | K5 không đạt: GPA dưới 1,90 |
+| 65HN107 | HOAN_BAO_VE | K6 không đạt: chưa học TTTN; hạn hoãn = hết học kỳ 2026.2 (D01) |
+| 65HN108 | HOAN_BAO_VE | K5 không đạt: GPA dưới 1,90 |
 | 65HN109 | PHAI_LAM_LAI | GVĐD không đồng ý (K3) |
 | 65HN110 | DUOC_BAO_VE | Đủ điều kiện bảo vệ, chưa lập lịch |
 | 65HN111 | DUOC_BAO_VE | Đã có lịch và phiếu chấm, hội đồng HĐ-B chưa chốt |
@@ -49,9 +56,9 @@ Mật khẩu chung của mọi tài khoản demo: `Upm@123456` (chỉ môi trư�
 | 65HN120 | CHO_XET | Thêm sau khi đã xét giao, chưa có kết quả xét |
 | 65HN101 … 65HN120 khác | | Xem bảng trên |
 
-Số lượng theo trạng thái (mỗi cơ sở, đo trên CSDL mới ngày 22/11/2026): KHONG_DU_DK 2, CHO_XET 1, DA_GIAO 1, DANG_THUC_HIEN 2, YEU_CAU_CHINH_SUA 1, HOAN_BAO_VE 0, PHAI_LAM_LAI 2, DUOC_BAO_VE 3, DAT 3, CHO_BAN_CUOI 1, HOAN_TAT 1, DA_NOP_QUYEN 3 (65HN107, 65HN108, 65HN117).
+Số lượng theo trạng thái (mỗi cơ sở, đo trên CSDL `Upm` tạo lại ngày 22/11/2026): KHONG_DU_DK 2, CHO_XET 1, DA_GIAO 1, DANG_THUC_HIEN 2, YEU_CAU_CHINH_SUA 1, HOAN_BAO_VE 2, PHAI_LAM_LAI 2, DUOC_BAO_VE 3, DAT 3, CHO_BAN_CUOI 1, HOAN_TAT 1, DA_NOP_QUYEN 1.
 
-**Lệch đã biết.** Trên CSDL mới, hai hồ sơ 65HN107 và 65HN108 (mỗi cơ sở) vẫn ở DA_NOP_QUYEN, chưa chuyển sang HOAN_BAO_VE như kịch bản. Lượt xét bảo vệ của đợt bỏ qua hai hồ sơ này; nguyên nhân chưa xác định (xem «Nợ kỹ thuật» trong `docs/PROGRESS.md`). Kiểm tích hợp `DemoDataSeederTests` vẫn kỳ vọng HOAN_BAO_VE 2 mỗi cơ sở và đang pass, nên khác biệt phát sinh ở CSDL chạy thật, không ở bộ kiểm.
+Hạn hoãn (HOAN_BAO_VE) lấy ngày kết thúc học kỳ từ cấu hình `LichHocKy:NgayKetThuc` trong `appsettings.json` (quyết định tạm, chờ BA). Trước 22/11/2026 cấu hình này thiếu nên 65HN107/108 kẹt ở DA_NOP_QUYEN; nguyên nhân và cách sửa: `docs/PROGRESS.md` («Lỗi 65HN107/108 kẹt DA_NOP_QUYEN»).
 
 Ghi chú về trạng thái DA_BAO_VE: trong luồng hiện tại, T17 chỉ chạy bên trong thao tác chốt điểm (và T18/T19 ngay sau đó), nên không có trạng thái DA_BAO_VE lưu lại. Hội đồng chưa chốt giữ hồ sơ ở DUOC_BAO_VE.
 
@@ -63,7 +70,7 @@ Thứ tự gợi ý. Mỗi bước ghi rõ đăng nhập ai, bấm gì, thấy g
 
 1. **Phòng Đào tạo HN (`pdt.hn`, 3 phút).** Đăng nhập. Vào «Đợt ĐATN & xét điều kiện» → «Đợt demo HK1 2026–2027» (HN). Tab «Sinh viên & xét giao»: thấy 20 hồ sơ với đủ trạng thái trong bảng trên. Vào «Quyết định» (`/quan-ly-pdt/quyet-dinh`): lọc «Nháp» thấy `DEMO-NHAP-HN-01`; mở chi tiết để xem trạng thái nháp và lý do chưa ban hành. Vào «Liêm chính» (`/quan-ly-pdt/liem-chinh`): thấy hồ sơ SV 65HN117 đang xử lý, mở chi tiết thấy ghi nhận và các phiên bản quyển kèm băm SHA-256.
 2. **Phòng Đào tạo, chốt điểm (`pdt.hn`, 2 phút).** Vào chi tiết đợt → «Chấm điểm» → chọn hội đồng A: thấy phiếu, biên bản; hội đồng đã chốt, kết quả đạt và không đạt. Chọn hội đồng B: chưa chốt, nút chốt còn hiện.
-3. **Giáo vụ (`giaovu.ct.hn`, 1 phút).** Chưa đi được từ giao diện: `giaovu.ct.hn` đăng nhập được nhưng mở `/dot-datn` hoặc `/dot-datn/{id}/xep-lich` đều bị chuyển tới `/403`, vì module Đợt ĐATN chỉ cho quyền `DotQuanLy` hoặc `XetDieuKienChay` (`app.routes.ts`). Giáo vụ có quyền `LichBaoVeXep` nhưng chưa có lối vào giao diện xếp lịch. Dữ liệu 7 suất đã lưu, hai hội đồng và ba ca vẫn có trong CSDL. Cần quyết định phân quyền (xem `docs/PHAN-QUYEN.md`).
+3. **Giáo vụ (`giaovu.ct.hn`, 2 phút).** Đăng nhập. Vào «Đợt ĐATN & xét điều kiện» → `DEMO-HK1-26-27-HN`: chi tiết đợt chỉ có lối vào «Hội đồng bảo vệ», «Xếp lịch bảo vệ», «Phòng bảo vệ» (quyền hẹp `LichBaoVe.QuanLy`, không có tab Sinh viên hay Quyết định). «Xếp lịch bảo vệ»: «SV chờ xếp (2)» là 65HN110 và 65HN119; đặt ô «Ngày» bằng ngày của lịch demo (bảy ngày sau ngày tạo CSDL; với CSDL tạo 22/11/2026 là 29/11/2026) để thấy 7 suất đã lưu của HĐ-A (ca 1–2) và HĐ-B (65HN111, ca 3). Có thể «Gợi ý xếp» cho HĐ-B rồi «Lưu lịch». Mở trực tiếp trang khác của đợt (ví dụ `/dot-datn/{id}/cham-diem`) sẽ về `/403`.
 4. **Giảng viên GVHD (`gv001`, 2 phút).** Đăng nhập. Vào «Quyển» (`/quyen`): thấy SV 65HN115 đã nộp bản cuối, chờ GVHD xác nhận. Xác nhận đồng ý → sang bước Thư viện.
 5. **Thư viện (`thuvien.hn`, 1 phút).** Vào «Thư viện» (`/thu-vien`): hàng đợi có 65HN115 với nút «Tiếp nhận» đã mở (sau bước 4). Bấm «Tiếp nhận»: hồ sơ rời hàng đợi, thành HOAN_TAT.
 6. **Giảng viên GVĐD (`gv003`, 2 phút).** Đăng nhập. Vào «Quyển» (`/quyen`): SV 65HN117 đang chờ GVĐD đọc duyệt. Đọc duyệt đồng ý và nhập điểm GVĐD. Sau đó, PĐT chạy xét bảo vệ (`/dot-datn/{id}/xet-bao-ve`) để thấy 65HN117 chuyển sang DUOC_BAO_VE.
@@ -78,9 +85,9 @@ Chưa có trên giao diện: duyệt đơn tiến độ (xin dừng, gia hạn) 
 - Đơn tạm dừng C03 (`DonTuTongQuat`) chưa có trong bộ demo; đơn đang có là đơn xin dừng và gia hạn qua khung đơn tiến độ (không hiện trong hộp đơn PĐT).
 - Luồng làm lại có giao diện: SV ở PHAI_LAM_LAI hoặc KHONG_DU_DK bấm «Đăng ký làm lại» tại «Hồ sơ ĐATN của tôi» (`/ho-so`) khi có đợt mở cùng cơ sở; PĐT xem «Hồ sơ làm lại» của đợt tại `/dot-datn/{id}/lam-lai`. Đợt HK2 2026–2027 (`DEMO-HK2-26-27-{CƠ SỞ}`) được tạo sẵn để thử. E2E `web/e2e/lam-lai.e2e.ts` kiểm luồng này.
 - Bản cuối đã có giao diện: SV nộp ở «Quyển của tôi», GVHD xác nhận ở «Hướng dẫn & đọc duyệt», Thư viện tiếp nhận ở «Tiếp nhận bản cuối».
-- E2E trình duyệt (`web/e2e/`, 14 test: luồng demo, làm lại, quyết định) chạy trên CSDL demo mới: đặt `ConnectionStrings__Upm` trỏ tới một CSDL riêng (tạo mới trên cùng server, không xóa CSDL nào), `Seed__Demo=true`, rồi `npm run e2e`. Các test «ghi» đổi trạng thái hồ sơ demo nên chỉ chạy đúng một lần trên CSDL mới; test «chỉ đọc» chạy lại được.
-- Kiểm một lần ngày 22/11/2026 (không thuộc bộ E2E): đăng nhập được 61/61 tài khoản trong bảng trên; các điểm kịch bản của PĐT HN, GVHD gv001, Thư viện HN và SV 65HN104/65HN107 đều hiện đúng. Lệch: xem «Lệch đã biết» và Giáo vụ ở bước 3.
-- CSDL dev `Upm` (đã seed trước đây) thiếu vài tài khoản mẫu (gv002, tbm.duong.hn, sv.65hn004/005) và có đợt demo dở dang: không chạy được `Seed:Demo` trên đó. Cần tạo lại CSDL dev (`docker compose down -v`, `docker compose up -d`) — quyết định của người phụ trách vì xóa dữ liệu.
+- E2E trình duyệt (`web/e2e/`, 16 test: luồng demo, làm lại, quyết định, Giáo vụ xếp lịch) chạy trên CSDL demo mới: đặt `ConnectionStrings__Upm` trỏ tới một CSDL riêng (tạo mới trên cùng server), `Seed__Demo=true`, rồi `npm run e2e`. Các test «ghi» đổi trạng thái hồ sơ demo nên chỉ chạy đúng một lần trên CSDL mới; test «chỉ đọc» chạy lại được.
+- Kiểm một lần trên CSDL `Upm` tạo lại ngày 22/11/2026 (script ngoài bộ E2E): đăng nhập được 61/61 tài khoản trong bảng trên; 13 điểm kịch bản đều đúng: PĐT HN (đợt, QĐ nháp, liêm chính 65HN117), Giáo vụ HN (vào xếp lịch, SV chờ xếp 65HN110/65HN119, 7 suất ngày 29/11 gồm HĐ-B ca 3, không thấy tab Sinh viên), GVHD gv001 (65HN115 chờ xác nhận bản cuối), Thư viện HN (65HN115 trong hàng đợi, nút Tiếp nhận khóa), SV 65HN104 và 65HN107 (hồ sơ của tôi). Tổng 74/74 kiểm đạt.
+- CSDL dev `Upm` đã được tạo lại ngày 22/11/2026 (người phụ trách cho phép xóa một lần) bằng migration + `Seed:Demo=true`; trạng thái đúng bảng trên.
 - Ngưỡng 25% kiểm đạo văn cho khoa CT đại trà được bật trong bộ demo (ở dữ liệu seed mẫu đang tắt cho Kỹ thuật). Đây là thay đổi dữ liệu dev, chỉ áp dụng khi bật `Seed:Demo`.
 - Quyển và bản cuối là tệp PDF mẫu rất nhỏ, không phải tài liệu thật.
 - Tài khoản GV bổ sung (`gv005`, `gv007`–`gv010`), Lãnh đạo Khoa và Giáo vụ HCM, Thư viện HCM được bộ demo tạo thêm, không có trong seed mẫu.
