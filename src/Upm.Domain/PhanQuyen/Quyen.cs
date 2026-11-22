@@ -27,6 +27,11 @@ public static class Quyen
     public const string HoiDongDeXuat = "HoiDong.DeXuat";
     public const string LichBaoVeXep = "LichBaoVe.Xep";
     public const string LichBaoVeXem = "LichBaoVe.Xem";
+    /// <summary>
+    /// Quyền HẸP của Giáo vụ (22/11/2026): vào đợt trong phạm vi (danh sách, chi tiết) chỉ để làm lịch bảo vệ –
+    /// xem hội đồng – quản lý phòng của cơ sở. KHÔNG thay DotQuanLy: mọi thao tác khác của đợt vẫn 403.
+    /// </summary>
+    public const string LichBaoVeQuanLy = "LichBaoVe.QuanLy";
     public const string HoiDongMoPhien = "HoiDong.MoPhien";
 
     // Điểm (UC-5)
@@ -57,7 +62,7 @@ public static class BangQuyen
         ],
         [VaiTroMa.LanhDaoKhoa] = [Quyen.DeTaiDuyet, Quyen.HoiDongDeXuat, Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.LichBaoVeXem],
         [VaiTroMa.TruongBoMon] = [Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy, Quyen.SinhVienXem, Quyen.DonTuXuLy],
-        [VaiTroMa.GiaoVu] = [Quyen.LichBaoVeXep, Quyen.LichBaoVeXem, Quyen.HoiDongMoPhien, Quyen.SinhVienXem],
+        [VaiTroMa.GiaoVu] = [Quyen.LichBaoVeXep, Quyen.LichBaoVeXem, Quyen.LichBaoVeQuanLy, Quyen.HoiDongMoPhien, Quyen.SinhVienXem],
         [VaiTroMa.GiangVien] = [Quyen.DeTaiDeXuat, Quyen.SinhVienXem, Quyen.DonTuXuLy],
         [VaiTroMa.SinhVien] = [Quyen.DeTaiDeXuat, Quyen.HoSoCuaToi],
         [VaiTroMa.ThuVien] = [Quyen.ThuVienTiepNhan],

@@ -12,7 +12,7 @@ namespace Upm.Api.Controllers;
 public sealed class HoiDongController(IHoiDongService service, IMoPhienService mo) : ControllerBase
 {
     [HttpGet("dot-datn/{dotId:long}/hoi-dong", Name = "hoiDongDanhSach")]
-    [CoQuyen(Quyen.HoiDongDeXuat, Quyen.DotQuanLy, Quyen.QuyetDinhGhiNhan)]
+    [CoQuyen(Quyen.HoiDongDeXuat, Quyen.DotQuanLy, Quyen.QuyetDinhGhiNhan, Quyen.LichBaoVeQuanLy)]
     public Task<IReadOnlyList<HoiDongItem>> DanhSach(long dotId, CancellationToken ct) =>
         service.DanhSachAsync(dotId, ct);
 

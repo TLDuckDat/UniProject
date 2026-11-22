@@ -42,11 +42,16 @@ public sealed record LichBaoVeItem(
     bool CoMinhChungChoDuyet = false);
 
 /// <summary>Kết quả gợi ý: các suất xếp được (chưa lưu) và SV chưa xếp được (do hết ca/phòng hoặc trùng GV).</summary>
+/// <summary>SV DUOC_BAO_VE của đợt (chờ xếp lịch): chỉ mã, họ tên – không lộ danh sách hồ sơ đầy đủ của đợt cho Giáo vụ.</summary>
+public sealed record SVChoXepLichItem(long Id, string MaSV, string HoTen);
+
 public sealed record LichGoiYKetQua(IReadOnlyList<LichBaoVeItem> Suats, IReadOnlyList<string> ChuaXep);
 
 public interface ILichBaoVeService
 {
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
+    /// <summary>Hồ sơ DUOC_BAO_VE của đợt trong phạm vi (đầu vào màn xếp lịch).</summary>
+    Task<IReadOnlyList<SVChoXepLichItem>> SinhVienDuocBaoVeAsync(long dotId, CancellationToken ct = default);
     /// <summary>"Lịch của tôi": đầy đủ lịch của các HĐ mà người dùng là thành viên còn hiệu lực (BA).</summary>
     Task<IReadOnlyList<LichBaoVeItem>> DanhSachCuaToiAsync(CancellationToken ct = default);
     /// <summary>Lịch bảo vệ của chính sinh viên đang đăng nhập (B8/B10). Rỗng nếu tài khoản không gắn sinh viên.</summary>

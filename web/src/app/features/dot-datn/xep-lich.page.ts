@@ -30,8 +30,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, of } from 'rxjs';
 
 import type { CaBaoVeItem } from '../../api/models/ca-bao-ve-item';
-import type { DanhSachHoSoKetQua } from '../../api/models/danh-sach-ho-so-ket-qua';
-import type { HoSoXetGiaoItem } from '../../api/models/ho-so-xet-giao-item';
+import type { SvChoXepLichItem } from '../../api/models/sv-cho-xep-lich-item';
 import type { HoiDongItem } from '../../api/models/hoi-dong-item';
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
 import type { PhongBaoVeItem } from '../../api/models/phong-bao-ve-item';
@@ -526,7 +525,7 @@ export class XepLichPage implements OnInit {
   readonly dsHd = signal<HoiDongItem[]>([]);
   readonly dsPhong = signal<PhongBaoVeItem[]>([]);
   readonly lichDot = signal<LichBaoVeItem[]>([]);
-  readonly sinhVienDuocBaoVe = signal<HoSoXetGiaoItem[]>([]);
+  readonly sinhVienDuocBaoVe = signal<SvChoXepLichItem[]>([]);
   readonly thuXep = signal<Suat[]>([]);
   readonly ngay = signal<string>(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
   readonly hdXep = signal<number | null>(null);
@@ -574,7 +573,18 @@ export class XepLichPage implements OnInit {
     ),
   );
 
-  readonly caList = computed(() => Array.from({ length: this.soCa() }, (_, i) => i + 1));
+  /**
+   * Số ca trên lưới: theo «Số ca/ngày» (hoặc giờ ca đã cấu hình), nhưng không ít hơn ca lớn nhất của suất đã lưu
+   * hoặc đang xếp thử – nếu không, suất ở ca cao hơn bị ẩn (ví dụ demo: HĐ-B ca 3 khi đợt chưa cấu hình giờ ca).
+   */
+  readonly caList = computed(() => {
+    const caCaoNhat = Math.max(
+      0,
+      ...this.lichDot().map((l) => l.ca),
+      ...this.thuXep().map((s) => s.ca),
+    );
+    return Array.from({ length: Math.max(this.soCa(), caCaoNhat) }, (_, i) => i + 1);
+  });
 
   /** Id các ô lưới (để danh sách chờ kéo được vào từng ô). */
   readonly idsO = computed(() =>
@@ -634,15 +644,14 @@ export class XepLichPage implements OnInit {
           )
           .subscribe((ps) => this.dsPhong.set(ps.filter((p) => p.conSuDung)));
       });
-    this.dotApi
-      .dotDatnHoSo({ id: this.id(), trangThai: 'DUOC_BAO_VE', pageSize: 500 })
+    // SV DUOC_BAO_VE chờ xếp (mã, họ tên): endpoint riêng của lịch bảo vệ – Giáo vụ không có quyền xem danh sách hồ sơ đợt.
+    this.lichApi
+      .lichBaoVeSinhVienChoXep({ dotId: this.id() })
       .pipe(
-        catchError(() =>
-          of({ items: [], page: 1, pageSize: 0, total: 0, thongKe: [] } as DanhSachHoSoKetQua),
-        ),
+        catchError(() => of([] as SvChoXepLichItem[])),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((r) => this.sinhVienDuocBaoVe.set(r.items));
+      .subscribe((ds) => this.sinhVienDuocBaoVe.set(ds));
   }
 
   ido(ca: number, phongId: number): string {
@@ -662,7 +671,7 @@ export class XepLichPage implements OnInit {
 
   /** Thả SV từ danh sách chờ vào ô (ngày đang chọn, ca, phòng). Cần chọn HĐ đang xếp trước. */
   tha(e: CdkDragDrop<unknown>, ca: number, phongId: number): void {
-    const sv = e.item.data as HoSoXetGiaoItem | undefined;
+    const sv = e.item.data as SvChoXepLichItem | undefined;
     if (!sv) return;
     const hd = this.hdXep();
     if (hd === null) {
@@ -687,7 +696,7 @@ export class XepLichPage implements OnInit {
 
   /** Kéo ngược SV từ lưới về danh sách chờ = bỏ suất mới. */
   thaKhoiLuoi(e: CdkDragDrop<unknown>): void {
-    const sv = e.item.data as HoSoXetGiaoItem | undefined;
+    const sv = e.item.data as SvChoXepLichItem | undefined;
     if (sv) this.thuXep.update((ds) => ds.filter((s) => s.svTrongDotId !== sv.id));
   }
 
@@ -711,7 +720,7 @@ export class XepLichPage implements OnInit {
   moDrawerCa(): void {
     const cac = this.formCa.controls.cac;
     cac.clear();
-    for (let ca = 1; ca <= this.soCa(); ca++) {
+    for (const ca of this.caList()) {
       const cu = this.caGio().find((x) => x.ca === ca);
       cac.push(taoDongCa(ca, cu ? hhmm(cu.gioBatDau) : '', cu ? hhmm(cu.gioKetThuc) : ''));
     }

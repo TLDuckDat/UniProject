@@ -79,6 +79,7 @@ describe('XepLichPage', () => {
   let luuGoi: unknown[];
   let caLuuGoi: unknown[];
   let caMau: CaBaoVeItem[];
+  let lichMau: LichBaoVeItem[];
   const hd1: HoiDongItem = {
     id: 1,
     dotId: 1,
@@ -106,8 +107,10 @@ describe('XepLichPage', () => {
     luuGoi = [];
     caLuuGoi = [];
     caMau = [];
+    lichMau = [];
     const lichApi = {
-      lichBaoVeDanhSach: () => of([] as LichBaoVeItem[]),
+      lichBaoVeDanhSach: () => of(lichMau),
+      lichBaoVeSinhVienChoXep: () => of([{ id: 101, maSV: 'SV101', hoTen: 'SV 101' }]),
       lichBaoVeLuu: (p: unknown) => {
         luuGoi.push(p);
         return of([] as LichBaoVeItem[]);
@@ -129,14 +132,6 @@ describe('XepLichPage', () => {
           provide: DotDatnService,
           useValue: {
             dotDatnLay: () => of({ id: 1, coSoId: 1 }),
-            dotDatnHoSo: () =>
-              of({
-                items: [{ id: 101, maSV: 'SV101', hoTen: 'SV 101' }],
-                page: 1,
-                pageSize: 500,
-                total: 1,
-                thongKe: [],
-              }),
           },
         },
         {
@@ -193,6 +188,30 @@ describe('XepLichPage', () => {
     page.luu();
     expect(luuGoi.length).toBe(0);
     expect(page.loi()).toBe('Còn suất xung đột. Sửa trước khi lưu.');
+  });
+
+  it('lưới không ẩn suất đã lưu ở ca cao hơn số ca mặc định (đợt chưa cấu hình giờ ca)', () => {
+    lichMau = [
+      {
+        id: 7,
+        ca: 3,
+        coMinhChungChoDuyet: false,
+        hoTen: 'SV 111',
+        hoiDongId: 2,
+        maHD: 'HD-B',
+        maSV: '65HN111',
+        ngayBaoVe: '2026-11-29',
+        phongBaoVeId: 1,
+        svTrongDotId: 111,
+        tenPhong: 'P.101',
+        thuTu: 1,
+        trangThai: 'DuKien',
+      } as LichBaoVeItem,
+    ];
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.soCa()).toBe(2);
+    expect(page.caList()).toEqual([1, 2, 3]);
   });
 
   it('hiển thị giờ đã cấu hình của từng ca trên lưới và đặt số ca theo cấu hình', () => {

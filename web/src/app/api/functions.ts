@@ -163,6 +163,8 @@ export type { LichBaoVeDanhSach$Params as LichBaoVeDanhSach$Params } from './fn/
 export { lichBaoVeDanhSach as lichBaoVeDanhSach } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-ve/lich-bao-ve-luu';
 export { lichBaoVeLuu as lichBaoVeLuu } from './fn/lich-bao-ve/lich-bao-ve-luu';
+export type { LichBaoVeSinhVienChoXep$Params as LichBaoVeSinhVienChoXep$Params } from './fn/lich-bao-ve/lich-bao-ve-sinh-vien-cho-xep';
+export { lichBaoVeSinhVienChoXep as lichBaoVeSinhVienChoXep } from './fn/lich-bao-ve/lich-bao-ve-sinh-vien-cho-xep';
 export type { LichBaoVeCuaToi$Params as LichBaoVeCuaToi$Params } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export { lichBaoVeCuaToi as lichBaoVeCuaToi } from './fn/lich-bao-ve/lich-bao-ve-cua-toi';
 export type { LichBaoVeCuaSv$Params as LichBaoVeCuaSv$Params } from './fn/lich-bao-ve/lich-bao-ve-cua-sv';

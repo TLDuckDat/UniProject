@@ -35,7 +35,10 @@ import { TabKhieuNaiComponent } from './tab-khieu-nai.component';
 import { TabQuyetDinhComponent } from './tab-quyet-dinh.component';
 import { TabSinhVienComponent } from './tab-sinh-vien.component';
 
-/** Chi tiết đợt: thông tin & mốc, tab Sinh viên (xét giao), Khiếu nại (A20), Quyết định giao (T03). */
+/**
+ * Chi tiết đợt: thông tin & mốc, tab Sinh viên (xét giao), Khiếu nại (A20), Quyết định giao (T03).
+ * Giáo vụ (LichBaoVe.QuanLy, không có Dot.QuanLy) chỉ thấy lối vào hội đồng, xếp lịch, phòng.
+ */
 @Component({
   selector: 'app-chi-tiet-dot-page',
   standalone: true,
@@ -77,13 +80,32 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
         <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'xep-lich']"
           >Xếp lịch bảo vệ</a
         >
-        <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'xet-bao-ve']"
+        <a
+          *coQuyen="[quyen.DanhMucQuanLy, quyen.LichBaoVeQuanLy]"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'phong']"
+          >Phòng bảo vệ</a
+        >
+        <a
+          *coQuyen="quyen.DotQuanLy"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'xet-bao-ve']"
           >Xét điều kiện bảo vệ</a
         >
-        <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'cham-diem']"
+        <a
+          *coQuyen="quyen.DotQuanLy"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'cham-diem']"
           >Chấm điểm bảo vệ</a
         >
-        <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'lam-lai']"
+        <a
+          *coQuyen="quyen.DotQuanLy"
+          nz-button
+          nzType="default"
+          [routerLink]="['/dot-datn', d.id, 'lam-lai']"
           >Hồ sơ làm lại</a
         >
         <a
@@ -138,7 +160,7 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
       </nz-descriptions>
 
       <nz-tabs class="tabs">
-        <nz-tab nzTitle="Sinh viên & xét giao">
+        <nz-tab nzTitle="Sinh viên & xét giao" *coQuyen="quyen.DotQuanLy">
           <app-tab-sinh-vien [dot]="d" (daThayDoi)="taiDot()" />
         </nz-tab>
         <nz-tab nzTitle="Khiếu nại kết quả xét" *coQuyen="quyen.XetDieuKienChay">
@@ -148,7 +170,7 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
             (daXuLy)="tabSinhVien()?.taiLai()"
           />
         </nz-tab>
-        <nz-tab nzTitle="Quyết định giao">
+        <nz-tab nzTitle="Quyết định giao" *coQuyen="quyen.DotQuanLy">
           <app-tab-quyet-dinh [dot]="d" (daGhiNhan)="tabSinhVien()?.taiLai()" />
         </nz-tab>
       </nz-tabs>

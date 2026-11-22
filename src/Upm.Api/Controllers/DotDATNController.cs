@@ -15,13 +15,14 @@ namespace Upm.Api.Controllers;
 public sealed class DotDATNController(IDotDATNService service, IXetGiaoJobScheduler jobScheduler, IXetBaoVeJobScheduler xetBaoVeJobs, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet(Name = "dotDatnDanhSach")]
-    [CoQuyen(Quyen.DotQuanLy)]
+    // Giáo vụ (LichBaoVeQuanLy): xem đợt trong phạm vi để vào lịch bảo vệ – hội đồng – phòng; thao tác khác vẫn cần DotQuanLy.
+    [CoQuyen(Quyen.DotQuanLy, Quyen.LichBaoVeQuanLy)]
     public Task<PagedResult<DotDATNItem>> DanhSach(
         [FromQuery] string? q, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
         service.DanhSachDotAsync(q, page, pageSize, ct);
 
     [HttpGet("{id:long}", Name = "dotDatnLay")]
-    [CoQuyen(Quyen.DotQuanLy)]
+    [CoQuyen(Quyen.DotQuanLy, Quyen.LichBaoVeQuanLy)]
     public Task<DotDATNItem> Lay(long id, CancellationToken ct) => service.LayDotAsync(id, ct);
 
     [HttpPost(Name = "dotDatnTao")]

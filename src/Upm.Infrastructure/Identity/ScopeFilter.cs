@@ -23,14 +23,20 @@ public sealed class ScopeFilter(IQuyenHienTai quyen, UpmDbContext db) : IScopeFi
             throw new NotSupportedException($"Chưa khai báo phạm vi dữ liệu cho {typeof(T).Name} trong ScopeFilter.");
         }
 
-        // DotDATN chỉ có CoSoId. Người có phạm vi KHOA thấy đợt của CƠ SỞ chứa khoa đó (Phần 11.5).
-        if (typeof(T) == typeof(DotDATN) && !phamVi.ToanHeThong)
+        // DotDATN và PhongBaoVe chỉ có CoSoId. Người có phạm vi KHOA thấy đợt (Phần 11.5) và phòng (Giáo vụ xếp lịch,
+        // quyền LichBaoVe.QuanLy) của CƠ SỞ chứa khoa đó.
+        if ((typeof(T) == typeof(DotDATN) || typeof(T) == typeof(PhongBaoVe)) && !phamVi.ToanHeThong)
         {
             var khoaIds = phamVi.KhoaIds.ToArray();
             var coSoTuKhoa = khoaIds.Length == 0
                 ? Array.Empty<long>()
                 : await db.Khoa.AsNoTracking().Where(k => khoaIds.Contains(k.Id)).Select(k => k.CoSoId).ToArrayAsync(ct);
             var coSoIds = phamVi.CoSoIds.Concat(coSoTuKhoa).Distinct().ToArray();
+            if (typeof(T) == typeof(PhongBaoVe))
+            {
+                var phong = (IQueryable<PhongBaoVe>)(object)query;
+                return (IQueryable<T>)(object)phong.Where(x => coSoIds.Contains(x.CoSoId));
+            }
             var dot = (IQueryable<DotDATN>)(object)query;
             return (IQueryable<T>)(object)dot.Where(x => coSoIds.Contains(x.CoSoId));
         }

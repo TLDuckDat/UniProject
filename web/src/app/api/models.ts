@@ -153,6 +153,7 @@ export type { SinhVienUngVienItem } from './models/sinh-vien-ung-vien-item';
 export type { SuaDiemSauChotRequest } from './models/sua-diem-sau-chot-request';
 export type { SuatLichRequest } from './models/suat-lich-request';
 export type { SvCham } from './models/sv-cham';
+export type { SvChoXepLichItem } from './models/sv-cho-xep-lich-item';
 export type { SvDeXuatRequest } from './models/sv-de-xuat-request';
 export type { TaiGiangVienItem } from './models/tai-giang-vien-item';
 export type { TaiKhoanItem } from './models/tai-khoan-item';

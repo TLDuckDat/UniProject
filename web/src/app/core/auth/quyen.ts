@@ -15,6 +15,8 @@ export const Quyen = {
   PhanCongQuanLy: 'PhanCong.QuanLy',
   HoiDongDeXuat: 'HoiDong.DeXuat',
   LichBaoVeXep: 'LichBaoVe.Xep',
+  /** Giáo vụ: vào đợt chỉ để làm lịch bảo vệ – xem hội đồng – quản lý phòng (không có Dot.QuanLy). */
+  LichBaoVeQuanLy: 'LichBaoVe.QuanLy',
   DiemChot: 'Diem.Chot',
   DiemSuaSauChot: 'Diem.SuaSauChot',
   SinhVienXem: 'SinhVien.Xem',

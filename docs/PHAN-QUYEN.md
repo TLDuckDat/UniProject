@@ -26,6 +26,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `HoiDong.DeXuat` | | | ✔ | | | | | | Khoa | UC-4 Đề xuất Hội đồng |
 | `LichBaoVe.Xep` | | | | | ✔ | | | | Khoa | UC-4 Xếp lịch bảo vệ (phòng, ca) |
 | `LichBaoVe.Xem` | | ✔ | ✔ | | ✔ | | | | PĐT: cơ sở · LĐK: khoa · Giáo vụ: khoa | UC-4 Xem lịch bảo vệ TOÀN ĐỢT (thành viên HĐ dùng "Lịch của tôi", mục 5) |
+| `LichBaoVe.QuanLy` | | | | | ✔ | | | | Đợt của cơ sở chứa khoa của Giáo vụ (lọc phạm vi) · phòng: cơ sở | Quyền HẸP (22/11/2026): Giáo vụ vào đợt (danh sách, chi tiết) CHỈ để xếp lịch bảo vệ, xem hội đồng, quản lý phòng; KHÔNG có `Dot.QuanLy` – xem mục 1b |
 | `HoiDong.MoPhien` | | ✔ | | | ✔ | | | | Cơ sở | UC-4 Mở phiên, điểm danh, quorum, K1 tại ngày bảo vệ (E02, E12), ghi vắng (E06, E07) |
 | `Diem.Chot` | | ✔ | | | | | | | Cơ sở | UC-5 Chốt điểm ĐATN |
 | `Diem.SuaSauChot` | | ✔ | | | | | | | Cơ sở (bắt buộc số QĐ + log) | UC-5 Sửa điểm sau khi chốt |
@@ -34,6 +35,23 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `HoSo.CuaToi` | | | | | | | ✔ | | Bản thân | UC-1…UC-5 phía SV (xem kết quả, nộp, gửi đơn) |
 | `ThuVien.TiepNhan` | | | | | | | | ✔ | Cơ sở | UC-5 Tiếp nhận, lưu trữ bản cuối |
 | `DonTu.XuLy` | | ✔ | | ✔ | | ✔ | | | PĐT: cơ sở · TBM: bộ môn · GV: hồ sơ mình là GVHD (theo bước) | P2.1b Hộp đơn chờ xử lý và duyệt đơn theo từng bước |
+
+## 1b. Giáo vụ trong đợt – quyền hẹp `LichBaoVe.QuanLy` (22/11/2026)
+
+Yêu cầu người phụ trách: Giáo vụ xếp lịch từ giao diện nhưng KHÔNG được cấp `Dot.QuanLy`. Quyền mới `LichBaoVe.QuanLy` chỉ gán cho Giáo vụ.
+
+| Thao tác của đợt | Endpoint | Quyền | Giáo vụ |
+|---|---|---|---|
+| Danh sách, chi tiết đợt | `GET dot-datn`, `GET dot-datn/{id}` | `Dot.QuanLy` hoặc `LichBaoVe.QuanLy` | ✔ (chỉ đợt trong phạm vi; đợt cơ sở khác: không thấy / lỗi) |
+| Danh sách hội đồng của đợt | `GET dot-datn/{id}/hoi-dong` | `HoiDong.DeXuat`, `Dot.QuanLy`, `QuyetDinh.GhiNhan` hoặc `LichBaoVe.QuanLy` | ✔ (chỉ xem; đề xuất/sửa HĐ vẫn là Lãnh đạo Khoa) |
+| SV chờ xếp lịch (mã, họ tên của hồ sơ DUOC_BAO_VE) | `GET dot-datn/{id}/lich-bao-ve/sinh-vien-cho-xep` (mới) | `LichBaoVe.Xep`, `LichBaoVe.QuanLy` hoặc `Dot.QuanLy` | ✔ |
+| Lịch, ca, gợi ý, lưu, dời lịch | `…/lich-bao-ve…`, `…/ca-bao-ve` | như cũ (`LichBaoVe.Xem` / `LichBaoVe.Xep`) | ✔ |
+| Phòng bảo vệ (xem, thêm, sửa) | `phong-bao-ve` | `DanhMuc.QuanLy` hoặc `LichBaoVe.QuanLy` | ✔ chỉ cơ sở trong phạm vi |
+| Mọi thao tác khác của đợt: hồ sơ SV, thêm SV, sửa/đóng/tạo đợt, xét giao, xét bảo vệ, khiếu nại, QĐ giao, đề xuất HĐ, làm lại, xét tốt nghiệp | `dot-datn/{id}/…` | `Dot.QuanLy` / `XetDieuKien.Chay` / `QuyetDinh.GhiNhan` / `HoiDong.DeXuat` | ✘ **403** |
+
+Giao diện: module `/dot-datn` cho vào với `LichBaoVe.QuanLy`; từng trang con có guard riêng – Giáo vụ vào được danh sách, chi tiết đợt, Hội đồng, Xếp lịch, Phòng (`/dot-datn/{id}/phong`) và Phiên bảo vệ (mở phiên – quyền `HoiDong.MoPhien` có sẵn); các trang khác (xét bảo vệ, chấm điểm, làm lại, xét tốt nghiệp, thống kê) chuyển `/403`. Chi tiết đợt ẩn tab Sinh viên, Quyết định giao, Khiếu nại và các nút ngoài phạm vi. Màn xếp lịch lấy SV chờ xếp từ endpoint mới thay cho danh sách hồ sơ của đợt.
+
+Test: `GiaoVuLichBaoVeQuanLyTests` (vào được; 14 thao tác khác của đợt bị 403; đợt và phòng cơ sở khác bị chặn; vai trò không có quyền vẫn 403), E2E `web/e2e/giao-vu-xep-lich.e2e.ts`.
 
 ## 2. Các ô ⚠ – câu hỏi cho BA
 

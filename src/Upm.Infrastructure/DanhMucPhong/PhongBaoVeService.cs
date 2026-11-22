@@ -58,8 +58,10 @@ public sealed class PhongBaoVeService(UpmDbContext db, IScopeFilter scope) : IPh
 
     private async Task KiemTraCoSoAsync(long coSoId, CancellationToken ct)
     {
-        var query = await scope.LocAsync(db.CoSo.AsNoTracking(), ct: ct);
-        if (!await query.AnyAsync(x => x.Id == coSoId, ct))
+        var coSo = await scope.LocAsync(db.CoSo.AsNoTracking(), ct: ct);
+        // Phạm vi KHOA (Giáo vụ): được quản lý phòng của cơ sở chứa khoa của mình.
+        var khoa = await scope.LocAsync(db.Khoa.AsNoTracking(), ct: ct);
+        if (!await coSo.AnyAsync(x => x.Id == coSoId, ct) && !await khoa.AnyAsync(x => x.CoSoId == coSoId, ct))
             throw new DomainException("UPM_PERMISSION_DENIED", "Cơ sở nằm ngoài phạm vi được phép.");
     }
 }

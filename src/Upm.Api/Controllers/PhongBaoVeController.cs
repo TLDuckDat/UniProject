@@ -5,11 +5,11 @@ using Upm.Domain.PhanQuyen;
 
 namespace Upm.Api.Controllers;
 
-/// <summary>Danh mục phòng bảo vệ theo cơ sở (Phần 6 – bổ sung P5).</summary>
+/// <summary>Danh mục phòng bảo vệ theo cơ sở (Phần 6 – bổ sung P5). Giáo vụ (LichBaoVeQuanLy) quản lý phòng của cơ sở trong phạm vi.</summary>
 [ApiController]
 [Route("api/v1/phong-bao-ve")]
 [Tags("PhongBaoVe")]
-[CoQuyen(Quyen.DanhMucQuanLy)]
+[CoQuyen(Quyen.DanhMucQuanLy, Quyen.LichBaoVeQuanLy)]
 public sealed class PhongBaoVeController(IPhongBaoVeService service) : ControllerBase
 {
     [HttpGet(Name = "phongBaoVeDanhSach")]

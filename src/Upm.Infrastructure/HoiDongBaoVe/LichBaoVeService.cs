@@ -60,6 +60,16 @@ public sealed class LichBaoVeService(
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<SVChoXepLichItem>> SinhVienDuocBaoVeAsync(long dotId, CancellationToken ct = default)
+    {
+        var dot = await LayDotAsync(dotId, ct);
+        var query = await scope.LocAsync(db.SVTrongDot.AsNoTracking(), ct: ct);
+        return await query.Where(x => x.DotId == dot.Id && x.TrangThai == TrangThaiSVTrongDot.DUOC_BAO_VE)
+            .OrderBy(x => x.SinhVien.MaSV)
+            .Select(x => new SVChoXepLichItem(x.Id, x.SinhVien.MaSV, x.SinhVien.HoTen))
+            .ToListAsync(ct);
+    }
+
     public async Task<LichGoiYKetQua> GoiYAsync(long dotId, CauHinhGoiYRequest r, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(r);

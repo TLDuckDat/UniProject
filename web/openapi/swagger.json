@@ -2910,6 +2910,41 @@
         }
       }
     },
+    "/api/v1/dot-datn/{dotId}/lich-bao-ve/sinh-vien-cho-xep": {
+      "get": {
+        "tags": [
+          "LichBaoVe"
+        ],
+        "summary": "SV DUOC_BAO_VE chờ xếp lịch (mã, họ tên): Giáo vụ xếp lịch mà không cần quyền xem danh sách hồ sơ của đợt.",
+        "operationId": "lichBaoVeSinhVienChoXep",
+        "parameters": [
+          {
+            "name": "dotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SVChoXepLichItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lich-bao-ve/cua-toi": {
       "get": {
         "tags": [
@@ -11180,6 +11215,27 @@
             "type": "string",
             "format": "date",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SVChoXepLichItem": {
+        "required": [
+          "hoTen",
+          "id",
+          "maSV"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
           }
         },
         "additionalProperties": false

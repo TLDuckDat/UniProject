@@ -31,6 +31,12 @@ public sealed class LichBaoVeController(
     public Task<IReadOnlyList<LichBaoVeItem>> DanhSach(long dotId, CancellationToken ct) =>
         service.DanhSachAsync(dotId, ct);
 
+    /// <summary>SV DUOC_BAO_VE chờ xếp lịch (mã, họ tên): Giáo vụ xếp lịch mà không cần quyền xem danh sách hồ sơ của đợt.</summary>
+    [HttpGet("dot-datn/{dotId:long}/lich-bao-ve/sinh-vien-cho-xep", Name = "lichBaoVeSinhVienChoXep")]
+    [CoQuyen(Quyen.LichBaoVeXep, Quyen.LichBaoVeQuanLy, Quyen.DotQuanLy)]
+    public Task<IReadOnlyList<SVChoXepLichItem>> SinhVienChoXep(long dotId, CancellationToken ct) =>
+        service.SinhVienDuocBaoVeAsync(dotId, ct);
+
     /// <summary>"Lịch của tôi": đầy đủ lịch các Hội đồng mà người dùng là thành viên còn hiệu lực. Không cần quyền vai trò.</summary>
     [HttpGet("lich-bao-ve/cua-toi", Name = "lichBaoVeCuaToi")]
     public Task<IReadOnlyList<LichBaoVeItem>> CuaToi(CancellationToken ct) =>

@@ -38,8 +38,11 @@ import { lichBaoVeNopMinhChung } from '../fn/lich-bao-ve/lich-bao-ve-nop-minh-ch
 import { LichBaoVeNopMinhChung$Params } from '../fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
 import { lichBaoVePdfHoiDong } from '../fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
 import { LichBaoVePdfHoiDong$Params } from '../fn/lich-bao-ve/lich-bao-ve-pdf-hoi-dong';
+import { lichBaoVeSinhVienChoXep } from '../fn/lich-bao-ve/lich-bao-ve-sinh-vien-cho-xep';
+import { LichBaoVeSinhVienChoXep$Params } from '../fn/lich-bao-ve/lich-bao-ve-sinh-vien-cho-xep';
 import { LichGoiYKetQua } from '../models/lich-goi-y-ket-qua';
 import { MoPhienSvItem } from '../models/mo-phien-sv-item';
+import { SvChoXepLichItem } from '../models/sv-cho-xep-lich-item';
 
 @Injectable({ providedIn: 'root' })
 export class LichBaoVeService extends BaseService {
@@ -106,6 +109,41 @@ export class LichBaoVeService extends BaseService {
     const resp = this.lichBaoVeLuu$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Array<LichBaoVeItem>>): Array<LichBaoVeItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `lichBaoVeSinhVienChoXep()` */
+  static readonly LichBaoVeSinhVienChoXepPath = '/api/v1/dot-datn/{dotId}/lich-bao-ve/sinh-vien-cho-xep';
+
+  /**
+   * SV DUOC_BAO_VE chờ xếp lịch (mã, họ tên): Giáo vụ xếp lịch mà không cần quyền xem danh sách hồ sơ của đợt.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `lichBaoVeSinhVienChoXep()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeSinhVienChoXep$Response(params: LichBaoVeSinhVienChoXep$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SvChoXepLichItem>>> {
+    const obs = lichBaoVeSinhVienChoXep(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * SV DUOC_BAO_VE chờ xếp lịch (mã, họ tên): Giáo vụ xếp lịch mà không cần quyền xem danh sách hồ sơ của đợt.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `lichBaoVeSinhVienChoXep$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  lichBaoVeSinhVienChoXep(params: LichBaoVeSinhVienChoXep$Params, context?: HttpContext): Observable<Array<SvChoXepLichItem>> {
+    const resp = this.lichBaoVeSinhVienChoXep$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<SvChoXepLichItem>>): Array<SvChoXepLichItem> => r.body)
     );
   }
 

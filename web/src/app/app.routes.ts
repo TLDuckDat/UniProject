@@ -37,7 +37,7 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: {
           ...menu('Đợt ĐATN & xét điều kiện', 'calendar', 10),
-          quyen: [Quyen.DotQuanLy, Quyen.XetDieuKienChay],
+          quyen: [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQuanLy],
         },
         loadChildren: () =>
           import('./features/dot-datn/dot-datn.routes').then((m) => m.DOT_DATN_ROUTES),
