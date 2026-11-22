@@ -2768,6 +2768,72 @@
         }
       }
     },
+    "/api/v1/svtrongdot/{id}/dang-ky-lam-lai/kiem-tra": {
+      "get": {
+        "tags": [
+          "LamLai"
+        ],
+        "summary": "Điều kiện làm lại (G04, cùng cơ sở) và các đợt đang mở có thể chọn; chỉ sinh viên chính chủ.",
+        "operationId": "svLamLaiKiemTra",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LamLaiKiemTraItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dot-datn/{id}/ho-so-lam-lai": {
+      "get": {
+        "tags": [
+          "LamLai"
+        ],
+        "operationId": "dotHoSoLamLai",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoSoLamLaiItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{dotId}/lich-bao-ve": {
       "get": {
         "tags": [
@@ -8528,6 +8594,55 @@
         },
         "additionalProperties": false
       },
+      "HoSoLamLaiItem": {
+        "required": [
+          "dotCuId",
+          "hoSoTruocId",
+          "hoTen",
+          "id",
+          "lanLamLai",
+          "maDotCu",
+          "maSV",
+          "sinhVienId",
+          "trangThai"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sinhVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "lanLamLai": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trangThai": {
+            "$ref": "#/components/schemas/TrangThaiSVTrongDot"
+          },
+          "hoSoTruocId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dotCuId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maDotCu": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "HoSoLiemChinhChiTietItem": {
         "required": [
           "hoSo",
@@ -9220,6 +9335,64 @@
           "maNgoaiLe": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LamLaiDotItem": {
+        "required": [
+          "hocKy",
+          "id",
+          "maDot",
+          "namHoc",
+          "tenDot"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maDot": {
+            "type": "string"
+          },
+          "tenDot": {
+            "type": "string"
+          },
+          "namHoc": {
+            "type": "string"
+          },
+          "hocKy": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LamLaiKiemTraItem": {
+        "required": [
+          "coTheDangKy",
+          "dotMo"
+        ],
+        "type": "object",
+        "properties": {
+          "coTheDangKy": {
+            "type": "boolean"
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          },
+          "hanToiDa": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dotMo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LamLaiDotItem"
+            }
           }
         },
         "additionalProperties": false

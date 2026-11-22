@@ -10,8 +10,14 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { dotHoSoLamLai } from '../fn/lam-lai/dot-ho-so-lam-lai';
+import { DotHoSoLamLai$Params } from '../fn/lam-lai/dot-ho-so-lam-lai';
+import { HoSoLamLaiItem } from '../models/ho-so-lam-lai-item';
+import { LamLaiKiemTraItem } from '../models/lam-lai-kiem-tra-item';
 import { svLamLai } from '../fn/lam-lai/sv-lam-lai';
 import { SvLamLai$Params } from '../fn/lam-lai/sv-lam-lai';
+import { svLamLaiKiemTra } from '../fn/lam-lai/sv-lam-lai-kiem-tra';
+import { SvLamLaiKiemTra$Params } from '../fn/lam-lai/sv-lam-lai-kiem-tra';
 
 @Injectable({ providedIn: 'root' })
 export class LamLaiService extends BaseService {
@@ -43,6 +49,68 @@ export class LamLaiService extends BaseService {
     const resp = this.svLamLai$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<number>): number => r.body)
+    );
+  }
+
+  /** Path part for operation `svLamLaiKiemTra()` */
+  static readonly SvLamLaiKiemTraPath = '/api/v1/svtrongdot/{id}/dang-ky-lam-lai/kiem-tra';
+
+  /**
+   * Điều kiện làm lại (G04, cùng cơ sở) và các đợt đang mở có thể chọn; chỉ sinh viên chính chủ.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `svLamLaiKiemTra()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  svLamLaiKiemTra$Response(params: SvLamLaiKiemTra$Params, context?: HttpContext): Observable<StrictHttpResponse<LamLaiKiemTraItem>> {
+    const obs = svLamLaiKiemTra(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Điều kiện làm lại (G04, cùng cơ sở) và các đợt đang mở có thể chọn; chỉ sinh viên chính chủ.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `svLamLaiKiemTra$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  svLamLaiKiemTra(params: SvLamLaiKiemTra$Params, context?: HttpContext): Observable<LamLaiKiemTraItem> {
+    const resp = this.svLamLaiKiemTra$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LamLaiKiemTraItem>): LamLaiKiemTraItem => r.body)
+    );
+  }
+
+  /** Path part for operation `dotHoSoLamLai()` */
+  static readonly DotHoSoLamLaiPath = '/api/v1/dot-datn/{id}/ho-so-lam-lai';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `dotHoSoLamLai()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotHoSoLamLai$Response(params: DotHoSoLamLai$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<HoSoLamLaiItem>>> {
+    const obs = dotHoSoLamLai(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `dotHoSoLamLai$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dotHoSoLamLai(params: DotHoSoLamLai$Params, context?: HttpContext): Observable<Array<HoSoLamLaiItem>> {
+    const resp = this.dotHoSoLamLai$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<HoSoLamLaiItem>>): Array<HoSoLamLaiItem> => r.body)
     );
   }
 

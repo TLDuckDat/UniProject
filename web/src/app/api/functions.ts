@@ -155,6 +155,10 @@ export type { HoSoCuaToiKhieuNaiXetGiao$Params as HoSoCuaToiKhieuNaiXetGiao$Para
 export { hoSoCuaToiKhieuNaiXetGiao as hoSoCuaToiKhieuNaiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
 export type { SvLamLai$Params as SvLamLai$Params } from './fn/lam-lai/sv-lam-lai';
 export { svLamLai as svLamLai } from './fn/lam-lai/sv-lam-lai';
+export type { SvLamLaiKiemTra$Params as SvLamLaiKiemTra$Params } from './fn/lam-lai/sv-lam-lai-kiem-tra';
+export { svLamLaiKiemTra as svLamLaiKiemTra } from './fn/lam-lai/sv-lam-lai-kiem-tra';
+export type { DotHoSoLamLai$Params as DotHoSoLamLai$Params } from './fn/lam-lai/dot-ho-so-lam-lai';
+export { dotHoSoLamLai as dotHoSoLamLai } from './fn/lam-lai/dot-ho-so-lam-lai';
 export type { LichBaoVeDanhSach$Params as LichBaoVeDanhSach$Params } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export { lichBaoVeDanhSach as lichBaoVeDanhSach } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-ve/lich-bao-ve-luu';

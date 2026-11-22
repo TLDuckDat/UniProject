@@ -63,6 +63,7 @@ export type { HoiDongTrucTuyenRequest } from './models/hoi-dong-truc-tuyen-reque
 export type { HoSoCuaToiDongThoiGianItem } from './models/ho-so-cua-toi-dong-thoi-gian-item';
 export type { HoSoCuaToiXetGiaoItem } from './models/ho-so-cua-toi-xet-giao-item';
 export type { HoSoDongThoiGianSuKien } from './models/ho-so-dong-thoi-gian-su-kien';
+export type { HoSoLamLaiItem } from './models/ho-so-lam-lai-item';
 export type { HoSoLiemChinhChiTietItem } from './models/ho-so-liem-chinh-chi-tiet-item';
 export type { HoSoLiemChinhItem } from './models/ho-so-liem-chinh-item';
 export type { HoSoLiemChinhItemPagedResult } from './models/ho-so-liem-chinh-item-paged-result';
@@ -80,6 +81,8 @@ export type { KhieuNaiItem } from './models/khieu-nai-item';
 export type { KiemTraBaoVeItem } from './models/kiem-tra-bao-ve-item';
 export type { KiemTraDaoVanItem } from './models/kiem-tra-dao-van-item';
 export type { KiemTraHoiDongItem } from './models/kiem-tra-hoi-dong-item';
+export type { LamLaiDotItem } from './models/lam-lai-dot-item';
+export type { LamLaiKiemTraItem } from './models/lam-lai-kiem-tra-item';
 export type { LapBienBanRequest } from './models/lap-bien-ban-request';
 export type { LichBaoVeItem } from './models/lich-bao-ve-item';
 export type { LichGoiYKetQua } from './models/lich-goi-y-ket-qua';

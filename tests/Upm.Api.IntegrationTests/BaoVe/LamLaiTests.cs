@@ -71,6 +71,77 @@ public sealed class LamLaiTests(UpmApiFactory factory)
             new DangKyLamLaiRequest(dotMoiId), Json, Ct), "UPM_LAM_LAI_QUA_THOI_GIAN_TOI_DA");
     }
 
+    [Fact]
+    public async Task Lam_lai_chan_dot_khac_co_so_voi_ho_so_cu()
+    {
+        var lt = new LichBaoVeTests(factory);
+        var c = await lt.ChuanBiAsync(soSV: 1);
+        var svCuId = c.SVIds[0];
+        var sinhVienId = await SinhVienIdAsync(svCuId);
+        var sv = await lt.Login(await SinhVienMau.TenDangNhapAsync(factory, sinhVienId, Ct));
+        await DatTrangThaiAsync(svCuId, TrangThaiSVTrongDot.PHAI_LAM_LAI);
+        await DatHanToiDaAsync(sinhVienId, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(2));
+        var dotHcmId = await TaoDotMoAsync(coSoId: 2, maDot: $"HC-{Guid.NewGuid():N}"[..15]);
+
+        await LichBaoVeTests.AssertLoiAsync(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{svCuId}/dang-ky-lam-lai",
+            new DangKyLamLaiRequest(dotHcmId), Json, Ct), "UPM_LAM_LAI_KHAC_CO_SO");
+    }
+
+    [Fact]
+    public async Task Kiem_tra_lam_lai_neu_ly_do_va_liet_ke_dot_mo_cung_co_so()
+    {
+        var lt = new LichBaoVeTests(factory);
+        var c = await lt.ChuanBiAsync(soSV: 1);
+        var svCuId = c.SVIds[0];
+        var sinhVienId = await SinhVienIdAsync(svCuId);
+        var sv = await lt.Login(await SinhVienMau.TenDangNhapAsync(factory, sinhVienId, Ct));
+        await DatHanToiDaAsync(sinhVienId, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(2));
+        var dotMoiId = await TaoDotMoAsync();
+        var url = $"/api/v1/svtrongdot/{svCuId}/dang-ky-lam-lai/kiem-tra";
+
+        // Hồ sơ chưa ở PHAI_LAM_LAI/KHONG_DU_DK: không đăng ký được, nêu lý do và vẫn liệt kê đợt mở.
+        var chuaDat = await lt.Doc<LamLaiKiemTraItem>(await sv.GetAsync(url, Ct));
+        Assert.False(chuaDat.CoTheDangKy);
+        Assert.Contains("PHAI_LAM_LAI", chuaDat.LyDo);
+        Assert.Contains(chuaDat.DotMo, d => d.Id == dotMoiId);
+
+        // Đủ điều kiện: có thể đăng ký, đợt mở cùng cơ sở xuất hiện.
+        await DatTrangThaiAsync(svCuId, TrangThaiSVTrongDot.PHAI_LAM_LAI);
+        var duocPhep = await lt.Doc<LamLaiKiemTraItem>(await sv.GetAsync(url, Ct));
+        Assert.True(duocPhep.CoTheDangKy);
+        Assert.Null(duocPhep.LyDo);
+        Assert.Contains(duocPhep.DotMo, d => d.Id == dotMoiId);
+
+        // Người khác (PĐT) không xem được điều kiện của SV này.
+        Assert.False((await c.Pdt.GetAsync(url, Ct)).IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task PĐT_thay_ho_so_lam_lai_trong_dot_kem_lien_ket_ho_so_cu()
+    {
+        var lt = new LichBaoVeTests(factory);
+        var c = await lt.ChuanBiAsync(soSV: 1);
+        var svCuId = c.SVIds[0];
+        var sinhVienId = await SinhVienIdAsync(svCuId);
+        var sv = await lt.Login(await SinhVienMau.TenDangNhapAsync(factory, sinhVienId, Ct));
+        await DatTrangThaiAsync(svCuId, TrangThaiSVTrongDot.PHAI_LAM_LAI);
+        await DatHanToiDaAsync(sinhVienId, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(2));
+        var dotMoiId = await TaoDotMoAsync();
+        var moiId = await lt.Doc<long>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{svCuId}/dang-ky-lam-lai",
+            new DangKyLamLaiRequest(dotMoiId), Json, Ct));
+
+        var ds = await lt.Doc<List<HoSoLamLaiItem>>(await c.Pdt.GetAsync($"/api/v1/dot-datn/{dotMoiId}/ho-so-lam-lai", Ct));
+        var dong = Assert.Single(ds);
+        Assert.Equal(moiId, dong.Id);
+        Assert.Equal(svCuId, dong.HoSoTruocId);
+        Assert.Equal(1, dong.LanLamLai);
+        Assert.Equal(TrangThaiSVTrongDot.CHO_XET, dong.TrangThai);
+        Assert.NotEqual(dotMoiId, dong.DotCuId);
+
+        // Sinh viên không xem danh sách của PĐT.
+        Assert.False((await sv.GetAsync($"/api/v1/dot-datn/{dotMoiId}/ho-so-lam-lai", Ct)).IsSuccessStatusCode);
+    }
+
     private async Task<long> SinhVienIdAsync(long svTrongDotId)
     {
         await using var scope = factory.CreateScope();
@@ -102,14 +173,14 @@ public sealed class LamLaiTests(UpmApiFactory factory)
         await db.SaveChangesAsync(Ct);
     }
 
-    /// <summary>Đợt mới đang mở ở cơ sở HN (để SV đăng ký làm lại).</summary>
-    private async Task<long> TaoDotMoAsync()
+    /// <summary>Đợt mới đang mở (mặc định cơ sở HN) để SV đăng ký làm lại.</summary>
+    private async Task<long> TaoDotMoAsync(long coSoId = 1, string? maDot = null)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
         var dot = new DotDATN
         {
-            CoSoId = 1, MaDot = $"LL-{Guid.NewGuid():N}"[..15], TenDot = "Đợt làm lại test", NamHoc = "2027-2028",
+            CoSoId = coSoId, MaDot = maDot ?? $"LL-{Guid.NewGuid():N}"[..15], TenDot = "Đợt làm lại test", NamHoc = "2027-2028",
             HocKy = 1, NgayBatDau = DateOnly.FromDateTime(DateTime.UtcNow), SoTuan = 12,
             NgayNopQuyenHan = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(90), TrangThai = TrangThaiDot.Mo,
         };

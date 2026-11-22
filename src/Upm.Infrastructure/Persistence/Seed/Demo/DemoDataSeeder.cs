@@ -39,6 +39,11 @@ public sealed class DemoDataSeeder(
 
     public const string TenDot = "Đợt demo HK1 2026–2027";
 
+    /// <summary>Đợt mở HK2 để làm lại (cùng cơ sở); mã tối đa 20 ký tự.</summary>
+    public const string MaDotLamLai = "DEMO-HK2-26-27";
+
+    public const string TenDotLamLai = "Đợt demo HK2 2026–2027 (làm lại)";
+
     /// <summary>Số quyết định nháp cuối cùng của bộ demo (cơ sở HCM): đánh dấu bộ đã hoàn tất.</summary>
     internal const string DauHoanTat = "DEMO-NHAP-HCM-01";
 
@@ -246,6 +251,9 @@ public sealed class DemoDataSeeder(
         var choXet = svs.Where(s => s.KichBan == KichBanDemo.ChoXet).ToList();
         await ThemHoSoAsync(dotId, coSoId, pdt, ctdtId, choXet, ct);
 
+        // Đợt mở cho đăng ký làm lại: SV PHAI_LAM_LAI/KHONG_DU_DK của bộ demo đăng ký vào đây.
+        await TaoDotLamLaiDemoAsync(co, coSoId, pdt, ct);
+
         logger.LogInformation("Đã seed đợt demo cơ sở {Co} (id {DotId}).", co.Ma, dotId);
     }
 
@@ -370,6 +378,12 @@ public sealed class DemoDataSeeder(
     }
 
     // ------------------------------------------------------------------ Đợt, hồ sơ, xét giao (qua service)
+
+    /// <summary>Đợt mở HK2 cùng cơ sở để SV làm lại đăng ký vào (không có hồ sơ nào lúc tạo).</summary>
+    private async Task TaoDotLamLaiDemoAsync(CoSoDemo co, long coSoId, NguoiThucHien pdt, CancellationToken ct) =>
+        await _dong.ChayAsync(pdt, coSoId, sp => sp.GetRequiredService<IDotDATNService>().TaoDotAsync(
+            new DotDATNRequest(coSoId, $"{MaDotLamLai}-{co.Ma}", TenDotLamLai, "2026-2027", 2,
+                new DateOnly(2027, 2, 8), 12, new DateOnly(2027, 6, 30)), ct));
 
     private async Task<long> TaoDotAsync(CoSoDemo co, long coSoId, NguoiThucHien pdt, CancellationToken ct)
     {

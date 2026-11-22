@@ -19,6 +19,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
     [
         "lichBaoVeCuaToi",        // lịch của các HĐ mà người dùng là thành viên còn hiệu lực
         "lichBaoVeCuaSv",         // lịch của chính SV đang đăng nhập
+        "svLamLaiKiemTra",        // điều kiện làm lại: LamLaiService.KiemTraAsync kiểm chính chủ; không phải SV chính chủ bị từ chối
         "phieuCuaToi",            // phiếu của chính thành viên
         "phieuTinhTrang",         // chỉ đếm, không lộ điểm (kiểm thành viên HĐ trong service)
         "phieuLuu",               // thành viên có mặt của HĐ đang mở

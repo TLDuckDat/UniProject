@@ -69,6 +69,7 @@ export type { HoiDongTrucTuyenRequest } from './models/hoi-dong-truc-tuyen-reque
 export type { HoSoCuaToiDongThoiGianItem } from './models/ho-so-cua-toi-dong-thoi-gian-item';
 export type { HoSoCuaToiXetGiaoItem } from './models/ho-so-cua-toi-xet-giao-item';
 export type { HoSoDongThoiGianSuKien } from './models/ho-so-dong-thoi-gian-su-kien';
+export type { HoSoLamLaiItem } from './models/ho-so-lam-lai-item';
 export type { HoSoLiemChinhChiTietItem } from './models/ho-so-liem-chinh-chi-tiet-item';
 export type { HoSoLiemChinhItem } from './models/ho-so-liem-chinh-item';
 export type { HoSoLiemChinhItemPagedResult } from './models/ho-so-liem-chinh-item-paged-result';
@@ -86,6 +87,8 @@ export type { KhieuNaiItem } from './models/khieu-nai-item';
 export type { KiemTraBaoVeItem } from './models/kiem-tra-bao-ve-item';
 export type { KiemTraDaoVanItem } from './models/kiem-tra-dao-van-item';
 export type { KiemTraHoiDongItem } from './models/kiem-tra-hoi-dong-item';
+export type { LamLaiDotItem } from './models/lam-lai-dot-item';
+export type { LamLaiKiemTraItem } from './models/lam-lai-kiem-tra-item';
 export type { LapBienBanRequest } from './models/lap-bien-ban-request';
 export type { LichBaoVeItem } from './models/lich-bao-ve-item';
 export type { LichGoiYKetQua } from './models/lich-goi-y-ket-qua';
@@ -408,6 +411,10 @@ export type { HoSoCuaToiKhieuNaiXetGiao$Params as HoSoCuaToiKhieuNaiXetGiao$Para
 export { hoSoCuaToiKhieuNaiXetGiao as hoSoCuaToiKhieuNaiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
 export type { SvLamLai$Params as SvLamLai$Params } from './fn/lam-lai/sv-lam-lai';
 export { svLamLai as svLamLai } from './fn/lam-lai/sv-lam-lai';
+export type { SvLamLaiKiemTra$Params as SvLamLaiKiemTra$Params } from './fn/lam-lai/sv-lam-lai-kiem-tra';
+export { svLamLaiKiemTra as svLamLaiKiemTra } from './fn/lam-lai/sv-lam-lai-kiem-tra';
+export type { DotHoSoLamLai$Params as DotHoSoLamLai$Params } from './fn/lam-lai/dot-ho-so-lam-lai';
+export { dotHoSoLamLai as dotHoSoLamLai } from './fn/lam-lai/dot-ho-so-lam-lai';
 export type { LichBaoVeDanhSach$Params as LichBaoVeDanhSach$Params } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export { lichBaoVeDanhSach as lichBaoVeDanhSach } from './fn/lich-bao-ve/lich-bao-ve-danh-sach';
 export type { LichBaoVeLuu$Params as LichBaoVeLuu$Params } from './fn/lich-bao-ve/lich-bao-ve-luu';

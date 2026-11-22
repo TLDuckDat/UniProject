@@ -35,6 +35,12 @@ public sealed class DemoDataSeederTests(UpmApiFactory factory)
             var dot = await db.DotDATN.AsNoTracking().SingleAsync(x => x.MaDot == maDot, Ct);
             Assert.Equal(TrangThaiDot.Mo, dot.TrangThai);
 
+            // Đợt HK2 mở để làm lại, cùng cơ sở, chưa có hồ sơ.
+            var dotLamLai = await db.DotDATN.AsNoTracking().SingleAsync(x => x.MaDot == $"{DemoDataSeeder.MaDotLamLai}-{ma}", Ct);
+            Assert.Equal(TrangThaiDot.Mo, dotLamLai.TrangThai);
+            Assert.Equal(dot.CoSoId, dotLamLai.CoSoId);
+            Assert.False(await db.SVTrongDot.AnyAsync(x => x.DotId == dotLamLai.Id, Ct));
+
             var trangThai = await db.SVTrongDot.AsNoTracking().Where(x => x.DotId == dot.Id)
                 .GroupBy(x => x.TrangThai).Select(g => new { g.Key, So = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.So, Ct);
             // Đầy đủ sau phase 2d (bản cuối, GVHD và Thư viện). Lý do từng nhánh: xem docs/DEMO.md.
