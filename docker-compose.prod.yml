@@ -20,6 +20,10 @@ services:
       Jwt__SigningKey: ${Jwt__SigningKey:?Đặt khóa ký JWT (>= 32 byte)}
       Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN:-http://localhost}
       Files__GioiHanToiDaMB: ${Files__GioiHanToiDaMB:-100}
+      # Email nhắc việc (SMTP của trường). Thiếu Smtp__Host: thư vào hàng đợi với lỗi «Chưa cấu hình Smtp:Host».
+      Smtp__Host: ${Smtp__Host:-}
+      Smtp__Port: ${Smtp__Port:-25}
+      Smtp__From: ${Smtp__From:-upm@utc.edu.vn}
     depends_on:
       - sqlserver
     restart: unless-stopped

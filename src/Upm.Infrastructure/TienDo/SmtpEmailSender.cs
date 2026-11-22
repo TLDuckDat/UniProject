@@ -7,15 +7,19 @@ using Upm.Application.TienDo;
 namespace Upm.Infrastructure.TienDo;
 
 /// <summary>
-/// Gửi email qua SMTP (dev: Mailpit <c>localhost:1025</c>). Lỗi gửi được NÉM RA để hàng đợi <see cref="EmailChoService"/>
+/// Gửi email qua SMTP: <c>Smtp:Host</c>, <c>Smtp:Port</c>, <c>Smtp:From</c> (appsettings.json; production đặt biến môi trường
+/// Smtp__Host…; dev: Mailpit <c>localhost:1025</c> trong appsettings.Development.json). Không còn mặc định ngầm localhost:1025:
+/// thiếu Smtp:Host thì lỗi rõ ràng. Lỗi gửi được NÉM RA để hàng đợi <see cref="EmailChoService"/>
 /// ghi số lần thử/lỗi cuối và gửi lại (không nuốt lỗi).
 /// </summary>
 public sealed class SmtpEmailSender(IConfiguration configuration) : IEmailSender
 {
     public async Task GuiAsync(string denEmail, string tieuDe, string noiDung, CancellationToken ct = default)
     {
-        var host = configuration["Smtp:Host"] ?? "localhost";
-        var port = configuration.GetValue("Smtp:Port", 1025);
+        var host = configuration["Smtp:Host"];
+        if (string.IsNullOrWhiteSpace(host))
+            throw new InvalidOperationException("Chưa cấu hình Smtp:Host (biến môi trường Smtp__Host): không gửi được email.");
+        var port = configuration.GetValue("Smtp:Port", 25);
         var from = configuration["Smtp:From"] ?? "upm@utc.edu.vn";
         var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse(from));

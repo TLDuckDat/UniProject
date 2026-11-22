@@ -65,8 +65,7 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Files:GioiHanToiDaMB", "4");
         builder.UseSetting("Files:GioiHanQuyenMB", "3");
         builder.UseSetting("Files:GioiHanTaiLieuKhacMB", "1");
-        // Test kiểm soát đạo văn bằng nhập tay; không để giả lập tự quét (kết quả phụ thuộc nội dung file).
-        builder.UseSetting("Quyen:DaoVanTuDong", "false");
+        // Quyen:DaoVanTuDong: KHÔNG ghi đè – appsettings.json (giá trị production) đã là false (23/11/2026).
         // Lịch học kỳ (D01) KHÔNG ghi đè ở đây: test dùng đúng cấu hình appsettings.json như khi chạy thật.
         // Trước đây factory tự thêm 2026.2 nên che lỗi thiếu cấu hình (65HN107/108 kẹt DA_NOP_QUYEN, xem PROGRESS).
         builder.ConfigureTestServices(services =>

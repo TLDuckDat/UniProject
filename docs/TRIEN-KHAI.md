@@ -23,7 +23,12 @@ Jwt__SigningKey=<chuỗi ngẫu nhiên ≥ 32 byte>
 PUBLIC_ORIGIN=https://<tên-miền-trường>
 WEB_PORT=80
 Files__GioiHanToiDaMB=100
+Smtp__Host=<máy chủ SMTP của trường>
+Smtp__Port=25
+Smtp__From=upm@utc.edu.vn
 ```
+
+`Smtp__Host` không có mặc định ở production (appsettings.json để trống): thiếu thì email nhắc việc vào hàng đợi `EmailCho` với lỗi «Chưa cấu hình Smtp:Host», không gửi nhầm sang Mailpit (`localhost:1025` chỉ có ở appsettings.Development.json). `Quyen:DaoVanTuDong` = `false` ở production (bộ kiểm đạo văn tự động hiện là bản giả lập); dev bật `true`.
 
 `Files__GioiHanToiDaMB` là trần dung lượng mọi tệp tải lên (MB, mặc định 100); xem mục 8.
 

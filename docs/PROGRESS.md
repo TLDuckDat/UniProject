@@ -337,6 +337,24 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Test cấu hình thật và rà soát giá trị bơm vào `UpmApiFactory` (23/11/2026)
+
+- Project mới `tests/Upm.Api.ConfigTests` (tiến trình riêng – tránh lẫn Hangfire với host dùng chung): khởi động API môi trường **Production** bằng `appsettings.json` thật, chỉ thêm connection string tới container test. Migration chạy trước như bước triển khai (TRIEN-KHAI mục 3). Test 1: chỉ connection string → API dừng ngay, lỗi nêu `Jwt:SigningKey` (bí mật, nguồn thật là biến môi trường). Test 2: thêm bí mật đó → kiểm `Quyen:DaoVanTuDong=false`, `SmtpEmailSender`, `SystemClock`; seed mẫu + bộ demo (chạy lô xét giao, xét bảo vệ qua service thật, dừng nếu lô có lỗi ngoài ca thiết kế); chạy lại hai lô trên đợt demo HN: không có lỗi cấu hình, mọi hồ sơ của lô có kết quả hoặc lỗi, HOAN_BAO_VE = 2.
+- Phát hiện khi viết test: (1) API ở Production mở CSDL qua Hangfire ngay khi khởi động – CSDL phải được migrate trước (đúng quy trình đã ghi); (2) `Smtp:Host/Port` không có trong appsettings, code ngầm dùng `localhost:1025` (Mailpit) – production sẽ gửi nhầm; (3) `Quyen:DaoVanTuDong` mặc định `true` trong code → production chạy bộ kiểm đạo văn GIẢ LẬP.
+- Rà từng giá trị `UpmApiFactory` bơm vào:
+
+| Giá trị | Nguồn thật (production) | Xử lý |
+|---|---|---|
+| `ConnectionStrings:Upm` | biến môi trường `ConnectionStrings__Upm` (.env.prod, compose) | giữ (test: container) |
+| `Jwt:SigningKey` | biến môi trường `Jwt__SigningKey`, kiểm ≥ 32 byte khi khởi động | giữ (bí mật test); `ConfigTests` chứng minh thiếu thì dừng |
+| `Database:MigrateOnStartup=true` | production `false` (script migration) | chỉ cho test |
+| `Swagger:Enabled`, `Hangfire:DashboardEnabled`, `Jwt:RefreshCookieSecure=false` | appsettings.json (false/false/true) | chỉ cho test (TestServer HTTP) |
+| `Files:Root` | mặc định `App_Data/tep` cạnh assembly (TepOptions) | chỉ cho test (thư mục tạm) |
+| `Files:Gioi…MB` nhỏ | appsettings.json 100/100/20 (kiểm ở `GioiHanTaiLenTests`) | chỉ cho test |
+| `Quyen:DaoVanTuDong=false` | **trước: không có (code mặc định true)** → nay appsettings.json `false`, Development `true` | BỎ ghi đè ở `UpmApiFactory` và `PerfApiFactory` |
+| `LichHocKy:NgayKetThuc:2026.2` | đã thành bảng `LichHocKy` | đã bỏ (`3ad5003`, `b31cb4b`) |
+| `IClock` (TestClock), `IEmailSender` (ghi bộ nhớ) | `SystemClock` + `Clock:TimeZone`; `SmtpEmailSender` + **`Smtp:Host/Port/From` (mới trong appsettings.json; Host trống → lỗi rõ «Chưa cấu hình Smtp:Host»; Mailpit chỉ trong Development)**, compose `Smtp__*`, TRIEN-KHAI | giữ thay thế trong test (kiểm thời gian, không gửi thật) |
+
 ### Lịch học kỳ là dữ liệu – bảng `LichHocKy` (23/11/2026)
 
 - Bảng `LichHocKy` (CoSoId, NamHoc, HocKy 1–3, NgayBatDau, NgayKetThuc), UK (CoSoId, NamHoc, HocKy). Thêm `CoSoId` vào một bảng gốc MỚI (ngoài danh sách CLAUDE.md §5.8) vì UTC và UTC2 có thể khác lịch; lọc phạm vi qua `ScopeFilter` như bảng gốc khác.
