@@ -13,9 +13,13 @@ Hệ thống quản lý ĐATN cho Trường ĐH Giao thông Vận tải (UTC –
 | File | Dùng cho |
 |---|---|
 | `docs/dac-ta-nghiep-vu.html` | Đặc tả nghiệp vụ: actor, luật xét giao/bảo vệ, công thức điểm, **79 ngoại lệ (A01…G06)**, **test biên T01…T18**, câu hỏi mở O1…O9 |
-| `docs/thiet-ke.md` | ERD dạng bảng (tên bảng/cột/kiểu/khóa – **nguồn chuẩn khi tạo entity**), máy trạng thái T01…T22, danh sách use case theo gói |
+| `docs/thiet-ke.md` | ERD dạng bảng (tên bảng/cột/kiểu/khóa – **nguồn chuẩn khi tạo entity**), máy trạng thái T01…T22, danh sách use case theo gói, câu hỏi BA mở (mục 4, gồm O10) |
 | `docs/DATN-UTC-thiet-ke.drawio` | Bản vẽ gốc (BFD, UC, DFD, State, ERD) – chỉ mở khi `thiet-ke.md` thiếu thông tin |
-| `docs/PROGRESS.md` | Nhật ký tiến độ – **cập nhật ở cuối mỗi phần** |
+| `docs/PROGRESS.md` | Nhật ký tiến độ – **cập nhật ở cuối mỗi phần** (quyết định thiết kế, quyết định tạm chờ BA, nợ kỹ thuật) |
+| `docs/PHAN-QUYEN.md` | Ma trận vai trò × quyền, quyền hẹp (mục 1b Giáo vụ, 1c Lãnh đạo Khoa), quyền trên từng SV – **cập nhật khi thêm thao tác mới** |
+| `docs/TRIEN-KHAI.md` | Triển khai: biến môi trường bắt buộc, migration có kiểm soát, sao lưu |
+| `docs/DEMO.md` | Bộ dữ liệu demo (`Seed:Demo`), tài khoản, kịch bản trình diễn, cách tạo lại CSDL dev |
+| `docs/HUONG-DAN-SU-DUNG.md`, `docs/BAO-CAO-SANG.md` | Hướng dẫn theo vai trò; báo cáo trạng thái cho người phụ trách |
 
 Khi trích dẫn yêu cầu trong code/comment/test, ghi mã: ví dụ `// A07: trễ tiến độ, chưa có điểm TTTN → cộng TC TTTN`.
 
@@ -39,12 +43,15 @@ Khi trích dẫn yêu cầu trong code/comment/test, ghi mã: ví dụ `// A07: 
   /Upm.Api             controller, auth, phân quyền, OpenAPI, middleware lỗi (ProblemDetails)
 /tests
   /Upm.Domain.Tests        unit test luật & workflow (bắt buộc cho mọi luật)
-  /Upm.Api.IntegrationTests  test API với SQL Server thật (Testcontainers)
+  /Upm.Api.IntegrationTests  test API với SQL Server thật (Testcontainers), host dùng chung (SharedApiFixture)
+  /Upm.Api.ConfigTests     API môi trường Production bằng appsettings.json THẬT, chỉ thêm connection string (tiến trình riêng)
+  /Upm.Perf.Tests          đo hiệu năng 5.000 SV (chạy tay, Release)
 /web                    Angular (Angular CLI)
   /src/app/core      auth, interceptor, guard, layout, ICurrentUser phía client
   /src/app/api       code sinh bởi ng-openapi-gen (KHÔNG sửa tay)
   /src/app/shared    component dùng chung (bảng server-side, TrangThaiTag, upload…), pipe, directive
   /src/app/features/<module>   mỗi module nghiệp vụ một thư mục, route lazy-load
+  /e2e               Playwright E2E theo vai trò trên bộ demo (`npm run e2e`)
 /docs
 ```
 
@@ -57,8 +64,11 @@ Khi trích dẫn yêu cầu trong code/comment/test, ghi mã: ví dụ `// A07: 
 5. Điểm ĐATN đạt khi **≥ 5,5** (D, D+ là KHÔNG ĐẠT với ĐATN dù học phần thường đạt từ 4,0).
 6. Dữ liệu có `QuyetDinh` (đã gắn số QĐ, `DaKhoaDuLieu = 1`) thì khóa; sửa sau chốt chỉ Phòng ĐT, bắt buộc số QĐ + audit.
 7. Phân quyền theo **phạm vi cơ sở → khoa → bộ môn** (`TaiKhoanVaiTro`), và theo **vai trò trên từng SV** (`PhanCong`, `ThanhVienHoiDong`). GVHD ≠ GVĐD trên cùng một SV (chặn cứng).
-8. Bảng gốc có `CoSoId`: DotDATN, SVTrongDot, HoiDong, QuyetDinh, GiangVien, SinhVien, Khoa, PhongBaoVe. Bảng con KHÔNG thêm `CoSoId`; lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → HoiDong.CoSoId).
+8. Bảng gốc có `CoSoId`: DotDATN, SVTrongDot, HoiDong, QuyetDinh, GiangVien, SinhVien, Khoa, PhongBaoVe, **LichHocKy** (thêm 23/11/2026: UTC và UTC2 có thể khác lịch học kỳ, mà ngày kết thúc học kỳ liền kề quyết định hạn hoãn bảo vệ D01). Bảng con KHÔNG thêm `CoSoId`; lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → HoiDong.CoSoId). Bảng gốc chỉ có `CoSoId` (DotDATN, PhongBaoVe): người có phạm vi KHOA thấy dòng của cơ sở chứa khoa (`ScopeFilter`).
 9. Nhóm 2–3 SV: một `DeTai` – nhiều SV, nhưng trạng thái, quyển, điểm tính **theo từng SV**.
+10. **Mở lối cho vai trò bằng quyền HẸP, không cấp quyền rộng.** Không cấp `Dot.QuanLy` cho vai trò khác PĐT; khi một vai trò cần vào đợt, thêm quyền hẹp (hiện có `LichBaoVe.QuanLy` – Giáo vụ: lịch, hội đồng (xem), phòng; `HoiDong.DeXuat` – Lãnh đạo Khoa: đề xuất/sửa Hội đồng nháp, không duyệt; `LichHocKy.QuanLy` – PĐT: lịch học kỳ). Mỗi lần mở: `[CoQuyen]` từng endpoint, guard FE cho TỪNG route con, ẩn tab/nút ngoài phạm vi, test cả trường hợp **bị chặn 403**, cập nhật `docs/PHAN-QUYEN.md`.
+11. **Lô xét (giao, bảo vệ) không bỏ qua hồ sơ im lặng**: mỗi hồ sơ của lô nằm trong kết quả, `Loi` (mã + lý do) hoặc `BoQua` (bỏ qua có chủ đích + lý do); danh sách đầy đủ, không cắt bớt; hiện ở màn hình kết quả cho PĐT. Seeder/job gọi lô phải xử lý `Loi`, không bỏ qua.
+12. **Lịch học kỳ là dữ liệu** (bảng `LichHocKy`, PĐT nhập), không cấu hình. Mở đợt bắt buộc có ngày kết thúc học kỳ liền kề (`UPM_DOT_THIEU_LICH_HOC_KY`). Học kỳ hè có là «học kỳ liền kề» không: chờ BA (O10).
 
 ## 6. Quy ước code
 
@@ -68,13 +78,14 @@ Khi trích dẫn yêu cầu trong code/comment/test, ghi mã: ví dụ `// A07: 
 - Mỗi luật nghiệp vụ mới → có unit test, đặt tên test theo mã: `A03_No_dung_10_TC_van_duoc_giao()`.
 - Angular: mọi component `standalone` + `ChangeDetectionStrategy.OnPush`; state bằng `signal`/`computed`, chuyển Observable sang signal bằng `toSignal`; không gọi HttpClient trực tiếp trong component – đi qua service sinh từ OpenAPI hoặc service của feature; mỗi feature có file `*.routes.ts` lazy-load; định dạng số/ngày theo locale `vi` (điểm hiển thị 1 chữ số thập phân, dấu phẩy).
 - Không để TODO im lặng: phần chưa làm ghi vào `docs/PROGRESS.md` mục "Nợ kỹ thuật".
+- Cấu hình: mọi giá trị production cần phải có **nguồn thật** – `appsettings.json` (giá trị không bí mật, có thể để trống có chủ đích) hoặc biến môi trường (bí mật, theo `docs/TRIEN-KHAI.md`). Không mặc định ngầm trong code (vd. Mailpit), không bơm giá trị production thiếu trong `UpmApiFactory` để test xanh; `Upm.Api.ConfigTests` bắt lỗi này. Giá trị chỉ cho dev đặt trong `appsettings.Development.json`.
 
 ## 7. Lệnh thường dùng
 
 ```
 docker compose up -d                       # SQL Server + Mailpit
 dotnet build                               # toàn solution
-dotnet test                                # mọi test
+dotnet test                                # mọi test (Domain, Integration, ConfigTests – cần Docker cho Testcontainers)
 dotnet ef migrations add <Ten> -p src/Upm.Infrastructure -s src/Upm.Api
 dotnet run --project src/Upm.Api          # API (Swagger tại /swagger)
 cd web && npm start                        # frontend (ng serve, http://localhost:4200, proxy /api sang API)
@@ -86,6 +97,6 @@ scripts\check-licenses.cmd                # kiểm giấy phép NuGet + npm theo
 ## 8. Cách làm việc mong muốn
 
 - Bắt đầu mỗi phần: đọc `docs/PROGRESS.md`, rồi lập kế hoạch ngắn (file sẽ tạo/sửa, test sẽ viết) **trước khi** sửa code.
-- Kết thúc mỗi phần: `dotnet build` + `dotnet test` (+ `npm run build`, `npm run lint`, `npm test` nếu đụng FE) đều xanh; cập nhật `docs/PROGRESS.md` (đã xong / quyết định thiết kế / nợ kỹ thuật); đề xuất commit message.
+- Kết thúc mỗi phần: `dotnet build` + `dotnet test` (+ `npm run build`, `npm run lint`, `npm test` nếu đụng FE; `npm run e2e` khi đổi luồng giao diện; `npm run gen:api` khi thêm/sửa endpoint) đều xanh; cập nhật `docs/PROGRESS.md` (đã xong / quyết định thiết kế / nợ kỹ thuật); đề xuất commit message.
 - Gặp mâu thuẫn giữa đặc tả và thiết kế: theo `dac-ta-nghiep-vu.html`, ghi lại vào PROGRESS.md mục "Câu hỏi cho BA".
 - Kiểm tra kết quả lệnh (build, test, lint, format, check-licenses) bằng **EXIT CODE**, không bằng grep hoặc đọc output. Chỉ commit khi mọi lệnh trả exit code 0.
