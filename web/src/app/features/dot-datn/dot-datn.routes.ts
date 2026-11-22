@@ -46,4 +46,9 @@ export const DOT_DATN_ROUTES: Routes = [
     title: 'Phiên bảo vệ – UPM',
     loadComponent: () => import('./phien-bao-ve.page').then((m) => m.PhienBaoVePage),
   },
+  {
+    path: ':id/lam-lai',
+    title: 'Hồ sơ làm lại – UPM',
+    loadComponent: () => import('./lam-lai-dot.page').then((m) => m.LamLaiDotPage),
+  },
 ];

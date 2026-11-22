@@ -25,6 +25,8 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 import { tenLoaiDon } from '../quan-ly-pdt/quan-ly-pdt.helpers';
 import { nhanLoaiBan } from '../quyen/quyen-nhan';
 
+import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
+
 /** Sinh viên: "Kết quả xét giao ĐATN" của từng hồ sơ (đợt + CTĐT) và gửi khiếu nại (A20). */
 @Component({
   selector: 'app-ket-qua-xet-giao-page',
@@ -42,6 +44,7 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
     NzSpinModule,
     NzTagModule,
     NzTimelineModule,
+    DangKyLamLaiComponent,
     SnapshotXetGiaoComponent,
     TrangThaiTagComponent,
   ],
@@ -66,6 +69,9 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
           </ng-template>
           <ng-template #hanhDong>
             <app-trang-thai-tag [trangThai]="h.trangThai" />
+            @if (h.trangThai === 'PHAI_LAM_LAI' || h.trangThai === 'KHONG_DU_DK') {
+              <button nz-button nzSize="small" (click)="moLamLai(h)">Đăng ký làm lại</button>
+            }
             @if (h.coTheKhieuNai) {
               <button nz-button nzSize="small" (click)="moKhieuNai(h)">Khiếu nại kết quả</button>
             }
@@ -100,7 +106,9 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
 
           <div class="dong-thoi-gian">
             <button nz-button nzSize="small" (click)="chuyenDongThoiGian(h)">
-              {{ dangMoDongThoiGian()[h.svTrongDotId] ? 'Ẩn dòng thời gian' : 'Xem dòng thời gian' }}
+              {{
+                dangMoDongThoiGian()[h.svTrongDotId] ? 'Ẩn dòng thời gian' : 'Xem dòng thời gian'
+              }}
             </button>
             @if (dangMoDongThoiGian()[h.svTrongDotId] && dongThoiGian()[h.svTrongDotId]; as tl) {
               <h4>Dòng thời gian hồ sơ</h4>
@@ -162,6 +170,8 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
         ></textarea>
       </ng-container>
     </nz-modal>
+
+    <app-dang-ky-lam-lai [hoSo]="lamLai()" (dong)="lamLai.set(null)" (daDangKy)="daLamLai()" />
   `,
   styles: `
     .ho-so {
@@ -204,6 +214,7 @@ export class KetQuaXetGiaoPage {
   protected readonly hoSo = signal<HoSoCuaToiXetGiaoItem[]>([]);
   protected readonly dangTai = signal(false);
   protected readonly dangKhieuNai = signal<HoSoCuaToiXetGiaoItem | null>(null);
+  protected readonly lamLai = signal<HoSoCuaToiXetGiaoItem | null>(null);
   protected readonly noiDung = signal('');
   protected readonly dangGui = signal(false);
   /** Dòng thời gian đã tải theo svTrongDotId (tải một lần, bật/tắt để xem). */
@@ -211,6 +222,15 @@ export class KetQuaXetGiaoPage {
   protected readonly dangMoDongThoiGian = signal<Record<number, boolean>>({});
 
   constructor() {
+    this.tai();
+  }
+
+  protected moLamLai(h: HoSoCuaToiXetGiaoItem): void {
+    this.lamLai.set(h);
+  }
+
+  protected daLamLai(): void {
+    this.lamLai.set(null);
     this.tai();
   }
 

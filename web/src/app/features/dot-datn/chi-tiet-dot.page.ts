@@ -83,6 +83,9 @@ import { TabSinhVienComponent } from './tab-sinh-vien.component';
         <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'cham-diem']"
           >Chấm điểm bảo vệ</a
         >
+        <a nz-button nzType="default" [routerLink]="['/dot-datn', d.id, 'lam-lai']"
+          >Hồ sơ làm lại</a
+        >
         <a
           *coQuyen="quyen.DotQuanLy"
           nz-button

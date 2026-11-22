@@ -25,6 +25,12 @@ async function moVaiTro(
   return { page, dong: () => context.close() };
 }
 
+/** Trang Quyển mặc định chọn đợt chưa đóng đầu tiên (có thể là đợt làm lại HK2): chọn đúng đợt HK1 của bộ demo. */
+async function chonDotHk1(page: Page): Promise<void> {
+  await page.locator('nz-select.chon').click();
+  await page.locator('.ant-select-item-option', { hasText: 'DEMO-HK1-26-27-HN' }).click();
+}
+
 test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
   test('SV 65HN112 (đạt): nộp bản cuối → GVHD gv002 đồng ý → Thư viện tiếp nhận', async ({
     browser,
@@ -32,6 +38,7 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
     const sv = await moVaiTro(browser, 'sv.65hn112');
     try {
       await sv.page.goto('/quyen');
+      await chonDotHk1(sv.page);
       const khuSv = sv.page.locator('app-ban-cuoi-sv');
       // Hồ sơ đạt (DAT) hoặc đã nộp bản cuối (CHO_BAN_CUOI, lần chạy trước): cả hai đều cho nộp.
       await expect(khuSv.getByText(/Hồ sơ đã đạt|Đang chờ GVHD/)).toBeVisible();
@@ -50,6 +57,7 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
     const gv = await moVaiTro(browser, 'gv002');
     try {
       await gv.page.goto('/quyen');
+      await chonDotHk1(gv.page);
       await gv.page.getByRole('tab', { name: 'Hướng dẫn & đọc duyệt' }).click();
       const khuGv = gv.page.locator('app-ban-cuoi-gvhd');
       const dong = khuGv.locator('tr', { hasText: '65HN112' });
@@ -92,6 +100,7 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
     const gvdd = await moVaiTro(browser, 'gv003');
     try {
       await gvdd.page.goto('/quyen');
+      await chonDotHk1(gvdd.page);
       await gvdd.page.getByRole('tab', { name: 'Hướng dẫn & đọc duyệt' }).click();
       const dong = gvdd.page.locator('tr', { hasText: '65HN117' });
       await expect(dong).toBeVisible();
