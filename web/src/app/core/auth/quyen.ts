@@ -10,6 +10,8 @@ export const Quyen = {
   DotQuanLy: 'Dot.QuanLy',
   XetDieuKienChay: 'XetDieuKien.Chay',
   QuyetDinhGhiNhan: 'QuyetDinh.GhiNhan',
+  /** PĐT: quản lý lịch học kỳ theo cơ sở (D01). */
+  LichHocKyQuanLy: 'LichHocKy.QuanLy',
   DeTaiDeXuat: 'DeTai.DeXuat',
   DeTaiDuyet: 'DeTai.Duyet',
   PhanCongQuanLy: 'PhanCong.QuanLy',

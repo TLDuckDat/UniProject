@@ -124,7 +124,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     }
 
     /// <summary>
-    /// Tái hiện 65HN107/108 của bộ demo: HOAN_BAO_VE cần ngày kết thúc học kỳ liền kề (D01); thiếu cấu hình LichHocKy thì
+    /// Tái hiện 65HN107/108 của bộ demo: HOAN_BAO_VE cần ngày kết thúc học kỳ liền kề (D01); thiếu dòng LichHocKy thì
     /// hồ sơ không chuyển được. Nguyên tắc: lô không bỏ qua im lặng – hồ sơ phải nằm trong Loi của kết quả job (màn hình PĐT)
     /// kèm mã và lý do, và mọi hồ sơ trong lô đều có mặt ở KetQua hoặc Loi.
     /// </summary>
@@ -134,7 +134,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         var (dotId, hoSo) = await DuaDenDaNopQuyenAsync(gvhdDongY: true, gpaLaTi: true);
         await using (var scope = factory.CreateScope())
         {
-            // Học kỳ liền kề 2030.2 không có trong appsettings.json → UPM_LICH_HOC_KY_THIEU.
+            // Học kỳ liền kề 2030.2 không có trong bảng LichHocKy (seed mẫu 2024–2028) → UPM_LICH_HOC_KY_THIEU.
             var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
             await db.DotDATN.Where(x => x.Id == dotId).ExecuteUpdateAsync(s => s.SetProperty(x => x.NamHoc, "2030-2031"), Ct);
         }

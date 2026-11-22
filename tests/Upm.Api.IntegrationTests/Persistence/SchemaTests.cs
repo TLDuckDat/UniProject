@@ -26,7 +26,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
         // ERD-05
         "PhienBanQuyen", "YKienGVHD", "KetQuaDocDuyet", "KetQuaKiemTraDaoVan", "LuuTruThuVien",
         // ERD-06
-        "HoiDong", "ThanhVienHoiDong", "PhongBaoVe", "CaBaoVe", "LichBaoVe", "PhieuDiem", "BienBan", "DiemDATN",
+        "HoiDong", "ThanhVienHoiDong", "PhongBaoVe", "CaBaoVe", "LichHocKy", "LichBaoVe", "PhieuDiem", "BienBan", "DiemDATN",
         // ERD-07
         "QuyetDinh", "QuyetDinhDoiTuong", "DonTu", "LichSuTrangThai", "AuditLog", "LichNhacViec", "EmailCho",
         // Bổ sung Phần 3 (xác thực – không có trong thiet-ke.md)
@@ -77,7 +77,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
             "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'dbo' AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> '__EFMigrationsHistory'",
             r => r.GetString(0));
 
-        Assert.Equal(46 + 11, ExpectedTables.Length); // LuotDayXet, LuotDayXetSV (P2.1a) + 46 thiết kế + CauHinhLuongDon (Phần 13.4) + HoSoLiemChinh (Phần 13.6) + DangNhapSai (Phần 15.2) + RefreshToken (Phần 3) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4) + CaBaoVe (Phần 11.6b · A3)
+        Assert.Equal(46 + 12, ExpectedTables.Length); // LichHocKy (23/11/2026, D01) + LuotDayXet, LuotDayXetSV (P2.1a) + 46 thiết kế + CauHinhLuongDon (Phần 13.4) + HoSoLiemChinh (Phần 13.6) + DangNhapSai (Phần 15.2) + RefreshToken (Phần 3) + KhaiBaoXungDot (UC-2) + TepDinhKem, ThongBao (UC-3a) + EmailCho (P4) + CaBaoVe (Phần 11.6b · A3)
         Assert.Equal(ExpectedTables.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
     }
 

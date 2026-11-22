@@ -32,6 +32,31 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
     {
         await SeedDanhMucAsync(ct);
         await SeedTaiKhoanAsync(ct);
+        await SeedLichHocKyAsync(ct);
+    }
+
+    /// <summary>
+    /// Lịch học kỳ mẫu (D01) cho mọi cơ sở, năm học 2024-2025 … 2028-2029 – NGÀY TẠM chờ BA (O10): HK1 01/09 → 31/01,
+    /// HK2 01/02 → 30/06, HK3 (hè) 01/07 → 31/08. Chỉ seed khi bảng còn trống (CSDL dev cũ cũng được bổ sung).
+    /// Môi trường thật: PĐT nhập ở «Lịch học kỳ»; mở đợt bị chặn nếu thiếu học kỳ liền kề.
+    /// </summary>
+    private async Task SeedLichHocKyAsync(CancellationToken ct)
+    {
+        if (await db.LichHocKy.AnyAsync(ct)) return;
+        var coSoIds = await db.CoSo.Select(x => x.Id).ToListAsync(ct);
+        foreach (var coSoId in coSoIds)
+        {
+            for (var nam = 2024; nam <= 2028; nam++)
+            {
+                var namHoc = $"{nam}-{nam + 1}";
+                db.LichHocKy.AddRange(
+                    new LichHocKy { CoSoId = coSoId, NamHoc = namHoc, HocKy = 1, NgayBatDau = new DateOnly(nam, 9, 1), NgayKetThuc = new DateOnly(nam + 1, 1, 31) },
+                    new LichHocKy { CoSoId = coSoId, NamHoc = namHoc, HocKy = 2, NgayBatDau = new DateOnly(nam + 1, 2, 1), NgayKetThuc = new DateOnly(nam + 1, 6, 30) },
+                    new LichHocKy { CoSoId = coSoId, NamHoc = namHoc, HocKy = 3, NgayBatDau = new DateOnly(nam + 1, 7, 1), NgayKetThuc = new DateOnly(nam + 1, 8, 31) });
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Đã seed lịch học kỳ mẫu cho {SoCoSo} cơ sở.", coSoIds.Count);
     }
 
     /// <summary>

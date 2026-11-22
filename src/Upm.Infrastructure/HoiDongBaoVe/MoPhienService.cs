@@ -27,7 +27,7 @@ public sealed class MoPhienService(
     IQuyenHienTai quyen,
     IWorkflowService workflow,
     IClock clock,
-    ILichHocKy lichHocKy,
+    Upm.Application.LichHocKyDaoTao.ILichHocKyNguon lichNguon,
     ITruyCapTepService truyCap,
     IHoiDongService hoiDong,
     ICurrentUser currentUser,
@@ -132,7 +132,7 @@ public sealed class MoPhienService(
             lich.LyDoVang = Cat(r.LyDo.Trim());
             lich.MinhChungVangFileId = tepId;
             lich.NgayNopMinhChung = clock.Today;
-            hoSo.NgayHanHoanBaoVe = HanHoanBaoVe(dot);
+            hoSo.NgayHanHoanBaoVe = await HanHoanBaoVeAsync(dot, ct);
             await db.SaveChangesAsync(ct);
             await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
                 MaChuyen: "T16", LyDo: Cat($"E06: vắng có lý do – bảo vệ bù. {r.LyDo}")), ct);
@@ -217,7 +217,7 @@ public sealed class MoPhienService(
         }
 
         lich.TrangThai = TrangThaiLichBaoVe.VangCoLyDo;
-        hoSo.NgayHanHoanBaoVe = HanHoanBaoVe(dot);
+        hoSo.NgayHanHoanBaoVe = await HanHoanBaoVeAsync(dot, ct);
         await db.SaveChangesAsync(ct);
         await workflow.TransitionAsync(hoSo.Id, new WorkflowTransitionRequest(Convert.ToBase64String(hoSo.RowVersion),
             MaChuyen: "T16", LyDo: Cat($"E06: PĐT duyệt minh chứng – vắng có lý do, bảo vệ bù. {lich.LyDoVang}")), ct);
@@ -288,10 +288,10 @@ public sealed class MoPhienService(
     }
 
     /// <summary>Hạn hoãn = hết học kỳ liền kề của đợt (cùng quy ước XetBaoVe.Xet, D01).</summary>
-    private DateOnly HanHoanBaoVe(DotDATN dot)
+    private async Task<DateOnly> HanHoanBaoVeAsync(DotDATN dot, CancellationToken ct)
     {
         var kyXet = new HocKy(int.Parse(dot.NamHoc.AsSpan(0, 4), System.Globalization.CultureInfo.InvariantCulture), dot.HocKy);
-        return lichHocKy.NgayKetThuc(kyXet.KeTiep());
+        return (await lichNguon.ChoCoSoAsync(dot.CoSoId, ct)).NgayKetThuc(kyXet.KeTiep());
     }
 
     private async Task<ThamSoQuyChe> ThamSoHoiDongAsync(CancellationToken ct)

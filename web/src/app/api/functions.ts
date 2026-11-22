@@ -187,6 +187,14 @@ export type { LichBaoVeNopMinhChung$Params as LichBaoVeNopMinhChung$Params } fro
 export { lichBaoVeNopMinhChung as lichBaoVeNopMinhChung } from './fn/lich-bao-ve/lich-bao-ve-nop-minh-chung';
 export type { LichBaoVeDuyetMinhChung$Params as LichBaoVeDuyetMinhChung$Params } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
 export { lichBaoVeDuyetMinhChung as lichBaoVeDuyetMinhChung } from './fn/lich-bao-ve/lich-bao-ve-duyet-minh-chung';
+export type { LichHocKyDanhSach$Params as LichHocKyDanhSach$Params } from './fn/lich-hoc-ky/lich-hoc-ky-danh-sach';
+export { lichHocKyDanhSach as lichHocKyDanhSach } from './fn/lich-hoc-ky/lich-hoc-ky-danh-sach';
+export type { LichHocKyTao$Params as LichHocKyTao$Params } from './fn/lich-hoc-ky/lich-hoc-ky-tao';
+export { lichHocKyTao as lichHocKyTao } from './fn/lich-hoc-ky/lich-hoc-ky-tao';
+export type { LichHocKyCapNhat$Params as LichHocKyCapNhat$Params } from './fn/lich-hoc-ky/lich-hoc-ky-cap-nhat';
+export { lichHocKyCapNhat as lichHocKyCapNhat } from './fn/lich-hoc-ky/lich-hoc-ky-cap-nhat';
+export type { LichHocKyXoa$Params as LichHocKyXoa$Params } from './fn/lich-hoc-ky/lich-hoc-ky-xoa';
+export { lichHocKyXoa as lichHocKyXoa } from './fn/lich-hoc-ky/lich-hoc-ky-xoa';
 export type { LiemChinhDanhSach$Params as LiemChinhDanhSach$Params } from './fn/liem-chinh/liem-chinh-danh-sach';
 export { liemChinhDanhSach as liemChinhDanhSach } from './fn/liem-chinh/liem-chinh-danh-sach';
 export type { LiemChinhChiTiet$Params as LiemChinhChiTiet$Params } from './fn/liem-chinh/liem-chinh-chi-tiet';

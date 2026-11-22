@@ -20,6 +20,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | `Dot.QuanLy` | | ✔ | | | | | | | Cơ sở | UC-1 Mở đợt, cấu hình mốc & tham số |
 | `XetDieuKien.Chay` | | ✔ | | | | | | | Cơ sở | UC-1 Xét điều kiện giao · UC-4 Xét bảo vệ K1–K6 |
 | `QuyetDinh.GhiNhan` | | ✔ | | | | | | | Cơ sở | UC-1 QĐ giao · UC-4 QĐ thành lập HĐ · UC-5 QĐ sửa điểm |
+| `LichHocKy.QuanLy` | | ✔ | | | | | | | Cơ sở | Quyền hẹp (23/11/2026): xem/thêm/sửa/xóa lịch học kỳ (D01 – hạn hoãn bảo vệ); có AuditLog. Endpoint `api/v1/lich-hoc-ky`; giao diện `/lich-hoc-ky`. Vai trò khác: 403 (`LichHocKyTests`) |
 | `DeTai.DeXuat` | | | | | | ✔ | ✔ | | GV: bộ môn của mình · SV: bản thân | UC-2 Đề xuất đề tài / SV tự đề xuất |
 | `DeTai.Duyet` | | | ✔⚠ | ✔ | | | | | TBM: bộ môn · LĐK: khoa | UC-2 Duyệt đề tài |
 | `PhanCong.QuanLy` | | | ⚠ | ✔ | | | | | Bộ môn | UC-2 Phân công GVHD/GVĐD, duyệt vượt quota, đổi GVHD |

@@ -17,6 +17,8 @@ public static class Quyen
     public const string DotQuanLy = "Dot.QuanLy";
     public const string XetDieuKienChay = "XetDieuKien.Chay";
     public const string QuyetDinhGhiNhan = "QuyetDinh.GhiNhan";
+    /// <summary>Quyền hẹp của PĐT (23/11/2026): xem/thêm/sửa/xóa lịch học kỳ của cơ sở (D01 – hạn hoãn bảo vệ).</summary>
+    public const string LichHocKyQuanLy = "LichHocKy.QuanLy";
 
     // Đề tài & phân công (UC-2)
     public const string DeTaiDeXuat = "DeTai.DeXuat";
@@ -58,7 +60,7 @@ public static class BangQuyen
         [VaiTroMa.PhongDaoTao] =
         [
             Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.QuyetDinhGhiNhan, Quyen.DiemChot, Quyen.DiemSuaSauChot, Quyen.HoiDongMoPhien,
-            Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.AuditLogXem, Quyen.LichBaoVeXem, Quyen.DonTuXuLy,
+            Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.AuditLogXem, Quyen.LichBaoVeXem, Quyen.DonTuXuLy, Quyen.LichHocKyQuanLy,
         ],
         [VaiTroMa.LanhDaoKhoa] = [Quyen.DeTaiDuyet, Quyen.HoiDongDeXuat, Quyen.SinhVienXem, Quyen.BaoCaoXem, Quyen.LichBaoVeXem],
         [VaiTroMa.TruongBoMon] = [Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy, Quyen.SinhVienXem, Quyen.DonTuXuLy],

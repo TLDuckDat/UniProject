@@ -104,6 +104,7 @@ public sealed class ScopeFilter(IQuyenHienTai quyen, UpmDbContext db) : IScopeFi
         [typeof(DotDATN)] = S<DotDATN>(x => x.CoSoId),
         [typeof(HoiDong)] = S<HoiDong>(x => x.CoSoId, x => x.KhoaId),
         [typeof(PhongBaoVe)] = S<PhongBaoVe>(x => x.CoSoId),
+        [typeof(LichHocKy)] = S<LichHocKy>(x => x.CoSoId),
         [typeof(QuyetDinh)] = S<QuyetDinh>(x => x.CoSoId),
 
         // ----- Bảng CON: lọc qua bảng gốc -----

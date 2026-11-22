@@ -23,7 +23,8 @@ public sealed class DotDATNService(
     IClock clock,
     IWorkflowService workflow,
     IXetGiaoBatchRunner xetGiao,
-    Upm.Application.Files.ITruyCapTepService truyCapTep) : IDotDATNService
+    Upm.Application.Files.ITruyCapTepService truyCapTep,
+    Upm.Application.LichHocKyDaoTao.ILichHocKyNguon lichNguon) : IDotDATNService
 {
     /// <summary>Giá trị lọc "chưa xét" cho cột kết quả xét giao.</summary>
     public const string ChuaXet = "CHUA_XET";
@@ -66,6 +67,7 @@ public sealed class DotDATNService(
         var maDot = request.MaDot.Trim();
         if (await db.DotDATN.AnyAsync(x => x.MaDot == maDot, ct))
             throw Loi("UPM_DOT_MA_TRUNG", $"Mã đợt {maDot} đã tồn tại.");
+        await KiemTraLichHocKyLienKeAsync(request.CoSoId, request.NamHoc.Trim(), request.HocKy, ct);
 
         var dot = new DotDATN
         {
@@ -103,6 +105,8 @@ public sealed class DotDATNService(
         if ((dot.NamHoc != request.NamHoc.Trim() || dot.HocKy != request.HocKy)
             && await db.XetDieuKien.AnyAsync(x => x.SVTrongDot.DotId == id, ct))
             throw Loi("UPM_DOT_DA_XET_KHONG_DOI_KY", "Đợt đã có kết quả xét giao: không đổi năm học / học kỳ (ảnh hưởng xét đúng tiến độ).");
+        if (dot.NamHoc != request.NamHoc.Trim() || dot.HocKy != request.HocKy)
+            await KiemTraLichHocKyLienKeAsync(dot.CoSoId, request.NamHoc.Trim(), request.HocKy, ct);
 
         dot.MaDot = maDot;
         dot.TenDot = request.TenDot.Trim();
@@ -685,6 +689,24 @@ public sealed class DotDATNService(
     {
         var current = await quyen.LayAsync(ct);
         if (!current.CoQuyen(permission)) throw Loi("UPM_PERMISSION_DENIED", "Bạn không có quyền thực hiện thao tác này.");
+    }
+
+    /// <summary>
+    /// D01: mở đợt phải có sẵn ngày kết thúc học kỳ LIỀN KỀ (hạn HOAN_BAO_VE) của cơ sở trong bảng LichHocKy; thiếu thì chặn
+    /// ngay khi mở đợt, thay vì để lô xét bảo vệ lỗi về sau (sự cố 65HN107/108).
+    /// </summary>
+    private async Task KiemTraLichHocKyLienKeAsync(long coSoId, string namHoc, byte hocKy, CancellationToken ct)
+    {
+        var lienKe = new HocKy(int.Parse(namHoc.AsSpan(0, 4), System.Globalization.CultureInfo.InvariantCulture), hocKy).KeTiep();
+        try
+        {
+            _ = (await lichNguon.ChoCoSoAsync(coSoId, ct)).NgayKetThuc(lienKe);
+        }
+        catch (DomainException ex) when (ex.Code == Upm.Infrastructure.LichHocKyDaoTao.LichHocKyService.MaThieu)
+        {
+            throw Loi("UPM_DOT_THIEU_LICH_HOC_KY",
+                $"Chưa có ngày kết thúc học kỳ liền kề {lienKe} (hạn hoãn bảo vệ, D01) của cơ sở. Phòng ĐT nhập ở «Lịch học kỳ» trước khi mở đợt.");
+        }
     }
 
     private static void KiemTraDot(DotDATNRequest r)

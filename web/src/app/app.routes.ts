@@ -110,6 +110,17 @@ export const routes: Routes = [
           import('./features/quan-ly-pdt/quan-ly-pdt.routes').then((m) => m.QUAN_LY_PDT_ROUTES),
       },
       {
+        path: 'lich-hoc-ky',
+        title: 'Lịch học kỳ – UPM',
+        canActivate: [roleGuard],
+        data: {
+          ...menu('Lịch học kỳ', 'calendar', 16),
+          quyen: [Quyen.LichHocKyQuanLy],
+        },
+        loadComponent: () =>
+          import('./features/quan-ly-pdt/lich-hoc-ky.page').then((m) => m.LichHocKyPage),
+      },
+      {
         path: 'thu-vien',
         title: 'Thư viện – UPM',
         canActivate: [roleGuard],

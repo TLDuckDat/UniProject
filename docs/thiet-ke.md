@@ -620,6 +620,19 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | SucChua | int |
 |  | ConSuDung | bit |
 
+#### `LichHocKy`
+
+Lịch học kỳ theo cơ sở (D01: hạn HOAN_BAO_VE = hết học kỳ liền kề; 23/11/2026, thay cấu hình appsettings). Bảng gốc có `CoSoId` (mỗi cơ sở UTC/UTC2 một lịch). UK (CoSoId, NamHoc, HocKy); CHECK HocKy 1–3 và NgayBatDau < NgayKetThuc. PĐT quản lý (quyền `LichHocKy.QuanLy`), có AuditLog. Mở đợt bị chặn nếu thiếu học kỳ liền kề (`UPM_DOT_THIEU_LICH_HOC_KY`); không xóa/đổi kỳ đang là học kỳ liền kề của đợt mở (`UPM_LICH_HOC_KY_DANG_DUNG`).
+
+| Khóa | Cột | Kiểu / ghi chú |
+|---|---|---|
+| PK | Id | bigint |
+| FK | CoSoId | bigint |
+|  | NamHoc | nvarchar(9) – "2026-2027" (cùng quy ước DotDATN.NamHoc) |
+|  | HocKy | tinyint – 1, 2, 3 (hè) |
+|  | NgayBatDau | date |
+|  | NgayKetThuc | date |
+
 #### `CaBaoVe`
 
 Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). Ca đánh số 1..N liên tục; giờ bắt đầu trước giờ kết thúc; ca sau không bắt đầu trước khi ca trước kết thúc. Không bỏ ca đang có lịch (`LichBaoVe.Ca`).
@@ -992,4 +1005,5 @@ PHAI_LAM_LAI và KHONG_DU_DK kết thúc hồ sơ hiện tại; đợt sau tạo
 | O3 – Chưa qua TTTN lúc xét bảo vệ | Tạm xử lý như K4 → HOAN_BAO_VE. |
 | O4 / O7 / O9 | Học kỳ liền kề trùng nghỉ tạm thời (ThamSoBoMon.DungHanKhiNghiTamThoi) · không nộp bản cuối thì chặn xét TN (tham số bật/tắt) · cảnh báo khi điểm TV chênh ≥ 2,0. |
 | O5 / O6 / O8 | Phúc khảo ĐATN: có DonTu, xử lý thủ công · ngưỡng hạ hạng K67+ để tham số (RuleSet.NguongHaHangHocLaiPct) · đồng HD ngoài trường chỉ nhận xét, điểm do GV cơ hữu nhập. |
+| O10 – Ngày kết thúc học kỳ & học kỳ hè (CÂU HỎI BA, 23/11/2026) | (a) Xác nhận ngày kết thúc từng học kỳ (đang tạm: HK1 01/09 → 31/01, HK2 01/02 → 30/06, hè 01/07 → 31/08; seed mẫu 2024–2029, môi trường thật PĐT nhập ở «Lịch học kỳ»). (b) Học kỳ hè có tính là «học kỳ liền kề» (D01) không? Đang tạm KHÔNG: HK1 → HK2 cùng năm học; HK2 (và hè) → HK1 năm học sau (`HocKy.KeTiep`). |
 | Test biên | Dùng T01–T18 trong đặc tả (mục 11) làm unit test cho P2, P6, P8; đặc biệt T08/T09 (GPA 1,895 vs 1,8949) và T12/T13 (trọng số). |

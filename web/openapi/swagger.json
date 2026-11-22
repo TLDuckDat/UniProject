@@ -3339,6 +3339,128 @@
         }
       }
     },
+    "/api/v1/lich-hoc-ky": {
+      "get": {
+        "tags": [
+          "LichHocKy"
+        ],
+        "operationId": "lichHocKyDanhSach",
+        "parameters": [
+          {
+            "name": "coSoId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LichHocKyItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "LichHocKy"
+        ],
+        "operationId": "lichHocKyTao",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LichHocKyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LichHocKyItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lich-hoc-ky/{id}": {
+      "put": {
+        "tags": [
+          "LichHocKy"
+        ],
+        "operationId": "lichHocKyCapNhat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LichHocKyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LichHocKyItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "LichHocKy"
+        ],
+        "operationId": "lichHocKyXoa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/liem-chinh": {
       "get": {
         "tags": [
@@ -9533,6 +9655,75 @@
         },
         "additionalProperties": false
       },
+      "LichHocKyItem": {
+        "required": [
+          "coSoId",
+          "hocKy",
+          "id",
+          "namHoc",
+          "ngayBatDau",
+          "ngayKetThuc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "namHoc": {
+            "type": "string"
+          },
+          "hocKy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date"
+          },
+          "ngayKetThuc": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LichHocKyRequest": {
+        "required": [
+          "coSoId",
+          "hocKy",
+          "namHoc",
+          "ngayBatDau",
+          "ngayKetThuc"
+        ],
+        "type": "object",
+        "properties": {
+          "coSoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "namHoc": {
+            "type": "string"
+          },
+          "hocKy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date"
+          },
+          "ngayKetThuc": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
       "LiemChinhDinhKemRequest": {
         "required": [
           "fileId"
@@ -13220,6 +13411,9 @@
     },
     {
       "name": "LichBaoVe"
+    },
+    {
+      "name": "LichHocKy"
     },
     {
       "name": "LiemChinh"

@@ -90,7 +90,7 @@ KẾT THÚC (khi hết kế hoạch, HOẶC khi gần hết thời gian/ngữ c�
 
 ## Quyết định tạm – cần BA xác nhận
 
-- **[D01] Ngày kết thúc học kỳ (`LichHocKy:NgayKetThuc` trong `appsettings.json`) — Quyết định tạm – cần BA/Phòng ĐT xác nhận (22/11/2026)**: đặc tả chỉ nói «hạn hoãn = hết học kỳ liền kề», không có lịch cụ thể và chưa có bảng lịch học kỳ. Chọn bảo thủ (hạn muộn, không chuyển T14 sớm): học kỳ 1 năm học x–x+1 kết thúc 31/01/(x+1), học kỳ 2 kết thúc 30/06/(x+1), cho x = 2024…2028. Khi có lịch đào tạo chính thức: sửa cấu hình (không đổi code). Học kỳ chưa cấu hình → lỗi `UPM_LICH_HOC_KY_THIEU` hiện trong kết quả lô xét bảo vệ.
+- ~~**[D01] Ngày kết thúc học kỳ (`LichHocKy:NgayKetThuc` trong `appsettings.json`) — Quyết định tạm – cần BA/Phòng ĐT xác nhận (22/11/2026)**: đặc tả chỉ nói «hạn hoãn = hết học kỳ liền kề», không có lịch cụ thể và chưa có bảng lịch học kỳ. Chọn bảo thủ (hạn muộn, không chuyển T14 sớm): học kỳ 1 năm học x–x+1 kết thúc 31/01/(x+1), học kỳ 2 kết thúc 30/06/(x+1), cho x = 2024…2028. Khi có lịch đào tạo chính thức: sửa cấu hình (không đổi code). Học kỳ chưa cấu hình → lỗi `UPM_LICH_HOC_KY_THIEU` hiện trong kết quả lô xét bảo vệ.~~ **THAY BẰNG DỮ LIỆU (23/11/2026)**: bảng `LichHocKy` theo cơ sở + màn hình «Lịch học kỳ» của PĐT; không còn đọc appsettings. Ngày tạm giữ trong seed mẫu (DevDataSeeder, 2024-2025 … 2028-2029, cả học kỳ hè). Câu hỏi BA **O10** (ngày kết thúc HK; học kỳ hè có là «học kỳ liền kề» không) ghi trong `docs/thiet-ke.md` mục 4.
 - ~~**[15.4] Giới hạn tải tệp — Quyết định tạm – cần Khoa xác nhận**~~ **ĐÃ CHỐT (Khoa xác nhận, 2026-11-18)**: quyển ĐATN 100 MB (`Files:GioiHanQuyenMB`), tệp khác (scan QĐ, minh chứng, báo cáo tiến độ, đính kèm, import) 20 MB (`Files:GioiHanTaiLieuKhacMB`). Trần chung `Files:GioiHanToiDaMB` = 100 MB, truyền tải = trần + 10%. Đề bài liệt kê quyển là NopQuyen, BanSuaGap, BanCuoi; **BanSuaSauBV** (bản sửa sau bảo vệ) được xếp vào nhóm quyển vì cùng là bản quyển đầy đủ — Khoa xác nhận. Mọi thông số đổi được trong `appsettings.json` và biến môi trường, không hard-code.
 - **[13.1] Bản cuối (BA trả lời, chốt thiết kế)**: GVHD xác nhận trên chính `PhienBanQuyen` (cột mới `GVHDDongYBanCuoi`, `NgayGVHDBanCuoi`, `NhanXetGVHDBanCuoi`); khi Thư viện tiếp nhận, `LuuTruThuVien.GVHDXacNhan` được sao từ bản đó. Yêu cầu nộp lại: bắt buộc nhận xét, hồ sơ giữ CHO_BAN_CUOI, SV nộp bản mới. Hạn: `RuleSet.SoNgayNopBanCuoi` = 14 ngày lịch sau buổi bảo vệ (tính từ lịch DaBaoVe mới nhất), nộp quá hạn bị chặn (`UPM_BAN_CUOI_QUA_HAN`). Nhắc việc `HanBanCuoi` gửi SV khi còn trong cửa sổ nhắc (≤ 3 ngày).
 - **[E09] Nhận xét phiếu (BA trả lời)**: nhận xét BẮT BUỘC khi nộp chỉ khi điểm dưới ngưỡng đạt ĐATN (`RuleSet.DiemDatDATN`, 5,5) hoặc thành viên đánh cờ "SV không giải trình được số liệu" (`PhieuDiem.SVKhongGiaiTrinhDuoc`); còn lại nhận xét tùy chọn. Chưa có màn hình đánh cờ (chờ 12.8): hiện cờ chỉ đến được qua API.
@@ -336,6 +336,14 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 | Làm tròn / quy đổi | `LamTron_Gpa_2_chu_so_half_up`, `LamTron_Diem_1_chu_so_half_up`, `QuyDoiDiem_thang_10_sang_chu_va_thang_4` (20 biên) |
 
 ## Quyết định thiết kế
+
+### Lịch học kỳ là dữ liệu – bảng `LichHocKy` (23/11/2026)
+
+- Bảng `LichHocKy` (CoSoId, NamHoc, HocKy 1–3, NgayBatDau, NgayKetThuc), UK (CoSoId, NamHoc, HocKy). Thêm `CoSoId` vào một bảng gốc MỚI (ngoài danh sách CLAUDE.md §5.8) vì UTC và UTC2 có thể khác lịch; lọc phạm vi qua `ScopeFilter` như bảng gốc khác.
+- Nguồn cho luật: `ILichHocKyNguon.ChoCoSoAsync(coSoId)` nạp lịch của cơ sở thành `ILichHocKy` (domain không đổi). Lô xét bảo vệ nạp một lần mỗi lượt theo cơ sở của đợt; mở phiên (vắng có lý do → hạn hoãn) cũng vậy. Bỏ `LichHocKyOptions`/`CauHinhLichHocKy` và section appsettings.
+- Mở đợt (tạo, hoặc sửa năm học/học kỳ): bắt buộc có ngày kết thúc học kỳ liền kề của cơ sở → thiếu thì `UPM_DOT_THIEU_LICH_HOC_KY` (422). Không xóa/đổi kỳ của lịch đang là học kỳ liền kề của đợt chưa đóng (`UPM_LICH_HOC_KY_DANG_DUNG`).
+- CRUD: `api/v1/lich-hoc-ky` quyền hẹp `LichHocKy.QuanLy` (chỉ PĐT), phạm vi cơ sở; AuditLog qua interceptor. Giao diện `/lich-hoc-ky` (menu «Lịch học kỳ»).
+- Test: `LichHocKyTests` (CRUD + 3 dòng AuditLog; kiểm dữ liệu và trùng; 4 vai trò khác 403; PĐT HN không thêm lịch HCM; mở đợt bị chặn rồi mở được sau khi nhập, không xóa lịch đang dùng), `lich-hoc-ky.page.spec.ts` (5).
 
 ### Giáo vụ xếp lịch – quyền hẹp `LichBaoVe.QuanLy` (22/11/2026, yêu cầu người phụ trách)
 

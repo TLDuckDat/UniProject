@@ -1782,6 +1782,62 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.ToTable("LichBaoVe", (string)null);
                 });
 
+            modelBuilder.Entity("Upm.Domain.Entities.LichHocKy", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CoSoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("HocKy")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("NamHoc")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateOnly>("NgayBatDau")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("NgayKetThuc")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("NgaySua")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<long?>("NguoiSuaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("NguoiTaoId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("CoSoId", "NamHoc", "HocKy")
+                        .IsUnique();
+
+                    b.ToTable("LichHocKy", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LichHocKy_HocKy", "[HocKy] BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_LichHocKy_Ngay", "[NgayBatDau] < [NgayKetThuc]");
+                        });
+                });
+
             modelBuilder.Entity("Upm.Domain.Entities.LichNhacViec", b =>
                 {
                     b.Property<long>("Id")
@@ -4509,6 +4565,27 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Navigation("PhongBaoVe");
 
                     b.Navigation("SVTrongDot");
+                });
+
+            modelBuilder.Entity("Upm.Domain.Entities.LichHocKy", b =>
+                {
+                    b.HasOne("Upm.Domain.Entities.CoSo", "CoSo")
+                        .WithMany()
+                        .HasForeignKey("CoSoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Upm.Domain.Entities.TaiKhoan", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiTaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CoSo");
                 });
 
             modelBuilder.Entity("Upm.Domain.Entities.LichNhacViec", b =>

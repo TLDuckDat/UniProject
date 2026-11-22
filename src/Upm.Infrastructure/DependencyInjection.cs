@@ -69,8 +69,10 @@ public static class DependencyInjection
         services.AddScoped<IDotDATNService, DotDATNService>();
         services.AddScoped<IXetGiaoBatchRunner, XetGiaoBatchRunner>();
         services.AddScoped<IXetBaoVeBatchRunner, XetBaoVeBatchRunner>();
-        services.AddScoped<ILichHocKy, CauHinhLichHocKy>();
-        services.AddOptions<LichHocKyOptions>().BindConfiguration(LichHocKyOptions.Section);
+        // Lịch học kỳ là DỮ LIỆU (bảng LichHocKy theo cơ sở), không còn đọc từ appsettings.
+        services.AddScoped<Upm.Infrastructure.LichHocKyDaoTao.LichHocKyService>();
+        services.AddScoped<Upm.Application.LichHocKyDaoTao.ILichHocKyService>(sp => sp.GetRequiredService<Upm.Infrastructure.LichHocKyDaoTao.LichHocKyService>());
+        services.AddScoped<Upm.Application.LichHocKyDaoTao.ILichHocKyNguon>(sp => sp.GetRequiredService<Upm.Infrastructure.LichHocKyDaoTao.LichHocKyService>());
         services.AddScoped<XetGiaoDotHangfireJob>();
         services.AddScoped<XetBaoVeDotHangfireJob>();
         services.AddScoped<IXetBaoVeJobScheduler, XetBaoVeJobScheduler>();

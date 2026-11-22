@@ -86,6 +86,8 @@ export type { LamLaiKiemTraItem } from './models/lam-lai-kiem-tra-item';
 export type { LapBienBanRequest } from './models/lap-bien-ban-request';
 export type { LichBaoVeItem } from './models/lich-bao-ve-item';
 export type { LichGoiYKetQua } from './models/lich-goi-y-ket-qua';
+export type { LichHocKyItem } from './models/lich-hoc-ky-item';
+export type { LichHocKyRequest } from './models/lich-hoc-ky-request';
 export type { LiemChinhDinhKemRequest } from './models/liem-chinh-dinh-kem-request';
 export type { LiemChinhGhiNhanRequest } from './models/liem-chinh-ghi-nhan-request';
 export type { LiemChinhKetLuanRequest } from './models/liem-chinh-ket-luan-request';

@@ -20,7 +20,7 @@ public sealed class XetBaoVeBatchRunner(
     UpmDbContext db,
     IWorkflowService workflow,
     IClock clock,
-    ILichHocKy lichHocKy,
+    Upm.Application.LichHocKyDaoTao.ILichHocKyNguon lichNguon,
     ThongBaoHoSoService thongBao,
     EmailChoService emailChos) : IXetBaoVeBatchRunner
 {
@@ -31,6 +31,9 @@ public sealed class XetBaoVeBatchRunner(
     private List<AnhXaRuleSetKhoa>? _anhXaRuleSet;
     private Dictionary<string, RuleSet>? _ruleSetTheoMa;
 
+    /// <summary>Lịch học kỳ của cơ sở của đợt đang xét (nạp một lần mỗi lượt chạy).</summary>
+    private ILichHocKy? _lich;
+
     public async Task<XetBaoVeTongKet> ChayAsync(long dotId, long? nguoiChayId, IProgress<XetBaoVeTienDo>? progress = null, CancellationToken ct = default,
         bool boQuaNeuDauVaoKhongDoi = false)
     {
@@ -38,6 +41,7 @@ public sealed class XetBaoVeBatchRunner(
             ?? throw new DomainException("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt để xét bảo vệ.");
         if (dot.TrangThai == TrangThaiDot.Dong)
             throw new DomainException("UPM_DOT_DA_DONG", "Đợt đã đóng, không thể chạy xét bảo vệ.");
+        _lich = await lichNguon.ChoCoSoAsync(dot.CoSoId, ct);
 
         var ids = await db.SVTrongDot.AsNoTracking()
             .Where(x => x.DotId == dotId && (x.TrangThai == TrangThaiSVTrongDot.DA_NOP_QUYEN || x.TrangThai == TrangThaiSVTrongDot.HOAN_BAO_VE))
@@ -146,7 +150,7 @@ public sealed class XetBaoVeBatchRunner(
                             KyCuoiKeHoach = HocKy.Parse(tienDo.KyCuoiKeHoach),
                         },
                     };
-                    var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), kyXet, clock.Today, lichHocKy);
+                    var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), kyXet, clock.Today, _lich!);
 
                     // Job hằng ngày: dữ liệu đầu vào không đổi so với lần xét gần nhất → không ghi snapshot trùng (nợ Phần 11).
                     var inputHash = XetBaoVeDauVaoHash.Tinh(hoSoXet, lanHocDiem, ketLuan.RuleVersion, gpaChinhThuc, gpaTinhLai, clock.Today);
@@ -402,7 +406,7 @@ public sealed class XetBaoVeBatchRunner(
                 },
             };
 
-            var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), KyXetCuaDot(dot), clock.Today, lichHocKy);
+            var ketLuan = XetBaoVe.Xet(hoSoXet, ThamSoQuyChe.Tu(ruleSet), KyXetCuaDot(dot), clock.Today, _lich!);
 
             // Job hằng ngày: dữ liệu đầu vào không đổi so với lần xét gần nhất → không ghi snapshot trùng (nợ Phần 11).
             // Phòng ĐT bấm chạy (boQua = false) luôn ghi snapshot.
