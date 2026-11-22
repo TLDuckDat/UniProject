@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
  * Luồng trên dữ liệu demo (docs/DEMO.md, Seed:Demo): mỗi vai trò là một ngữ cảnh trình duyệt riêng.
- * Chạy trên CSDL demo (API cục bộ, Seed:Demo=true). Các test «ghi» đổi trạng thái hồ sơ demo,
- * nên chạy lại cần tạo lại CSDL demo (xem docs/DEMO.md). Các test «chỉ đọc» chạy lại được.
+ * Chạy trên CSDL demo mới của từng lần `npm run e2e` (playwright.config.ts tự tạo, Seed:Demo, và xóa khi xong),
+ * nên các test «ghi» (đổi trạng thái hồ sơ demo) luôn bắt đầu từ trạng thái đầu bộ demo.
  *
  * Luồng bản cuối: SV nộp bản cuối → GVHD đồng ý → Thư viện tiếp nhận → HOAN_TAT.
  * Luồng làm lại chưa có giao diện (đăng ký làm lại), nên không có test; ghi trong docs/PROGRESS.md.

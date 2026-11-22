@@ -337,6 +337,11 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### E2E tự quản CSDL (23/11/2026)
+
+- `web/playwright.config.ts`: tiến trình chính chọn tên `UpmE2E_<yyyyMMddHHmmss>_<pid>` (worker nhận qua biến môi trường `UPM_E2E_CSDL`), `webServer` khởi động API trên CSDL đó (Development: migration tạo CSDL, seed mẫu + `Seed:Demo`; chờ `/health`) và `npm start`. Xóa bằng `process.on('exit')` của tiến trình chính – chạy cả khi test lỗi, webServer lỗi hay Ctrl+C. Giết cứng: lần chạy sau dọn `UpmE2E_*` cũ hơn 6 giờ. Chỉ xóa tên đúng mẫu (regex). Lệnh SQL qua `docker exec upm-sqlserver sqlcmd` – không thêm gói npm. `UPM_E2E_GIU_CSDL=1` giữ CSDL để điều tra.
+- Kiểm: chạy cố ý lỗi (sai mật khẩu, 2 test đỏ) → CSDL được tạo, seed, rồi xóa; chạy đủ 18/18 → CSDL xóa, server chỉ còn `Upm`. Đã xóa `UpmE2ETam`.
+
 ### Lãnh đạo Khoa đề xuất Hội đồng – quyền hẹp `HoiDong.DeXuat` (23/11/2026)
 
 - Không cấp `Dot.QuanLy` hay `LichBaoVe.QuanLy`. `HoiDong.DeXuat` mở thêm: `GET dot-datn`, `GET dot-datn/{id}` (đợt của cơ sở chứa khoa), đọc `danh-muc/khoa` và `danh-muc/giang-vien` (loại danh mục khác vẫn chỉ `DanhMuc.QuanLy`; `DanhMucController` chuyển quyền từ lớp xuống từng action), và endpoint mới `PUT hoi-dong/{id}` sửa mã/tên đề xuất NHÁP (đã có QĐ → `UPM_HOI_DONG_DA_CO_QUYET_DINH`). Ghi nhận QĐ (duyệt) vẫn chỉ PĐT.

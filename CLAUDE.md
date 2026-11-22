@@ -91,6 +91,7 @@ dotnet run --project src/Upm.Api          # API (Swagger tại /swagger)
 cd web && npm start                        # frontend (ng serve, http://localhost:4200, proxy /api sang API)
 cd web && npm run gen:api                  # sinh service + model TS từ OpenAPI (ng-openapi-gen)
 cd web && npm test                         # unit test Angular (test runner mặc định của Angular CLI)
+cd web && npm run e2e                      # Playwright E2E: tự tạo CSDL UpmE2E_… + API + seed demo, tự xóa khi xong (cần Docker, cổng 5080 trống)
 scripts\check-licenses.cmd                # kiểm giấy phép NuGet + npm theo scripts/license-policy.json (thoát 1 nếu vi phạm)
 ```
 

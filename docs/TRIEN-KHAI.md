@@ -125,7 +125,7 @@ Mọi lỗi trên là ProblemDetails tiếng Việt có `code`. nginx trả 413 
 
 ## 9. Kiểm thử trình duyệt E2E (Phần 15.1)
 
-Bộ `web/e2e/*.e2e.ts` chạy bằng Playwright. Điều kiện: API dev trên `http://localhost:5080` (Development, CSDL dev đã seed) và web dev server trên `http://localhost:4200`. Cấu hình `web/playwright.config.ts` tự khởi động `npm start` nếu cổng 4200 chưa mở.
+Bộ `web/e2e/*.e2e.ts` chạy bằng Playwright và **tự quản CSDL**: mỗi lần `npm run e2e` tạo CSDL tên duy nhất `UpmE2E_<yyyyMMddHHmmss>_<pid>` trên SQL Server dev, khởi động API (Development, migration + `Seed:Demo`) trên CSDL đó cùng web dev server, rồi **xóa CSDL khi Playwright kết thúc – kể cả khi test lỗi hoặc Ctrl+C**. Lần chạy sau dọn CSDL E2E bỏ sót (tiến trình bị giết cứng) cũ hơn 6 giờ. Chỉ xóa tên đúng mẫu `UpmE2E_…`; không đụng CSDL khác. Điều kiện: Docker với container `upm-sqlserver` (đổi bằng `UPM_E2E_SQL_CONTAINER`, `UPM_E2E_SQL_SERVER`, `UPM_E2E_SQL_PASSWORD`), cổng 5080 trống (API của lần chạy, không dùng lại API đang chạy). Giữ CSDL để điều tra: `UPM_E2E_GIU_CSDL=1`.
 
 ```
 cd web
@@ -133,7 +133,7 @@ npx playwright install chromium     # lần đầu; hoặc đặt PW_CHROMIUM_PA
 npm run e2e
 ```
 
-Tài khoản dùng mật khẩu dev (`UPM_E2E_MAT_KHAU`, mặc định là mật khẩu seed). Kết quả lần chạy cuối: 4/4 đạt (PĐT, sinh viên, thư viện, phân quyền 403). Trọn luồng một đợt và luồng làm lại chưa có bộ kiểm; xem `docs/PROGRESS.md`.
+Tài khoản dùng mật khẩu dev (`UPM_E2E_MAT_KHAU`, mặc định là mật khẩu seed). Bộ hiện có 18 test (luồng demo, làm lại, quyết định, Giáo vụ xếp lịch, Lãnh đạo Khoa đề xuất Hội đồng); kết quả lần chạy gần nhất trong `docs/BAO-CAO-SANG.md`. Trọn luồng một đợt từ đầu bằng giao diện chưa có bộ kiểm; xem `docs/PROGRESS.md`.
 
 ## 10. Đo hiệu năng (Phần 15.3)
 
