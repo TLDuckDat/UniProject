@@ -1,4 +1,4 @@
-# Báo cáo sáng – phiên tự động không giám sát (cập nhật 18/11/2026)
+# Báo cáo sáng – phiên tự động không giám sát (cập nhật 22/11/2026)
 
 Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng mục và quyết định: `docs/PROGRESS.md` («KẾ HOẠCH CHẠY TỰ ĐỘNG – PHIÊN 2», «Quyết định thiết kế», «Vấn đề mở», «Nợ kỹ thuật»). Hướng dẫn theo vai trò: `docs/HUONG-DAN-SU-DUNG.md`. Bộ dữ liệu demo và kịch bản: `docs/DEMO.md`.
 
@@ -9,8 +9,9 @@ Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng m�
 | 1. Hiệu năng xét giao (lô 500) | **Xong, ĐẠT** | `7d8d3f2`, `ca55a91` | 5.012 hồ sơ: **35,3 s** (mục tiêu < 120 s) |
 | 1. Hiệu năng xét bảo vệ | **Quyết định: chấp nhận hiện trạng** | `881975a` | Mục tiêu harness đổi thành 360 s (lý do trong PROGRESS). Số đo **292,3 s** (5.008 hồ sơ). Hướng tối ưu để dành, KHÔNG cài đặt |
 | 2. Bộ dữ liệu demo (`Seed:Demo`) | **Xong** | `b6c384f` | 1 đợt mỗi cơ sở (HN, HCM), 40 SV, đi qua service/workflow, idempotent. `docs/DEMO.md` |
-| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5` | 11/11 đạt trên CSDL demo mới. Bản cuối có giao diện (SV nộp, GVHD xác nhận). **Chưa có**: trọn luồng từ đầu bằng giao diện; luồng làm lại |
-| 3. Luồng làm lại | **Chưa làm** | | API có; chưa có giao diện, không có test |
+| 2. Kiểm bộ demo trên CSDL mới (22/11) | **Xong, có lệch** | (commit tài liệu) | 61/61 tài khoản đăng nhập được. Điểm kịch bản đạt, trừ Giáo vụ (không vào được xếp lịch từ giao diện) và 65HN107/108 chưa chuyển HOAN_BAO_VE. `docs/DEMO.md` đã sửa theo thực tế, phần lệch ghi rõ |
+| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5`, `ac0e610` | 14/14 đạt trên CSDL mới `UpmDemo5` (22/11). Có test cho bản cuối, làm lại, quyết định. **Chưa có**: trọn luồng một đợt từ đầu bằng giao diện (nợ, mục 6) |
+| 3. Luồng làm lại | **Xong (giao diện + E2E)** | `d4a3598`, `ac0e610` | SV đăng ký từ «Hồ sơ ĐATN của tôi» khi có đợt mở cùng cơ sở, hiện điều kiện G04 và lý do nếu không được. PĐT xem hồ sơ làm lại của đợt, có liên kết hồ sơ cũ. Test FE và E2E |
 | 4. Báo cáo này | **Xong** | (commit cuối) | |
 | 5. Giới hạn tải tệp (Khoa) | **Đã chốt** | (trước đó) | 100 MB quyển (gồm BanSuaSauBV), 20 MB tệp khác |
 | 5. npm audit | **Xong, có phần còn lại** | `9d5189c` | Runtime (`--omit=dev`): **0**. Dev: **37** (18 moderate, 19 high), không nâng major (mục 4.6) |
@@ -22,13 +23,16 @@ Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng m�
 
 Trước đó trong cùng chuỗi: `9d5189c` npm audit fix + ECharts 6.1.0, `5b7f553` E2E quyết định, `04d8a7d` báo cáo phiên 3.
 
-## 2. Test và cổng đã chạy (lần gần nhất, 18/11/2026)
+Phiên 22/11/2026 (làm lại và kiểm demo): `d4a3598` backend làm lại và client sinh từ OpenAPI; `ac0e610` giao diện làm lại và E2E; `843090d` sửa tab Quyển không tải lại khi đổi đợt (lỗi E2E phát hiện); commit tài liệu (DEMO, PROGRESS, báo cáo này).
+
+## 2. Test và cổng đã chạy (lần gần nhất, 22/11/2026)
 
 - `dotnet build Upm.sln`: exit 0.
-- `dotnet test Upm.sln`: exit 0. **Domain 437/437**, **Integration 268/268** (khoảng 9 phút).
-- Web: `npm run lint` exit 0; `npm test` **38 file / 162 test** đạt; `npm run build` exit 0; `prettier --check` đạt cho file mới.
-- E2E trình duyệt: `npm run e2e` **11/11** đạt trên CSDL demo mới `UpmE2EV` (API `Seed:Demo=true`): 4 luồng theo vai trò, 5 luồng demo (bản cuối đến HOAN_TAT, khóa nút tiếp nhận, GVĐD đọc duyệt, PĐT chỉ đọc, SV xem hồ sơ), 2 quyết định.
-- `scripts\check-licenses.cmd`: exit 0 (lần chạy gần nhất sau đổi gói; các commit sau không đổi gói).
+- `dotnet test Upm.sln --no-build`: exit 0. **Domain 437/437**, **Integration 271/271** (khoảng 8 phút; Docker Desktop chạy cho Testcontainers).
+- Web: `npm run lint` exit 0; `npm test` exit 0, **40 file / 166 test** đạt; `npm run build` exit 0.
+- E2E trình duyệt: `npm run e2e` exit 0, **14/14** đạt trên CSDL demo mới `UpmDemo5` (API `Seed:Demo=true`), chạy sau khi sửa tab Quyển. Gồm luồng bản cuối, GVĐD, PĐT chỉ đọc, SV xem hồ sơ, làm lại (đăng ký, PĐT xem), quyết định.
+- Kiểm demo một lần (không thuộc bộ E2E, script ngoài repo): CSDL mới `UpmDemo6`, API `Seed:Demo=true`, web dev server. Đăng nhập **61/61** tài khoản; 7 điểm theo vai trò đạt; 1 lỗi (Giáo vụ → `/403`, mục 4.2).
+- `scripts\check-licenses.cmd`: không chạy lại trong phiên này (không đổi gói; lần gần nhất là phiên trước).
 - Cấu hình máy đo: Windows 10 Pro 10.0.19045, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop (container `upm-sqlserver`), .NET 10 Release.
 
 ## 3. Số đo hiệu năng (15.3), 5.000 SV
@@ -46,8 +50,8 @@ Lịch sử xét giao: 339 s khi xét từng hồ sơ → 35,3 s khi xét theo l
 
 ## 4. Vấn đề mở (cần bạn xem)
 
-1. **CSDL dev `Upm` không dùng được cho bộ demo.** Đã seed trước đây bằng danh sách tài khoản cũ (thiếu gv002, tbm.duong.hn, sv.65hn004/005) và một lần thử `Seed:Demo` để lại đợt demo dở dang. Cần tạo lại CSDL dev (`docker compose down -v`, `docker compose up -d`). **Quyết định của bạn** vì xóa dữ liệu. E2E đã chạy trên CSDL mới `UpmE2EV` (tạo mới, không xóa CSDL nào).
-2. **Luồng làm lại chưa có giao diện** (đăng ký làm lại từ PHAI_LAM_LAI, `POST …/dang-ky-lam-lai`). Chưa có E2E cho luồng này. Cần quyết định: làm màn hình này hay chấp nhận không demo.
+1. **CSDL dev `Upm` chưa được tạo lại, khác với lời báo.** Bạn đã báo reset bằng `docker compose down -v` và `up -d`. Kiểm ngày 22/11: CSDL `Upm` vẫn có đợt cũ `DEMO-HK1-26-27-HN` và đợt `SMOKE-606d1856`; container `upm-sqlserver` tạo ngày 08/11 vẫn còn dữ liệu cũ. Không xóa CSDL nào trong phiên này. Cần bạn xác nhận chạy reset đúng thư mục compose, hoặc cho phép xóa. Mọi kiểm thử dùng CSDL mới (`UpmE2EV`, `UpmDemo2`–`UpmDemo6`).
+2. **Giáo vụ không vào được xếp lịch bảo vệ từ giao diện.** `giaovu.ct.hn` có quyền `LichBaoVeXep`, nhưng module Đợt ĐATN (`app.routes.ts`) chỉ cho `DotQuanLy` hoặc `XetDieuKienChay`, nên bị chuyển tới `/403` ở cả `/dot-datn` và `/dot-datn/{id}/xep-lich`. API xếp lịch vẫn cho quyền này. Cần quyết định phân quyền (`docs/PHAN-QUYEN.md`) hoặc mở lối vào cho Giáo vụ. `docs/DEMO.md` đã ghi lệch.
 3. **E2E từ đầu bằng giao diện chưa có**: mở đợt → xét giao → đề tài → phân công → QĐ → mốc và quyển → bảo vệ → chốt. Các bước này được kiểm qua service trong `DemoDataSeederTests` (SQL Server thật), chưa có test trình duyệt đi từ đầu.
 4. **Xét bảo vệ 292 s** (mục tiêu mới 360 s). Hướng tối ưu để dành: `DATNWorkflow.Transition` nhận ngữ cảnh bằng chứng nạp sẵn theo lô. Chỉ mở lại khi quy mô hoặc mục tiêu thay đổi.
 5. **Hai `UpmApiFactory` trong cùng tiến trình test làm lẫn job Hangfire.** Test demo đã chuyển vào fixture dùng chung. Nguyên nhân gốc chưa xác định sâu; kiểm tra lại nếu thêm fixture thứ hai.
@@ -56,6 +60,7 @@ Lịch sử xét giao: 339 s khi xét từng hồ sơ → 35,3 s khi xét theo l
 8. **IIS chưa kiểm trên máy thật** (413 khi vượt Content-Length, 404.13, `IISServerOptions`).
 9. **Bộ tích hợp chưa chạy trong container Linux** (cần Docker socket và cấu hình Testcontainers).
 10. **npm audit (dev, 37 cảnh báo)**: `@angular/cli` 16 và `angular-eslint` 18 là gợi ý fix major; `vitest`, `vite`, `fdir`, `@angular/build` chưa có bản vá trong dải. `typescript-eslint`: kết quả audit mâu thuẫn giữa 8.59.2 và 8.73.0, giữ 8.59.2. Chi tiết mục 4.6.
+11. **65HN107 và 65HN108 không chuyển HOAN_BAO_VE trên CSDL mới (22/11).** Cả hai ở DA_NOP_QUYEN (mỗi cơ sở) dù GVHD, GVĐD và dữ liệu xét đều đủ. Lô xét bảo vệ bỏ qua hai hồ sơ; `DemoDataSeeder` không hiện lỗi của lô nên chưa biết lý do. Kiểm tích hợp vẫn kỳ vọng HOAN_BAO_VE và đang pass. Ghi trong `docs/DEMO.md` («Lệch đã biết») và PROGRESS «Nợ kỹ thuật».
 
 ### 4.6 npm audit: danh sách còn lại (dev-only)
 
@@ -91,10 +96,11 @@ Việc tiếp theo cho nhóm này: nâng Node.js lên ≥ 22.22.3 rồi nâng An
 ## 6. Nợ chưa làm (chi tiết trong PROGRESS «Nợ kỹ thuật»)
 
 - 13.4: chuyển đơn cũ; đính kèm và nhắc hạn đơn; job tự quay lại khi hết hạn tạm dừng.
-- 13.5/13.8: luồng làm lại (đăng ký làm lại) chưa có giao diện.
+- Giáo vụ: lối vào xếp lịch bảo vệ từ giao diện (chờ quyết định phân quyền, mục 4.2).
+- Demo: 65HN107/108 không chuyển HOAN_BAO_VE (mục 4.11).
 - 13.6: nhiều tệp đính kèm; nhắc hạn liêm chính.
 - 14.2: dashboard Lãnh đạo Khoa, Trưởng BM.
-- 15.1: E2E từ đầu bằng giao diện; luồng làm lại.
+- 15.1: E2E trọn luồng một đợt từ đầu bằng giao diện (đã ghi nợ, để sau).
 - 15.4: IIS thật; bộ tích hợp trong Linux; giá trị mặc định giới hạn tải tệp ở bốn chỗ (`TepOptions`, `appsettings.json`, script nginx, compose) phải đổi tay đồng bộ; sao lưu và khôi phục; HTTPS.
 - Nhật ký hệ thống (AuditLog) chưa có màn hình xem.
 
@@ -107,7 +113,9 @@ Những gì còn thiếu để chạy thật ở trường:
 - [x] BA xác nhận nút «Đẩy xét» không đổi trạng thái.
 - [x] Chấp nhận hiện trạng xét bảo vệ (292 s), mục tiêu harness 360 s.
 - [ ] Tạo lại CSDL dev để dùng được bộ demo (mục 4.1). Quyết định xóa dữ liệu dev.
-- [ ] Làm màn hình đăng ký làm lại (luồng làm lại) hoặc chấp nhận không demo (mục 4.2).
+- [x] Màn hình đăng ký làm lại và hồ sơ làm lại của PĐT (xong 22/11).
+- [ ] Quyết định phân quyền lối vào xếp lịch bảo vệ cho Giáo vụ (mục 4.2).
+- [ ] Tìm nguyên nhân 65HN107/108 không chuyển HOAN_BAO_VE trên CSDL mới (mục 4.11).
 - [ ] BA cấu hình bước duyệt cho các đơn cũ (đổi GVHD, đổi đề tài, hoãn, vắng, khiếu nại, phúc khảo) và màn hình duyệt đơn tiến độ của bộ môn.
 - [ ] Xác nhận quy trình tạo quyết định ở trạng thái đã ban hành (mục 5).
 - [ ] Quy chế UTC-2026: G05 hạ hạng và RuleSet K67+.
@@ -128,9 +136,10 @@ Những gì còn thiếu để chạy thật ở trường:
 - [ ] Kiểm cấu hình RuleSet cho các khóa (K64–K65 UTC-2021; K66 tạm UTC-2021; K67+ UTC-2026 chờ quy chế).
 
 **Kiểm thử trước demo**
-- [ ] Chạy `npm run e2e` trên CSDL demo mới (API `ConnectionStrings__Upm` trỏ CSDL mới, `Seed__Demo=true`); chạy `dotnet test` trên máy demo; chạy `dotnet test tests/Upm.Perf.Tests -c Release` để có số đo trên phần cứng đó.
+- [x] Chạy `npm run e2e` trên CSDL demo mới: 14/14 (22/11, `UpmDemo5`).
+- [ ] Chạy `dotnet test` trên máy demo; chạy `dotnet test tests/Upm.Perf.Tests -c Release` để có số đo trên phần cứng đó.
 - [ ] Thử tay luồng một đợt từ đầu bằng giao diện (mở đợt → xét giao → đề tài → phân công → quyết định → quyển → đọc duyệt → bảo vệ → chốt → bản cuối) với dữ liệu thật. E2E chưa có luồng này.
-- [ ] Thử luồng làm lại (PHAI_LAM_LAI → đăng ký làm lại) khi có giao diện.
+- [x] Luồng làm lại: có giao diện và E2E (22/11). Vẫn nên thử tay một lần trên máy demo.
 - [ ] Thử tải tệp sát giới hạn (100 MB và 20 MB) qua nginx và qua IIS.
 - [ ] Chạy bộ tích hợp trong container Linux nếu triển khai bằng Linux.
 
@@ -140,7 +149,7 @@ Những gì còn thiếu để chạy thật ở trường:
 ## 8. Việc cần làm khi thức dậy
 
 1. Quyết định tái tạo CSDL dev (mục 4.1) nếu muốn dùng bộ demo trên máy phát triển.
-2. Chọn: làm giao diện luồng làm lại, hay chấp nhận không demo (mục 4.2).
+2. Quyết định phân quyền cho Giáo vụ xếp lịch (mục 4.2), và hướng xử lý 65HN107/108 (mục 4.11).
 3. Chọn hướng xét bảo vệ: giữ 292 s (đã chấp nhận) hay mở lại tối ưu khi cần (mục 4.4).
 4. Xem các commit `881975a` … commit tài liệu cuối phiên trước khi push. Không push trong phiên này.
 5. Chạy thử trên trình duyệt: `/quyen` (bản cuối: SV nộp, GVHD xác nhận), `/thu-vien`, `/quan-ly-pdt/quyet-dinh`, `/quan-ly-pdt/liem-chinh`, và kịch bản trong `docs/DEMO.md`.
