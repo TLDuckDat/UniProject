@@ -51,3 +51,6 @@ appsettings.*.local.json
 # ---------- Lưu file đính kèm (IFileStorage local) ----------
 storage/
 uploads/
+
+# Bản sao lưu CSDL + tệp (scripts/sao-luu.sh) – chứa dữ liệu cá nhân, không commit
+backup/

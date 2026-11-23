@@ -24,9 +24,11 @@ Nguyên tắc: giá trị KHÔNG bí mật nằm trong `src/Upm.Api/appsettings.
 | `Jwt__SigningKey` | **Có** (bí mật) | chuỗi ngẫu nhiên ≥ 32 byte, ví dụ `openssl rand -base64 48` | API dừng ngay khi khởi động: `OptionsValidationException: Jwt:SigningKey phải dài tối thiểu 32 byte.` Compose báo «Đặt khóa ký JWT (>= 32 byte)». Không dùng khóa mẫu của dev. |
 | `MSSQL_SA_PASSWORD` | Có nếu dùng SQL Server trong compose | mật khẩu mạnh (≥ 8 ký tự, đủ loại) | Compose dừng: «Đặt MSSQL_SA_PASSWORD trong .env.prod». Production nên dùng SQL Server có sẵn của trường và tài khoản riêng, không `sa`. |
 | `Files__Root` | **Có** (compose mẫu đặt sẵn `/data/tep` + volume `upm-tep-prod`) | `/data/tep` (Linux) · `D:\UPM\tep` (Windows/IIS) | Thiếu: mặc định `App_Data/tep` cạnh `Upm.Api.dll` – trong image Docker thư mục `/app` thuộc root nên **tải tệp lỗi** (không ghi được), và nếu ghi được thì **mất khi build lại container**. Thư mục phải nằm trên volume/ổ đĩa được sao lưu (mục 4). |
-| `Smtp__Host` | **Có** để gửi email nhắc việc | `smtp.utc.edu.vn` | API vẫn chạy; mỗi thư vào hàng đợi `EmailCho` với `LoiCuoi` = «Chưa cấu hình Smtp:Host (biến môi trường Smtp__Host): không gửi được email.», log cảnh báo «Lỗi gửi email nhắc việc …», job gửi lại theo lịch. Không còn mặc định Mailpit `localhost:1025`. |
-| `Smtp__Port` | Không (mặc định 25) | `25` / `587` | Sai cổng: lỗi kết nối ghi vào `EmailCho.LoiCuoi`. Kết nối hiện không dùng TLS (`SecureSocketOptions.None`) – nếu máy chủ của trường bắt buộc TLS/đăng nhập, cần bổ sung (ghi nợ kỹ thuật). |
-| `Smtp__From` | Không (mặc định `upm@utc.edu.vn`) | `upm@utc.edu.vn` | Địa chỉ sai định dạng: lỗi khi tạo thư, ghi vào `EmailCho.LoiCuoi`. |
+| `Smtp__Host` | **Có** (production) | `smtp.utc.edu.vn` | API **dừng ngay khi khởi động**: `OptionsValidationException: Chưa cấu hình Smtp:Host (biến môi trường Smtp__Host): production cần máy chủ SMTP của trường.` Compose báo «Đặt Smtp__Host …». Không có mặc định Mailpit (`localhost:1025` chỉ ở appsettings.Development.json). |
+| `Smtp__Port` | Không (mặc định **587**) | `587` (StartTls) · `465` (SslOnConnect) | Ngoài 1–65535: API dừng khi khởi động («Smtp:Port phải trong khoảng 1–65535»). Đúng khoảng nhưng sai cổng: lỗi kết nối ghi vào `EmailCho.LoiCuoi`, job gửi lại theo lịch. |
+| `Smtp__BaoMat` | Không (mặc định **`StartTls`**) | `StartTls` · `SslOnConnect` · `None` | Giá trị khác ba giá trị trên: API dừng khi khởi động. `None` chỉ dùng khi máy chủ nội bộ không hỗ trợ TLS và **không đăng nhập**: có `Smtp__User` mà `None` → API dừng («Không gửi mật khẩu SMTP qua kết nối không mã hóa…»). Máy chủ không hỗ trợ chế độ đã chọn hoặc chứng chỉ không hợp lệ: lỗi ghi vào `EmailCho.LoiCuoi`. |
+| `Smtp__User`, `Smtp__Password` | Nếu máy chủ yêu cầu đăng nhập (bí mật) | tài khoản SMTP của trường | **Chỉ đặt bằng biến môi trường**: nếu có trong tệp `appsettings*.json` → API dừng khi khởi động («Smtp:Password chỉ được đặt bằng biến môi trường Smtp__Password…», ở mọi môi trường). Chỉ đặt một trong hai → API dừng («Smtp__User và Smtp__Password phải đặt cùng nhau…»). Sai mật khẩu: lỗi xác thực ghi vào `EmailCho.LoiCuoi`. |
+| `Smtp__From` | Không (mặc định `upm@utc.edu.vn`) | `upm@utc.edu.vn` | Không phải địa chỉ email hợp lệ: API dừng khi khởi động («Smtp:From không phải địa chỉ email hợp lệ…»). |
 | `PUBLIC_ORIGIN` → `Cors__AllowedOrigins__0` | Có | `https://datn.utc.edu.vn` | Mặc định compose `http://localhost`. Web và API phục vụ cùng origin qua nginx nên CORS ít khi dùng; origin sai chỉ ảnh hưởng gọi API từ origin khác (trình duyệt chặn CORS). |
 | `WEB_PORT` | Không (mặc định 80) | `80` | — |
 | `Files__GioiHanToiDaMB` | Không (mặc định 100) | `100` | Ngoài khoảng 1–1024: API dừng khi khởi động với `Files:GioiHanToiDaMB phải trong khoảng 1–1024 MB …` (mục 8). Cùng biến cho nginx (`web`). |
@@ -53,6 +55,8 @@ Nguyên tắc: giá trị KHÔNG bí mật nằm trong `src/Upm.Api/appsettings.
 
 ### 2.4 Mẫu `.env.prod`
 
+Tệp mẫu đầy đủ có chú thích: `.env.prod.example` ở gốc repo (copy thành `.env.prod`, không commit).
+
 ```
 MSSQL_SA_PASSWORD=<mật khẩu mạnh>
 ConnectionStrings__Upm=Server=sqlserver,1433;Database=Upm;User Id=sa;Password=<mật khẩu>;TrustServerCertificate=True
@@ -62,7 +66,10 @@ WEB_PORT=80
 Files__Root=/data/tep
 Files__GioiHanToiDaMB=100
 Smtp__Host=<máy chủ SMTP của trường>
-Smtp__Port=25
+Smtp__Port=587
+Smtp__BaoMat=StartTls
+Smtp__User=<tài khoản SMTP, nếu máy chủ yêu cầu>
+Smtp__Password=<mật khẩu SMTP>
 Smtp__From=upm@utc.edu.vn
 ForwardedHeaders__KnownNetworks__0=<CIDR mạng docker của nginx>
 ```
@@ -77,11 +84,47 @@ dotnet ef migrations script --idempotent -p src/Upm.Infrastructure -s src/Upm.Ap
 
 Xem `migrate.sql`, sao lưu CSDL, rồi áp dụng bằng `sqlcmd` hoặc SSMS. Không chạy `database update` trực tiếp trên CSDL thật.
 
-## 4. Sao lưu CSDL
+## 4. Sao lưu – khôi phục (CSDL + tệp tải lên)
 
-- Sao lưu đầy đủ hằng đêm: `BACKUP DATABASE [Upm] TO DISK = N'/var/opt/mssql/backup/Upm-full.bak' WITH COMPRESSION, INIT;`
-- Sao lưu nhật ký giao dịch mỗi 15 phút (chế độ phục hồi FULL).
-- Thử khôi phục định kỳ trên máy khác. Tệp đính kèm (`IFileStorage`, mặc định ổ đĩa) cần sao lưu cùng thư mục lưu trữ.
+Một bản sao lưu UPM gồm **hai phần phải đi cùng nhau**: CSDL `Upm` và thư mục tệp tải lên (`Files__Root`, volume `upm-tep-prod`). CSDL lưu đường dẫn/băm của tệp (`TepDinhKem`, `PhienBanQuyen`), nên khôi phục CSDL mà thiếu tệp (hoặc ngược lại) sẽ hỏng liên kết.
+
+### 4.1 Script
+
+| Script | Việc làm |
+|---|---|
+| `scripts/sao-luu.sh` | `BACKUP DATABASE … WITH COPY_ONLY, CHECKSUM, COMPRESSION` (COPY_ONLY: không làm gãy chuỗi sao lưu nhật ký định kỳ), `RESTORE VERIFYONLY`, nén thư mục tệp thành `tep.tar.gz`, ghi `manifest.txt` (thời điểm, CSDL, số tệp, SHA-256). Ra thư mục `<THU_MUC_RA>/<CSDL>_<yyyyMMdd-HHmmss>/`. |
+| `scripts/khoi-phuc.sh <thư mục bản sao lưu>` | Kiểm SHA-256 theo manifest → khôi phục CSDL vào `CSDL_DICH` (tự đổi tên tệp vật lý theo tên đích) → giải nén tệp vào `TEP_VOLUME_DICH` hoặc `TEP_DIR_DICH`. **Từ chối** ghi đè CSDL đã có hoặc volume/thư mục đã có tệp nếu không đặt `GHI_DE=1` (thoát 3). |
+| `scripts/kiem-khoi-phuc.sh` | Diễn tập: sao lưu CSDL nguồn + tệp → khôi phục sang CSDL tạm `UpmKhoiPhuc_<thời điểm>` + thư mục tạm → so số bản ghi 24 bảng chính và số tệp → **xóa bản tạm** (kể cả khi lỗi). Không đụng dữ liệu nguồn. Thoát 0 + `DIEN_TAP_OK` khi khớp. |
+
+Biến môi trường dùng chung: `SQL_CONTAINER` (mặc định `upm-sqlserver`; compose prod: tên container của service `sqlserver`, xem `docker compose -f docker-compose.prod.yml ps`), `MSSQL_SA_PASSWORD` (bắt buộc), `CSDL` (mặc định `Upm`), `TEP_VOLUME` (production: `<project>_upm-tep-prod`, xem `docker volume ls`) hoặc `TEP_DIR` (thư mục trên máy), `THU_MUC_RA` (mặc định `./backup`), `NEN=0` nếu SQL Server Express (không hỗ trợ COMPRESSION). Chạy được trên Linux và Git Bash (Windows). SQL Server không chạy bằng Docker (máy chủ SQL của trường): dùng cùng lệnh T-SQL trong script qua `sqlcmd`/SSMS và sao chép thư mục tệp bằng công cụ của máy chủ.
+
+Ví dụ production:
+
+```
+MSSQL_SA_PASSWORD=… SQL_CONTAINER=upm-sqlserver-1 TEP_VOLUME=upm_upm-tep-prod THU_MUC_RA=/srv/upm-backup scripts/sao-luu.sh
+```
+
+### 4.2 Tần suất và nơi lưu (đề xuất)
+
+| Việc | Tần suất | Ghi chú |
+|---|---|---|
+| `scripts/sao-luu.sh` (CSDL + tệp) | **Hằng đêm** (cron 01:30, ngoài giờ dùng) | Giữ 14 bản hằng ngày + 8 bản hằng tuần (Chủ nhật) + bản cuối mỗi đợt ĐATN (sau khi chốt điểm và sau khi Thư viện tiếp nhận bản cuối) giữ lâu dài. |
+| Sao lưu nhật ký giao dịch | Mỗi 15 phút (chế độ phục hồi FULL) | Do DBA/SQL Agent của trường; script dùng COPY_ONLY nên không ảnh hưởng chuỗi nhật ký. |
+| `scripts/kiem-khoi-phuc.sh` (diễn tập) | **Hằng tháng** và trước mỗi lần nâng cấp/migration | Lưu kết quả (bảng so sánh) vào sổ vận hành. |
+
+Nơi lưu: **ít nhất hai nơi, có một nơi ngoài máy chủ chạy UPM** (ổ mạng/NAS của trường hoặc lưu trữ đối tượng). Thư mục sao lưu chứa dữ liệu cá nhân của SV (điểm, quyển) – giới hạn quyền đọc, mã hóa khi lưu ngoài máy chủ. Không lưu bản sao lưu trong volume Docker của chính hệ thống.
+
+### 4.3 Khôi phục khi sự cố
+
+1. Dừng API (`docker compose -f docker-compose.prod.yml stop api`) để không ghi thêm.
+2. Chọn bản sao lưu (thư mục `Upm_<thời điểm>`), kiểm `manifest.txt`.
+3. **Khuyên dùng**: khôi phục sang tên MỚI rồi chuyển chuỗi kết nối, giữ nguyên CSDL cũ để đối chiếu:
+   `CSDL_DICH=Upm_KhoiPhuc TEP_VOLUME_DICH=<volume tệp mới, rỗng> scripts/khoi-phuc.sh /srv/upm-backup/Upm_<thời điểm>`
+   rồi đặt `ConnectionStrings__Upm` trỏ `Upm_KhoiPhuc`, gắn volume tệp mới cho `api`.
+   Ghi đè tại chỗ chỉ khi chắc chắn: thêm `GHI_DE=1` và `CSDL_DICH=Upm`, `TEP_VOLUME_DICH=<project>_upm-tep-prod`.
+4. Nếu bản sao lưu cũ hơn phiên bản code: chạy migration (mục 3) trên CSDL đã khôi phục trước khi bật API.
+5. Bật API, kiểm `/health`, đăng nhập PĐT và mở một hồ sơ có quyển (tải tệp được).
+6. Dữ liệu phát sinh sau thời điểm sao lưu bị mất (trừ khi khôi phục thêm nhật ký giao dịch): thông báo người dùng nhập lại; ghi `AuditLog`/sổ vận hành.
 
 ## 5. Triển khai
 
@@ -108,7 +151,8 @@ Windows Server (IIS hoặc Docker Desktop): dùng cùng Dockerfile; hoặc publi
   - Test tích hợp `P26_*` (9 test): dẫn xuất từ một tham số, giới hạn theo loại trả đúng mã, 413 khi vượt truyền tải, đường không có Content-Length, `GET api/v1/tep/gioi-han`.
   - Chưa kiểm trên IIS thật (cần máy Windows Server có IIS và module ASP.NET Core); xem "Vấn đề mở" trong `docs/PROGRESS.md`.
 - Cấu hình bắt buộc (23/11/2026): API Production thiếu `ConnectionStrings__Upm` → dừng với «The ConnectionString property has not been initialized.»; thiếu `Jwt__SigningKey` → dừng với «Jwt:SigningKey phải dài tối thiểu 32 byte.» (chạy thật `dotnet run`, `ASPNETCORE_ENVIRONMENT=Production`). Image API (`docker build -f Dockerfile.api`): chạy với volume mới gắn `/data/tep`, người dùng `app` (uid 1654) ghi được `/data/tep` và `/app/logs`, KHÔNG ghi được `/app/App_Data` (đường mặc định cũ) – lý do `Files__Root` là bắt buộc.
-- Chưa kiểm chứng: chạy đầy đủ stack `docker-compose.prod.yml` trên máy sạch, khôi phục sao lưu, triển khai IIS, HTTPS.
+- Sao lưu – khôi phục (v1.0.1, 23/11/2026): `scripts/kiem-khoi-phuc.sh` trên CSDL dev `Upm` + thư mục tệp dev (1690 tệp): khôi phục sang `UpmKhoiPhuc_<thời điểm>`, 24 bảng chính khớp số bản ghi (vd. SVTrongDot 40, TepDinhKem 120, AuditLog 2522), 1690/1690 tệp; bản tạm đã xóa. Đường volume Docker (`TEP_VOLUME` → `TEP_VOLUME_DICH`, 38 tệp) khớp. Khôi phục đè `Upm` không có `GHI_DE=1`: từ chối, thoát 3, `Upm` không đổi.
+- Chưa kiểm chứng: chạy đầy đủ stack `docker-compose.prod.yml` trên máy sạch, triển khai IIS, HTTPS, TLS với máy chủ SMTP thật của trường.
 
 ## 7. Lưu ý vận hành
 
