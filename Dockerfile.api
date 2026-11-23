@@ -12,5 +12,8 @@ COPY --from=build /app/publish .
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
+# Thư mục ghi được cho người dùng app (không phải root): tệp tải lên (Files__Root, gắn volume) và log tệp của Serilog.
+# /app thuộc root nên App_Data/tep và logs mặc định trong /app KHÔNG ghi được.
+RUN mkdir -p /data/tep /app/logs && chown app:app /data/tep /app/logs
 USER app
 ENTRYPOINT ["dotnet", "Upm.Api.dll"]

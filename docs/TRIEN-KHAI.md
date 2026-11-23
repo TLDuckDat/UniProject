@@ -12,9 +12,46 @@ Tài liệu này mô tả cách đóng gói và triển khai (Phần 15.4). Tr�
 
 Phải phục vụ web và API **cùng một origin** (qua nginx): cookie làm mới phiên có `SameSite=Strict`, `Path=/api/v1/auth`.
 
-## 2. Biến môi trường (không commit)
+## 2. Cấu hình bắt buộc khi triển khai
 
-Tạo `.env.prod` cạnh `docker-compose.prod.yml`:
+Nguyên tắc: giá trị KHÔNG bí mật nằm trong `src/Upm.Api/appsettings.json` (có thể để trống có chủ đích); bí mật và giá trị riêng của trường đặt bằng **biến môi trường** (`.env.prod` cạnh `docker-compose.prod.yml`, không commit). Tên biến dùng `__` thay `:` (ví dụ `Smtp__Host` ↔ `Smtp:Host`). Không có giá trị mặc định ngầm trong code cho production (dev dùng `appsettings.Development.json`). `tests/Upm.Api.ConfigTests` khởi động API bằng appsettings.json thật để bắt thiếu cấu hình.
+
+### 2.1 Biến môi trường
+
+| Biến | Bắt buộc | Giá trị mẫu | Nếu thiếu / sai, hệ thống báo gì |
+|---|---|---|---|
+| `ConnectionStrings__Upm` | **Có** | `Server=sqlserver,1433;Database=Upm;User Id=upm_app;Password=<mật khẩu>;TrustServerCertificate=True` | API dừng ngay khi khởi động: `InvalidOperationException: The ConnectionString property has not been initialized.` (appsettings.json để trống). Sai máy chủ: Hangfire ghi `SqlException … server was not found` và thử lại; API không phục vụ được. Compose báo «Đặt chuỗi kết nối trong .env.prod» nếu biến trống. |
+| `Jwt__SigningKey` | **Có** (bí mật) | chuỗi ngẫu nhiên ≥ 32 byte, ví dụ `openssl rand -base64 48` | API dừng ngay khi khởi động: `OptionsValidationException: Jwt:SigningKey phải dài tối thiểu 32 byte.` Compose báo «Đặt khóa ký JWT (>= 32 byte)». Không dùng khóa mẫu của dev. |
+| `MSSQL_SA_PASSWORD` | Có nếu dùng SQL Server trong compose | mật khẩu mạnh (≥ 8 ký tự, đủ loại) | Compose dừng: «Đặt MSSQL_SA_PASSWORD trong .env.prod». Production nên dùng SQL Server có sẵn của trường và tài khoản riêng, không `sa`. |
+| `Files__Root` | **Có** (compose mẫu đặt sẵn `/data/tep` + volume `upm-tep-prod`) | `/data/tep` (Linux) · `D:\UPM\tep` (Windows/IIS) | Thiếu: mặc định `App_Data/tep` cạnh `Upm.Api.dll` – trong image Docker thư mục `/app` thuộc root nên **tải tệp lỗi** (không ghi được), và nếu ghi được thì **mất khi build lại container**. Thư mục phải nằm trên volume/ổ đĩa được sao lưu (mục 4). |
+| `Smtp__Host` | **Có** để gửi email nhắc việc | `smtp.utc.edu.vn` | API vẫn chạy; mỗi thư vào hàng đợi `EmailCho` với `LoiCuoi` = «Chưa cấu hình Smtp:Host (biến môi trường Smtp__Host): không gửi được email.», log cảnh báo «Lỗi gửi email nhắc việc …», job gửi lại theo lịch. Không còn mặc định Mailpit `localhost:1025`. |
+| `Smtp__Port` | Không (mặc định 25) | `25` / `587` | Sai cổng: lỗi kết nối ghi vào `EmailCho.LoiCuoi`. Kết nối hiện không dùng TLS (`SecureSocketOptions.None`) – nếu máy chủ của trường bắt buộc TLS/đăng nhập, cần bổ sung (ghi nợ kỹ thuật). |
+| `Smtp__From` | Không (mặc định `upm@utc.edu.vn`) | `upm@utc.edu.vn` | Địa chỉ sai định dạng: lỗi khi tạo thư, ghi vào `EmailCho.LoiCuoi`. |
+| `PUBLIC_ORIGIN` → `Cors__AllowedOrigins__0` | Có | `https://datn.utc.edu.vn` | Mặc định compose `http://localhost`. Web và API phục vụ cùng origin qua nginx nên CORS ít khi dùng; origin sai chỉ ảnh hưởng gọi API từ origin khác (trình duyệt chặn CORS). |
+| `WEB_PORT` | Không (mặc định 80) | `80` | — |
+| `Files__GioiHanToiDaMB` | Không (mặc định 100) | `100` | Ngoài khoảng 1–1024: API dừng khi khởi động với `Files:GioiHanToiDaMB phải trong khoảng 1–1024 MB …` (mục 8). Cùng biến cho nginx (`web`). |
+| `Files__GioiHanQuyenMB`, `Files__GioiHanTaiLieuKhacMB` | Không (100 / 20) | `100`, `20` | Lớn hơn trần hoặc < 1: API dừng khi khởi động với thông báo nêu đúng khóa. |
+| `ForwardedHeaders__KnownProxies__0` / `ForwardedHeaders__KnownNetworks__0` | Nên đặt | IP/CIDR của nginx, ví dụ `172.18.0.0/16` | Không lỗi; nhưng API thấy IP của nginx thay IP người dùng → giới hạn đăng nhập theo IP (`XacThuc:SoLanDangNhapMoiPhut`, 300/phút) tính chung cho mọi người và log mất IP thật. |
+| `Clock__TimeZone` | Không (mặc định `Asia/Ho_Chi_Minh`) | `Asia/Ho_Chi_Minh` | Múi giờ không tồn tại: API dừng khi đăng ký job định kỳ (`TimeZoneNotFoundException`). |
+
+### 2.2 Giá trị phải GIỮ như appsettings.json ở production
+
+| Khóa | Giá trị production | Lý do |
+|---|---|---|
+| `Database:MigrateOnStartup` | `false` | Migration chạy bằng script có kiểm soát (mục 3). Hangfire mở CSDL ngay khi API khởi động nên **migrate trước rồi mới khởi động API**. |
+| `Database:SeedSampleData`, `Seed:Demo` | `false` | Dữ liệu mẫu và bộ demo chỉ cho Development (tài khoản và mật khẩu dev). |
+| `Quyen:DaoVanTuDong` | `false` | Bộ kiểm đạo văn tự động hiện là bản giả lập; đạo văn nhập tay theo `ThamSoDaoVan`. |
+| `Jwt:RefreshCookieSecure` | `true` | Cookie làm mới phiên chỉ gửi qua HTTPS – phải bật HTTPS (mục 7). |
+| `Swagger:Enabled`, `Hangfire:DashboardEnabled` | `false` | Bật tạm khi cần chẩn đoán; dashboard Hangfire chỉ cho Quản trị. |
+
+### 2.3 Dữ liệu bắt buộc trước khi dùng (không phải biến môi trường)
+
+| Dữ liệu | Ai nhập | Nếu thiếu |
+|---|---|---|
+| Lịch học kỳ (`LichHocKy`) của từng cơ sở – ít nhất học kỳ liền kề của đợt sắp mở | Phòng ĐT, trang «Lịch học kỳ» (`/lich-hoc-ky`) | Mở đợt bị chặn: `UPM_DOT_THIEU_LICH_HOC_KY` «Chưa có ngày kết thúc học kỳ liền kề … Phòng ĐT nhập ở «Lịch học kỳ» trước khi mở đợt.» Học kỳ hè có là «học kỳ liền kề» không: chờ BA (O10). |
+| Tài khoản Quản trị đầu tiên, danh mục cơ sở/khoa/bộ môn, RuleSet theo khóa | Quản trị | Không đăng nhập/không mở đợt được. Xem `docs/HUONG-DAN-SU-DUNG.md`. |
+
+### 2.4 Mẫu `.env.prod`
 
 ```
 MSSQL_SA_PASSWORD=<mật khẩu mạnh>
@@ -22,17 +59,13 @@ ConnectionStrings__Upm=Server=sqlserver,1433;Database=Upm;User Id=sa;Password=<m
 Jwt__SigningKey=<chuỗi ngẫu nhiên ≥ 32 byte>
 PUBLIC_ORIGIN=https://<tên-miền-trường>
 WEB_PORT=80
+Files__Root=/data/tep
 Files__GioiHanToiDaMB=100
 Smtp__Host=<máy chủ SMTP của trường>
 Smtp__Port=25
 Smtp__From=upm@utc.edu.vn
+ForwardedHeaders__KnownNetworks__0=<CIDR mạng docker của nginx>
 ```
-
-`Smtp__Host` không có mặc định ở production (appsettings.json để trống): thiếu thì email nhắc việc vào hàng đợi `EmailCho` với lỗi «Chưa cấu hình Smtp:Host», không gửi nhầm sang Mailpit (`localhost:1025` chỉ có ở appsettings.Development.json). `Quyen:DaoVanTuDong` = `false` ở production (bộ kiểm đạo văn tự động hiện là bản giả lập); dev bật `true`.
-
-`Files__GioiHanToiDaMB` là trần dung lượng mọi tệp tải lên (MB, mặc định 100); xem mục 8.
-
-`Jwt__SigningKey` bắt buộc ≥ 32 byte (kiểm khi khởi động). Không dùng khóa mẫu của môi trường dev.
 
 ## 3. Migration (không tự chạy ở Production)
 
@@ -74,6 +107,7 @@ Windows Server (IIS hoặc Docker Desktop): dùng cùng Dockerfile; hoặc publi
   - Script IIS chạy trên thư mục publish giả (web.config kiểu `dotnet publish`): `maxAllowedContentLength = 115343360` (khớp `TranByte(100)` của API); chạy lại hai lần không nhân đôi `security`/`httpErrors`.
   - Test tích hợp `P26_*` (9 test): dẫn xuất từ một tham số, giới hạn theo loại trả đúng mã, 413 khi vượt truyền tải, đường không có Content-Length, `GET api/v1/tep/gioi-han`.
   - Chưa kiểm trên IIS thật (cần máy Windows Server có IIS và module ASP.NET Core); xem "Vấn đề mở" trong `docs/PROGRESS.md`.
+- Cấu hình bắt buộc (23/11/2026): API Production thiếu `ConnectionStrings__Upm` → dừng với «The ConnectionString property has not been initialized.»; thiếu `Jwt__SigningKey` → dừng với «Jwt:SigningKey phải dài tối thiểu 32 byte.» (chạy thật `dotnet run`, `ASPNETCORE_ENVIRONMENT=Production`). Image API (`docker build -f Dockerfile.api`): chạy với volume mới gắn `/data/tep`, người dùng `app` (uid 1654) ghi được `/data/tep` và `/app/logs`, KHÔNG ghi được `/app/App_Data` (đường mặc định cũ) – lý do `Files__Root` là bắt buộc.
 - Chưa kiểm chứng: chạy đầy đủ stack `docker-compose.prod.yml` trên máy sạch, khôi phục sao lưu, triển khai IIS, HTTPS.
 
 ## 7. Lưu ý vận hành
