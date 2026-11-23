@@ -1,4 +1,36 @@
-# Báo cáo sáng – phiên tự động không giám sát (cập nhật 23/11/2026)
+# Báo cáo sáng – BẢN CHỐT v1.0.0 (23/11/2026)
+
+## 0. Bản chốt v1.0.0
+
+Git tag **`v1.0.0`** (annotated) trên commit tài liệu cuối của nhánh `main`, cục bộ, **chưa push**. Không thêm tính năng mới trong lượt chốt.
+
+**Cổng trên code cuối (23/11/2026, mọi lệnh exit 0):**
+
+| Cổng | Kết quả |
+|---|---|
+| `dotnet build Upm.sln` | exit 0 |
+| `dotnet test Upm.sln` | Domain **437/437**, ConfigTests **2/2** (API Production bằng appsettings.json thật), Integration **316/316** |
+| Web | `npm run lint` 0 · `npm run format:check` 0 · `npm test` **43 file / 181 test** · `npm run build` 0 |
+| E2E `npm run e2e` | **18/18**; CSDL tự tạo `UpmE2E_20261123184310_3888` và đã tự xóa (server chỉ còn `Upm`) |
+| Kiểm demo (script một lần, ngoài repo) trên `Upm` | **61/61** tài khoản đăng nhập, **80/80** kiểm đạt |
+| `scripts\check-licenses.cmd` | exit 0 (chỉ ngoại lệ đã duyệt) |
+
+**Lượt chốt (23/11) đã làm:** `3c3c987` CLAUDE.md theo hiện trạng (bảng gốc `LichHocKy`, quyền hẹp, lô không bỏ qua im lặng, ConfigTests) → `8a9f29e` E2E tự quản CSDL (tên duy nhất, xóa kể cả khi lỗi; đã xóa `UpmE2ETam`) → `1217f6c` TRIEN-KHAI mục 2 «Cấu hình bắt buộc khi triển khai» + sửa thư mục lưu tệp trong image Docker → `741019e` test danh sách đợt không phụ thuộc trang + Prettier toàn web → commit báo cáo này.
+
+**Phát hiện khi chốt (đã sửa):**
+- Image API chạy người dùng `app` nhưng thư mục tệp mặc định `/app/App_Data/tep` thuộc root → **tải tệp lỗi ở production**; compose không có volume cho tệp → **mất tệp khi build lại**. Nay `Files__Root=/data/tep` trên volume `upm-tep-prod`; kiểm bằng container thật.
+- Test Giáo vụ đỏ theo thứ tự chạy: CSDL test dùng chung có > 100 đợt, test kỳ vọng đợt nằm trong trang đầu. Nay tìm theo mã đợt (cùng sửa 2 kiểm «không thấy đợt cơ sở khác» vốn đạt vô nghĩa).
+- 6 tệp web chưa đúng Prettier (từ trước) – đã định dạng; `format:check` thành gate xanh.
+
+**Còn mở sau v1.0.0 (cần người phụ trách / BA):**
+1. **O10** (`docs/thiet-ke.md` mục 4): ngày kết thúc học kỳ; học kỳ hè có là «học kỳ liền kề» không (đang tạm: không). PĐT nhập lịch thật ở «Lịch học kỳ» trước khi mở đợt.
+2. **SMTP của trường**: đặt `Smtp__Host/Port/From`; nếu máy chủ bắt buộc TLS/đăng nhập thì cần bổ sung (nợ kỹ thuật).
+3. Chưa kiểm: trọn stack `docker-compose.prod.yml` trên máy sạch, IIS thật, HTTPS, khôi phục sao lưu (TRIEN-KHAI mục 6).
+4. E2E trọn luồng một đợt từ đầu bằng giao diện (nợ); bộ kiểm đạo văn tự động thật (hiện giả lập, tắt ở production).
+5. npm audit dev-only còn cảnh báo (mục 4.6), không nâng major theo quy tắc.
+
+Các mục dưới đây là lịch sử các phiên trước (giữ để tra cứu).
+
 
 Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng mục và quyết định: `docs/PROGRESS.md` («KẾ HOẠCH CHẠY TỰ ĐỘNG – PHIÊN 2», «Quyết định thiết kế», «Vấn đề mở», «Nợ kỹ thuật»). Hướng dẫn theo vai trò: `docs/HUONG-DAN-SU-DUNG.md`. Bộ dữ liệu demo và kịch bản: `docs/DEMO.md`.
 
@@ -16,7 +48,7 @@ Mọi commit ở nhánh `main`, cục bộ, **chưa push**. Chi tiết từng m�
 | Lỗi 65HN107/108 kẹt DA_NOP_QUYEN | **Xong – nguyên nhân gốc** | `3ad5003` | Thiếu `LichHocKy` trong appsettings (UPM_LICH_HOC_KY_THIEU); test factory che lỗi; seeder bỏ qua lỗi lô. Sửa cấu hình (quyết định tạm, chờ BA), test đỏ→xanh, nguyên tắc «lô không bỏ qua im lặng» (BoQua có lý do, hết giới hạn 200 lỗi, hiện ở tab PĐT) |
 | Giáo vụ xếp lịch – quyền hẹp `LichBaoVe.QuanLy` | **Xong** | `f8ff48f` | Không cấp DotQuanLy. Vào đợt chỉ thấy lịch – hội đồng – phòng; 14 thao tác khác của đợt 403 (test). Endpoint SV chờ xếp riêng; phạm vi khoa thấy phòng của cơ sở. Guard FE từng route, E2E |
 | CSDL dev `Upm` | **Đã tạo lại** | (không có commit code) | Xóa `Upm`, `UpmDemo2`–`5`, `UpmE2EV` (được phép một lần); tạo lại bằng migration + Seed:Demo. Named volume `upm_upm-sqlserver-data`; cách reset đúng trong `docs/DEMO.md` |
-| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5`, `ac0e610`, `f8ff48f`, `4f60b53` | **18/18** đạt trên CSDL demo mới `UpmE2ETam` (23/11, sau sửa lưới ca): bản cuối, làm lại, quyết định, Giáo vụ xếp lịch, LĐK đề xuất HĐ. **Chưa có**: trọn luồng một đợt từ đầu bằng giao diện (nợ, mục 6) |
+| 3. E2E trình duyệt | **Một phần** | `5b7f553`, `49fd4f5`, `ac0e610`, `f8ff48f`, `4f60b53`, `8a9f29e` | **18/18** đạt (23/11, bản chốt), E2E tự tạo và tự xóa CSDL mỗi lần chạy: bản cuối, làm lại, quyết định, Giáo vụ xếp lịch, LĐK đề xuất HĐ. **Chưa có**: trọn luồng một đợt từ đầu bằng giao diện (nợ, mục 6) |
 | 3. Luồng làm lại | **Xong (giao diện + E2E)** | `d4a3598`, `ac0e610` | SV đăng ký từ «Hồ sơ ĐATN của tôi» khi có đợt mở cùng cơ sở, hiện điều kiện G04 và lý do nếu không được. PĐT xem hồ sơ làm lại của đợt, có liên kết hồ sơ cũ. Test FE và E2E |
 | 4. Báo cáo này | **Xong** | (commit cuối) | |
 | 5. Giới hạn tải tệp (Khoa) | **Đã chốt** | (trước đó) | 100 MB quyển (gồm BanSuaSauBV), 20 MB tệp khác |
@@ -35,12 +67,12 @@ Phiên 22/11/2026 (tiếp): `aa70a42` tài liệu kiểm demo → `3ad5003` sử
 
 Phiên 23/11/2026: `0cb44f8` tài liệu demo → `b31cb4b` lịch học kỳ là dữ liệu → `bd34ad5` test cấu hình thật + nguồn thật SMTP/đạo văn → `4f60b53` quyền hẹp Lãnh đạo Khoa → commit tài liệu cuối (DEMO, báo cáo này).
 
-## 2. Test và cổng đã chạy (lần gần nhất, 23/11/2026 – trên code cuối)
+## 2. Test và cổng đã chạy (bản chốt 23/11/2026 – xem mục 0)
 
 - `dotnet build Upm.sln`: exit 0.
 - `dotnet test Upm.sln --no-build`: exit 0. **Domain 437/437**, **ConfigTests 2/2** (cấu hình thật), **Integration 316/316** (khoảng 9 phút; Docker Desktop chạy cho Testcontainers).
-- Web: `npm run lint` exit 0; `npm test` exit 0, **43 file / 181 test** đạt; `npm run build` exit 0.
-- E2E trình duyệt: `npm run e2e` exit 0, **18/18** đạt trên CSDL demo mới `UpmE2ETam` (API `Seed:Demo=true`), sau sửa lưới xếp lịch theo ca.
+- Web: `npm run lint` exit 0; `npm run format:check` exit 0; `npm test` exit 0, **43 file / 181 test** đạt; `npm run build` exit 0.
+- E2E trình duyệt: `npm run e2e` exit 0, **18/18** đạt; CSDL `UpmE2E_…` tự tạo và tự xóa (kiểm thêm: lần chạy lỗi cố ý cũng xóa CSDL).
 - Kiểm demo một lần (script ngoài repo) trên CSDL `Upm`: đăng nhập **61/61** tài khoản; **80/80** kiểm đạt.
 - `scripts\check-licenses.cmd`: exit 0 (23/11; chỉ các ngoại lệ đã duyệt).
 - Cấu hình máy đo: Windows 10 Pro 10.0.19045, 16 CPU, 31 GB RAM, SQL Server 2022 trong Docker Desktop (container `upm-sqlserver`), .NET 10 Release.
@@ -60,7 +92,7 @@ Lịch sử xét giao: 339 s khi xét từng hồ sơ → 35,3 s khi xét theo l
 
 ## 4. Vấn đề mở (cần bạn xem)
 
-1. ~~CSDL dev `Upm` chưa được tạo lại~~ **ĐÃ XỬ LÝ (22/11)**: theo cho phép một lần, đã xóa `Upm`, `UpmDemo2`–`UpmDemo5`, `UpmE2EV` (không đụng container/volume) và tạo lại `Upm` bằng migration + `Seed:Demo`. SQL Server dùng named volume `upm_upm-sqlserver-data`; lần `down -v` trước đó nhiều khả năng chạy ở thư mục/tên project khác (container vẫn tạo ngày 08/11). Ngày 23/11 đã xóa thêm `UpmDemo6`, `UpmE2EGv`, `UpmE2E` (không cấu hình nào dùng `UpmE2E`). Còn trên server: `Upm` và `UpmE2ETam` (CSDL demo mới cho lần E2E 18/18 – giữ chờ bạn; xóa: `DROP DATABASE [UpmE2ETam]`).
+1. ~~CSDL dev `Upm` chưa được tạo lại~~ **ĐÃ XỬ LÝ (22/11)**: theo cho phép một lần, đã xóa `Upm`, `UpmDemo2`–`UpmDemo5`, `UpmE2EV` (không đụng container/volume) và tạo lại `Upm` bằng migration + `Seed:Demo`. SQL Server dùng named volume `upm_upm-sqlserver-data`; lần `down -v` trước đó nhiều khả năng chạy ở thư mục/tên project khác (container vẫn tạo ngày 08/11). Ngày 23/11 đã xóa thêm `UpmDemo6`, `UpmE2EGv`, `UpmE2E` (không cấu hình nào dùng `UpmE2E`). Ngày 23/11 xóa thêm `UpmE2ETam`; E2E nay tự tạo/xóa CSDL riêng. **Trên server chỉ còn `Upm`.**
 2. ~~Giáo vụ không vào được xếp lịch~~ **ĐÃ XỬ LÝ (`f8ff48f`)**. ~~Lãnh đạo Khoa chưa vào được trang Hội đồng~~ **ĐÃ XỬ LÝ (`4f60b53`)** bằng quyền hẹp `HoiDong.DeXuat`.
 3. **E2E từ đầu bằng giao diện chưa có**: mở đợt → xét giao → đề tài → phân công → QĐ → mốc và quyển → bảo vệ → chốt. Các bước này được kiểm qua service trong `DemoDataSeederTests` (SQL Server thật), chưa có test trình duyệt đi từ đầu.
 4. **Xét bảo vệ 292 s** (mục tiêu mới 360 s). Hướng tối ưu để dành: `DATNWorkflow.Transition` nhận ngữ cảnh bằng chứng nạp sẵn theo lô. Chỉ mở lại khi quy mô hoặc mục tiêu thay đổi.
@@ -126,7 +158,7 @@ Những gì còn thiếu để chạy thật ở trường:
 - [x] Chấp nhận hiện trạng xét bảo vệ (292 s), mục tiêu harness 360 s.
 - [x] Tạo lại CSDL dev `Upm` với bộ demo (22/11, mục 4.1).
 - [x] Xóa CSDL thử `UpmDemo6`, `UpmE2E`, `UpmE2EGv` (23/11).
-- [ ] Xóa `UpmE2ETam` nếu không cần (mục 4.1).
+- [x] Xóa `UpmE2ETam`; E2E tự quản CSDL (23/11).
 - [x] Màn hình đăng ký làm lại và hồ sơ làm lại của PĐT (xong 22/11).
 - [x] Giáo vụ xếp lịch từ giao diện bằng quyền hẹp `LichBaoVe.QuanLy` (22/11).
 - [x] Lãnh đạo Khoa đề xuất Hội đồng từ giao diện (quyền hẹp, 23/11).
@@ -166,7 +198,7 @@ Những gì còn thiếu để chạy thật ở trường:
 ## 8. Việc cần làm khi thức dậy
 
 1. Gửi BA câu hỏi O10 (ngày kết thúc học kỳ; học kỳ hè có là «học kỳ liền kề» không) – `docs/thiet-ke.md` mục 4.
-2. Xóa hay giữ `UpmE2ETam` (mục 4.1); chuẩn bị SMTP của trường (mục 4.12).
+2. Chuẩn bị SMTP của trường (mục 4.12; `docs/TRIEN-KHAI.md` mục 2).
 3. Chọn hướng xét bảo vệ: giữ 292 s (đã chấp nhận) hay mở lại tối ưu khi cần (mục 4.4).
 4. Xem các commit `881975a` … commit tài liệu cuối phiên trước khi push. Không push trong phiên này.
 5. Chạy thử trên trình duyệt: `/quyen` (bản cuối: SV nộp, GVHD xác nhận), `/thu-vien`, `/quan-ly-pdt/quyet-dinh`, `/quan-ly-pdt/liem-chinh`, và kịch bản trong `docs/DEMO.md`.
