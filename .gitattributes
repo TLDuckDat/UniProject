@@ -1,2 +1,4 @@
 # Script khởi động nginx phải giữ LF (chạy trong container Linux).
 web/nginx/*.sh text eol=lf
+# Script vận hành (sao lưu/khôi phục) chạy trên máy chủ Linux bằng bash: giữ LF.
+scripts/*.sh text eol=lf
