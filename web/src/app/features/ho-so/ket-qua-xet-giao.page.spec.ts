@@ -52,8 +52,20 @@ const dongThoiGian: HoSoCuaToiDongThoiGianItem = {
   tenDot: 'Đợt ĐATN HK1 2026-2027',
   trangThai: 'CHO_XET',
   suKien: [
-    { thoiDiem: '2026-11-01T02:00:00Z', loai: 'TrangThai', ma: 'CHO_XET', trangThai: null, chiTiet: null },
-    { thoiDiem: '2026-11-02T02:00:00Z', loai: 'Quyen', ma: 'BanCuoi', trangThai: null, chiTiet: 'Phiên bản 1' },
+    {
+      thoiDiem: '2026-11-01T02:00:00Z',
+      loai: 'TrangThai',
+      ma: 'CHO_XET',
+      trangThai: null,
+      chiTiet: null,
+    },
+    {
+      thoiDiem: '2026-11-02T02:00:00Z',
+      loai: 'Quyen',
+      ma: 'BanCuoi',
+      trangThai: null,
+      chiTiet: 'Phiên bản 1',
+    },
     {
       thoiDiem: '2026-11-09T04:00:00Z',
       loai: 'DonTu',

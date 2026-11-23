@@ -23,7 +23,10 @@ export class GioiHanTepService {
   }
 
   /** Lỗi tiếng Việt nếu tệp vượt giới hạn của loại; null nếu được phép tải lên. */
-  kiemFile(tep: { readonly name: string; readonly size: number }, loai: LoaiTepTaiLen): Observable<string | null> {
+  kiemFile(
+    tep: { readonly name: string; readonly size: number },
+    loai: LoaiTepTaiLen,
+  ): Observable<string | null> {
     return this.gioiHan().pipe(map((gh) => (gh ? loiVuotGioiHan(tep, gh, loai) : null)));
   }
 }

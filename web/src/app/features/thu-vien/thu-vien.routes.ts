@@ -6,7 +6,6 @@ export const THU_VIEN_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Tiếp nhận bản cuối – UPM',
-    loadComponent: () =>
-      import('./thu-vien-hang-doi.page').then((m) => m.ThuVienHangDoiPage),
+    loadComponent: () => import('./thu-vien-hang-doi.page').then((m) => m.ThuVienHangDoiPage),
   },
 ];

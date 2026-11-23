@@ -391,7 +391,8 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         await AssertLoiAsync(await hcm.PostAsJsonAsync("/api/v1/dot-datn", sai with { SoTuan = 12 }, Json, Ct), "UPM_DOT_SCOPE_DENIED");
         await AssertLoiAsync(await hcm.GetAsync($"/api/v1/dot-datn/{dot.Id}", Ct), "UPM_DOT_NOT_FOUND");
         await AssertLoiAsync(await hcm.PostAsync($"/api/v1/dot-datn/{dot.Id}/xet-giao/chay", null, Ct), "UPM_DOT_NOT_FOUND");
-        var dsHcm = await hcm.GetFromJsonAsync<PagedResult<DotDATNItem>>("/api/v1/dot-datn?pageSize=200", Json, Ct);
+        // Tìm theo mã đợt (không phụ thuộc trang: CSDL test dùng chung có nhiều đợt).
+        var dsHcm = await hcm.GetFromJsonAsync<PagedResult<DotDATNItem>>($"/api/v1/dot-datn?q={Uri.EscapeDataString(dot.MaDot)}", Json, Ct);
         Assert.DoesNotContain(dsHcm!.Items, x => x.Id == dot.Id);
 
         // Đóng đợt → không thêm SV, không chạy xét.

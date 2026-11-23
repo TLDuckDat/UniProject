@@ -11,7 +11,9 @@ describe('gioi-han-tep', () => {
 
   it('tệp đúng bằng ngưỡng được phép, vượt 1 byte thì báo lỗi', () => {
     expect(loiVuotGioiHan({ name: 'scan.pdf', size: 20 * MB }, gioiHan, 'TaiLieuKhac')).toBeNull();
-    expect(loiVuotGioiHan({ name: 'scan.pdf', size: 20 * MB + 1 }, gioiHan, 'TaiLieuKhac')).not.toBeNull();
+    expect(
+      loiVuotGioiHan({ name: 'scan.pdf', size: 20 * MB + 1 }, gioiHan, 'TaiLieuKhac'),
+    ).not.toBeNull();
   });
 
   it('thông điệp nêu tên tệp, dung lượng và giới hạn của đúng loại', () => {

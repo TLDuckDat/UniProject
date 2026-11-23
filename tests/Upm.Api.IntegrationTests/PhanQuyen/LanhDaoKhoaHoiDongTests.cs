@@ -36,9 +36,12 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
         var c = await lt.ChuanBiAsync(soSV: 1);
         var ldk = c.Ldk;
 
-        var ds = await lt.Doc<PagedResult<DotDATNItem>>(await ldk.GetAsync("/api/v1/dot-datn?pageSize=100", Ct));
+        // Tìm theo mã đợt: CSDL test dùng chung có hơn 100 đợt, một trang không chắc chứa đợt của test này.
+        var maDot = (await lt.Doc<DotDATNItem>(await ldk.GetAsync($"/api/v1/dot-datn/{c.DotId}", Ct))).MaDot;
+        var ds = await lt.Doc<PagedResult<DotDATNItem>>(await ldk.GetAsync($"/api/v1/dot-datn?q={Uri.EscapeDataString(maDot)}&pageSize=100", Ct));
         Assert.Contains(ds.Items, x => x.Id == c.DotId);
-        Assert.All(ds.Items, x => Assert.NotEqual(HCM, x.CoSoId));
+        var trang = await lt.Doc<PagedResult<DotDATNItem>>(await ldk.GetAsync("/api/v1/dot-datn?pageSize=100", Ct));
+        Assert.All(trang.Items, x => Assert.NotEqual(HCM, x.CoSoId));
         Assert.Equal(HttpStatusCode.OK, (await ldk.GetAsync($"/api/v1/dot-datn/{c.DotId}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await ldk.GetAsync($"/api/v1/dot-datn/{c.DotId}/hoi-dong", Ct)).StatusCode);
 
@@ -116,7 +119,7 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var dotHcm = await lt.Doc<DotDATNItem>(await pdtHcm.PostAsJsonAsync("/api/v1/dot-datn",
             new DotDATNRequest(HCM, $"LDH{Guid.NewGuid():N}"[..14], "Đợt HCM", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct));
-        var ds = await lt.Doc<PagedResult<DotDATNItem>>(await ldk.GetAsync("/api/v1/dot-datn?pageSize=100", Ct));
+        var ds = await lt.Doc<PagedResult<DotDATNItem>>(await ldk.GetAsync($"/api/v1/dot-datn?q={Uri.EscapeDataString(dotHcm.MaDot)}", Ct));
         Assert.DoesNotContain(ds.Items, x => x.Id == dotHcm.Id);
         Assert.False((await ldk.GetAsync($"/api/v1/dot-datn/{dotHcm.Id}", Ct)).IsSuccessStatusCode);
     }

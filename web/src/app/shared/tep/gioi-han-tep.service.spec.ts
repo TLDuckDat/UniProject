@@ -19,9 +19,13 @@ describe('GioiHanTepService', () => {
     const svc = taoService(goi);
     const ketQua: (string | null)[] = [];
 
-    svc.kiemFile({ name: 'lon.pdf', size: 25 * MB }, 'TaiLieuKhac').subscribe((x) => ketQua.push(x));
+    svc
+      .kiemFile({ name: 'lon.pdf', size: 25 * MB }, 'TaiLieuKhac')
+      .subscribe((x) => ketQua.push(x));
     svc.kiemFile({ name: 'nho.pdf', size: 1 * MB }, 'TaiLieuKhac').subscribe((x) => ketQua.push(x));
-    svc.kiemFile({ name: 'quyen.pdf', size: 25 * MB }, 'QuyenDATN').subscribe((x) => ketQua.push(x));
+    svc
+      .kiemFile({ name: 'quyen.pdf', size: 25 * MB }, 'QuyenDATN')
+      .subscribe((x) => ketQua.push(x));
 
     expect(goi).toHaveBeenCalledTimes(1);
     expect(ketQua[0]).toContain('vượt giới hạn 20 MB');

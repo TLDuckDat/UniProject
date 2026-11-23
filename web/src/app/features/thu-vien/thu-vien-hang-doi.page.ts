@@ -75,7 +75,9 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
               <td>
                 @if (r.gvhdDongY) {
                   <nz-tag nzColor="green">
-                    Đã đồng ý{{ r.ngayGvhdXacNhan ? ' ' + (r.ngayGvhdXacNhan | date: 'dd/MM/yyyy') : '' }}
+                    Đã đồng ý{{
+                      r.ngayGvhdXacNhan ? ' ' + (r.ngayGvhdXacNhan | date: 'dd/MM/yyyy') : ''
+                    }}
                   </nz-tag>
                 } @else {
                   <nz-tag nzColor="orange">GVHD chưa đồng ý</nz-tag>
