@@ -17,7 +17,8 @@ public static class SinhVienMau
             .Where(x => x.SinhVienId == sinhVienId).Select(x => x.TenDangNhap).SingleAsync(ct);
     }
 
-    public static async Task<long> TaoAsync(UpmApiFactory factory, string maMau, IReadOnlyCollection<string> truot, CancellationToken ct)
+    public static async Task<long> TaoAsync(UpmApiFactory factory, string maMau, IReadOnlyCollection<string> truot, CancellationToken ct,
+        int? khoaHoc = null)
     {
 await factory.SeedAsync(ct);
         await using var scope = factory.CreateScope();
@@ -28,7 +29,7 @@ await factory.SeedAsync(ct);
             MaSV = $"T7{Guid.NewGuid():N}"[..12].ToUpperInvariant(),
             HoTen = "Sinh viên kiểm thử UC-1",
             NgaySinh = mau.NgaySinh,
-            KhoaHoc = mau.KhoaHoc,
+            KhoaHoc = khoaHoc ?? mau.KhoaHoc,
             CTDTId = mau.CTDTId,
             CoSoId = mau.CoSoId,
             TrangThaiHocTap = TrangThaiHocTap.DangHoc,
@@ -66,7 +67,9 @@ await factory.SeedAsync(ct);
         await db.SaveChangesAsync(ct);
 
         // Tài khoản đăng nhập của SV kiểm thử: cùng mật khẩu và vai trò với SV mẫu (để nộp quyển đúng chủ hồ sơ).
-        var taiKhoanMau = await db.TaiKhoan.AsNoTracking().SingleAsync(x => x.SinhVienId == mau.Id, ct);
+        // SV mẫu không có tài khoản (vd 64HCM017) → SV kiểm thử cũng không có (chỉ dùng cho xét, không đăng nhập).
+        var taiKhoanMau = await db.TaiKhoan.AsNoTracking().SingleOrDefaultAsync(x => x.SinhVienId == mau.Id, ct);
+        if (taiKhoanMau is null) return sv.Id;
         var tkSv = new TaiKhoan
         {
             TenDangNhap = $"svkt{Guid.NewGuid():N}"[..14],

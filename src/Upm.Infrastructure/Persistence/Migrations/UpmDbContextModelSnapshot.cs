@@ -2663,6 +2663,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ChanXetKhiThieuBanCuoi")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("DaVoHieu")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("DiemDatDATN")
                         .HasPrecision(3, 1)
                         .HasColumnType("decimal(3,1)");
@@ -2768,6 +2771,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "QĐ 2006/QĐ-ĐHGTVT (nền Thông tư 08/2021/TT-BGDĐT)",
                             ChanXetKhiThieuBanCuoi = true,
+                            DaVoHieu = false,
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
                             GpaTotNghiepMin = 2.00m,
@@ -2787,7 +2791,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2021 (K64, K65 và các khóa cũ)",
-                            TrongSoQT = 0.30m
+                            TrongSoQT = 0.40m
                         },
                         new
                         {
@@ -2795,6 +2799,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             CachLayDiemHocLai = "LanGanNhat",
                             CanCuPhapLy = "Quy chế mới của trường theo Thông tư 56/2026",
                             ChanXetKhiThieuBanCuoi = true,
+                            DaVoHieu = true,
                             DiemDatDATN = 5.5m,
                             GpaBaoVeMin = 1.90m,
                             GpaTotNghiepMin = 2.00m,
@@ -2814,7 +2819,7 @@ namespace Upm.Infrastructure.Persistence.Migrations
                             SoNgayNopMinhChungVang = 5,
                             SoVongSuaGap = 1,
                             TenRuleSet = "Quy chế đào tạo UTC 2026 (K67 trở đi)",
-                            TrongSoQT = 0.30m
+                            TrongSoQT = 0.40m
                         });
                 });
 
@@ -2825,9 +2830,6 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<bool>("CanXacNhan")
-                        .HasColumnType("bit");
 
                     b.Property<int?>("KhoaHocDen")
                         .HasColumnType("int");
@@ -2868,28 +2870,9 @@ namespace Upm.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1L,
-                            CanXacNhan = false,
-                            KhoaHocDen = 65,
                             KhoaHocTu = 1,
                             NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             RuleSetId = 1L
-                        },
-                        new
-                        {
-                            Id = 2L,
-                            CanXacNhan = true,
-                            KhoaHocDen = 66,
-                            KhoaHocTu = 66,
-                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            RuleSetId = 1L
-                        },
-                        new
-                        {
-                            Id = 3L,
-                            CanXacNhan = false,
-                            KhoaHocTu = 67,
-                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            RuleSetId = 2L
                         });
                 });
 
@@ -3279,14 +3262,6 @@ namespace Upm.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("TachDiemKhac")
                         .HasColumnType("bit");
-
-                    b.Property<decimal>("TrongSoHD")
-                        .HasPrecision(3, 2)
-                        .HasColumnType("decimal(3,2)");
-
-                    b.Property<decimal>("TrongSoQT")
-                        .HasPrecision(3, 2)
-                        .HasColumnType("decimal(3,2)");
 
                     b.HasKey("Id");
 

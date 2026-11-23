@@ -4,15 +4,14 @@ using Upm.Domain.Rules;
 
 namespace Upm.Domain.Tests.Rules;
 
-/// <summary>T10, T17, A15, A16, hạ hạng tốt nghiệp theo RuleSet, học kỳ, tham số quy chế.</summary>
+/// <summary>T10, T17, A15, O2, hạ hạng tốt nghiệp theo RuleSet, học kỳ, tham số quy chế.</summary>
 public class XetTotNghiepVaRuleSetTests
 {
-    private static readonly AnhXaRuleSetKhoa[] BangKhoa =
-    [
-        new("UTC-2021", 1, 65),
-        new("UTC-2021", 66, 66, CanXacNhan: true),
-        new("UTC-2026", 67, null),
-    ];
+    /// <summary>O2 (chốt 23/11/2026): bảng ánh xạ thật – mọi khóa áp UTC-2021.</summary>
+    private static readonly AnhXaRuleSetKhoa[] BangKhoa = [new("UTC-2021", 1, null)];
+
+    /// <summary>Bảng giả định (nếu sau này có quy chế mới cho khóa mới) – chỉ để kiểm cơ chế RuleSet theo khóa vẫn chạy.</summary>
+    private static readonly AnhXaRuleSetKhoa[] BangKhoaGiaDinh = [new("UTC-2021", 1, 66), new("UTC-2026", 67, null)];
 
     // ---------- T10 ----------
 
@@ -98,38 +97,53 @@ public class XetTotNghiepVaRuleSetTests
         Assert.Contains(canhBao, x => x.Contains("GDTC") && x.Contains("chưa có dữ liệu"));
     }
 
-    // ---------- T17, A15, A16 ----------
+    // ---------- T17, A15, O2 ----------
 
     [Theory]
-    [InlineData(64, "UTC-2021", false, "A15")]
-    [InlineData(65, "UTC-2021", false, "A15")]
-    [InlineData(66, "UTC-2021", true, "A16")]
-    [InlineData(67, "UTC-2026", false, "A15")]
-    [InlineData(70, "UTC-2026", false, "A15")]
-    public void T17_RuleSet_theo_khoa_SV_khong_theo_dot(int khoa, string ruleSet, bool canXacNhan, string ma)
+    [InlineData(55)]
+    [InlineData(64)]
+    [InlineData(65)]
+    [InlineData(66)]
+    [InlineData(67)]
+    [InlineData(70)]
+    public void O2_moi_khoa_ap_UTC_2021_khong_can_xac_nhan(int khoa)
     {
         var kq = ChonRuleSet.TheoKhoa(khoa, BangKhoa);
 
-        Assert.Equal(ruleSet, kq.MaRuleSet);
-        Assert.Equal(canXacNhan, kq.CanXacNhan);
-        Assert.Equal(ma, kq.MaNgoaiLe);
+        Assert.Equal("UTC-2021", kq.MaRuleSet);
+        Assert.Equal("A15", kq.MaNgoaiLe);
+        Assert.DoesNotContain("xác nhận", kq.LyDo, StringComparison.Ordinal);
         Assert.True(kq.Dat);
         Assert.Equal(MaLuat.RuleSetTheoKhoa, kq.MaLuat);
         Assert.Contains($"K{khoa}", kq.LyDo, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void T17_K64_lam_lai_va_K67_cung_dot_ap_RuleSet_rieng_va_luu_RuleVersion()
+    public void T17_co_che_RuleSet_theo_khoa_van_chay_voi_bang_gia_dinh_va_luu_RuleVersion()
     {
         var thamSo = new Dictionary<string, ThamSoQuyChe> { ["UTC-2021"] = RuleSetMau.Utc2021, ["UTC-2026"] = RuleSetMau.Utc2026 };
         var hocTap = HocTap.DungTienDo().NenDaDat().Dat(5, LoaiHocPhan.TTTN);
 
-        var k64 = XetGiao.Xet(HoSo.Giao(hocTap), thamSo[ChonRuleSet.TheoKhoa(64, BangKhoa).MaRuleSet], HocTap.KyXet, HoSo.NgayXet);
-        var k67 = XetGiao.Xet(HoSo.Giao(hocTap), thamSo[ChonRuleSet.TheoKhoa(67, BangKhoa).MaRuleSet], HocTap.KyXet, HoSo.NgayXet);
+        var k64 = XetGiao.Xet(HoSo.Giao(hocTap), thamSo[ChonRuleSet.TheoKhoa(64, BangKhoaGiaDinh).MaRuleSet], HocTap.KyXet, HoSo.NgayXet);
+        var k67 = XetGiao.Xet(HoSo.Giao(hocTap), thamSo[ChonRuleSet.TheoKhoa(67, BangKhoaGiaDinh).MaRuleSet], HocTap.KyXet, HoSo.NgayXet);
 
         Assert.Equal("UTC-2021", k64.RuleVersion);
         Assert.Equal("UTC-2026", k67.RuleVersion);
     }
+
+    [Fact]
+    public void O2_K64_K66_K67_cung_dot_deu_ap_UTC_2021_va_luu_RuleVersion()
+    {
+        var hocTap = HocTap.DungTienDo().NenDaDat().Dat(5, LoaiHocPhan.TTTN);
+        var ketQua = new[] { 64, 66, 67 }
+            .Select(k => ChonRuleSet.TheoKhoa(k, BangKhoa))
+            .Select(rs => XetGiao.Xet(HoSo.Giao(hocTap), ThamSoTheoMa(rs.MaRuleSet), HocTap.KyXet, HoSo.NgayXet).RuleVersion)
+            .ToArray();
+
+        Assert.All(ketQua, x => Assert.Equal("UTC-2021", x));
+    }
+
+    private static ThamSoQuyChe ThamSoTheoMa(string ma) => ma == "UTC-2021" ? RuleSetMau.Utc2021 : RuleSetMau.Utc2026;
 
     [Fact]
     public void Khoa_khong_co_hoac_trung_RuleSet_bi_tu_choi()
@@ -137,7 +151,7 @@ public class XetTotNghiepVaRuleSetTests
         Assert.Equal("UPM_RULESET_KHONG_XAC_DINH",
             Assert.Throws<DomainException>(() => ChonRuleSet.TheoKhoa(67, [new AnhXaRuleSetKhoa("UTC-2021", 1, 65)])).Code);
         Assert.Equal("UPM_RULESET_KHONG_XAC_DINH",
-            Assert.Throws<DomainException>(() => ChonRuleSet.TheoKhoa(67, [.. BangKhoa, new AnhXaRuleSetKhoa("UTC-X", 60, null)])).Code);
+            Assert.Throws<DomainException>(() => ChonRuleSet.TheoKhoa(67, [.. BangKhoaGiaDinh, new AnhXaRuleSetKhoa("UTC-X", 60, null)])).Code);
     }
 
     // ---------- Hạ hạng ----------

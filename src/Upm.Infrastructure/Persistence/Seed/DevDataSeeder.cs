@@ -225,7 +225,7 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
             }));
         }
 
-        // ---------- Tham số bộ môn (cho cả 2 RuleSet) & đạo văn ----------
+        // ---------- Tham số bộ môn (cho cả 2 RuleSet; O1: không có trọng số) & đạo văn ----------
         foreach (var bm in boMonByKey.Values)
         {
             foreach (var ruleSetId in new[] { ReferenceData.RuleSetUtc2021Id, ReferenceData.RuleSetUtc2026Id })
@@ -234,8 +234,6 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
                 {
                     BoMonId = bm.Id,
                     RuleSetId = ruleSetId,
-                    TrongSoQT = 0.30m, // ⚠O1
-                    TrongSoHD = 0.70m,
                     TachDiemKhac = false,
                     SoNgaySuaGapToiDa = 3,
                     DungHanKhiNghiTamThoi = true, // ⚠O4
@@ -407,8 +405,8 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
         new("65HCM016", "Hồ Thị Trang", 65, "HCM", "KT", 5.0m, "GPA thấp (~1,6–1,8): đủ giao nhưng sẽ trượt K5 (GPA < 1,90) khi xét bảo vệ"),
         new("64HCM017", "Kiều Văn Uy", 64, "HCM", "KTE", 7.5m, "Học lại KTE103, KTE110 (LanHoc 2 đạt) – dữ liệu cho hạ hạng tốt nghiệp",
             Diem: new() { ["KTE103"] = KieuDiem.HocLai, ["KTE110"] = KieuDiem.HocLai }),
-        new("66HN018", "Phan Thị Vân", 66, "HN", "KT", 7.3m, "O2: K66 → UTC-2021 (CanXacNhan = 1)"),
-        new("67HCM019", "Lưu Văn Xuân", 67, "HCM", "KTE", 7.6m, "K67 → RuleSet UTC-2026"),
+        new("66HN018", "Phan Thị Vân", 66, "HN", "KT", 7.3m, "O2: K66 → UTC-2021 (mọi khóa một RuleSet)"),
+        new("67HCM019", "Lưu Văn Xuân", 67, "HCM", "KTE", 7.6m, "O2: K67 → UTC-2021 (mọi khóa một RuleSet)"),
         new("64HN020", "Dương Thị Yến", 64, "HN", "KTE", 7.0m, "Đúng tiến độ: nợ 5 TC (KTE104 3 + KTE105 2) + chưa học TTTN → giao, cờ NO_TIN_CHI + CHUA_QUA_TTTN",
             Diem: new() { ["KTE-TTTN"] = KieuDiem.ChuaHoc, ["KTE104"] = KieuDiem.Rot, ["KTE105"] = KieuDiem.Rot }),
     ];

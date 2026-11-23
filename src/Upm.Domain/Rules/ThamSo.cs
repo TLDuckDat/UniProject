@@ -119,39 +119,35 @@ public sealed record ThamSoTinhDiem
     public decimal NguongChenhLech { get; }
 
     /// <summary>
-    /// Bộ môn có <see cref="ThamSoBoMon"/> cho RuleSet thì dùng trọng số của bộ môn; không có thì dùng
-    /// <c>RuleSet.TrongSoQT</c> và HĐ = 1 − QT, không tách điểm khác.
+    /// O1 (đã chốt): trọng số luôn lấy từ <c>RuleSet.TrongSoQT</c>, HĐ = 1 − QT, cho toàn trường (QĐ 2006/QĐ-ĐHGTVT:
+    /// 0,4 × QT + 0,6 × BV). <see cref="ThamSoBoMon"/> chỉ quyết định có tách điểm khác hay không, KHÔNG đổi trọng số.
     /// </summary>
     public static ThamSoTinhDiem Tu(RuleSet ruleSet, ThamSoBoMon? thamSoBoMon,
         decimal nguongChenhLech = NguongChenhLechMacDinh)
     {
         ArgumentNullException.ThrowIfNull(ruleSet);
-        return thamSoBoMon is null
-            ? new ThamSoTinhDiem(ruleSet.TrongSoQT, 1m - ruleSet.TrongSoQT, false, ruleSet.DiemDatDATN, nguongChenhLech)
-            : new ThamSoTinhDiem(thamSoBoMon.TrongSoQT, thamSoBoMon.TrongSoHD, thamSoBoMon.TachDiemKhac,
-                ruleSet.DiemDatDATN, nguongChenhLech);
+        return new ThamSoTinhDiem(ruleSet.TrongSoQT, 1m - ruleSet.TrongSoQT, thamSoBoMon?.TachDiemKhac ?? false,
+            ruleSet.DiemDatDATN, nguongChenhLech);
     }
 }
 
 /// <summary>Một dòng <c>RuleSetKhoaHoc</c>: khóa [Từ, Đến] áp RuleSet nào.</summary>
-public sealed record AnhXaRuleSetKhoa(string MaRuleSet, int KhoaHocTu, int? KhoaHocDen, bool CanXacNhan = false)
+public sealed record AnhXaRuleSetKhoa(string MaRuleSet, int KhoaHocTu, int? KhoaHocDen)
 {
     public bool ApDungCho(int khoaHoc) => khoaHoc >= KhoaHocTu && (KhoaHocDen is null || khoaHoc <= KhoaHocDen);
 }
 
 /// <summary>Kết quả chọn RuleSet theo khóa SV.</summary>
-public sealed record KetQuaChonRuleSet(int KhoaHoc, string MaRuleSet, bool CanXacNhan) : IKetQuaLuat
+public sealed record KetQuaChonRuleSet(int KhoaHoc, string MaRuleSet) : IKetQuaLuat
 {
     public string MaLuat => Rules.MaLuat.RuleSetTheoKhoa;
 
     public bool Dat => true;
 
-    public string LyDo => CanXacNhan
-        ? $"Khóa K{KhoaHoc} tạm áp {MaRuleSet}, cần xác nhận quy chế."
-        : $"Khóa K{KhoaHoc} áp {MaRuleSet}.";
+    public string LyDo => $"Khóa K{KhoaHoc} áp {MaRuleSet}.";
 
-    /// <summary>A16: K66 chưa rõ quy chế; A15: các khóa khác áp theo khóa SV.</summary>
-    public string? MaNgoaiLe => CanXacNhan ? "A16" : "A15";
+    /// <summary>A15: RuleSet theo khóa SV. A16 (K66 cần xác nhận) không còn dùng từ khi chốt O2 (23/11/2026).</summary>
+    public string? MaNgoaiLe => "A15";
 }
 
 /// <summary>RuleSet gắn theo KHÓA sinh viên, không theo đợt (CLAUDE.md §5.2, T17).</summary>
@@ -163,7 +159,7 @@ public static class ChonRuleSet
         var khop = bang.Where(a => a.ApDungCho(khoaHoc)).ToList();
         return khop.Count switch
         {
-            1 => new KetQuaChonRuleSet(khoaHoc, khop[0].MaRuleSet, khop[0].CanXacNhan),
+            1 => new KetQuaChonRuleSet(khoaHoc, khop[0].MaRuleSet),
             0 => throw new DomainException("UPM_RULESET_KHONG_XAC_DINH", $"Chưa cấu hình RuleSet cho khóa K{khoaHoc}."),
             _ => throw new DomainException("UPM_RULESET_KHONG_XAC_DINH",
                 $"Khóa K{khoaHoc} khớp nhiều RuleSet: {string.Join(", ", khop.Select(k => k.MaRuleSet))}."),

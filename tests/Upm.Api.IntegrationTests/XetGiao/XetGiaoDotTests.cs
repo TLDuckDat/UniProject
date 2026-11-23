@@ -16,7 +16,7 @@ namespace Upm.Api.IntegrationTests.XetGiao;
 
 /// <summary>
 /// UC-1 · Đợt & xét điều kiện giao trên SQL Server thật: dữ liệu seed (DevDataSeeder.Scenarios) cho đúng kết quả A01–A08,
-/// A10–A14; job chạy lại không nhân đôi snapshot; K64 + K67 cùng đợt áp RuleSet riêng (A15); A18–A21; QĐ giao (T03).
+/// A10–A14; job chạy lại không nhân đôi snapshot; K64 + K66 + K67 cùng đợt đều áp UTC-2021 (A15, O2 đã chốt); A18–A21; QĐ giao (T03).
 /// </summary>
 [Collection(SharedApiFixture.Name)]
 public sealed class XetGiaoDotTests(UpmApiFactory factory)
@@ -161,7 +161,7 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     }
 
     [Fact]
-    public async Task Seed_HCM_A10_A11_A12_va_A15_K64_K67_cung_dot_ap_dung_RuleSet_theo_khoa()
+    public async Task Seed_HCM_A10_A11_A12_va_O2_K64_K66_K67_cung_dot_deu_ap_UTC_2021()
     {
         var (client, _, _) = await factory.DangNhapAsync("pdt.hcm", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
@@ -181,6 +181,9 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         Assert.False(Assert.Single(ungVien!).CoTheThem);
 
         await ThemAsync(client, dot.Id, ["55HCM015", "64HCM017", "67HCM019"]);
+        // O2: seed HCM không có SV K66 → chép một SV K66 từ SV mẫu 64HCM017.
+        var maK66 = await MaSVAsync(await SinhVienMau.TaoAsync(factory, "64HCM017", [], Ct, khoaHoc: 66));
+        await ThemAsync(client, dot.Id, [maK66]);
         await using (var scope = factory.CreateScope())
         {
             var ketQua = await scope.ServiceProvider.GetRequiredService<IXetGiaoBatchRunner>().ChayAsync(dot.Id, null, ct: Ct);
@@ -198,12 +201,13 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         Assert.Equal(("KHONG_DU_DK", "A12", false), (a12.KetQua, a12.MaNgoaiLe, a12.G2TrangThaiHocTap));
         Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, hoSo["55HCM015"].TrangThai);
 
-        // A15: K64 và K67 CÙNG đợt → RuleSet theo khóa, RuleVersion lưu theo từng snapshot.
-        var k64 = await Snap("64HCM017");
-        var k67 = await Snap("67HCM019");
-        Assert.Equal(("UTC-2021", "UTC-2021"), (k64.MaRuleSet, k64.RuleVersion));
-        Assert.Equal(("UTC-2026", "UTC-2026"), (k67.MaRuleSet, k67.RuleVersion));
-        Assert.Equal(hoSo["64HCM017"].RuleVersion, k64.RuleVersion);
+        // O2 (chốt): K64, K66, K67 CÙNG đợt → đều áp UTC-2021; RuleVersion vẫn lưu theo từng snapshot (A15).
+        foreach (var ma in new[] { "64HCM017", maK66, "67HCM019" })
+        {
+            var snap = await Snap(ma);
+            Assert.Equal(("UTC-2021", "UTC-2021"), (snap.MaRuleSet, snap.RuleVersion));
+            Assert.Equal("UTC-2021", hoSo[ma].RuleVersion);
+        }
     }
 
     // ======================================================================= A19, QĐ giao (T03)

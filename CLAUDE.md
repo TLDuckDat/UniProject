@@ -58,9 +58,9 @@ Khi trích dẫn yêu cầu trong code/comment/test, ghi mã: ví dụ `// A07: 
 ## 5. Quy tắc nghiệp vụ bắt buộc (không được vi phạm)
 
 1. **Điểm & GPA luôn `decimal`** (C#) / `DECIMAL` (SQL) / chuỗi hoặc số đã làm tròn từ server (FE). **Cấm `double`/`float`**. Làm tròn `MidpointRounding.AwayFromZero` (half-up): GPA 2 chữ số (1,895 → 1,90), điểm thành phần & điểm ĐATN 1 chữ số. Mọi phép làm tròn đi qua một helper `LamTron` duy nhất.
-2. **RuleSet gắn theo KHÓA sinh viên** (bảng `RuleSetKhoaHoc`), không theo đợt. K64–K65 (và khóa cũ) = `UTC-2021`; K67+ = `UTC-2026`; K66 tạm `UTC-2021` (O2). Mỗi lần xét lưu `RuleVersion` + snapshot (`XetDieuKien`, `XetDieuKienChiTiet`).
+2. **RuleSet gắn theo KHÓA sinh viên** (bảng `RuleSetKhoaHoc`), không theo đợt – giữ cơ chế này. **O2 đã chốt (23/11/2026, QĐ 2006/QĐ-ĐHGTVT; TT 56/2026 Điều 27): MỌI khóa (kể cả K66, K67+) = `UTC-2021`**; `UTC-2026` giữ bản ghi nhưng `DaVoHieu = 1` (không gán khóa được). Mỗi lần xét lưu `RuleVersion` + snapshot (`XetDieuKien`, `XetDieuKienChiTiet`).
 3. **Mọi thay đổi `SVTrongDot.TrangThai` chỉ đi qua `DATNWorkflow.Transition()`** – kiểm quyền + điều kiện, ghi `LichSuTrangThai` + `AuditLog`. Không gán `TrangThai` trực tiếp ở nơi khác.
-4. Ngưỡng/tham số **không hard-code**: lấy từ `RuleSet` / `ThamSoBoMon` / `ThamSoDaoVan` (10 TC, 1,90, 2,00, 5,5, trọng số QT/HĐ, ngưỡng đạo văn, số ngày sửa gấp…).
+4. Ngưỡng/tham số **không hard-code**: lấy từ `RuleSet` / `ThamSoBoMon` / `ThamSoDaoVan` (10 TC, 1,90, 2,00, 5,5, trọng số QT/HĐ, ngưỡng đạo văn, số ngày sửa gấp…). **O1 đã chốt (QĐ 2006/QĐ-ĐHGTVT): Điểm ĐATN = 0,4 × QT + 0,6 × BV cho toàn trường** – trọng số CHỈ ở `RuleSet.TrongSoQT` (HĐ = 1 − QT); `ThamSoBoMon` không có trọng số, Bộ môn không ghi đè.
 5. Điểm ĐATN đạt khi **≥ 5,5** (D, D+ là KHÔNG ĐẠT với ĐATN dù học phần thường đạt từ 4,0).
 6. Dữ liệu có `QuyetDinh` (đã gắn số QĐ, `DaKhoaDuLieu = 1`) thì khóa; sửa sau chốt chỉ Phòng ĐT, bắt buộc số QĐ + audit.
 7. Phân quyền theo **phạm vi cơ sở → khoa → bộ môn** (`TaiKhoanVaiTro`), và theo **vai trò trên từng SV** (`PhanCong`, `ThanhVienHoiDong`). GVHD ≠ GVĐD trên cùng một SV (chặn cứng).

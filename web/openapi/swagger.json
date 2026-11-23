@@ -11389,6 +11389,7 @@
       "RuleSetItem": {
         "required": [
           "daSuDung",
+          "daVoHieu",
           "diemDatDATN",
           "gpaBaoVeMin",
           "gpaTotNghiepMin",
@@ -11470,6 +11471,9 @@
           },
           "daSuDung": {
             "type": "boolean"
+          },
+          "daVoHieu": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -11506,7 +11510,6 @@
       },
       "RuleSetKhoaHocRequest": {
         "required": [
-          "canXacNhan",
           "khoaHocTu",
           "ruleSetId"
         ],
@@ -11524,9 +11527,6 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
-          },
-          "canXacNhan": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -12179,9 +12179,7 @@
           "id",
           "ruleSetId",
           "soNgaySuaGapToiDa",
-          "tachDiemKhac",
-          "trongSoHD",
-          "trongSoQT"
+          "tachDiemKhac"
         ],
         "type": "object",
         "properties": {
@@ -12196,14 +12194,6 @@
           "ruleSetId": {
             "type": "integer",
             "format": "int64"
-          },
-          "trongSoQT": {
-            "type": "number",
-            "format": "double"
-          },
-          "trongSoHD": {
-            "type": "number",
-            "format": "double"
           },
           "tachDiemKhac": {
             "type": "boolean"
@@ -12224,9 +12214,7 @@
           "dungHanKhiNghiTamThoi",
           "ruleSetId",
           "soNgaySuaGapToiDa",
-          "tachDiemKhac",
-          "trongSoHD",
-          "trongSoQT"
+          "tachDiemKhac"
         ],
         "type": "object",
         "properties": {
@@ -12237,14 +12225,6 @@
           "ruleSetId": {
             "type": "integer",
             "format": "int64"
-          },
-          "trongSoQT": {
-            "type": "number",
-            "format": "double"
-          },
-          "trongSoHD": {
-            "type": "number",
-            "format": "double"
           },
           "tachDiemKhac": {
             "type": "boolean"

@@ -4,6 +4,7 @@
 export interface RuleSetItem {
   canCuPhapLy?: string | null;
   daSuDung: boolean;
+  daVoHieu: boolean;
   diemDatDATN: number;
   gpaBaoVeMin: number;
   gpaTotNghiepMin: number;

@@ -75,7 +75,7 @@ const NGOAI_LE: Record<string, string> = {
   A13: 'Khối Kỹ thuật không có học phần thay thế: trả nợ để nhận ĐATN kỳ sau.',
   A14: 'Khối Kinh tế / Cử nhân: chuyển đăng ký học phần chuyên môn thay thế.',
   A15: 'Áp RuleSet theo khóa sinh viên.',
-  A16: 'K66: tạm áp UTC-2021, chờ xác nhận quy chế.',
+  A16: 'K66 tạm áp UTC-2021 (snapshot trước khi chốt O2 – nay mọi khóa áp UTC-2021).',
   A18: 'Học 2 chương trình: 2 hồ sơ ĐATN độc lập.',
   A19: 'Điểm thay đổi sau khi xét: đã xét lại, giữ kết quả cũ.',
   A20: 'Khiếu nại kết quả xét.',

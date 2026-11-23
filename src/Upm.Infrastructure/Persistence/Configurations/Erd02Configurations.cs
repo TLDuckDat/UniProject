@@ -44,8 +44,6 @@ internal sealed class ThamSoBoMonConfiguration : IEntityTypeConfiguration<ThamSo
     public void Configure(EntityTypeBuilder<ThamSoBoMon> b)
     {
         b.ToUpmTable("ThamSoBoMon");
-        b.Property(x => x.TrongSoQT).HasPrecision(3, 2);
-        b.Property(x => x.TrongSoHD).HasPrecision(3, 2);
         b.HasFk(x => x.BoMon, x => x.BoMonId);
         b.HasFk(x => x.RuleSet, x => x.RuleSetId);
         // Một bộ tham số cho mỗi cặp (Bộ môn × RuleSet).

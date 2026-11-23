@@ -87,7 +87,7 @@ internal static class ReferenceData
             GpaBaoVeMin = 1.90m,
             GpaTotNghiepMin = 2.00m,
             DiemDatDATN = 5.5m,
-            TrongSoQT = 0.30m, // ⚠O1: Khoa 30/70, Sổ tay K64 ghi 40/60 – chờ chốt.
+            TrongSoQT = 0.40m, // O1 (chốt 23/11/2026): 0,4 × QT + 0,6 × BV toàn trường – QĐ 2006/QĐ-ĐHGTVT.
             HeSoThoiGianToiDa = 2.0m,
             MinTVHoiDong = 3,
             MaxTVHoiDong = 5,
@@ -107,10 +107,11 @@ internal static class ReferenceData
             GpaBaoVeMin = 1.90m,
             GpaTotNghiepMin = 2.00m,
             DiemDatDATN = 5.5m,
-            TrongSoQT = 0.30m, // ⚠O1
+            TrongSoQT = 0.40m, // O1: giữ cùng giá trị; RuleSet này đã vô hiệu (O2).
             HeSoThoiGianToiDa = 2.0m,
             MinTVHoiDong = 3,
             MaxTVHoiDong = 5,
+            DaVoHieu = true, // O2 (chốt 23/11/2026): mọi khóa áp UTC-2021; giữ bản ghi, không gán khóa.
             NguongHaHangHocLaiPct = 10.0m, // ⚠O6: > 10% (tóm tắt TT 56, chưa đối chiếu văn bản gốc)
             HaHangKhiKyLuat = true,        // vi phạm liêm chính
             HieuLucTu = new DateOnly(2026, 9, 1),
@@ -120,11 +121,7 @@ internal static class ReferenceData
 
     public static readonly RuleSetKhoaHoc[] RuleSetKhoaHoc =
     [
-        // K ≤ 65 (K64, K65 và các khóa cũ còn học).
-        new() { NgayTao = NgaySeed, Id = 1, RuleSetId = RuleSetUtc2021Id, KhoaHocTu = 1, KhoaHocDen = 65, CanXacNhan = false },
-        // ⚠O2: K66 chưa rõ quy chế – tạm UTC-2021, cần xác nhận.
-        new() { NgayTao = NgaySeed, Id = 2, RuleSetId = RuleSetUtc2021Id, KhoaHocTu = 66, KhoaHocDen = 66, CanXacNhan = true },
-        // K ≥ 67 (tuyển sinh 2026).
-        new() { NgayTao = NgaySeed, Id = 3, RuleSetId = RuleSetUtc2026Id, KhoaHocTu = 67, KhoaHocDen = null, CanXacNhan = false },
+        // O2 (chốt 23/11/2026): MỌI khóa (kể cả K66, K67 trở đi) áp UTC-2021.
+        new() { NgayTao = NgaySeed, Id = 1, RuleSetId = RuleSetUtc2021Id, KhoaHocTu = 1, KhoaHocDen = null },
     ];
 }

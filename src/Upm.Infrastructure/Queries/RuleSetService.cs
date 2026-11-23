@@ -59,8 +59,8 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
         db.RuleSet.Add(x);
         await db.SaveChangesAsync(ct);
         var bm = await db.ThamSoBoMon.AsNoTracking().Where(p => p.RuleSetId == id).ToListAsync(ct);
-        db.ThamSoBoMon.AddRange(bm.Select(p => new ThamSoBoMon { BoMonId = p.BoMonId, RuleSetId = x.Id, TrongSoQT = p.TrongSoQT,
-            TrongSoHD = p.TrongSoHD, TachDiemKhac = p.TachDiemKhac, SoNgaySuaGapToiDa = p.SoNgaySuaGapToiDa, DungHanKhiNghiTamThoi = p.DungHanKhiNghiTamThoi }));
+        db.ThamSoBoMon.AddRange(bm.Select(p => new ThamSoBoMon { BoMonId = p.BoMonId, RuleSetId = x.Id,
+            TachDiemKhac = p.TachDiemKhac, SoNgaySuaGapToiDa = p.SoNgaySuaGapToiDa, DungHanKhiNghiTamThoi = p.DungHanKhiNghiTamThoi }));
         var plagiarism = await db.ThamSoDaoVan.AsNoTracking().Where(p => p.RuleSetId == id).ToListAsync(ct);
         db.ThamSoDaoVan.AddRange(plagiarism.Select(p => new ThamSoDaoVan { KhoaId = p.KhoaId, RuleSetId = x.Id, ChuongTrinh = p.ChuongTrinh, Bat = p.Bat, NguongPhanTram = p.NguongPhanTram }));
         await db.SaveChangesAsync(ct);
@@ -70,11 +70,14 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
 
     public async Task<IReadOnlyList<RuleSetKhoaHocRequest>> LayKhoaHocAsync(long id, CancellationToken ct = default) =>
         await db.RuleSetKhoaHoc.AsNoTracking().Where(x => x.RuleSetId == id).OrderBy(x => x.KhoaHocTu)
-            .Select(x => new RuleSetKhoaHocRequest(x.RuleSetId, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToListAsync(ct);
+            .Select(x => new RuleSetKhoaHocRequest(x.RuleSetId, x.KhoaHocTu, x.KhoaHocDen)).ToListAsync(ct);
 
     public async Task GanKhoaHocAsync(long id, IReadOnlyList<RuleSetKhoaHocRequest> items, CancellationToken ct = default)
     {
-        _ = await TimRule(id, ct);
+        var rule = await TimRule(id, ct);
+        // O2: RuleSet đã vô hiệu (UTC-2026) không được gán cho khóa nào.
+        if (rule.DaVoHieu && items.Count > 0)
+            throw new DomainException("UPM_RULESET_DA_VO_HIEU", $"RuleSet {rule.MaRuleSet} đã bị vô hiệu, không gán được cho khóa học.");
         await KiemTraChuaDung(id, ct);
         if (items.Any(x => x.RuleSetId != id || x.KhoaHocTu < 1 || (x.KhoaHocDen is not null && x.KhoaHocDen < x.KhoaHocTu)))
             throw new DomainException("UPM_RULESET_KHOA_HOC_KHONG_HOP_LE", "Khoảng khóa học không hợp lệ.");
@@ -88,7 +91,7 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
             if (GiaoNhau(row.KhoaHocTu, row.KhoaHocDen, assigned.KhoaHocTu, assigned.KhoaHocDen))
                 throw new DomainException("UPM_RULESET_KHOA_HOC_DA_GAN", $"Khóa học {row.KhoaHocTu}–{row.KhoaHocDen?.ToString(CultureInfo.InvariantCulture) ?? "∞"} đã được gán cho RuleSet khác.");
         db.RuleSetKhoaHoc.RemoveRange(db.RuleSetKhoaHoc.Where(x => x.RuleSetId == id));
-        db.RuleSetKhoaHoc.AddRange(sorted.Select(x => new RuleSetKhoaHoc { RuleSetId = id, KhoaHocTu = x.KhoaHocTu, KhoaHocDen = x.KhoaHocDen, CanXacNhan = x.CanXacNhan }));
+        db.RuleSetKhoaHoc.AddRange(sorted.Select(x => new RuleSetKhoaHoc { RuleSetId = id, KhoaHocTu = x.KhoaHocTu, KhoaHocDen = x.KhoaHocDen }));
         await db.SaveChangesAsync(ct);
     }
 
@@ -96,14 +99,12 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
     {
         var q = await scope.LocAsync(db.ThamSoBoMon.AsNoTracking(), ct: ct);
         return await q.Where(x => x.RuleSetId == ruleSetId).OrderBy(x => x.BoMonId)
-            .Select(x => new ThamSoBoMonItem(x.Id, x.BoMonId, x.RuleSetId, x.TrongSoQT, x.TrongSoHD, x.TachDiemKhac, x.SoNgaySuaGapToiDa, x.DungHanKhiNghiTamThoi)).ToListAsync(ct);
+            .Select(x => new ThamSoBoMonItem(x.Id, x.BoMonId, x.RuleSetId, x.TachDiemKhac, x.SoNgaySuaGapToiDa, x.DungHanKhiNghiTamThoi)).ToListAsync(ct);
     }
 
     public async Task<ThamSoBoMonItem> LuuThamSoBoMonAsync(ThamSoBoMonRequest request, CancellationToken ct = default)
     {
         var r = request;
-        if (r.TrongSoQT is < 0 or > 1 || r.TrongSoHD is < 0 or > 1 || r.TrongSoQT + r.TrongSoHD != 1m)
-            throw new DomainException("UPM_RULESET_TRONG_SO_KHONG_HOP_LE", "Trọng số QT và HĐ phải không âm và có tổng bằng 1.");
         if (r.SoNgaySuaGapToiDa is < 1 or > 3) throw new DomainException("UPM_RULESET_SO_NGAY_SUA_GAP_KHONG_HOP_LE", "Số ngày sửa gấp phải từ 1 đến 3.");
         var bm = await scope.LocAsync(db.BoMon.AsQueryable(), ct: ct);
         if (!await bm.AnyAsync(x => x.Id == r.BoMonId, ct)) throw new DomainException("UPM_DANH_MUC_NOT_FOUND", "Không tìm thấy bộ môn trong phạm vi của bạn.");
@@ -111,9 +112,9 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
         await KiemTraChuaDung(r.RuleSetId, ct);
         var p = await db.ThamSoBoMon.SingleOrDefaultAsync(x => x.BoMonId == r.BoMonId && x.RuleSetId == r.RuleSetId, ct);
         if (p is null) { p = new ThamSoBoMon { BoMonId = r.BoMonId, RuleSetId = r.RuleSetId }; db.ThamSoBoMon.Add(p); }
-        p.TrongSoQT = r.TrongSoQT; p.TrongSoHD = r.TrongSoHD; p.TachDiemKhac = r.TachDiemKhac; p.SoNgaySuaGapToiDa = r.SoNgaySuaGapToiDa; p.DungHanKhiNghiTamThoi = r.DungHanKhiNghiTamThoi;
+        p.TachDiemKhac = r.TachDiemKhac; p.SoNgaySuaGapToiDa = r.SoNgaySuaGapToiDa; p.DungHanKhiNghiTamThoi = r.DungHanKhiNghiTamThoi;
         await db.SaveChangesAsync(ct);
-        return new ThamSoBoMonItem(p.Id, p.BoMonId, p.RuleSetId, p.TrongSoQT, p.TrongSoHD, p.TachDiemKhac, p.SoNgaySuaGapToiDa, p.DungHanKhiNghiTamThoi);
+        return new ThamSoBoMonItem(p.Id, p.BoMonId, p.RuleSetId, p.TachDiemKhac, p.SoNgaySuaGapToiDa, p.DungHanKhiNghiTamThoi);
     }
 
     public async Task<IReadOnlyList<ThamSoDaoVanItem>> LayThamSoDaoVanAsync(long khoaId, CancellationToken ct = default)
@@ -157,7 +158,7 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
         var usedSet = used.ToHashSet();
         return rows.Select(x => new RuleSetItem(x.Id, x.MaRuleSet, x.TenRuleSet, x.CanCuPhapLy, x.MaxTCChuaTichLuy, x.GpaBaoVeMin,
             x.GpaTotNghiepMin, x.DiemDatDATN, x.TrongSoQT, x.HeSoThoiGianToiDa, x.MinTVHoiDong, x.MaxTVHoiDong,
-            x.NguongHaHangHocLaiPct, x.HaHangKhiKyLuat, x.HieuLucTu, x.HieuLucDen, usedSet.Contains(x.Id))).ToList();
+            x.NguongHaHangHocLaiPct, x.HaHangKhiKyLuat, x.HieuLucTu, x.HieuLucDen, usedSet.Contains(x.Id), x.DaVoHieu)).ToList();
     }
 
     private async Task<RuleSet> TimRule(long id, CancellationToken ct) =>

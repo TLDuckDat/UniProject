@@ -328,14 +328,22 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 | Bảng quyết định mục 7 | `Bang_quyet_dinh_muc_7` (Theory 9 dòng) |
 | E01 / E02 / E08 | `E01_Hoi_dong_ngoai_3_den_5_thanh_vien`, `E02_Mo_phien_can_CT_TK_va_du_UV`, `E08_Truc_tuyen_hop_le_cho_phep_chot`, `E08_Truc_tuyen_thieu_link_va_duoi_3_nguoi_co_mat` |
 | E10 / O9 | `O9_E10_Chenh_lech_tu_2_diem_canh_bao_va_can_Chu_tich_xac_nhan`, `O9_Nguong_chenh_lech_lay_tu_tham_so` |
-| F01 / O1 | `F01_Trong_so_khong_hop_le_bi_tu_choi`, `Tham_so_bo_mon_ghi_de_trong_so_RuleSet` |
+| F01 / O1 | `F01_Trong_so_khong_hop_le_bi_tu_choi`, `O1_Bo_mon_khong_the_doi_trong_so` (domain + API `O1_Bo_mon_khong_the_doi_trong_so_qua_API`) – O1 đã chốt 23/11/2026 |
 | F02 | `F02_Tach_diem_khac_QT_bang_TBC_3_phan_moi_phan_10_phan_tram`, `F02_Khong_tach_diem_khac_bo_qua_diem_khac`, `F02_Tach_diem_khac_nhung_thieu_diem_khac_bi_tu_choi` |
 | F03 | `F03_Diem_4_0_den_5_4_KHONG_DAT_voi_DATN` |
 | F04 | `F04_Thieu_phieu_thanh_vien_co_mat_khong_tinh_va_khong_chot` |
-| UTC-2021 ↔ UTC-2026 | `Cung_du_lieu_UTC_2021_va_UTC_2026_khac_trong_so_cho_ket_qua_khac` (trọng số), `Cung_ho_so_hoc_lai_8_tren_150_TC_UTC_2021_ha_hang_UTC_2026_khong`, `Ha_hang_tot_nghiep_theo_RuleSet` (Theory 10 dòng) |
+| UTC-2021 ↔ UTC-2026 (cơ chế, bảng giả định – O2 đã chốt mọi khóa UTC-2021: `O2_moi_khoa_ap_UTC_2021_khong_can_xac_nhan`, `O2_K64_K66_K67_cung_dot_deu_ap_UTC_2021_va_luu_RuleVersion`) | `Cung_ho_so_hoc_lai_8_tren_150_TC_UTC_2021_ha_hang_UTC_2026_khong`, `Ha_hang_tot_nghiep_theo_RuleSet` (Theory 10 dòng) |
 | Làm tròn / quy đổi | `LamTron_Gpa_2_chu_so_half_up`, `LamTron_Diem_1_chu_so_half_up`, `QuyDoiDiem_thang_10_sang_chu_va_thang_4` (20 biên) |
 
 ## Quyết định thiết kế
+
+### Chốt O1, O2 theo văn bản gốc (23/11/2026)
+
+- **O1**: Điểm ĐATN = 0,4 × QT + 0,6 × BV cho toàn trường (QĐ 2006/QĐ-ĐHGTVT). `RuleSet UTC-2021.TrongSoQT = 0,40` (UTC-2026 cũng 0,40). Bỏ cột `ThamSoBoMon.TrongSoQT/TrongSoHD` (migration `ChotO1O2TrongSoMotRuleSet` xóa cột – dọn dữ liệu ghi đè cũ); `ThamSoTinhDiem.Tu` luôn lấy trọng số từ RuleSet, Bộ môn chỉ còn TachDiemKhac/sửa gấp/nghỉ tạm thời. `ThamSoBoMonRequest` có `JsonUnmappedMemberHandling.Disallow`: gửi `trongSoQT` → 400 (không lặng lẽ bỏ qua). Màn hình RuleSet bỏ ô trọng số Bộ môn, bỏ nhãn ⚠O1.
+- **O2**: mọi khóa (kể cả K66, K67) áp UTC-2021 (QĐ 2006/QĐ-ĐHGTVT; TT 56/2026 Điều 27). `RuleSetKhoaHoc` còn đúng MỘT dòng `1 → ∞ = UTC-2021` (migration có SQL đưa CSDL đã chạy về đúng một dòng dù ánh xạ từng bị sửa qua API); bỏ cột `CanXacNhan`, `KetQuaChonRuleSet` luôn A15 (A16 không còn phát sinh). RuleSet UTC-2026 KHÔNG xóa: thêm cột `RuleSet.DaVoHieu` (UTC-2026 = 1), gán khóa cho RuleSet vô hiệu → `UPM_RULESET_DA_VO_HIEU`; cờ chỉ đổi qua migration. Cơ chế RuleSet theo khóa giữ nguyên (test cơ chế dùng bảng giả định).
+- **Sửa RuleSet đã dùng**: UTC-2021 đã có snapshot nên API khóa sửa; trọng số được đổi bằng migration theo quyết định chốt. Snapshot cũ không tính lại: `DiemDATN` giữ `TrongSoQT/TrongSoHD` lúc chốt điểm, `XetDieuKien` giữ RuleVersion; CSDL dev/demo có điểm đã chốt theo 0,30 – tạo lại CSDL demo nếu cần số liệu mới (DEMO.md).
+- Test: T12 (QT 7, BV 5 → 5,8), T13 (QT 7, BV 4,6 → 5,6 ĐẠT – 30/70 cũ chỉ 5,3) theo 40/60; `O1_Bo_mon_khong_the_doi_trong_so` (domain + API 400); `O2_moi_khoa_ap_UTC_2021_khong_can_xac_nhan`, `O2_K64_K66_K67_cung_dot_deu_ap_UTC_2021_va_luu_RuleVersion` (domain) và xét giao HCM thật K64 + K66 + K67 cùng đợt đều UTC-2021 (integration); `O2_RuleSet_UTC_2026_da_vo_hieu_khong_gan_duoc_khoa_hoc`.
+- Mục 3 (G3 – TTTN luôn loại khỏi TC chưa đạt) CHƯA làm, chờ người phụ trách xác nhận.
 
 ### Giao diện: bảng màu hoàng hôn + bầu trời (23/11/2026)
 
@@ -584,7 +592,7 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
   PhieuDiem(LichBaoVeId, ThanhVienHoiDongId), QuyetDinh(CoSoId, SoQuyetDinh).
   KHÔNG đặt unique cho TaiKhoanVaiTro (SQL Server coi NULL trùng nhau → chặn nhầm phạm vi rộng), ThanhVienHoiDong, LichBaoVe (bảo vệ bù).
 - **CHECK** `CK_QuyetDinhDoiTuong_MotDoiTuong`: đúng 1 trong 4 cột đối tượng có giá trị (thiết kế ghi "chỉ 1 cột có giá trị").
-- **RuleSet**: TrongSoQT mặc định 0,30 (⚠O1); NguongHaHangHocLaiPct UTC-2021 = 5,0, UTC-2026 = 10,0 (⚠O6);
+- **RuleSet**: TrongSoQT mặc định 0,30 (⚠O1 – ĐÃ CHỐT 0,40 ngày 23/11/2026, xem «Quyết định thiết kế»); NguongHaHangHocLaiPct UTC-2021 = 5,0, UTC-2026 = 10,0 (⚠O6);
   HaHangKhiKyLuat = true cả hai; HieuLucTu UTC-2021 = 2021-09-01, UTC-2026 = 2026-09-01 (đặc tả không ghi ngày – cần BA xác nhận);
   RuleSetKhoaHoc "khóa cũ" bắt đầu từ KhoaHocTu = 1.
 - **Mã cơ sở** `HN` (Id 1), `HCM` (Id 2) – Id cố định để dữ liệu tham chiếu ổn định giữa các môi trường.
@@ -832,6 +840,9 @@ Tiến độ theo mục yêu cầu (làm theo thứ tự, mỗi mục một comm
 - **[Phần 7]** Trang đợt chưa tự tải lại khi đổi cơ sở ở header (đang dựa vào tải lại route).
 
 ## Câu hỏi cho BA
+
+- ✅ **ĐÃ CHỐT (23/11/2026, người phụ trách, theo văn bản gốc)** – ~~O1 trọng số 30/70 hay 40/60~~: 0,4 × QT + 0,6 × BV toàn trường (QĐ 2006/QĐ-ĐHGTVT). ~~O2 K66 áp quy chế nào~~: mọi khóa áp UTC-2021 (QĐ 2006/QĐ-ĐHGTVT; TT 56/2026 Điều 27).
+- **[G3] Chờ người phụ trách xác nhận**: theo Điều 13.1, TTTN luôn loại khỏi số TC chưa đạt (không phụ thuộc đúng tiến độ)? Nếu đồng ý thì sửa luật G3 + test A06/A07/T03/T04/T05 – CHƯA làm.
 
 - ✅ **ĐÃ GIẢI QUYẾT (Phần 3b)** – ~~[Phần 2] Cột audit NgayTao/NguoiTao/NgaySua~~: BA quyết định thêm NgayTao, NguoiTaoId,
   NgaySua, NguoiSuaId cho mọi bảng nghiệp vụ trừ log và bảng đồng bộ có DongBoLuc (migration `AuditColumns`).

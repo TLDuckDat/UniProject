@@ -7,6 +7,4 @@ export interface ThamSoBoMonRequest {
   ruleSetId: number;
   soNgaySuaGapToiDa: number;
   tachDiemKhac: boolean;
-  trongSoHD: number;
-  trongSoQT: number;
 }

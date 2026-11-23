@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Upm.Application.Common;
 
 namespace Upm.Application.RuleSets;
@@ -5,16 +6,23 @@ namespace Upm.Application.RuleSets;
 public sealed record RuleSetItem(long Id, string MaRuleSet, string TenRuleSet, string? CanCuPhapLy,
     int MaxTCChuaTichLuy, decimal GpaBaoVeMin, decimal GpaTotNghiepMin, decimal DiemDatDATN,
     decimal TrongSoQT, decimal HeSoThoiGianToiDa, int MinTVHoiDong, int MaxTVHoiDong,
-    decimal NguongHaHangHocLaiPct, bool HaHangKhiKyLuat, DateOnly HieuLucTu, DateOnly? HieuLucDen, bool DaSuDung);
+    decimal NguongHaHangHocLaiPct, bool HaHangKhiKyLuat, DateOnly HieuLucTu, DateOnly? HieuLucDen, bool DaSuDung,
+    bool DaVoHieu = false);
 public sealed record RuleSetRequest(string MaRuleSet, string TenRuleSet, string? CanCuPhapLy,
     int MaxTCChuaTichLuy, decimal GpaBaoVeMin, decimal GpaTotNghiepMin, decimal DiemDatDATN,
     decimal TrongSoQT, decimal HeSoThoiGianToiDa, int MinTVHoiDong, int MaxTVHoiDong,
     decimal NguongHaHangHocLaiPct, bool HaHangKhiKyLuat, DateOnly HieuLucTu, DateOnly? HieuLucDen);
-public sealed record RuleSetKhoaHocRequest(long RuleSetId, int KhoaHocTu, int? KhoaHocDen, bool CanXacNhan = false);
-public sealed record ThamSoBoMonRequest(long BoMonId, long RuleSetId, decimal TrongSoQT, decimal TrongSoHD,
+public sealed record RuleSetKhoaHocRequest(long RuleSetId, int KhoaHocTu, int? KhoaHocDen);
+
+/// <summary>
+/// Tham số Bộ môn. O1 (đã chốt 23/11/2026): KHÔNG có trọng số QT/HĐ – trọng số cố định ở RuleSet cho toàn trường.
+/// Gửi kèm trường lạ (vd <c>trongSoQT</c>) bị từ chối 400 thay vì lặng lẽ bỏ qua.
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ThamSoBoMonRequest(long BoMonId, long RuleSetId,
     bool TachDiemKhac, byte SoNgaySuaGapToiDa, bool DungHanKhiNghiTamThoi);
 public sealed record ThamSoDaoVanRequest(long KhoaId, long? RuleSetId, string ChuongTrinh, bool Bat, decimal NguongPhanTram);
-public sealed record ThamSoBoMonItem(long Id, long BoMonId, long RuleSetId, decimal TrongSoQT, decimal TrongSoHD,
+public sealed record ThamSoBoMonItem(long Id, long BoMonId, long RuleSetId,
     bool TachDiemKhac, byte SoNgaySuaGapToiDa, bool DungHanKhiNghiTamThoi);
 public sealed record ThamSoDaoVanItem(long Id, long KhoaId, long? RuleSetId, string ChuongTrinh, bool Bat, decimal NguongPhanTram);
 

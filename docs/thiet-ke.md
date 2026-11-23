@@ -157,7 +157,7 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | GpaBaoVeMin | decimal(3,2) (1.90) |
 |  | GpaTotNghiepMin | decimal(3,2) (2.00) |
 |  | DiemDatDATN | decimal(3,1) (5.5) |
-|  | TrongSoQT | decimal(3,2) ⚠O1 |
+|  | TrongSoQT | decimal(3,2) (0.40) — O1 đã chốt: 0,4 × QT + 0,6 × BV toàn trường (QĐ 2006/QĐ-ĐHGTVT); HĐ = 1 − QT |
 |  | HeSoThoiGianToiDa | decimal(3,1) (2.0) |
 |  | MinTVHoiDong | int (3) |
 |  | MaxTVHoiDong | int (5) |
@@ -170,6 +170,7 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 |  | HaHangKhiKyLuat | bit |
 |  | HieuLucTu | date |
 |  | HieuLucDen | date null |
+|  | DaVoHieu | bit (0) — O2 đã chốt: RuleSet vô hiệu không gán được cho khóa (UTC-2026 = 1); chỉ đổi qua migration |
 
 #### `RuleSetKhoaHoc`
 
@@ -179,17 +180,18 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 | FK | RuleSetId | bigint |
 |  | KhoaHocTu | int |
 |  | KhoaHocDen | int null |
-|  | CanXacNhan | bit ⚠O2 (K66) |
+
+> O2 đã chốt (23/11/2026): cột `CanXacNhan` đã bỏ; dữ liệu chuẩn là MỘT dòng `KhoaHocTu = 1, KhoaHocDen = NULL → UTC-2021`.
 
 #### `ThamSoBoMon`
+
+> O1 đã chốt (23/11/2026): bỏ `TrongSoQT`/`TrongSoHD` – Bộ môn không đổi trọng số.
 
 | Khóa | Cột | Kiểu / ghi chú |
 |---|---|---|
 | PK | Id | bigint |
 | FK | BoMonId | bigint |
 | FK | RuleSetId | bigint |
-|  | TrongSoQT | decimal(3,2) ⚠O1 |
-|  | TrongSoHD | decimal(3,2) ⚠O1 |
 |  | TachDiemKhac | bit (false) |
 |  | SoNgaySuaGapToiDa | tinyint (1–3) |
 |  | DungHanKhiNghiTamThoi | bit ⚠O4 |
@@ -285,10 +287,10 @@ bảng con lọc theo cơ sở qua bảng gốc (vd PhieuDiem → LichBaoVe → 
 
 **Ghi chú thiết kế:**
 
-- RuleSet gắn theo KHÓA của sinh viên (qua RuleSetKhoaHoc), KHÔNG gắn vào đợt: cùng một đợt có thể có SV K64 (UTC-2021) và K67 (UTC-2026).
+- RuleSet gắn theo KHÓA của sinh viên (qua RuleSetKhoaHoc), KHÔNG gắn vào đợt. O2 đã chốt: hiện mọi khóa (K64, K66, K67…) áp UTC-2021; cơ chế giữ nguyên để dùng khi có quy chế mới.
 - Điểm/GPA dùng DECIMAL, làm tròn half-up 2 chữ số (1,895 → 1,90). Không dùng float. TC chưa tích lũy = điểm I, X, đang học, nợ (R = đã tích lũy, không vào GPA).
 - BangDiem, KyLuatSV, ThongTinTienDoSV, HocPhan/CTDTHocPhan: dữ liệu ĐỒNG BỘ từ QLĐT / CTSV (API hoặc import), hệ thống ĐATN chỉ đọc.
-- Trọng số QT/HĐ: giá trị ở RuleSet là mặc định, ThamSoBoMon ghi đè (RuleSet × Bộ môn). Chờ chốt 30/70 hay 40/60 (O1).
+- Trọng số QT/HĐ: O1 đã chốt 0,4/0,6 cho toàn trường, đặt ở RuleSet UTC-2021 (`TrongSoQT = 0,40`, HĐ = 1 − QT). ThamSoBoMon KHÔNG có trọng số; API tham số Bộ môn từ chối trường trọng số (400).
 
 ### ERD-03 · Đợt & xét điều kiện giao
 
@@ -732,7 +734,7 @@ Giờ của từng ca trong một đợt (Phần 11.6b · A3). UK (DotId, Ca). C
 
 **Ghi chú thiết kế:**
 
-- Điểm: QT = round1(TBC(GVHD, GVĐD, [Khác nếu tách])) · Bảo vệ = round1(TBC phiếu của TV CÓ MẶT) · ĐATN = round1(QT×a + BV×b), ĐẠT khi ≥ 5,5 (D, D+ là KHÔNG ĐẠT với ĐATN). a/b theo RuleSet × Bộ môn ⚠O1.
+- Điểm: QT = round1(TBC(GVHD, GVĐD, [Khác nếu tách])) · Bảo vệ = round1(TBC phiếu của TV CÓ MẶT) · ĐATN = round1(QT×a + BV×b), ĐẠT khi ≥ 5,5 (D, D+ là KHÔNG ĐẠT với ĐATN). a/b = 0,4/0,6 theo RuleSet (O1 đã chốt, không theo Bộ môn).
 - Hội đồng 3–5 người; mở phiên cần CT + TK + 1 UV (HĐ 3) hoặc CT + TK + 2 UV (HĐ 5). Trực tuyến: ≥ 3 TV, TẤT CẢ đồng ý, có link ghi hình – thiếu thì chặn MỞ PHIÊN và chặn chốt điểm (E08, BA xác nhận). GVHD được ngồi HĐ của SV mình, chấm phiếu độc lập.
 - Mỗi TV có mặt phải có PhieuDiem trước khi chốt. Chênh lệch ≥ 2,0 điểm: cảnh báo, Chủ tịch xác nhận (BienBan.ChuTichXacNhan) ⚠O9. Thư ký nhập hộ: NhapHo = 1.
 - Sửa điểm sau chốt: chỉ Phòng ĐT, bắt buộc QuyetDinhSuaDiemId + AuditLog. Điểm theo cá nhân, kể cả khi cùng nhóm.
@@ -1000,8 +1002,8 @@ PHAI_LAM_LAI và KHONG_DU_DK kết thúc hồ sơ hiện tại; đợt sau tạo
 | Mục | Mặc định khi code (để cấu hình được) |
 |---|---|
 | Phần suy ra từ đặc tả | Tên cột, kiểu dữ liệu, một số bảng phụ (ghi ở ERD-00) và các chuyển trạng thái đánh dấu * ở trang State là đề xuất thiết kế của mình dựa trên đặc tả, không phải nguyên văn đặc tả. Dev/BA nên rà lại. |
-| O1 – Trọng số QT/HĐ | 30/70 (Khoa) hay 40/60 (Sổ tay K64)? Đang để cấu hình ở RuleSet × ThamSoBoMon: RuleSet.TrongSoQT, ThamSoBoMon.TrongSoQT/TrongSoHD. |
-| O2 – K66 | Chưa rõ quy chế; tạm gán UTC-2021, RuleSetKhoaHoc.CanXacNhan = 1. |
+| O1 – Trọng số QT/HĐ | **ĐÃ CHỐT (23/11/2026)** – căn cứ QĐ 2006/QĐ-ĐHGTVT: Điểm ĐATN = 0,4 × QT + 0,6 × BV cho toàn trường. `RuleSet UTC-2021.TrongSoQT = 0,40`; bỏ `ThamSoBoMon.TrongSoQT/TrongSoHD` (migration `ChotO1O2TrongSoMotRuleSet` xóa cột). |
+| O2 – K66 / một RuleSet | **ĐÃ CHỐT (23/11/2026)** – căn cứ QĐ 2006/QĐ-ĐHGTVT, TT 56/2026 Điều 27: mọi khóa (kể cả K66, K67) áp UTC-2021; bỏ `RuleSetKhoaHoc.CanXacNhan`; `RuleSet UTC-2026.DaVoHieu = 1` (giữ bản ghi và cơ chế RuleSet theo khóa). |
 | O3 – Chưa qua TTTN lúc xét bảo vệ | Tạm xử lý như K4 → HOAN_BAO_VE. |
 | O4 / O7 / O9 | Học kỳ liền kề trùng nghỉ tạm thời (ThamSoBoMon.DungHanKhiNghiTamThoi) · không nộp bản cuối thì chặn xét TN (tham số bật/tắt) · cảnh báo khi điểm TV chênh ≥ 2,0. |
 | O5 / O6 / O8 | Phúc khảo ĐATN: có DonTu, xử lý thủ công · ngưỡng hạ hạng K67+ để tham số (RuleSet.NguongHaHangHocLaiPct) · đồng HD ngoài trường chỉ nhận xét, điểm do GV cơ hữu nhập. |

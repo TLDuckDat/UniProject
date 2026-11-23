@@ -7,7 +7,7 @@ namespace Upm.Domain.Tests.Rules;
 /// <summary>RuleSet mẫu – cùng giá trị seed (ReferenceData), trừ trọng số được ghi rõ trong test.</summary>
 internal static class RuleSetMau
 {
-    public static RuleSet Entity2021(decimal trongSoQT = 0.30m) => new()
+    public static RuleSet Entity2021(decimal trongSoQT = 0.40m) => new()
     {
         MaRuleSet = "UTC-2021",
         MaxTCChuaTichLuy = 10,
@@ -22,7 +22,7 @@ internal static class RuleSetMau
         HaHangKhiKyLuat = true,
     };
 
-    public static RuleSet Entity2026(decimal trongSoQT = 0.30m)
+    public static RuleSet Entity2026(decimal trongSoQT = 0.40m)
     {
         var rs = Entity2021(trongSoQT);
         rs.MaRuleSet = "UTC-2026";

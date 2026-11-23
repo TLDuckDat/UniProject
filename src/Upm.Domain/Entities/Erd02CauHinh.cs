@@ -14,7 +14,8 @@ public class RuleSet : AuditableEntity
     public decimal GpaBaoVeMin { get; set; }
     public decimal GpaTotNghiepMin { get; set; }
     public decimal DiemDatDATN { get; set; }
-    /// <summary>⚠O1: trọng số quá trình mặc định (Bộ môn ghi đè ở ThamSoBoMon).</summary>
+    /// <summary>O1 (đã chốt 23/11/2026): trọng số quá trình; HĐ = 1 − QT. Áp cho toàn trường, Bộ môn KHÔNG ghi đè
+    /// (QĐ 2006/QĐ-ĐHGTVT: Điểm ĐATN = 0,4 × QT + 0,6 × BV).</summary>
     public decimal TrongSoQT { get; set; }
     public decimal HeSoThoiGianToiDa { get; set; }
     public int MinTVHoiDong { get; set; }
@@ -24,6 +25,9 @@ public class RuleSet : AuditableEntity
     public bool HaHangKhiKyLuat { get; set; }
     public DateOnly HieuLucTu { get; set; }
     public DateOnly? HieuLucDen { get; set; }
+    /// <summary>O2 (đã chốt 23/11/2026): RuleSet bị vô hiệu thì không gán được cho khóa nào (UTC-2026). Giữ lại để không mất
+    /// cơ chế RuleSet theo khóa và lịch sử; bật/tắt chỉ qua migration, không qua API.</summary>
+    public bool DaVoHieu { get; set; }
     /// <summary>BA: học lại lấy lần gần nhất hoặc điểm cao nhất (mặc định LanGanNhat, chờ BA xác nhận).</summary>
     public CachLayDiemHocLai CachLayDiemHocLai { get; set; } = CachLayDiemHocLai.LanGanNhat;
     /// <summary>Số vòng đọc lại sau sửa gấp (K3/D08). 0 = GVĐD không được chọn sửa gấp ở lần đọc đầu.</summary>
@@ -47,8 +51,6 @@ public class RuleSetKhoaHoc : AuditableEntity
     public int KhoaHocTu { get; set; }
     /// <summary>NULL = không giới hạn trên (vd K67 trở đi).</summary>
     public int? KhoaHocDen { get; set; }
-    /// <summary>⚠O2: K66 tạm gán UTC-2021, cần xác nhận.</summary>
-    public bool CanXacNhan { get; set; }
 }
 
 public class ThamSoBoMon : AuditableEntity
@@ -57,8 +59,7 @@ public class ThamSoBoMon : AuditableEntity
     public BoMon BoMon { get; set; } = null!;
     public long RuleSetId { get; set; }
     public RuleSet RuleSet { get; set; } = null!;
-    public decimal TrongSoQT { get; set; }
-    public decimal TrongSoHD { get; set; }
+    // O1 (đã chốt): KHÔNG có trọng số QT/HĐ ở Bộ môn – trọng số lấy từ RuleSet cho toàn trường.
     public bool TachDiemKhac { get; set; }
     /// <summary>1–3 ngày.</summary>
     public byte SoNgaySuaGapToiDa { get; set; }

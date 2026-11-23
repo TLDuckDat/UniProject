@@ -51,20 +51,19 @@ export interface RuleSetItem {
   hieuLucTu: string;
   hieuLucDen?: string | null;
   daSuDung: boolean;
+  /** O2 (đã chốt): RuleSet bị vô hiệu không gán được cho khóa nào – chỉ đổi qua migration. */
+  daVoHieu: boolean;
 }
-export type RuleSetRequest = Omit<RuleSetItem, 'id' | 'daSuDung'>;
+export type RuleSetRequest = Omit<RuleSetItem, 'id' | 'daSuDung' | 'daVoHieu'>;
 export interface RuleSetCohort {
   ruleSetId: number;
   khoaHocTu: number;
   khoaHocDen: number | null;
-  canXacNhan: boolean;
 }
 export interface ThamSoBoMon {
   id: number;
   boMonId: number;
   ruleSetId: number;
-  trongSoQT: number;
-  trongSoHD: number;
   tachDiemKhac: boolean;
   soNgaySuaGapToiDa: number;
   dungHanKhiNghiTamThoi: boolean;

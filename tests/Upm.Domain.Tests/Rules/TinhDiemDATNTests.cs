@@ -23,14 +23,19 @@ public class TinhDiemDATNTests
         Assert.False(kq.Dat);
     }
 
-    [Fact]
-    public void T12_QT_7_HD_5_trong_so_30_70_bang_5_6_dat_C()
-    {
-        var kq = TinhDiemDATN.Tinh(new DiemThanhPhan(7.0m, 7.0m), HoiDongMau.Phieu(5.0m, 5.0m, 5.0m), TrongSo(0.3m, 0.7m));
+    // O1 (chốt 23/11/2026, QĐ 2006/QĐ-ĐHGTVT): Điểm ĐATN = 0,4 × QT + 0,6 × BV cho toàn trường – trọng số lấy từ RuleSet UTC-2021.
 
+    [Fact]
+    public void T12_QT_7_BV_5_trong_so_40_60_bang_5_8_dat_C()
+    {
+        var kq = TinhDiemDATN.Tinh(new DiemThanhPhan(7.0m, 7.0m), HoiDongMau.Phieu(5.0m, 5.0m, 5.0m),
+            ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(), null));
+
+        Assert.Equal(0.40m, kq.TrongSoQT);
+        Assert.Equal(0.60m, kq.TrongSoHD);
         Assert.Equal(7.0m, kq.DiemQuaTrinh);
         Assert.Equal(5.0m, kq.DiemBaoVe);
-        Assert.Equal(5.6m, kq.DiemDATN);
+        Assert.Equal(5.8m, kq.DiemDATN); // 2,8 + 3,0
         Assert.Equal("C", kq.DiemChu);
         Assert.Equal(2.0m, kq.DiemHe4);
         Assert.True(kq.Dat);
@@ -38,11 +43,14 @@ public class TinhDiemDATNTests
     }
 
     [Fact]
-    public void T13_QT_7_HD_5_trong_so_40_60_bang_5_8_dat_khac_T12()
+    public void T13_QT_7_BV_4_6_trong_so_40_60_bang_5_6_DAT_bien_5_5()
     {
-        var kq = TinhDiemDATN.Tinh(new DiemThanhPhan(7.0m, 7.0m), HoiDongMau.Phieu(5.0m, 5.0m, 5.0m), TrongSo(0.4m, 0.6m));
+        // 0,4 × 7,0 + 0,6 × 4,6 = 2,80 + 2,76 = 5,56 → 5,6 ≥ 5,5 → ĐẠT (theo 30/70 cũ: 5,32 → 5,3 KHÔNG ĐẠT).
+        var kq = TinhDiemDATN.Tinh(new DiemThanhPhan(7.0m, 7.0m), HoiDongMau.Phieu(4.6m, 4.6m, 4.6m),
+            ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(), null));
 
-        Assert.Equal(5.8m, kq.DiemDATN);
+        Assert.Equal(4.6m, kq.DiemBaoVe);
+        Assert.Equal(5.6m, kq.DiemDATN);
         Assert.True(kq.Dat);
     }
 
@@ -271,37 +279,25 @@ public class TinhDiemDATNTests
         Assert.Equal("F04", kq.MaNgoaiLe);
     }
 
-    // ---------- Trọng số theo RuleSet / Bộ môn ----------
+    // ---------- Trọng số chỉ theo RuleSet (O1) ----------
 
     [Fact]
-    public void Cung_du_lieu_UTC_2021_va_UTC_2026_khac_trong_so_cho_ket_qua_khac()
+    public void O1_Bo_mon_khong_the_doi_trong_so()
     {
-        var diem = new DiemThanhPhan(7.0m, 7.0m);
-        var phieu = HoiDongMau.Phieu(5.0m, 5.0m, 5.0m);
+        // Bộ môn chỉ còn tham số tách điểm khác / sửa gấp / nghỉ tạm thời – không có trọng số để ghi đè.
+        Assert.Null(typeof(ThamSoBoMon).GetProperty("TrongSoQT"));
+        Assert.Null(typeof(ThamSoBoMon).GetProperty("TrongSoHD"));
 
-        var kq2021 = TinhDiemDATN.Tinh(diem, phieu, ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(trongSoQT: 0.40m), null));
-        var kq2026 = TinhDiemDATN.Tinh(diem, phieu, ThamSoTinhDiem.Tu(RuleSetMau.Entity2026(trongSoQT: 0.30m), null));
+        var bm = new ThamSoBoMon { TachDiemKhac = true, SoNgaySuaGapToiDa = 3 };
+        var coBoMon = ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(), bm);
+        var khongBoMon = ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(), null);
 
-        Assert.Equal(0.40m, kq2021.TrongSoQT);
-        Assert.Equal(0.60m, kq2021.TrongSoHD);
-        Assert.Equal(5.8m, kq2021.DiemDATN);
-        Assert.Equal(0.30m, kq2026.TrongSoQT);
-        Assert.Equal(0.70m, kq2026.TrongSoHD);
-        Assert.Equal(5.6m, kq2026.DiemDATN);
-    }
-
-    [Fact]
-    public void Tham_so_bo_mon_ghi_de_trong_so_RuleSet()
-    {
-        var bm = new ThamSoBoMon { TrongSoQT = 0.40m, TrongSoHD = 0.60m, TachDiemKhac = true, SoNgaySuaGapToiDa = 3 };
-
-        var ts = ThamSoTinhDiem.Tu(RuleSetMau.Entity2021(trongSoQT: 0.30m), bm);
-
-        Assert.Equal(0.40m, ts.TrongSoQT);
-        Assert.Equal(0.60m, ts.TrongSoHD);
-        Assert.True(ts.TachDiemKhac);
-        Assert.Equal(5.5m, ts.DiemDatDATN);
-        Assert.Equal(ThamSoTinhDiem.NguongChenhLechMacDinh, ts.NguongChenhLech);
+        Assert.Equal((0.40m, 0.60m), (coBoMon.TrongSoQT, coBoMon.TrongSoHD));
+        Assert.Equal((coBoMon.TrongSoQT, coBoMon.TrongSoHD), (khongBoMon.TrongSoQT, khongBoMon.TrongSoHD));
+        Assert.True(coBoMon.TachDiemKhac);
+        Assert.False(khongBoMon.TachDiemKhac);
+        Assert.Equal(5.5m, coBoMon.DiemDatDATN);
+        Assert.Equal(ThamSoTinhDiem.NguongChenhLechMacDinh, coBoMon.NguongChenhLech);
     }
 
     [Theory]

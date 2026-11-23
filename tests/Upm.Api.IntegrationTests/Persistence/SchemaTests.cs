@@ -39,7 +39,7 @@ public sealed class SchemaTests(UpmApiFactory factory)
         ("RuleSet", "GpaBaoVeMin", 3, 2), ("RuleSet", "GpaTotNghiepMin", 3, 2), ("RuleSet", "DiemDatDATN", 3, 1),
         ("RuleSet", "TrongSoQT", 3, 2), ("RuleSet", "HeSoThoiGianToiDa", 3, 1), ("RuleSet", "NguongHaHangHocLaiPct", 4, 1),
         ("RuleSet", "NguongXepLoaiXuatSac", 3, 2), ("RuleSet", "NguongXepLoaiGioi", 3, 2), ("RuleSet", "NguongXepLoaiKha", 3, 2),
-        ("ThamSoBoMon", "TrongSoQT", 3, 2), ("ThamSoBoMon", "TrongSoHD", 3, 2),
+
         ("ThamSoDaoVan", "NguongPhanTram", 4, 1),
         ("BangDiem", "Diem10", 3, 1), ("BangDiem", "Diem4", 2, 1),
         ("XetDieuKien", "GpaTichLuy", 3, 2),
@@ -177,17 +177,16 @@ public sealed class SchemaTests(UpmApiFactory factory)
         Assert.Equal(1.90m, rs2021.GpaBaoVeMin);
         Assert.Equal(2.00m, rs2021.GpaTotNghiepMin);
         Assert.Equal(5.5m, rs2021.DiemDatDATN);
-        Assert.Equal(0.30m, rs2021.TrongSoQT);
+        Assert.Equal(0.40m, rs2021.TrongSoQT); // O1: 0,4 × QT + 0,6 × BV
+        Assert.False(rs2021.DaVoHieu);
+        Assert.True((await db.RuleSet.SingleAsync(x => x.MaRuleSet == "UTC-2026", ct)).DaVoHieu); // O2: giữ bản ghi, vô hiệu
 
-        // RuleSet theo KHÓA (CLAUDE.md §5.2): K≤65 và K66 → UTC-2021 (K66 cần xác nhận – O2), K≥67 → UTC-2026.
+        // O2 (CLAUDE.md §5.2): MỘT dòng ánh xạ – mọi khóa (K1 trở đi, kể cả K66, K67) → UTC-2021.
         var map = await (from k in db.RuleSetKhoaHoc
                          join r in db.RuleSet on k.RuleSetId equals r.Id
-                         orderby k.KhoaHocTu
-                         select new { k.KhoaHocTu, k.KhoaHocDen, k.CanXacNhan, r.MaRuleSet }).ToListAsync(ct);
-        Assert.Collection(map,
-            m => Assert.Equal((65, false, "UTC-2021"), (m.KhoaHocDen!.Value, m.CanXacNhan, m.MaRuleSet)),
-            m => Assert.Equal((66, 66, true, "UTC-2021"), (m.KhoaHocTu, m.KhoaHocDen!.Value, m.CanXacNhan, m.MaRuleSet)),
-            m => Assert.Equal((67, (int?)null, "UTC-2026"), (m.KhoaHocTu, m.KhoaHocDen, m.MaRuleSet)));
+                         select new { k.KhoaHocTu, k.KhoaHocDen, r.MaRuleSet }).ToListAsync(ct);
+        var dong = Assert.Single(map);
+        Assert.Equal((1, (int?)null, "UTC-2021"), (dong.KhoaHocTu, dong.KhoaHocDen, dong.MaRuleSet));
     }
 
     private async Task<List<T>> QueryAsync<T>(string sql, Func<SqlDataReader, T> map)

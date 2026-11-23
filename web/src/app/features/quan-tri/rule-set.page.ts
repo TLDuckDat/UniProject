@@ -49,8 +49,6 @@ interface CohortControls {
 interface DepartmentControls {
   boMonId: FormControl<number>;
   ruleSetId: FormControl<number>;
-  trongSoQT: FormControl<number>;
-  trongSoHD: FormControl<number>;
   tachDiemKhac: FormControl<boolean>;
   soNgaySuaGapToiDa: FormControl<number>;
   dungHanKhiNghiTamThoi: FormControl<boolean>;
@@ -104,12 +102,12 @@ interface PlagiarismControls {
         @if (item) {
           <nz-card [nzTitle]="item.maRuleSet + ' · ' + item.tenRuleSet">
             <p>{{ item.canCuPhapLy || 'Chưa khai căn cứ pháp lý' }}</p>
-            <nz-tag nzColor="orange"
-              >⚠ O1 · Trọng số QT {{ item.trongSoQT }} / HĐ {{ 1 - item.trongSoQT }} — cần xác nhận
-              phương án 30/70 hay 40/60</nz-tag
+            <nz-tag nzColor="blue"
+              >Trọng số QT {{ item.trongSoQT }} / HĐ {{ 1 - item.trongSoQT }} · toàn trường (O1 đã
+              chốt)</nz-tag
             >
-            @if (hasK66(item.id)) {
-              <nz-tag nzColor="orange">⚠ O2 · Khóa 66 cần xác nhận</nz-tag>
+            @if (item.daVoHieu) {
+              <nz-tag nzColor="default">Đã vô hiệu (O2) · không gán khóa</nz-tag>
             }
             <nz-tag [nzColor]="item.daSuDung ? 'default' : 'green'">{{
               item.daSuDung ? 'Đã dùng · khóa sửa' : 'Chưa sử dụng · có thể sửa'
@@ -137,10 +135,10 @@ interface PlagiarismControls {
       }
     </div>
     <div class="config-grid">
-      <nz-card nzTitle="Gán khóa học · ⚠ O2">
+      <nz-card nzTitle="Gán khóa học">
         <p>
-          Mỗi dòng là một khoảng: <code>64-65</code>, <code>66-66!</code>, <code>67-*</code>. Dấu !
-          đánh dấu cần xác nhận.
+          Mỗi dòng là một khoảng: <code>64-65</code>, <code>67-*</code>. Hiện mọi khóa áp UTC-2021
+          (O2 đã chốt); RuleSet đã vô hiệu không gán được.
         </p>
         <form [formGroup]="cohortForm" (ngSubmit)="luuKhoaHoc()">
           <textarea
@@ -149,12 +147,17 @@ interface PlagiarismControls {
             formControlName="ranges"
             aria-label="Các khoảng khóa học"
           ></textarea>
-          <button nz-button nzType="primary" [disabled]="!leftId() || !!left()?.daSuDung">
+          <button
+            nz-button
+            nzType="primary"
+            [disabled]="!leftId() || !!left()?.daSuDung || !!left()?.daVoHieu"
+          >
             Lưu khoảng khóa học cho {{ left()?.maRuleSet }}
           </button>
         </form>
       </nz-card>
-      <nz-card nzTitle="Tham số bộ môn · ⚠ O1 / O4">
+      <nz-card nzTitle="Tham số bộ môn · ⚠ O4">
+        <p>Trọng số QT/HĐ không đặt theo bộ môn: dùng trọng số của RuleSet cho toàn trường (O1).</p>
         <form nz-form [formGroup]="departmentForm" (ngSubmit)="luuThamSoBoMon()">
           <nz-form-item
             ><nz-form-label>ID bộ môn</nz-form-label
@@ -168,24 +171,6 @@ interface PlagiarismControls {
                 @for (r of ruleSets(); track r.id) {
                   <nz-option [nzValue]="r.id" [nzLabel]="r.maRuleSet" />
                 }</nz-select></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Trọng số QT</nz-form-label
-            ><nz-form-control
-              ><input
-                nz-input
-                type="number"
-                step="0.01"
-                formControlName="trongSoQT" /></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Trọng số HĐ</nz-form-label
-            ><nz-form-control
-              ><input
-                nz-input
-                type="number"
-                step="0.01"
-                formControlName="trongSoHD" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label>Số ngày sửa gấp (1–3)</nz-form-label
@@ -227,7 +212,7 @@ interface PlagiarismControls {
                   nzLabel="Tiên tiến" /></nz-select></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>Ngưỡng (⚠ O2, 20–25%)</nz-form-label
+            ><nz-form-label>Ngưỡng (20–25%)</nz-form-label
             ><nz-form-control
               ><input
                 nz-input
@@ -296,7 +281,7 @@ interface PlagiarismControls {
                 formControlName="diemDatDATN" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>Trọng số QT (⚠ O1)</nz-form-label
+            ><nz-form-label>Trọng số QT (HĐ = 1 − QT)</nz-form-label
             ><nz-form-control
               ><input
                 nz-input
@@ -434,7 +419,7 @@ export class RuleSetPage {
     gpaBaoVeMin: this.fb.control(2),
     gpaTotNghiepMin: this.fb.control(2),
     diemDatDATN: this.fb.control(5.5),
-    trongSoQT: this.fb.control(0.3),
+    trongSoQT: this.fb.control(0.4),
     heSoThoiGianToiDa: this.fb.control(2),
     minTVHoiDong: this.fb.control(3),
     maxTVHoiDong: this.fb.control(5),
@@ -447,8 +432,6 @@ export class RuleSetPage {
   readonly departmentForm: FormGroup<DepartmentControls> = this.fb.group({
     boMonId: this.fb.control(0),
     ruleSetId: this.fb.control(0),
-    trongSoQT: this.fb.control(0.3),
-    trongSoHD: this.fb.control(0.7),
     tachDiemKhac: this.fb.control(false),
     soNgaySuaGapToiDa: this.fb.control(1),
     dungHanKhiNghiTamThoi: this.fb.control(false),
@@ -486,18 +469,10 @@ export class RuleSetPage {
     this.rightId.set(id);
     this.taiKhoaHoc(id);
   }
-  protected hasK66(id: number): boolean {
-    return (
-      this.cohorts()[id]?.some(
-        (x) => x.khoaHocTu <= 66 && (x.khoaHocDen === null || x.khoaHocDen >= 66),
-      ) ?? false
-    );
-  }
   protected cohortLabel(id: number): string {
     return (
-      (this.cohorts()[id] ?? [])
-        .map((x) => `${x.khoaHocTu}–${x.khoaHocDen ?? '∞'}${x.canXacNhan ? ' ⚠' : ''}`)
-        .join(', ') || 'Chưa gán'
+      (this.cohorts()[id] ?? []).map((x) => `${x.khoaHocTu}–${x.khoaHocDen ?? '∞'}`).join(', ') ||
+      'Chưa gán'
     );
   }
   protected luuKhoaHoc(): void {
@@ -508,7 +483,7 @@ export class RuleSetPage {
       .split('\n')
       .map((x) => x.trim())
       .filter(Boolean)) {
-      const m = /^(\d+)\s*-\s*(\d+|\*)(!)?$/.exec(raw);
+      const m = /^(\d+)\s*-\s*(\d+|\*)$/.exec(raw);
       if (!m) {
         this.message.error(`Khoảng khóa học không hợp lệ: ${raw}`);
         return;
@@ -517,7 +492,6 @@ export class RuleSetPage {
         ruleSetId: id,
         khoaHocTu: Number(m[1]),
         khoaHocDen: m[2] === '*' ? null : Number(m[2]),
-        canXacNhan: !!m[3],
       });
     }
     this.api
@@ -590,7 +564,7 @@ export class RuleSetPage {
       gpaBaoVeMin: item?.gpaBaoVeMin ?? 2,
       gpaTotNghiepMin: item?.gpaTotNghiepMin ?? 2,
       diemDatDATN: item?.diemDatDATN ?? 5.5,
-      trongSoQT: item?.trongSoQT ?? 0.3,
+      trongSoQT: item?.trongSoQT ?? 0.4,
       heSoThoiGianToiDa: item?.heSoThoiGianToiDa ?? 2,
       minTVHoiDong: item?.minTVHoiDong ?? 3,
       maxTVHoiDong: item?.maxTVHoiDong ?? 5,
@@ -636,9 +610,7 @@ export class RuleSetPage {
         this.cohorts.update((current) => ({ ...current, [id]: rows }));
         if (this.leftId() === id)
           this.cohortForm.controls.ranges.setValue(
-            rows
-              .map((x) => `${x.khoaHocTu}-${x.khoaHocDen ?? '*'}${x.canXacNhan ? '!' : ''}`)
-              .join('\n'),
+            rows.map((x) => `${x.khoaHocTu}-${x.khoaHocDen ?? '*'}`).join('\n'),
           );
       });
   }

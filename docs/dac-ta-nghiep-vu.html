@@ -510,20 +510,24 @@
             </tr>
             <tr>
               <td>K66</td>
-              <td>Chưa có câu trả lời</td>
-              <td><code>UTC-2021</code> (tạm)</td>
-              <td><span class="tag t-gry">Còn mở</span></td>
+              <td>QĐ 2006/QĐ-ĐHGTVT (O2 đã chốt 23/11/2026)</td>
+              <td><code>UTC-2021</code></td>
+              <td><span class="tag t-grn">Đã chốt</span></td>
             </tr>
             <tr>
               <td>K67 trở đi (tuyển sinh 2026)</td>
-              <td>Quy chế mới của trường theo TT 56/2026</td>
-              <td><code>UTC-2026</code></td>
-              <td><span class="tag t-grn">Đã xác nhận</span></td>
+              <td>
+                QĐ 2006/QĐ-ĐHGTVT (O2 đã chốt 23/11/2026, căn cứ TT 56/2026 Điều
+                27) – RuleSet <code>UTC-2026</code> giữ lại nhưng vô hiệu
+              </td>
+              <td><code>UTC-2021</code></td>
+              <td><span class="tag t-grn">Đã chốt</span></td>
             </tr>
           </table>
           <div class="callout blu">
             <b>Hệ quả thiết kế:</b> RuleSet gắn vào <b>khóa của sinh viên</b>,
-            không gắn vào đợt. Trong cùng một đợt bảo vệ có thể có SV K64 (làm
+            không gắn vào đợt (cơ chế giữ nguyên; hiện mọi khóa cùng áp
+            <code>UTC-2021</code>). Trong cùng một đợt bảo vệ có thể có SV K64 (làm
             lại) và SV K65 → hệ thống phải áp đúng RuleSet cho từng người, và
             lưu <code>rule_version</code> vào mỗi lần xét.
           </div>
@@ -1060,15 +1064,15 @@ function xetGiaoDATN(sv, ruleSet, kyXet):
           <pre>
 diemQuaTrinh = round1( avg( diemGVHD, diemGVDD, [diemKhac nếu tach_diem_khac] ) )
 diemBaoVe    = round1( avg( diem của các thành viên HĐ CÓ MẶT ) )
-diemDATN     = round1( diemQuaTrinh * a + diemBaoVe * b )      # a/b = 0,3/0,7 (Khoa) hoặc 0,4/0,6 (Sổ tay) – xem mục Còn mở
+diemDATN     = round1( diemQuaTrinh * 0.4 + diemBaoVe * 0.6 )  # O1 đã chốt (QĐ 2006/QĐ-ĐHGTVT), toàn trường, đặt ở RuleSet
 dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, D+) → KHÔNG ĐẠT với ĐATN
 </pre
           >
           <p>
-            Kiểm tra chéo câu trả lời của Khoa: với a = 30% và "điểm khác" tách
-            riêng thì mỗi thành phần GVHD / GVĐD / Khác = 30% / 3 =
-            <b>10% tổng điểm</b> — khớp với câu "nếu tách riêng sẽ chiếm 10%".
-            Khi không tách: GVHD 15%, GVĐD 15%, Hội đồng 70%.
+            Với a = 40% (O1 đã chốt): khi không tách "điểm khác" thì GVHD 20%,
+            GVĐD 20%, Hội đồng 60%; khi tách thì mỗi thành phần GVHD / GVĐD /
+            Khác ≈ 13,3% tổng điểm. (Câu trả lời cũ của Khoa – 30/70, "điểm khác
+            chiếm 10%" – không còn áp dụng.)
           </p>
           <h3>Thang điểm chữ (Sổ tay UTC2)</h3>
           <table>
@@ -1307,15 +1311,15 @@ dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, 
             </tr>
             <tr>
               <td>T12</td>
-              <td>QT 7,0; HĐ 5,0; a/b = 0,3/0,7</td>
-              <td>2,1 + 3,5 = 5,6 → Đạt (C)</td>
+              <td>QT 7,0; HĐ 5,0; a/b = 0,4/0,6</td>
+              <td>2,8 + 3,0 = 5,8 → Đạt (C)</td>
             </tr>
             <tr>
               <td>T13</td>
-              <td>QT 7,0; HĐ 5,0; a/b = 0,4/0,6</td>
+              <td>QT 7,0; HĐ 4,6; a/b = 0,4/0,6</td>
               <td>
-                2,8 + 3,0 = 5,8 → Đạt — kết quả khác T12, chứng minh cần chốt
-                trọng số
+                2,80 + 2,76 = 5,56 → 5,6 → Đạt (biên 5,5; theo 30/70 cũ chỉ được
+                5,3 – không đạt). Bộ môn không đổi được trọng số.
               </td>
             </tr>
             <tr>
@@ -1337,8 +1341,11 @@ dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, 
             </tr>
             <tr>
               <td>T17</td>
-              <td>SV K64 làm lại trong đợt có SV K67</td>
-              <td>Áp RuleSet UTC-2021 cho K64, UTC-2026 cho K67</td>
+              <td>SV K64 làm lại trong đợt có SV K66, K67</td>
+              <td>
+                Cả ba áp RuleSet UTC-2021 (O2 đã chốt); RuleVersion lưu theo
+                từng lần xét
+              </td>
             </tr>
             <tr>
               <td>T18</td>
@@ -1479,19 +1486,23 @@ dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, 
               <td>O1</td>
               <td><b>Trọng số 30/70 hay 40/60?</b></td>
               <td>
-                Khoa trả lời 30% QT + 70% HĐ; Sổ tay UTC2 K64 ghi 0,4/0,6; QĐ
-                2006 chỉ ghi a, b. Test T12/T13 cho thấy kết quả khác nhau.
+                Khoa trả lời 30% QT + 70% HĐ; Sổ tay UTC2 K64 ghi 0,4/0,6.
               </td>
               <td>
-                Để a/b cấu hình theo RuleSet × Bộ môn; xin văn bản (quyết định
-                của Khoa / đề cương học phần ĐATN) xác nhận.
+                <span class="tag t-grn">Đã chốt 23/11/2026</span> theo văn bản
+                gốc QĐ 2006/QĐ-ĐHGTVT: 0,4 × QT + 0,6 × BV cho toàn trường, đặt
+                ở RuleSet UTC-2021; Bộ môn không ghi đè.
               </td>
             </tr>
             <tr>
               <td>O2</td>
               <td>K66 áp quy chế nào?</td>
               <td>Câu trả lời chỉ nêu K64, K65 (cũ) và K67+ (mới).</td>
-              <td>Tạm gán UTC-2021, đánh dấu cần xác nhận.</td>
+              <td>
+                <span class="tag t-grn">Đã chốt 23/11/2026</span> (QĐ
+                2006/QĐ-ĐHGTVT; TT 56/2026 Điều 27): mọi khóa, kể cả K66 và K67,
+                áp UTC-2021; UTC-2026 vô hiệu, không còn cờ "cần xác nhận".
+              </td>
             </tr>
             <tr>
               <td>O3</td>
@@ -1714,16 +1725,16 @@ dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, 
         [
           "A15",
           "Xét giao",
-          "SV khóa cũ (K64/K65) học chung đợt với K67+",
-          "Áp RuleSet theo khóa SV",
+          "SV khóa cũ (K64/K65) học chung đợt với K66, K67+",
+          "Áp RuleSet theo khóa SV – hiện mọi khóa UTC-2021 (O2 đã chốt)",
           "Đã xác nhận",
         ],
         [
           "A16",
           "Xét giao",
           "SV K66",
-          "Chưa rõ quy chế; tạm UTC-2021",
-          "Còn mở",
+          "O2 đã chốt: áp UTC-2021 như mọi khóa – không còn phát sinh A16",
+          "Đã chốt",
         ],
         [
           "A17",
@@ -2084,8 +2095,8 @@ dat          = diemDATN >= 5.5                                  # 4,0–5,4 (D, 
           "F01",
           "Tính điểm",
           "Trọng số QT/HĐ",
-          "30/70 (Khoa) vs 40/60 (Sổ tay) – để cấu hình",
-          "Còn mở",
+          "0,4/0,6 toàn trường theo QĐ 2006 (O1 đã chốt), đặt ở RuleSet",
+          "Đã chốt",
         ],
         [
           "F02",

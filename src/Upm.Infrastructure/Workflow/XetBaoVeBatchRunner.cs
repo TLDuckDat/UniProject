@@ -534,8 +534,8 @@ public sealed class XetBaoVeBatchRunner(
         if (_anhXaRuleSet is null || _ruleSetTheoMa is null)
         {
             var rows = await db.RuleSetKhoaHoc.AsNoTracking()
-                .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan }).ToListAsync(ct);
-            _anhXaRuleSet = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen, x.CanXacNhan)).ToList();
+                .Select(x => new { x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen }).ToListAsync(ct);
+            _anhXaRuleSet = rows.Select(x => new AnhXaRuleSetKhoa(x.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen)).ToList();
             _ruleSetTheoMa = await db.RuleSet.AsNoTracking().ToDictionaryAsync(x => x.MaRuleSet, StringComparer.Ordinal, ct);
         }
         return _ruleSetTheoMa[ChonRuleSet.TheoKhoa(khoaHoc, _anhXaRuleSet).MaRuleSet];
