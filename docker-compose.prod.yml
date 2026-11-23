@@ -1,5 +1,5 @@
 # UPM · triển khai (mẫu). Đặt biến trong .env.prod (không commit): MSSQL_SA_PASSWORD, Jwt__SigningKey (>= 32 byte), ConnectionStrings__Upm,
-# Smtp__Host/Port/From; Files__Root mặc định /data/tep trên volume upm-tep-prod. Danh sách đầy đủ: docs/TRIEN-KHAI.md mục 2.
+# Smtp__Host (bắt buộc), Smtp__Port/BaoMat/From, Smtp__User/Smtp__Password (nếu máy chủ yêu cầu); Files__Root mặc định /data/tep trên volume upm-tep-prod. Danh sách đầy đủ: docs/TRIEN-KHAI.md mục 2.
 # Giới hạn tải tệp (tùy chọn, Phần 15.4): Files__GioiHanToiDaMB=100 — MỘT tham số cho cả API và nginx (xem docs/TRIEN-KHAI.md).
 # Chạy: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 services:
@@ -23,9 +23,12 @@ services:
       Files__GioiHanToiDaMB: ${Files__GioiHanToiDaMB:-100}
       # Tệp tải lên (quyển, minh chứng, scan QĐ…): PHẢI nằm trên volume, không trong container (mất khi build lại).
       Files__Root: ${Files__Root:-/data/tep}
-      # Email nhắc việc (SMTP của trường). Thiếu Smtp__Host: thư vào hàng đợi với lỗi «Chưa cấu hình Smtp:Host».
-      Smtp__Host: ${Smtp__Host:-}
-      Smtp__Port: ${Smtp__Port:-25}
+      # Email nhắc việc (SMTP của trường). Bắt buộc Smtp__Host; mặc định StartTls cổng 587. Tài khoản chỉ từ .env.prod.
+      Smtp__Host: ${Smtp__Host:?Đặt Smtp__Host (máy chủ SMTP của trường) trong .env.prod}
+      Smtp__Port: ${Smtp__Port:-587}
+      Smtp__BaoMat: ${Smtp__BaoMat:-StartTls}
+      Smtp__User: ${Smtp__User:-}
+      Smtp__Password: ${Smtp__Password:-}
       Smtp__From: ${Smtp__From:-upm@utc.edu.vn}
     volumes:
       - upm-tep-prod:/data/tep

@@ -58,10 +58,24 @@ public sealed class CauHinhThatTests : IAsyncLifetime
         Assert.Contains("Jwt:SigningKey", ex.ToString());
     }
 
+    /// <summary>Bí mật JWT và SMTP do production đặt bằng biến môi trường (docs/TRIEN-KHAI.md mục 2.1).</summary>
+    private const string KhoaKy = "khoa-ky-bi-mat-cua-test-cau-hinh-that-0123456789";
+
+    /// <summary>Smtp__Host/Port giả (cổng 1 bị từ chối ngay): thư nhắc việc của bộ demo vào hàng đợi với lỗi, không chậm.</summary>
+    private static readonly Dictionary<string, string> SmtpThu = new() { ["Smtp:Host"] = "127.0.0.1", ["Smtp:Port"] = "1" };
+
+    [Fact]
+    public async Task Co_Jwt_nhung_thieu_Smtp_Host_thi_API_dung_ngay_va_bao_ro()
+    {
+        await using var f = new CauHinhThatFactory(_cs, khoaKyBiMat: KhoaKy);
+        var ex = Assert.ThrowsAny<Exception>(() => f.Services);
+        Assert.Contains("Smtp:Host", ex.ToString());
+    }
+
     [Fact]
     public async Task Cau_hinh_that_chay_lo_xet_giao_va_xet_bao_ve_khong_co_loi_cau_hinh()
     {
-        await using var f = new CauHinhThatFactory(_cs, khoaKyBiMat: "khoa-ky-bi-mat-cua-test-cau-hinh-that-0123456789");
+        await using var f = new CauHinhThatFactory(_cs, khoaKyBiMat: KhoaKy, smtp: SmtpThu);
         var sp = f.Services;
 
         // Giá trị production lấy đúng từ appsettings.json / triển khai thật (không bị thay ở test).
@@ -111,7 +125,8 @@ public sealed class CauHinhThatTests : IAsyncLifetime
     }
 
     /// <summary>Chỉ đổi môi trường thành Production và thêm connection string (+ bí mật JWT nếu truyền).</summary>
-    private sealed class CauHinhThatFactory(string connectionString, string? khoaKyBiMat) : WebApplicationFactory<Program>
+    private sealed class CauHinhThatFactory(string connectionString, string? khoaKyBiMat, Dictionary<string, string>? smtp = null)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -119,6 +134,8 @@ public sealed class CauHinhThatTests : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:Upm", connectionString);
             // Bí mật: nguồn thật ở production là biến môi trường Jwt__SigningKey (docker-compose.prod.yml, TRIEN-KHAI.md).
             if (khoaKyBiMat is not null) builder.UseSetting("Jwt:SigningKey", khoaKyBiMat);
+            // SMTP của trường: nguồn thật là biến môi trường Smtp__Host/… (bắt buộc ở production từ v1.0.1).
+            foreach (var (k, v) in smtp ?? []) builder.UseSetting(k, v);
         }
     }
 }
