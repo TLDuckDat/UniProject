@@ -24,7 +24,8 @@ public sealed class TokenService(IOptions<JwtOptions> options, IClock clock)
         return new SymmetricSecurityKey(bytes);
     }
 
-    public (string Token, DateTimeOffset HetHanLuc) TaoAccessToken(TaiKhoan taiKhoan)
+    /// <param name="chuyenTuTaiKhoanId">Có giá trị khi Quản trị đóng vai tài khoản này: thêm claim chuyen_tu (không cấp refresh token).</param>
+    public (string Token, DateTimeOffset HetHanLuc) TaoAccessToken(TaiKhoan taiKhoan, long? chuyenTuTaiKhoanId = null)
     {
         var now = clock.Now;
         var hetHan = now.AddMinutes(_options.AccessTokenMinutes);
@@ -42,6 +43,10 @@ public sealed class TokenService(IOptions<JwtOptions> options, IClock clock)
         if (taiKhoan.SinhVienId is { } sv)
         {
             claims.Add(new Claim(UpmClaims.SinhVienId, sv.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        if (chuyenTuTaiKhoanId is { } qt)
+        {
+            claims.Add(new Claim(UpmClaims.ChuyenTu, qt.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

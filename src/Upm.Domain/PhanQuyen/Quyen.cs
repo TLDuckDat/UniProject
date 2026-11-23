@@ -12,6 +12,8 @@ public static class Quyen
     public const string RuleSetQuanLy = "RuleSet.QuanLy";
     public const string DanhMucQuanLy = "DanhMuc.QuanLy";
     public const string AuditLogXem = "AuditLog.Xem";
+    /// <summary>Quản trị tạm đóng vai một tài khoản khác để kiểm thử chức năng (bật bằng QuanTri:ChoPhepChuyenVaiTro).</summary>
+    public const string HeThongChuyenVaiTro = "HeThong.ChuyenVaiTro";
 
     // Đợt & xét điều kiện (UC-1)
     public const string DotQuanLy = "Dot.QuanLy";
@@ -56,6 +58,7 @@ public static class BangQuyen
         [VaiTroMa.QuanTri] =
         [
             Quyen.TaiKhoanQuanLy, Quyen.RuleSetQuanLy, Quyen.DanhMucQuanLy, Quyen.AuditLogXem, Quyen.SinhVienXem,
+            Quyen.HeThongChuyenVaiTro,
         ],
         [VaiTroMa.PhongDaoTao] =
         [

@@ -14,6 +14,7 @@ Quyền chức năng chỉ trả lời "được làm loại thao tác này khô
 | Quyền | `QuanTri` | `PhongDaoTao` | `LanhDaoKhoa` | `TruongBoMon` | `GiaoVu` | `GiangVien` | `SinhVien` | `ThuVien` | Phạm vi áp dụng | Use case |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `TaiKhoan.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 Quản lý tài khoản, phân quyền |
+| `HeThong.ChuyenVaiTro` | ✔ | | | | | | | | Toàn trường; chỉ khi `QuanTri:ChoPhepChuyenVaiTro = true` | Kiểm thử: Quản trị đóng vai tài khoản khác (mục 1d) |
 | `RuleSet.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 Quản lý RuleSet theo khóa |
 | `DanhMuc.QuanLy` | ✔ | | | | | | | | Toàn trường | UC-1 (danh mục cơ sở/khoa/bộ môn – mục Actor) · Phần 11 P5: danh mục phòng bảo vệ |
 | `AuditLog.Xem` | ✔ | ✔⚠ | | | | | | | QuanTri: toàn trường · PĐT: cơ sở | UC-5 Sửa điểm sau chốt (bắt buộc log) |
@@ -72,6 +73,23 @@ Không cấp `Dot.QuanLy` hay `LichBaoVe.QuanLy` cho Lãnh đạo Khoa. Quyền 
 Giao diện: module `/dot-datn` cho vào với `HoiDong.DeXuat`; route con chỉ danh sách, chi tiết và `/dot-datn/{id}/hoi-dong`; xếp lịch, phòng, phiên và các trang khác → `/403`. Chi tiết đợt chỉ có lối «Hội đồng bảo vệ». Trang Hội đồng: «Đề xuất Hội đồng», «Sửa đề xuất» và «Thay thành viên» khi còn nháp; sau QĐ, «Thay thành viên» chỉ hiện cho PĐT (trước đây hiện cho LĐK dù API trả 403).
 
 Test: `LanhDaoKhoaHoiDongTests` (vào được + tạo/sửa nháp + không duyệt + không sửa sau QĐ; 15 thao tác bị 403; cơ sở khác bị chặn), `dot-datn.routes.spec.ts`, E2E `web/e2e/lanh-dao-khoa-hoi-dong.e2e.ts`.
+
+## 1d. Quản trị chuyển vai trò để kiểm thử – `HeThong.ChuyenVaiTro` (23/11/2026)
+
+Quản trị đóng vai một tài khoản khác để kiểm tra chức năng theo đúng quyền của tài khoản đó, rồi quay về Quản trị. **Tắt mặc định ở production** (`QuanTri:ChoPhepChuyenVaiTro = false` trong `appsettings.json`; bật trong Development).
+
+| Thao tác | Endpoint | Quyền | Ghi chú |
+|---|---|---|---|
+| Xem chức năng có bật | `GET auth/chuyen-vai-tro/trang-thai` | `HeThong.ChuyenVaiTro` | |
+| Tìm tài khoản để đóng vai | `GET auth/chuyen-vai-tro/ung-vien?vaiTro=&q=` | `HeThong.ChuyenVaiTro` | Không gồm Quản trị, tài khoản khóa, chính mình; tối đa 50 |
+| Bắt đầu đóng vai | `POST auth/chuyen-vai-tro` | `HeThong.ChuyenVaiTro` | Trả access token ngắn hạn của tài khoản đích, claim `chuyen_tu` = id Quản trị; **không** cấp refresh token (cookie phiên Quản trị giữ nguyên). Đang đóng vai thì không đóng vai tiếp (403 vì token đích không có quyền) |
+| Kết thúc | `POST auth/chuyen-vai-tro/ket-thuc` | chỉ cần đăng nhập | Ghi audit khi token có `chuyen_tu`; token thường: không làm gì |
+
+Lỗi: `UPM_CHUYEN_VAI_TRO_TAT`, `UPM_CHUYEN_VAI_TRO_CHINH_MINH`, `UPM_CHUYEN_VAI_TRO_QUAN_TRI`, `UPM_CHUYEN_VAI_TRO_TAI_KHOAN_KHOA`, `UPM_TAI_KHOAN_NOT_FOUND`. AuditLog `LoaiDoiTuong = ChuyenVaiTro`: bắt đầu (Insert) và kết thúc (Delete), ghi id Quản trị và tài khoản đích.
+
+Giao diện: `/quan-tri/chuyen-vai-tro` (tab «Chuyển vai trò»). Khi đóng vai: dải cảnh báo cố định đầu trang + nút «Quay về Quản trị» (và trong menu người dùng). Token đóng vai chỉ ở bộ nhớ: tải lại trang, làm mới phiên hay hết hạn đều tự quay về Quản trị.
+
+Test: `ChuyenVaiTroTests` (đóng vai Giáo vụ có đúng quyền, quyền Quản trị bị 403, không đóng vai lồng; quay về Quản trị + audit; chính mình 422; PĐT/Giáo vụ/SV 403; cờ tắt), `chuyen-vai-tro.page.spec.ts`, `auth.service.dong-vai.spec.ts`.
 
 ## 2. Các ô ⚠ – câu hỏi cho BA
 

@@ -44,6 +44,7 @@ Nguyên tắc: giá trị KHÔNG bí mật nằm trong `src/Upm.Api/appsettings.
 | `Database:SeedSampleData`, `Seed:Demo` | `false` | Dữ liệu mẫu và bộ demo chỉ cho Development (tài khoản và mật khẩu dev). |
 | `Quyen:DaoVanTuDong` | `false` | Bộ kiểm đạo văn tự động hiện là bản giả lập; đạo văn nhập tay theo `ThamSoDaoVan`. |
 | `Jwt:RefreshCookieSecure` | `true` | Cookie làm mới phiên chỉ gửi qua HTTPS – phải bật HTTPS (mục 7). |
+| `QuanTri:ChoPhepChuyenVaiTro` | `false` | Quản trị đóng vai tài khoản khác chỉ để kiểm thử (Development/môi trường thử); có audit nhưng không dùng trên dữ liệu thật. |
 | `Swagger:Enabled`, `Hangfire:DashboardEnabled` | `false` | Bật tạm khi cần chẩn đoán; dashboard Hangfire chỉ cho Quản trị. |
 
 ### 2.3 Dữ liệu bắt buộc trước khi dùng (không phải biến môi trường)

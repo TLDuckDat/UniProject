@@ -109,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<Upm.Infrastructure.TienDo.NhacViecHangfireJob>();
         services.AddSingleton<IFileStorage, Upm.Infrastructure.TienDo.LocalFileStorage>();
         services.AddScoped<IEmailSender, Upm.Infrastructure.TienDo.SmtpEmailSender>();
+        services.AddScoped<Upm.Application.XacThuc.IChuyenVaiTroService, Upm.Infrastructure.Identity.ChuyenVaiTroService>();
         // SMTP (v1.0.1): chế độ bảo mật + đăng nhập; production kiểm khi khởi động (thiếu Smtp:Host, mật khẩu qua kênh không mã hóa…).
         services.AddOptions<Upm.Infrastructure.TienDo.SmtpOptions>()
             .BindConfiguration(Upm.Infrastructure.TienDo.SmtpOptions.Section)

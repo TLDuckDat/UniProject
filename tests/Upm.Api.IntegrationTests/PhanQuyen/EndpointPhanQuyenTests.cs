@@ -19,6 +19,7 @@ public sealed class EndpointPhanQuyenTests(UpmApiFactory factory)
     [
         "lichBaoVeCuaToi",        // lịch của các HĐ mà người dùng là thành viên còn hiệu lực
         "lichBaoVeCuaSv",         // lịch của chính SV đang đăng nhập
+        "chuyenVaiTroKetThuc",    // kết thúc đóng vai: chỉ ghi AuditLog khi token có claim chuyen_tu (token của chính phiên đóng vai); token thường → không làm gì
         "svLamLaiKiemTra",        // điều kiện làm lại: LamLaiService.KiemTraAsync kiểm chính chủ; không phải SV chính chủ bị từ chối
         "phieuCuaToi",            // phiếu của chính thành viên
         "phieuTinhTrang",         // chỉ đếm, không lộ điểm (kiểm thành viên HĐ trong service)

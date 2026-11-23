@@ -25,4 +25,6 @@ public static class UpmClaims
     public const string TenDangNhap = "name";
     public const string GiangVienId = "gv";
     public const string SinhVienId = "sv";
+    /// <summary>Token đóng vai: Id tài khoản Quản trị đã chuyển sang tài khoản này (chuyển vai trò để kiểm thử).</summary>
+    public const string ChuyenTu = "chuyen_tu";
 }

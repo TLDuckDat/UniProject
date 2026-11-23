@@ -58,6 +58,8 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Jwt:RefreshCookieSecure", "false"); // TestServer chạy HTTP
         // Giữ nguyên giới hạn đăng nhập thật (300/IP/phút, 5 lần sai/15 phút) để test đúng cấu hình.
         builder.UseSetting("Hangfire:DashboardEnabled", "true");
+        // Bật tính năng để kiểm thử nó (không phải giá trị production bị thiếu): production mặc định tắt.
+        builder.UseSetting("QuanTri:ChoPhepChuyenVaiTro", "true");
 
         builder.UseSetting("Files:Root", TepThuMuc);
         // Giới hạn tải tệp NHỎ để test kiểm nhanh: trần 4 MB (truyền tải ≈ 4,4 MB), quyển 3 MB, tệp khác 1 MB.
