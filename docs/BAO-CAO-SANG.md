@@ -1,4 +1,17 @@
-# Báo cáo sáng – BẢN CHỐT v1.0.0 (23/11/2026)
+# Báo cáo sáng – BẢN VÁ v1.0.1 (23/11/2026)
+
+## 00. Bản vá v1.0.1 – điều kiện triển khai (không tính năng mới)
+
+Git tag **`v1.0.1`** (annotated) trên commit báo cáo này, nhánh `main`, cục bộ, **chưa push**.
+
+| Mục | Commit | Kết quả |
+|---|---|---|
+| SMTP: bảo mật `Smtp__BaoMat` (None/StartTls/SslOnConnect, mặc định StartTls 587), đăng nhập `Smtp__User`/`Smtp__Password` chỉ từ biến môi trường, kiểm khi khởi động | `690bb30` | Production thiếu `Smtp__Host`, Port/From sai, User/Password lệch, hoặc mật khẩu qua None → API dừng ngay với thông báo nêu khóa; mật khẩu trong appsettings*.json → dừng ở mọi môi trường. Test: 7 luật + chọn chế độ (unit), gửi thật qua Mailpit (Testcontainers, không TLS, có/không đăng nhập), ConfigTests. `.env.prod.example`, compose bắt buộc `Smtp__Host`. |
+| Sao lưu – khôi phục: `scripts/sao-luu.sh`, `khoi-phuc.sh`, `kiem-khoi-phuc.sh` | `04d91b4`, `.gitattributes` LF + quyền thực thi | **Kiểm thật**: sao lưu `Upm` → khôi phục sang CSDL tạm `UpmKhoiPhuc_<thời điểm>` + thư mục tạm: **24 bảng khớp số bản ghi, 1690/1690 tệp**, bản tạm tự xóa. Đường volume Docker 38/38 tệp. Ghi đè `Upm` không có `GHI_DE=1` bị từ chối (thoát 3), `Upm` không đổi. Quy trình, tần suất (hằng đêm + diễn tập hằng tháng), nơi lưu (≥ 2 nơi, một nơi ngoài máy chủ): TRIEN-KHAI mục 4. |
+
+**Cổng trên code v1.0.1 (mọi lệnh exit 0):** `dotnet build`; `dotnet test` Domain **437/437**, ConfigTests **3/3**, Integration **330/330**; web lint, `format:check`, **43 file / 181 test**, build; E2E **18/18** (CSDL tự tạo/tự xóa, server chỉ còn `Upm`); kiểm demo trên `Upm` **61/61** tài khoản, **80/80** kiểm; `check-licenses` 0.
+
+**Còn mở sau v1.0.1:** O10 (BA); thông tin SMTP thật của trường và thử TLS với máy chủ đó; đặt lịch sao lưu hằng đêm + nơi lưu ngoài máy chủ; chạy trọn stack `docker-compose.prod.yml` trên máy sạch, IIS, HTTPS; E2E trọn luồng một đợt bằng giao diện (nợ).
 
 ## 0. Bản chốt v1.0.0
 
