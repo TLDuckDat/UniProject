@@ -23,6 +23,12 @@ import {
   PlayCircleOutline,
   PlusOutline,
   WarningOutline,
+  ApartmentOutline,
+  BookOutline,
+  ExperimentOutline,
+  RollbackOutline,
+  SearchOutline,
+  SwapOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -54,4 +60,10 @@ export const APP_ICONS = [
   PlayCircleOutline,
   PlusOutline,
   WarningOutline,
+  ApartmentOutline,
+  BookOutline,
+  ExperimentOutline,
+  RollbackOutline,
+  SearchOutline,
+  SwapOutline,
 ];

@@ -15,6 +15,8 @@ export type { ChiTietXetGiaoItem } from './models/chi-tiet-xet-giao-item';
 export type { ChotDiemKetQua } from './models/chot-diem-ket-qua';
 export type { ChotDiemSvItem } from './models/chot-diem-sv-item';
 export type { ChucDanhHoiDong } from './models/chuc-danh-hoi-dong';
+export type { ChuyenVaiTroRequest } from './models/chuyen-vai-tro-request';
+export type { ChuyenVaiTroUngVienItem } from './models/chuyen-vai-tro-ung-vien-item';
 export type { CoSoResponse } from './models/co-so-response';
 export type { DangKyLamLaiRequest } from './models/dang-ky-lam-lai-request';
 export type { DangKyNguyenVongItem } from './models/dang-ky-nguyen-vong-item';

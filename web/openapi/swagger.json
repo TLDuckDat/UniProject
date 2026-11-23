@@ -450,6 +450,109 @@
         }
       }
     },
+    "/api/v1/auth/chuyen-vai-tro/trang-thai": {
+      "get": {
+        "tags": [
+          "ChuyenVaiTro"
+        ],
+        "summary": "Chức năng có đang bật không (giao diện ẩn mục khi tắt).",
+        "operationId": "chuyenVaiTroTrangThai",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/chuyen-vai-tro/ung-vien": {
+      "get": {
+        "tags": [
+          "ChuyenVaiTro"
+        ],
+        "operationId": "chuyenVaiTroUngVien",
+        "parameters": [
+          {
+            "name": "vaiTro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChuyenVaiTroUngVienItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/chuyen-vai-tro": {
+      "post": {
+        "tags": [
+          "ChuyenVaiTro"
+        ],
+        "operationId": "chuyenVaiTroBatDau",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuyenVaiTroRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/chuyen-vai-tro/ket-thuc": {
+      "post": {
+        "tags": [
+          "ChuyenVaiTro"
+        ],
+        "summary": "Kết thúc đóng vai (ghi AuditLog). Gọi bằng token đóng vai; với token thường thì không làm gì.",
+        "operationId": "chuyenVaiTroKetThuc",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/danh-muc/{loai}": {
       "get": {
         "tags": [
@@ -7155,6 +7258,47 @@
         ],
         "type": "string"
       },
+      "ChuyenVaiTroRequest": {
+        "required": [
+          "taiKhoanId"
+        ],
+        "type": "object",
+        "properties": {
+          "taiKhoanId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChuyenVaiTroUngVienItem": {
+        "required": [
+          "taiKhoanId",
+          "tenDangNhap",
+          "vaiTro"
+        ],
+        "type": "object",
+        "properties": {
+          "taiKhoanId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenDangNhap": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "vaiTro": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhamViResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CoSoResponse": {
         "required": [
           "id",
@@ -13431,6 +13575,9 @@
     },
     {
       "name": "ChotDiem"
+    },
+    {
+      "name": "ChuyenVaiTro"
     },
     {
       "name": "DanhMuc"

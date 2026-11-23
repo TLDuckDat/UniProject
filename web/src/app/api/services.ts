@@ -5,6 +5,7 @@ export { BaoCaoExcelService } from './services/bao-cao-excel.service';
 export { BienBanService } from './services/bien-ban.service';
 export { ChamDiemService } from './services/cham-diem.service';
 export { ChotDiemService } from './services/chot-diem.service';
+export { ChuyenVaiTroService } from './services/chuyen-vai-tro.service';
 export { DanhMucService } from './services/danh-muc.service';
 export { DeTaiService } from './services/de-tai.service';
 export { DiemDatnService } from './services/diem-datn.service';

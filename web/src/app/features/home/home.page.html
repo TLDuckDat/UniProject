@@ -1,42 +1,62 @@
-<nz-card nzTitle="Kiểm tra kết nối API" [nzExtra]="reloadButton" class="ping-card">
+<section class="chao" aria-labelledby="chao-tieu-de">
+  <div class="chao-noi-dung">
+    <p class="chao-phu">Hệ thống quản lý Đồ án tốt nghiệp · UTC / UTC2</p>
+    <h1 id="chao-tieu-de">Xin chào, {{ ten() }}</h1>
+    <div class="chao-the">
+      @for (v of vaiTro(); track v) {
+        <nz-tag class="the-vai-tro">{{ v }}</nz-tag>
+      }
+      @if (auth.coSoDangLamViec(); as cs) {
+        <nz-tag class="the-co-so"><nz-icon nzType="bank" /> {{ cs.tenCoSo }}</nz-tag>
+      }
+    </div>
+  </div>
+  <div class="mat-troi" aria-hidden="true"></div>
+</section>
+
+@if (loiTat().length > 0) {
+  <h2 class="muc">Truy cập nhanh</h2>
+  <nav class="loi-tat" aria-label="Truy cập nhanh">
+    @for (m of loiTat(); track m.duongDan) {
+      <a class="o" [routerLink]="m.duongDan">
+        <span class="o-icon"><nz-icon [nzType]="m.icon" nzTheme="outline" /></span>
+        <span class="o-ten">{{ m.nhan }}</span>
+        <nz-icon nzType="right" class="o-mui-ten" />
+      </a>
+    }
+  </nav>
+}
+
+<footer class="trang-thai" aria-live="polite">
   @switch (ping().status) {
     @case ('loading') {
-      <div class="ping-loading">
-        <nz-spin nzSimple nzTip="Đang kết nối máy chủ..."></nz-spin>
-      </div>
+      <span class="cham dang"></span> Đang kiểm tra kết nối máy chủ…
     }
     @case ('error') {
-      <nz-result
-        nzStatus="error"
-        nzTitle="Không gọi được API"
-        nzSubTitle="Kiểm tra API đã chạy (dotnet run --project src/Upm.Api) rồi bấm “Kiểm tra lại”."
-      ></nz-result>
+      <span class="cham loi"></span>
+      <span>Không gọi được API – kiểm tra API đã chạy rồi bấm «Kiểm tra lại».</span>
     }
     @case ('ok') {
       @let result = ping();
       @if (result.status === 'ok') {
-        <nz-descriptions nzBordered [nzColumn]="1" nzSize="middle">
-          <nz-descriptions-item nzTitle="Phản hồi">
-            <nz-tag nzColor="success" data-testid="ping-message">
-              <nz-icon nzType="check-circle" nzTheme="outline" />
-              {{ result.data.message }}
-            </nz-tag>
-          </nz-descriptions-item>
-          <nz-descriptions-item nzTitle="Phiên bản API">{{
-            result.data.version
-          }}</nz-descriptions-item>
-          <nz-descriptions-item nzTitle="Thời gian máy chủ">
-            {{ result.data.serverTime | date: 'dd/MM/yyyy HH:mm:ss' : '+0700' }}
-          </nz-descriptions-item>
-        </nz-descriptions>
+        <span class="cham tot"></span>
+        <span data-testid="ping-message" [title]="result.data.message">Máy chủ hoạt động</span>
+        <span class="tach">·</span>
+        <span>API {{ result.data.version }}</span>
+        <span class="tach">·</span>
+        <span
+          >Giờ máy chủ {{ result.data.serverTime | date: 'dd/MM/yyyy HH:mm:ss' : '+0700' }}</span
+        >
       }
     }
   }
-</nz-card>
-
-<ng-template #reloadButton>
-  <button nz-button nzType="default" (click)="reload()" [nzLoading]="ping().status === 'loading'">
-    <nz-icon nzType="reload" />
-    Kiểm tra lại
+  <button
+    nz-button
+    nzType="link"
+    nzSize="small"
+    (click)="reload()"
+    [nzLoading]="ping().status === 'loading'"
+  >
+    <nz-icon nzType="reload" /> Kiểm tra lại
   </button>
-</ng-template>
+</footer>

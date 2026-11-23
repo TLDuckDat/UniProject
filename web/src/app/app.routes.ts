@@ -142,7 +142,12 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: {
           ...menu('Quản trị hệ thống', 'setting', 80),
-          quyen: [Quyen.TaiKhoanQuanLy, Quyen.RuleSetQuanLy, Quyen.DanhMucQuanLy],
+          quyen: [
+            Quyen.TaiKhoanQuanLy,
+            Quyen.RuleSetQuanLy,
+            Quyen.DanhMucQuanLy,
+            Quyen.HeThongChuyenVaiTro,
+          ],
         },
         loadChildren: () =>
           import('./features/quan-tri/quan-tri.routes').then((m) => m.QUAN_TRI_ROUTES),

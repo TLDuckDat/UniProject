@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
@@ -30,6 +32,7 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
     RouterOutlet,
     RouterLink,
     NzAvatarModule,
+    NzButtonModule,
     NzDropDownModule,
     NzIconModule,
     NzLayoutModule,
@@ -44,6 +47,7 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
 export class MainLayout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService);
   private readonly routeChildren = inject(ActivatedRoute).routeConfig?.children;
 
   protected readonly thuGon = signal(false);
@@ -54,6 +58,22 @@ export class MainLayout {
     this.auth.quyen();
     return taoMenu(this.routeChildren, (...q) => this.auth.coQuyen(...q));
   });
+
+  /** Tên vai trò (không trùng) của tài khoản đang dùng – hiện trên banner đóng vai. */
+  protected readonly vaiTroHienThi = computed(() =>
+    [...new Set((this.auth.nguoiDung()?.vaiTro ?? []).map((v) => v.tenVaiTro))].join(', '),
+  );
+
+  /** Kết thúc đóng vai, trở lại phiên Quản trị và trang chuyển vai trò. */
+  protected quayVe(): void {
+    this.auth.quayVeQuanTri().subscribe({
+      next: () => {
+        this.message.success('Đã quay về Quản trị.');
+        void this.router.navigateByUrl('/quan-tri/chuyen-vai-tro');
+      },
+      error: () => this.auth.hetPhien(false),
+    });
+  }
 
   protected readonly tenHienThi = computed(() => {
     const nd = this.auth.nguoiDung();

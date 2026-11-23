@@ -9,6 +9,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideNzConfig } from 'ng-zorro-antd/core/config';
 import { provideNzI18n, vi_VN } from 'ng-zorro-antd/i18n';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 
@@ -35,6 +36,18 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(AuthService).khoiPhucPhien()),
     { provide: LOCALE_ID, useValue: 'vi' },
     provideNzI18n(vi_VN),
+    // Theme «Hoàng hôn & bầu trời» (styles.scss): NG-ZORRO tự sinh dải hover/active/nền nhạt từ các màu này
+    // (cần ng-zorro-antd.variable.min.css). Màu chính đậm để chữ trắng trên nút đạt tương phản ≥ 4,5:1.
+    provideNzConfig({
+      theme: {
+        primaryColor: '#c4532f',
+        infoColor: '#3d7ab8',
+        processingColor: '#3d7ab8',
+        successColor: '#2f8f5b',
+        warningColor: '#d98a1f',
+        errorColor: '#c43a3a',
+      },
+    }),
     provideNzIcons(APP_ICONS),
   ],
 };

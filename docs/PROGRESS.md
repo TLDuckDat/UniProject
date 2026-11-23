@@ -337,6 +337,18 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Giao diện: bảng màu hoàng hôn + bầu trời (23/11/2026)
+
+- Theo yêu cầu người phụ trách (tham khảo portfolio TLDuckDat, chế độ ngày): chủ đạo hoàng hôn (`#e8735a`, hổ phách `#f0a63a`, hồng `#c85a8a`), nhấn xanh bầu trời (`#a9cdea`), sidebar tím than (`#3f2862` → `#2a1d45`), nền kem `#fbf6f1`. Token `--upm-*` trong `web/src/styles.scss`.
+- Màu cho chữ/nút dùng bản đậm đạt WCAG AA trên nền trắng: primary `#c4532f` (~5,1:1), xanh `#3d7ab8` (~4,6:1) cho info/liên kết. NG-ZORRO dùng theme động (`ng-zorro-antd.variable.min.css` + `provideNzConfig({ theme })`); menu tối của NG-ZORRO không theo biến nên ghi đè trong `styles.scss`. Bỏ các mã `#1677ff` cứng trong component.
+- Trang chủ: lời chào theo người dùng/vai trò/cơ sở, «Truy cập nhanh» lấy từ menu đã lọc quyền (`taoMenu`), trạng thái máy chủ thu thành một dòng.
+
+### Quản trị chuyển vai trò để kiểm thử (23/11/2026)
+
+- Quyền `HeThong.ChuyenVaiTro` (chỉ QuanTri), cờ `QuanTri:ChoPhepChuyenVaiTro` (false ở appsettings.json, true ở Development và `UpmApiFactory` – môi trường Testing là môi trường thử, không phải giá trị production). Chi tiết endpoint, lỗi, audit: PHAN-QUYEN mục 1d.
+- Không cấp refresh token cho phiên đóng vai: access token ngắn hạn của tài khoản đích + claim `chuyen_tu`; FE giữ token đóng vai trong bộ nhớ, mọi lần làm mới phiên dùng cookie của Quản trị nên tải lại trang/hết hạn = tự quay về Quản trị (không có trạng thái treo). Không đóng vai Quản trị khác, chính mình, tài khoản khóa; không đóng vai lồng.
+- Thao tác khi đóng vai mang danh tài khoản đích trong AuditLog nghiệp vụ; bắt đầu/kết thúc đóng vai ghi audit riêng (`ChuyenVaiTro`, có id Quản trị) để truy vết.
+
 ### v1.0.1 – Sao lưu và khôi phục CSDL + tệp (23/11/2026)
 
 - `scripts/sao-luu.sh`, `scripts/khoi-phuc.sh`, `scripts/kiem-khoi-phuc.sh` (bash; Linux và Git Bash). Bản sao lưu = `.bak` (COPY_ONLY, CHECKSUM, COMPRESSION, đã VERIFYONLY) + `tep.tar.gz` + `manifest.txt` (SHA-256, số tệp). Khôi phục kiểm SHA-256, MOVE tệp vật lý theo tên đích, từ chối ghi đè khi thiếu `GHI_DE=1`. Lệnh SQL qua `docker exec sqlcmd`; tệp qua thư mục trên máy hoặc volume Docker (container `alpine:3.20`). Windows: `MSYS_NO_PATHCONV=1` cho đường dẫn container, `cygpath -w` cho đường dẫn máy.

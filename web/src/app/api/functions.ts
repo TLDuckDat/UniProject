@@ -29,6 +29,14 @@ export type { PhieuNhapHo$Params as PhieuNhapHo$Params } from './fn/cham-diem/ph
 export { phieuNhapHo as phieuNhapHo } from './fn/cham-diem/phieu-nhap-ho';
 export type { HoiDongChotDiem$Params as HoiDongChotDiem$Params } from './fn/chot-diem/hoi-dong-chot-diem';
 export { hoiDongChotDiem as hoiDongChotDiem } from './fn/chot-diem/hoi-dong-chot-diem';
+export type { ChuyenVaiTroTrangThai$Params as ChuyenVaiTroTrangThai$Params } from './fn/chuyen-vai-tro/chuyen-vai-tro-trang-thai';
+export { chuyenVaiTroTrangThai as chuyenVaiTroTrangThai } from './fn/chuyen-vai-tro/chuyen-vai-tro-trang-thai';
+export type { ChuyenVaiTroUngVien$Params as ChuyenVaiTroUngVien$Params } from './fn/chuyen-vai-tro/chuyen-vai-tro-ung-vien';
+export { chuyenVaiTroUngVien as chuyenVaiTroUngVien } from './fn/chuyen-vai-tro/chuyen-vai-tro-ung-vien';
+export type { ChuyenVaiTroBatDau$Params as ChuyenVaiTroBatDau$Params } from './fn/chuyen-vai-tro/chuyen-vai-tro-bat-dau';
+export { chuyenVaiTroBatDau as chuyenVaiTroBatDau } from './fn/chuyen-vai-tro/chuyen-vai-tro-bat-dau';
+export type { ChuyenVaiTroKetThuc$Params as ChuyenVaiTroKetThuc$Params } from './fn/chuyen-vai-tro/chuyen-vai-tro-ket-thuc';
+export { chuyenVaiTroKetThuc as chuyenVaiTroKetThuc } from './fn/chuyen-vai-tro/chuyen-vai-tro-ket-thuc';
 export type { ApiV1DanhMucLoaiGet$Params as ApiV1DanhMucLoaiGet$Params } from './fn/danh-muc/api-v-1-danh-muc-loai-get';
 export { apiV1DanhMucLoaiGet as apiV1DanhMucLoaiGet } from './fn/danh-muc/api-v-1-danh-muc-loai-get';
 export type { ApiV1DanhMucLoaiPost$Params as ApiV1DanhMucLoaiPost$Params } from './fn/danh-muc/api-v-1-danh-muc-loai-post';

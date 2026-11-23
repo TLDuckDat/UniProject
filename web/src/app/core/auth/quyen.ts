@@ -7,6 +7,8 @@ export const Quyen = {
   RuleSetQuanLy: 'RuleSet.QuanLy',
   DanhMucQuanLy: 'DanhMuc.QuanLy',
   AuditLogXem: 'AuditLog.Xem',
+  /** Quản trị: chuyển vai trò để kiểm thử chức năng (bật bằng QuanTri:ChoPhepChuyenVaiTro). */
+  HeThongChuyenVaiTro: 'HeThong.ChuyenVaiTro',
   DotQuanLy: 'Dot.QuanLy',
   XetDieuKienChay: 'XetDieuKien.Chay',
   QuyetDinhGhiNhan: 'QuyetDinh.GhiNhan',

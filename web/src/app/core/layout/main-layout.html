@@ -7,10 +7,13 @@
     (nzCollapsedChange)="thuGon.set($event)"
     [nzTrigger]="null"
   >
-    <a class="logo" routerLink="/">
-      <nz-icon nzType="solution" nzTheme="outline" />
+    <a class="logo" routerLink="/" aria-label="UPM · ĐATN – Trang chủ">
+      <span class="logo-dau"><nz-icon nzType="solution" nzTheme="outline" /></span>
       @if (!thuGon()) {
-        <span>UPM · ĐATN</span>
+        <span class="logo-chu">
+          <span class="logo-ten">UPM · ĐATN</span>
+          <span class="logo-phu">UTC / UTC2</span>
+        </span>
       }
     </a>
     <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="thuGon()">
@@ -59,19 +62,25 @@
           }
         </nz-select>
       } @else if (coSo) {
-        <nz-tag nzColor="blue" [title]="coSo.tenCoSo">
+        <nz-tag class="tag-co-so" [title]="coSo.tenCoSo">
           <nz-icon nzType="bank" />
           {{ tenNganCoSo(coSo) }}
         </nz-tag>
       }
 
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">
-        <nz-avatar nzIcon="user" nzSize="small" />
+        <nz-avatar class="avatar" nzIcon="user" nzSize="small" />
         <span class="user-name">{{ tenHienThi() }}</span>
         <nz-icon nzType="down" />
       </a>
       <nz-dropdown-menu #userMenu="nzDropdownMenu">
         <ul nz-menu>
+          @if (auth.dongVai()) {
+            <li nz-menu-item tabindex="0" (click)="quayVe()" (keydown.enter)="quayVe()">
+              <nz-icon nzType="rollback" /> Quay về Quản trị
+            </li>
+            <li nz-menu-divider></li>
+          }
           <li nz-menu-item routerLink="/tai-khoan"><nz-icon nzType="user" /> Tài khoản của tôi</li>
           <li nz-menu-divider></li>
           <li nz-menu-item tabindex="0" (click)="dangXuat()" (keydown.enter)="dangXuat()">
@@ -80,6 +89,25 @@
         </ul>
       </nz-dropdown-menu>
     </nz-header>
+
+    @if (auth.dongVai(); as dv) {
+      <div class="dong-vai" role="status" aria-live="polite">
+        <nz-icon nzType="experiment" class="dong-vai-icon" />
+        <span class="dong-vai-chu">
+          <strong>Đang đóng vai {{ tenHienThi() }}</strong>
+          @if (vaiTroHienThi()) {
+            <span class="dong-vai-vai-tro">· {{ vaiTroHienThi() }}</span>
+          }
+          <span class="dong-vai-phu"
+            >Quản trị {{ dv.quanTri.hoTen || dv.quanTri.tenDangNhap }} đang kiểm thử bằng quyền của
+            tài khoản này; thao tác được ghi nhật ký.</span
+          >
+        </span>
+        <button nz-button nzSize="small" class="dong-vai-nut" (click)="quayVe()">
+          <nz-icon nzType="rollback" /> Quay về Quản trị
+        </button>
+      </div>
+    }
 
     <nz-content class="content">
       <router-outlet />

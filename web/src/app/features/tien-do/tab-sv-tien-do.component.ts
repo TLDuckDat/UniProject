@@ -248,7 +248,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
       cursor: pointer;
     }
     .tb.chua-doc {
-      border-color: #1677ff;
+      border-color: var(--upm-sunset-strong);
     }
     .dong {
       margin-bottom: 14px;

@@ -125,7 +125,7 @@ import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-d
       margin-bottom: 12px;
     }
     .vung-tha.dang-keo {
-      border-color: #1677ff;
+      border-color: var(--upm-sunset-strong);
       background: #e6f4ff;
     }
     .phu {

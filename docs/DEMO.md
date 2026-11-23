@@ -32,6 +32,8 @@ SQL Server trong `docker-compose.yml` lưu dữ liệu ở **named volume** `upm
 | Thư viện | `thuvien.hn`, `thuvien.hcm` | HN, HCM | Tiếp nhận bản cuối |
 | Sinh viên | `sv.65hn101` … `sv.65hn120`; `sv.65hcm101` … `sv.65hcm120` | HN, HCM | Mỗi sinh viên một tài khoản |
 
+Mẹo trình diễn: đăng nhập `admin` → *Quản trị hệ thống › Chuyển vai trò* để đóng vai lần lượt các tài khoản trên mà không phải đăng xuất; «Quay về Quản trị» để trở lại.
+
 ## Sinh viên và trạng thái đầu bộ demo (cơ sở HN; HCM tương tự với mã `65HCM1xx`)
 
 | Mã SV | Trạng thái | Lý do |

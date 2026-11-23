@@ -2,26 +2,64 @@
   min-height: 100vh;
 }
 
+/* Logo: huy hiệu hoàng hôn + tên, trên nền tím của thanh bên */
 .logo {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 64px;
-  padding: 0 24px;
+  padding: 0 20px;
   color: #fff;
-  font-size: 16px;
-  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
 }
 
+.logo-dau {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--upm-gradient-sunset);
+  box-shadow: 0 4px 14px rgb(232 115 90 / 40%);
+  font-size: 18px;
+}
+
+.logo-chu {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.logo-ten {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.logo-phu {
+  font-size: 11px;
+  color: rgb(255 236 225 / 70%);
+}
+
+/* Header trắng, đường viền dưới chuyển từ hoàng hôn sang bầu trời */
 .header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 0 16px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(0 21 41 / 8%);
+  background: var(--upm-surface);
+  box-shadow: 0 1px 8px rgb(120 80 70 / 8%);
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--upm-amber), var(--upm-sunset) 40%, var(--upm-sky) 100%);
 }
 
 .trigger {
@@ -29,7 +67,13 @@
   background: none;
   cursor: pointer;
   font-size: 18px;
-  padding: 0 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--upm-ink);
+}
+
+.trigger:hover {
+  background: var(--upm-sunset-wash);
 }
 
 .spacer {
@@ -40,11 +84,27 @@
   min-width: 220px;
 }
 
+.tag-co-so {
+  color: var(--upm-sky-strong);
+  background: var(--upm-sky-wash);
+  border-color: var(--upm-sky);
+}
+
 .user {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: inherit;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--upm-ink);
+}
+
+.user:hover {
+  background: var(--upm-sunset-wash);
+}
+
+.avatar {
+  background: var(--upm-gradient-sunset);
 }
 
 .user-name {
@@ -54,10 +114,69 @@
   white-space: nowrap;
 }
 
+/* Banner đóng vai: nổi bật nhưng không gắt – nền bầu trời nhạt, viền hoàng hôn */
+.dong-vai {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 24px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--upm-sunset);
+  border-left: 5px solid var(--upm-sunset-strong);
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--upm-sunset-wash), var(--upm-sky-wash));
+  box-shadow: var(--upm-shadow);
+}
+
+.dong-vai-icon {
+  font-size: 20px;
+  color: var(--upm-sunset-strong);
+}
+
+.dong-vai-chu {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.dong-vai-vai-tro {
+  color: var(--upm-sky-strong);
+  font-weight: 600;
+}
+
+.dong-vai-phu {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--upm-muted);
+}
+
+.dong-vai-nut {
+  flex: 0 0 auto;
+  border-color: var(--upm-sunset-strong);
+  color: var(--upm-sunset-strong);
+}
+
 .content {
   margin: 24px;
 }
 
 .footer {
   text-align: center;
+  color: var(--upm-muted);
+  background: transparent;
+}
+
+@media (max-width: 640px) {
+  .dong-vai {
+    flex-wrap: wrap;
+    margin: 12px 12px 0;
+  }
+  .content {
+    margin: 16px 12px;
+  }
 }

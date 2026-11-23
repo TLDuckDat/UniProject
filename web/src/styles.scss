@@ -1,4 +1,47 @@
-/* Style toàn cục. Theme NG-ZORRO nạp qua angular.json (ng-zorro-antd.min.css). */
+/*
+ * Style toàn cục – theme «Hoàng hôn & bầu trời» (tham khảo hddat-portfolio, chế độ ngày).
+ * Màu chủ đạo NG-ZORRO đặt trong app.config.ts (provideNzConfig → theme), dùng ng-zorro-antd.variable.min.css.
+ * Ở đây chỉ khai báo token dùng chung (--upm-*) và phần NG-ZORRO không dùng biến (menu tối, nền layout).
+ *
+ * Tương phản (WCAG AA ≥ 4,5:1 với chữ trắng/nền trắng): sunset-strong #c4532f ≈ 5,1:1; sky-strong #3d7ab8 ≈ 4,6:1.
+ * Màu nhạt (#e8735a, #f0a63a, #a9cdea) chỉ dùng cho dải chuyển màu, viền, nền – không làm nền chữ trắng.
+ */
+:root {
+  /* Hoàng hôn */
+  --upm-sunset: #e8735a;
+  --upm-sunset-strong: #c4532f;
+  --upm-amber: #f0a63a;
+  --upm-rose: #c85a8a;
+  --upm-sunset-soft: rgb(232 115 90 / 18%);
+  --upm-sunset-wash: #fff1ea;
+
+  /* Bầu trời */
+  --upm-sky: #a9cdea;
+  --upm-sky-strong: #3d7ab8;
+  --upm-sky-wash: #eef5fb;
+
+  /* Tím hoàng hôn (thanh bên) */
+  --upm-plum: #3f2862;
+  --upm-plum-deep: #2a1d45;
+
+  /* Nền, chữ, viền */
+  --upm-bg: #fbf6f1;
+  --upm-surface: #ffffff;
+  --upm-ink: #3a2a3c;
+  --upm-muted: rgb(58 42 60 / 66%);
+  --upm-border: #eadfd6;
+  --upm-shadow: 0 6px 20px rgb(120 80 70 / 10%);
+
+  --upm-gradient-sunset: linear-gradient(
+    135deg,
+    var(--upm-amber),
+    var(--upm-sunset) 55%,
+    var(--upm-rose)
+  );
+  --upm-gradient-sky: linear-gradient(180deg, #a9cdea 0%, #d6e6f0 24%, #fbeee0 55%, #fff6ea 100%);
+  --upm-gradient-dusk: linear-gradient(180deg, var(--upm-plum-deep) 0%, var(--upm-plum) 100%);
+}
+
 html,
 body {
   margin: 0;
@@ -7,6 +50,124 @@ body {
 
 body {
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    'Noto Sans',
     sans-serif;
+  color: var(--upm-ink);
+  background: var(--upm-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Nền vùng nội dung ấm thay xám mặc định. */
+.ant-layout {
+  background: var(--upm-bg);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--upm-ink);
+}
+
+/* Tiêu đề trang dùng chung (.page-head) */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.page-head h1,
+.page-head h2 {
+  margin: 0 0 4px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Thẻ, bảng: góc mềm, bóng nhẹ, tiêu đề bảng màu kem */
+.ant-card {
+  border-radius: 12px;
+  border-color: var(--upm-border);
+  box-shadow: var(--upm-shadow);
+}
+.ant-table-wrapper .ant-table {
+  border-radius: 10px;
+}
+.ant-table-thead > tr > th {
+  background: var(--upm-sunset-wash) !important;
+  color: var(--upm-ink);
+  font-weight: 600;
+}
+.ant-table-tbody > tr.ant-table-row:hover > td {
+  background: #fff8f3 !important;
+}
+
+/* Nút chính: dải hoàng hôn đậm (giữ tương phản chữ trắng). */
+.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous) {
+  background: linear-gradient(135deg, #d4683f, var(--upm-sunset-strong));
+  border-color: var(--upm-sunset-strong);
+  box-shadow: 0 2px 8px rgb(196 83 47 / 25%);
+}
+.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous):hover {
+  background: linear-gradient(135deg, #e07a52, #cf5d36);
+}
+
+/* Liên kết: xanh bầu trời đậm cho khác biệt với hành động chính. */
+a {
+  color: var(--upm-sky-strong);
+}
+a:hover {
+  color: #2f6aa5;
+}
+
+/* Thanh bên: tím hoàng hôn thay xanh đen mặc định của menu tối (NG-ZORRO không dùng biến cho phần này). */
+.ant-layout-sider,
+.ant-layout-sider-trigger {
+  background: var(--upm-gradient-dusk) !important;
+}
+.ant-menu.ant-menu-dark,
+.ant-menu-dark .ant-menu-sub,
+.ant-menu.ant-menu-dark .ant-menu-sub {
+  background: transparent !important;
+}
+.ant-menu-dark .ant-menu-item,
+.ant-menu-dark .ant-menu-item > a,
+.ant-menu-dark .ant-menu-item .anticon {
+  color: rgb(255 236 225 / 78%);
+}
+.ant-menu-dark .ant-menu-item:hover,
+.ant-menu-dark .ant-menu-item:hover > a {
+  color: #fff;
+}
+.ant-menu-dark.ant-menu-inline .ant-menu-item {
+  width: calc(100% - 16px);
+  margin-inline: 8px;
+  border-radius: 8px;
+}
+.ant-menu-dark .ant-menu-item-selected,
+.ant-menu-dark.ant-menu-inline .ant-menu-item-selected {
+  background: var(--upm-gradient-sunset) !important;
+  box-shadow: 0 4px 14px rgb(232 115 90 / 35%);
+}
+.ant-menu-dark .ant-menu-item-selected,
+.ant-menu-dark .ant-menu-item-selected > a,
+.ant-menu-dark .ant-menu-item-selected .anticon {
+  color: #fff !important;
+}
+
+/* Tiêu điểm bàn phím rõ ràng (xanh bầu trời). */
+:focus-visible {
+  outline-color: var(--upm-sky-strong);
+}
+
+/* Thanh cuộn mảnh, ấm. */
+* {
+  scrollbar-color: #d9c4b8 transparent;
+  scrollbar-width: thin;
 }

@@ -7,13 +7,15 @@ import {
   firstValueFrom,
   map,
   Observable,
+  of,
   shareReplay,
+  switchMap,
   tap,
   throwError,
 } from 'rxjs';
 
 import { CoSoResponse, NguoiDungResponse, TokenResponse } from '../../api/models';
-import { XacThucService } from '../../api/services';
+import { ChuyenVaiTroService, XacThucService } from '../../api/services';
 import { SKIP_ERROR_MESSAGE } from '../http/problem-details.interceptor';
 
 const COSO_KEY = 'upm.coSoDangLamViec';
@@ -28,14 +30,18 @@ const COSO_KEY = 'upm.coSoDangLamViec';
 export class AuthService {
   private readonly api = inject(XacThucService);
   private readonly router = inject(Router);
+  private readonly chuyenVaiTroApi = inject(ChuyenVaiTroService);
 
   private accessToken: string | null = null;
   private dangLamMoi$: Observable<string> | null = null;
 
   private readonly _nguoiDung = signal<NguoiDungResponse | null>(null);
   private readonly _coSoChonId = signal<number | null>(docCoSoDaLuu());
+  /** Quản trị đang đóng vai tài khoản khác (chuyển vai trò để kiểm thử): lưu Quản trị gốc để hiện banner «Quay về». */
+  private readonly _dongVai = signal<{ quanTri: NguoiDungResponse } | null>(null);
 
   readonly nguoiDung = this._nguoiDung.asReadonly();
+  readonly dongVai = this._dongVai.asReadonly();
   readonly daDangNhap = computed(() => this._nguoiDung() !== null);
   readonly quyen = computed(() => new Set(this._nguoiDung()?.quyen ?? []));
   readonly coSoDuocPhep = computed<CoSoResponse[]>(() => this._nguoiDung()?.coSoDuocPhep ?? []);
@@ -78,6 +84,8 @@ export class AuthService {
       .lamMoi(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true))
       .pipe(
         map((res) => {
+          // Cookie refresh luôn là của Quản trị (đóng vai không cấp refresh) → làm mới = quay về Quản trị.
+          this._dongVai.set(null);
           this.nhanToken(res);
           return res.accessToken;
         }),
@@ -117,6 +125,32 @@ export class AuthService {
     });
   }
 
+  /**
+   * Quản trị đóng vai một tài khoản (máy chủ cấp access token ngắn hạn của tài khoản đó, không đổi cookie phiên).
+   * Chỉ giữ trong bộ nhớ: tải lại trang hoặc token hết hạn → tự quay về Quản trị.
+   */
+  batDauDongVai(taiKhoanId: number): Observable<void> {
+    const quanTri = this._nguoiDung();
+    if (!quanTri) return throwError(() => new Error('Chưa đăng nhập.'));
+    return this.chuyenVaiTroApi.chuyenVaiTroBatDau({ body: { taiKhoanId } }).pipe(
+      map((res) => {
+        this._dongVai.set({ quanTri });
+        this.nhanToken(res);
+      }),
+    );
+  }
+
+  /** Kết thúc đóng vai (máy chủ ghi AuditLog) rồi làm mới phiên bằng cookie của Quản trị. */
+  quayVeQuanTri(): Observable<void> {
+    return this.chuyenVaiTroApi
+      .chuyenVaiTroKetThuc(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true))
+      .pipe(
+        catchError(() => of(undefined)),
+        switchMap(() => this.lamMoiToken()),
+        map(() => undefined),
+      );
+  }
+
   chonCoSo(coSoId: number): void {
     this._coSoChonId.set(coSoId);
     try {
@@ -133,6 +167,7 @@ export class AuthService {
 
   private xoaPhien(): void {
     this.accessToken = null;
+    this._dongVai.set(null);
     this._nguoiDung.set(null);
   }
 }

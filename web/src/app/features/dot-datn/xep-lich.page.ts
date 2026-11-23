@@ -470,7 +470,7 @@ export function giayHhmmss(gio: string): string {
       }
       .suat.moi {
         background: #e6f4ff;
-        border: 1px dashed #1677ff;
+        border: 1px dashed var(--upm-sky-strong);
       }
       .suat.loi {
         background: #fff1f0;

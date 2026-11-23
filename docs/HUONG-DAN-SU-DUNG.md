@@ -70,6 +70,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 ## Quản trị
 
 - Danh mục (cơ sở, khoa, bộ môn, giảng viên, phòng bảo vệ, CTĐT, học phần), tài khoản và phân quyền, RuleSet và tham số (`/quan-tri/...`). Phòng bảo vệ quản lý tại `/quan-tri/phong-bao-ve`.
+- **Chuyển vai trò để kiểm thử** (`/quan-tri/chuyen-vai-tro`, chỉ khi bật `QuanTri:ChoPhepChuyenVaiTro` – mặc định tắt ở production): chọn vai trò, tìm tài khoản, bấm «Đóng vai». Giao diện chạy đúng quyền của tài khoản đó, dải cam ở đầu trang nhắc đang đóng vai; bấm «Quay về Quản trị» (hoặc tải lại trang) để trở lại. Mọi lần bắt đầu/kết thúc được ghi nhật ký.
 - Nhật ký hệ thống (AuditLog) chưa có màn hình xem. **(chưa có)**
 - Giới hạn dung lượng tải tệp (`Files:GioiHanToiDaMB`, quyển, tệp khác) là cấu hình triển khai: đổi phải làm lại triển khai, xem `docs/TRIEN-KHAI.md` mục 8.
 

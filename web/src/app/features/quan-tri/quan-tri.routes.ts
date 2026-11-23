@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 
+import { roleGuard } from '../../core/auth/guards';
+import { Quyen } from '../../core/auth/quyen';
+
 export const QUAN_TRI_ROUTES: Routes = [
   {
     path: '',
@@ -22,6 +25,13 @@ export const QUAN_TRI_ROUTES: Routes = [
       {
         path: 'tai-khoan',
         loadComponent: () => import('./tai-khoan-quan-ly.page').then((m) => m.TaiKhoanQuanLyPage),
+      },
+      {
+        path: 'chuyen-vai-tro',
+        title: 'Chuyển vai trò – UPM',
+        canActivate: [roleGuard],
+        data: { quyen: [Quyen.HeThongChuyenVaiTro] },
+        loadComponent: () => import('./chuyen-vai-tro.page').then((m) => m.ChuyenVaiTroPage),
       },
     ],
   },
