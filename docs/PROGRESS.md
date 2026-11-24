@@ -337,6 +337,11 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Sửa lỗi tạo học phần mới (24/11/2026)
+
+- Học phần chưa gắn CTĐT nào bị phạm vi danh mục lọc mất (`HocPhanCoPhamVi` chỉ lấy học phần có `CTDTHocPhan` trong phạm vi): `POST danh-muc/hoc-phan` lưu được nhưng trả 422 `UPM_DANH_MUC_NOT_FOUND`, học phần không hiện trong danh sách nên không gắn được vào CTĐT. Sửa: học phần chưa gắn CTĐT nào luôn hiện (HocPhan không có CoSoId, chưa thuộc khoa nào). Test `HocPhanTests` (tạo → 201 → thấy trong danh sách → gắn CTĐT; PĐT không có `DanhMuc.QuanLy` → 403).
+- Phát hiện khi nạp điểm thật CNTT K63–K65 (UTC2) vào CSDL dev qua API danh mục + import QLĐT. Dữ liệu cá nhân thật KHÔNG nằm trong repo: script và tệp ở `../upm-data-thuc/gtvt2/` (ngoài repo); tạo lại CSDL dev thì chạy lại `node nap.mjs` ở đó.
+
 ### Chốt O1, O2 theo văn bản gốc (23/11/2026)
 
 - **O1**: Điểm ĐATN = 0,4 × QT + 0,6 × BV cho toàn trường (QĐ 2006/QĐ-ĐHGTVT). `RuleSet UTC-2021.TrongSoQT = 0,40` (UTC-2026 cũng 0,40). Bỏ cột `ThamSoBoMon.TrongSoQT/TrongSoHD` (migration `ChotO1O2TrongSoMotRuleSet` xóa cột – dọn dữ liệu ghi đè cũ); `ThamSoTinhDiem.Tu` luôn lấy trọng số từ RuleSet, Bộ môn chỉ còn TachDiemKhac/sửa gấp/nghỉ tạm thời. `ThamSoBoMonRequest` có `JsonUnmappedMemberHandling.Disallow`: gửi `trongSoQT` → 400 (không lặng lẽ bỏ qua). Màn hình RuleSet bỏ ô trọng số Bộ môn, bỏ nhãn ⚠O1.

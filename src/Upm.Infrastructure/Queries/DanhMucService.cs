@@ -112,9 +112,7 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
 
     private async Task<PagedResult<DanhMucItem>> DanhSachHocPhan(DanhMucQuery q, PageRequest p, CancellationToken ct)
     {
-        var links = await scope.LocAsync(db.CTDTHocPhan.AsNoTracking(), ct: ct);
-        var ids = await links.Select(x => x.HocPhanId).Distinct().ToListAsync(ct);
-        return await DanhSach(db.HocPhan.AsNoTracking().Where(x => ids.Contains(x.Id)), q, p, "MaHP", "TenHP",
+        return await DanhSach((await HocPhanCoPhamVi(ct)).AsNoTracking(), q, p, "MaHP", "TenHP",
             x => new(x.Id, x.MaHP, x.TenHP, SoTinChi: x.SoTC, Loai: x.LoaiHP.ToString(), TinhDiem: x.TinhDiem), ct);
     }
 
@@ -130,11 +128,15 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
             LaHPThayTheDATN: x.LaHPThayTheDATN, HocPhanId: x.HocPhanId)).ToArray(), p.SafePage, p.SafePageSize, total);
     }
 
+    /// <summary>
+    /// Học phần thuộc CTĐT trong phạm vi, cộng học phần CHƯA gắn CTĐT nào (vừa tạo, chưa thuộc khoa nào – HocPhan không có
+    /// CoSoId). Trước đây học phần mới tạo bị lọc mất: POST lưu được nhưng trả 422 và không gắn được vào CTĐT.
+    /// </summary>
     private async Task<IQueryable<HocPhan>> HocPhanCoPhamVi(CancellationToken ct)
     {
         var links = await scope.LocAsync(db.CTDTHocPhan.AsQueryable(), ct: ct);
         var ids = await links.Select(x => x.HocPhanId).Distinct().ToListAsync(ct);
-        return db.HocPhan.Where(x => ids.Contains(x.Id));
+        return db.HocPhan.Where(x => ids.Contains(x.Id) || !db.CTDTHocPhan.Any(l => l.HocPhanId == x.Id));
     }
 
     private static async Task<PagedResult<DanhMucItem>> DanhSach<T>(IQueryable<T> query, DanhMucQuery request, PageRequest page,
