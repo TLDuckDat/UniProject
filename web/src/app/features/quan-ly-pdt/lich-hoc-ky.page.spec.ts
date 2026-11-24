@@ -52,8 +52,8 @@ describe('LichHocKyPage', () => {
         {
           provide: AuthService,
           useValue: {
-            coSoDuocPhep: signal([{ id: 1, maCoSo: 'HN', tenCoSo: 'Hà Nội' }]),
-            coSoDangLamViec: signal({ id: 1, maCoSo: 'HN', tenCoSo: 'Hà Nội' }),
+            coSoDuocPhep: signal([{ id: 1, maCoSo: 'HCM', tenCoSo: 'TP.HCM' }]),
+            coSoDangLamViec: signal({ id: 1, maCoSo: 'HCM', tenCoSo: 'TP.HCM' }),
           },
         },
         {

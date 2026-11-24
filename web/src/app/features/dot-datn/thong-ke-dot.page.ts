@@ -24,12 +24,7 @@ import { NzStatisticModule } from 'ng-zorro-antd/statistic';
 import type { ThongKeDotItem } from '../../api/models/thong-ke-dot-item';
 import { ThongKeService } from '../../api/services/thong-ke.service';
 import { thongBaoLoi } from './hoi-dong.page';
-import {
-  chiSoTongQuan,
-  optionPhanBoDiem,
-  optionTheoCoSo,
-  optionTheoTrangThai,
-} from './thong-ke-dot.options';
+import { chiSoTongQuan, optionPhanBoDiem, optionTheoTrangThai } from './thong-ke-dot.options';
 
 echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
@@ -83,9 +78,6 @@ echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponen
         <nz-card nzTitle="Phân bố điểm chữ">
           <div echarts [options]="optDiem()" class="bieu-do"></div>
         </nz-card>
-        <nz-card nzTitle="Theo cơ sở">
-          <div echarts [options]="optCoSo()" class="bieu-do"></div>
-        </nz-card>
       </div>
     } @else if (!loi()) {
       <p>Đang tải số liệu…</p>
@@ -124,7 +116,6 @@ export class ThongKeDotPage implements OnInit {
   });
   readonly optTrangThai = computed(() => optionTheoTrangThai(this.tk()?.theoTrangThai ?? []));
   readonly optDiem = computed(() => optionPhanBoDiem(this.tk()?.phanBoDiemChu ?? []));
-  readonly optCoSo = computed(() => optionTheoCoSo(this.tk()?.theoCoSo ?? []));
 
   ngOnInit(): void {
     this.api

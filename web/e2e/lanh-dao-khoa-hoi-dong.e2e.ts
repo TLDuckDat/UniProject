@@ -31,11 +31,11 @@ async function chonMuc(page: Page, select: ReturnType<Page['locator']>, i: numbe
 
 test.describe('Lãnh đạo Khoa đề xuất Hội đồng (quyền hẹp)', () => {
   test('vào đợt chỉ thấy Hội đồng; trang lịch – phòng – khác bị chặn', async ({ browser }) => {
-    const ldk = await moVaiTro(browser, 'ldk.ct.hn');
+    const ldk = await moVaiTro(browser, 'ldk.ct');
     try {
       const page = ldk.page;
       await page.goto('/dot-datn');
-      await page.getByRole('link', { name: 'DEMO-HK1-26-27-HN' }).first().click();
+      await page.getByRole('link', { name: 'DEMO-HK1-26-27-HCM' }).first().click();
       await expect(page).toHaveURL(/\/dot-datn\/\d+$/);
       const dotUrl = page.url();
       await expect(page.getByRole('link', { name: 'Hội đồng bảo vệ' })).toBeVisible();
@@ -54,11 +54,11 @@ test.describe('Lãnh đạo Khoa đề xuất Hội đồng (quyền hẹp)', ()
   });
 
   test('đề xuất Hội đồng nháp, sửa đề xuất; không có nút ghi nhận QĐ', async ({ browser }) => {
-    const ldk = await moVaiTro(browser, 'ldk.ct.hn');
+    const ldk = await moVaiTro(browser, 'ldk.ct');
     try {
       const page = ldk.page;
       await page.goto('/dot-datn');
-      await page.getByRole('link', { name: 'DEMO-HK1-26-27-HN' }).first().click();
+      await page.getByRole('link', { name: 'DEMO-HK1-26-27-HCM' }).first().click();
       await page.getByRole('link', { name: 'Hội đồng bảo vệ' }).click();
       await expect(page).toHaveURL(/\/hoi-dong$/);
 

@@ -32,7 +32,13 @@ public sealed class HocPhanTests(UpmApiFactory factory)
         var ds = await client.GetFromJsonAsync<PagedResult<DanhMucItem>>($"/api/v1/danh-muc/hoc-phan?q={ma}", Json, Ct);
         Assert.Contains(ds!.Items, x => x.Id == hp.Id);
 
-        var ctdt = (await client.GetFromJsonAsync<PagedResult<DanhMucItem>>("/api/v1/danh-muc/chuong-trinh-dao-tao", Json, Ct))!.Items[0];
+        // CTĐT RIÊNG của test: gắn vào CTĐT có sẵn sẽ làm mọi SV của CTĐT đó «nợ» học phần mới (ảnh hưởng test khác).
+        var khoa = (await client.GetFromJsonAsync<PagedResult<DanhMucItem>>("/api/v1/danh-muc/khoa", Json, Ct))!.Items[0];
+        var taoCtdt = await client.PostAsJsonAsync("/api/v1/danh-muc/chuong-trinh-dao-tao",
+            new DanhMucRequest($"CT{ma}", "CTĐT kiểm thử học phần", ParentId: khoa.Id, Nganh: "Kiểm thử", He: "CuNhan",
+                ChuongTrinh: "DaiTra", TongTCYeuCau: 120, TCDATN: 8, TCTTTN: 4), Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, taoCtdt.StatusCode);
+        var ctdt = (await taoCtdt.Content.ReadFromJsonAsync<DanhMucItem>(Json, Ct))!;
         var gan = await client.PostAsJsonAsync("/api/v1/danh-muc/ctdt-hoc-phan",
             new DanhMucRequest(ma, "Học phần kiểm thử", ParentId: ctdt.Id, HocPhanId: hp.Id, HocKyKeHoach: 5), Json, Ct);
         Assert.Equal(HttpStatusCode.Created, gan.StatusCode);
@@ -41,7 +47,7 @@ public sealed class HocPhanTests(UpmApiFactory factory)
     [Fact]
     public async Task Hoc_phan_chi_dung_quyen_danh_muc_pdt_khong_tao_duoc()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         var res = await client.PostAsJsonAsync("/api/v1/danh-muc/hoc-phan",
             new DanhMucRequest("HPX", "X", Loai: "Thuong", SoTinChi: 1), Json, Ct);
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);

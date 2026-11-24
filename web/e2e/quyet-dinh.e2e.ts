@@ -18,7 +18,7 @@ async function dangNhap(page: Page, tenDangNhap: string): Promise<void> {
 
 test.describe('Quyết định (PĐT)', () => {
   test('Tạo quyết định nháp, thấy thiếu bản scan và nút Ban hành bị khóa', async ({ page }) => {
-    await dangNhap(page, 'pdt.hn');
+    await dangNhap(page, 'pdt');
 
     await page.goto('/quan-ly-pdt/quyet-dinh');
     await expect(page.getByRole('heading', { name: 'Quyết định' })).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('Quyết định (PĐT)', () => {
   test('Sinh viên không vào được trang quyết định của PĐT (phân quyền phía giao diện)', async ({
     page,
   }) => {
-    await dangNhap(page, 'sv.65hn001');
+    await dangNhap(page, 'sv.6551019001');
 
     await page.goto('/quan-ly-pdt/quyet-dinh');
     await expect(page).toHaveURL(/\/403$/);

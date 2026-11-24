@@ -117,7 +117,7 @@ public sealed class ChamDiemTests(UpmApiFactory factory)
         await lt.Doc<MoPhienKetQua>(await c.Pdt.PostAsJsonAsync($"/api/v1/hoi-dong/{hd.Id}/mo-phien",
             new MoPhienRequest(ThamDu(hd)), Json, Ct));
 
-        var svClient = await lt.Login("sv.65hn004");
+        var svClient = await lt.Login("sv.6551019004");
         await LichBaoVeTests.AssertLoiAsync(await svClient.PutAsJsonAsync($"/api/v1/lich-bao-ve/{lichId}/phieu/cua-toi",
             new LuuPhieuDiemRequest(8m, "Không phải thành viên"), Json, Ct), "UPM_CHI_THANH_VIEN_HOI_DONG");
     }

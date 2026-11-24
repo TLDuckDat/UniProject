@@ -1,6 +1,6 @@
 # UPM – Hệ thống Quản lý Đồ án tốt nghiệp (UTC / UTC2)
 
-Quản lý toàn bộ quy trình ĐATN cho Trường ĐH Giao thông Vận tải (Hà Nội) và Phân hiệu TP.HCM.
+Quản lý toàn bộ quy trình ĐATN cho Phân hiệu TP.HCM (UTC2) của Trường ĐH Giao thông Vận tải. Từ 24/11/2026 hệ thống chỉ còn một cơ sở (bỏ phân chia Hà Nội / TP.HCM vì quy chế hai nơi như nhau).
 
 ## Công nghệ
 
@@ -53,17 +53,16 @@ Mật khẩu chung: **`Upm@123456`**
 | Tên đăng nhập | Vai trò | Phạm vi dữ liệu |
 |---|---|---|
 | `admin` | Quản trị hệ thống | Toàn hệ thống |
-| `pdt.hn` | Phòng Đào tạo | Cơ sở HN |
-| `pdt.hcm` | Phòng Đào tạo | Cơ sở HCM (UTC2) |
-| `pdt.2coso` | Phòng Đào tạo | HN + HCM (chuyển cơ sở trên header) |
-| `ldk.ct.hn` | Lãnh đạo Khoa | Khoa Công trình – HN |
-| `tbm.cau.hn` | Trưởng Bộ môn (gắn GV001) | Bộ môn Cầu hầm – HN |
-| `giaovu.ct.hn` | Giáo vụ | Khoa Công trình – HN |
-| `gv001` | Giảng viên (GV001) | Khoa Công trình – HN |
-| `gv003` | Giảng viên (GV003) | Khoa Kinh tế – HN |
-| `gv004` | Giảng viên (GV004) | Khoa Công trình – HCM |
-| `sv.65hn001` | Sinh viên (65HN001) | Bản thân |
-| `thuvien.hn` | Thư viện | Cơ sở HN |
+| `pdt` | Phòng Đào tạo | Cơ sở TP.HCM |
+| `ldk.ct` | Lãnh đạo Khoa | Khoa Công trình |
+| `tbm.cau` | Trưởng Bộ môn (gắn GV001) | Bộ môn Cầu hầm |
+| `tbm.duong` | Trưởng Bộ môn | Bộ môn Đường bộ |
+| `giaovu.ct` | Giáo vụ | Khoa Công trình |
+| `gv001` | Giảng viên (GV001) | Khoa Công trình |
+| `gv003` | Giảng viên (GV003) | Khoa Kinh tế |
+| `gv004` | Giảng viên (GV004) | Khoa Công trình |
+| `sv.6551019001` | Sinh viên (6551019001) | Bản thân |
+| `thuvien` | Thư viện | Cơ sở TP.HCM |
 
 Gọi API từ Swagger: `POST /api/v1/auth/login` → copy `accessToken` → nút **Authorize**.
 

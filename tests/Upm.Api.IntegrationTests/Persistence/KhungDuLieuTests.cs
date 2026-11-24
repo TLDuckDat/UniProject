@@ -75,7 +75,7 @@ public sealed class KhungDuLieuTests(UpmApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
             Assert.Equal(db.Database.GetMigrations(), await db.Database.GetAppliedMigrationsAsync(Ct));
             Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
-            Assert.Equal(2, await db.CoSo.CountAsync(Ct)); // HasData
+            Assert.Equal(1, await db.CoSo.CountAsync(Ct)); // HasData: chỉ cơ sở HCM (24/11/2026)
         }
 
         var hangfire = await QueryAsync(cs,

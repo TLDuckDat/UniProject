@@ -9,7 +9,7 @@ import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service
 import { TienDoService } from '../../api/services/tien-do.service';
 import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
 
-const hoSo = { svTrongDotId: 7, maSV: '65HN005', hoTen: 'Trần Thị Bình' } as HoSoTienDoItem;
+const hoSo = { svTrongDotId: 7, maSV: '6551019005', hoTen: 'Trần Thị Bình' } as HoSoTienDoItem;
 
 /** Truy cập các thành phần protected để điều khiển form trong test (không đổi hành vi). */
 interface FormNoi {

@@ -17,7 +17,7 @@ describe('HomePage', () => {
   function setup(ping: () => Observable<PingResponse>, quyen: string[] = []) {
     const nguoiDung = signal({
       id: 1,
-      tenDangNhap: 'pdt.hn',
+      tenDangNhap: 'pdt',
       hoTen: 'Nguyễn Văn A',
       vaiTro: [{ maVaiTro: 'PhongDaoTao', tenVaiTro: 'Phòng Đào tạo' }],
       quyen,
@@ -62,7 +62,7 @@ describe('HomePage', () => {
             nguoiDung,
             quyen: computed(() => new Set(nguoiDung().quyen)),
             coQuyen: (...q: string[]) => q.some((x) => nguoiDung().quyen.includes(x)),
-            coSoDangLamViec: signal({ id: 1, maCoSo: 'HN', tenCoSo: 'Trường ĐH GTVT – Hà Nội' }),
+            coSoDangLamViec: signal({ id: 1, maCoSo: 'HCM', tenCoSo: 'Phân hiệu TP.HCM' }),
           },
         },
       ],
@@ -70,7 +70,7 @@ describe('HomePage', () => {
     return TestBed.createComponent(HomePage);
   }
 
-  it('chào theo người dùng, vai trò và cơ sở', async () => {
+  it('chào theo người dùng và vai trò, không hiện cơ sở (chỉ còn một cơ sở)', async () => {
     const fixture = setup(() =>
       of({ message: 'pong', version: '0.1.0', serverTime: '2026-11-08T20:05:32+07:00' }),
     );
@@ -78,7 +78,7 @@ describe('HomePage', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Xin chào, Nguyễn Văn A');
     expect(text).toContain('Phòng Đào tạo');
-    expect(text).toContain('Trường ĐH GTVT – Hà Nội');
+    expect(text).not.toContain('Phân hiệu TP.HCM');
   });
 
   it('lối tắt chỉ gồm mục có quyền, không gồm Trang chủ', async () => {

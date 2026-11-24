@@ -199,7 +199,7 @@ describe('XepLichPage', () => {
         hoTen: 'SV 111',
         hoiDongId: 2,
         maHD: 'HD-B',
-        maSV: '65HN111',
+        maSV: '6551019111',
         ngayBaoVe: '2026-11-29',
         phongBaoVeId: 1,
         svTrongDotId: 111,

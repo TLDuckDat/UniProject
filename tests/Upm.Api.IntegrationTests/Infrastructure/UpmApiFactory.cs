@@ -69,7 +69,7 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Files:GioiHanTaiLieuKhacMB", "1");
         // Quyen:DaoVanTuDong: KHÔNG ghi đè – appsettings.json (giá trị production) đã là false (23/11/2026).
         // Lịch học kỳ (D01) KHÔNG ghi đè ở đây: test dùng đúng cấu hình appsettings.json như khi chạy thật.
-        // Trước đây factory tự thêm 2026.2 nên che lỗi thiếu cấu hình (65HN107/108 kẹt DA_NOP_QUYEN, xem PROGRESS).
+        // Trước đây factory tự thêm 2026.2 nên che lỗi thiếu cấu hình (6551019107/108 kẹt DA_NOP_QUYEN, xem PROGRESS).
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));
@@ -96,6 +96,7 @@ public sealed class UpmApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
             }
             await using var scope = CreateScope();
             await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync(ct);
+            await CoSoPhuKiemThu.SeedAsync(scope.ServiceProvider, ct); // cơ sở phụ chỉ cho test cách ly cơ sở
             _daSeed = true;
         }
         finally

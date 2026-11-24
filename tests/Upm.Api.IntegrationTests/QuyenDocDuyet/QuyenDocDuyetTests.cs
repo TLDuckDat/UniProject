@@ -27,7 +27,7 @@ namespace Upm.Api.IntegrationTests.QuyenDocDuyet;
 [Collection(SharedApiFixture.Name)]
 public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -38,10 +38,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task P26_Quyen_vuot_gioi_han_quyen_bi_tu_choi_voi_ma_UPM_QUYEN_QUA_GIOI_HAN_va_khong_tao_phien_ban()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
 
         // Quyển giới hạn 3 MB trong factory test: 3,5 MB vượt quyển nhưng còn dưới trần truyền tải (≈ 4,4 MB).
         using (var vuot = new MultipartFormDataContent())
@@ -60,10 +60,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Nop_quyen_luu_hash_chuyen_T07_va_khong_nop_lai_khi_da_nop()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
 
         var pb = await NopQuyenAsync(sv, hoSo, "quyen-v1.pdf", "%PDF-1.4 quyen v1");
         Assert.Equal(1, pb.SoPhienBan);
@@ -88,10 +88,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D05_GVHD_khong_dong_y_bat_buoc_ly_do_va_chuyen_PHAI_LAM_LAI()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN004", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn004"), hoSo, "quyen.pdf", "%PDF-1.4 quyen");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019004", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019004"), hoSo, "quyen.pdf", "%PDF-1.4 quyen");
         var gv = await Login("gv001");
 
         await AssertLoiAsync(await gv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/y-kien-gvhd",
@@ -108,10 +108,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D06_D08_D10_doc_duyet_sua_gap_mot_vong_va_diem_GVDD_rieng()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
         await NopQuyenAsync(sv, hoSo, "quyen-v1.pdf", "%PDF-1.4 v1 noi dung");
         var gvdd = await Login("gv003");
 
@@ -150,10 +150,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Cau_hinh_dao_van_chi_PDT_va_BM_xem_va_khop_ThamSoDaoVan()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        var ctdtId = await CtdtIdAsync("65HN005");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        var ctdtId = await CtdtIdAsync("6551019005");
 
         // Giá trị kỳ vọng lấy từ chính ThamSoDaoVan của khoa × chương trình (không đổi dữ liệu dùng chung).
         CauHinhDaoVanItem kyVong;
@@ -169,9 +169,9 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
         Assert.Equal(kyVong, cauHinh);
 
         // Trưởng BM (cùng cơ sở) được xem; GVHD, GVĐD, SV đều bị 403.
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         Assert.Equal(HttpStatusCode.OK, (await tbm.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct)).StatusCode);
-        foreach (var tk in new[] { "gv001", "gv003", "sv.65hn005" })
+        foreach (var tk in new[] { "gv001", "gv003", "sv.6551019005" })
         {
             var res = await (await Login(tk)).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct);
             Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
@@ -181,7 +181,7 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D11_vuot_nguong_dao_van_mo_ho_so_liem_chinh_mot_lan_roi_PDT_ghi_nhan_va_ket_luan()
     {
-        var (tsId, batGoc) = await BatDaoVanAsync("65HN005");
+        var (tsId, batGoc) = await BatDaoVanAsync("6551019005");
         try
         {
             await ChayD11Async();
@@ -217,10 +217,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
 
     private async Task ChayD11Async()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen d11");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen d11");
 
         // Tỉ lệ trùng 99% luôn vượt ngưỡng (20–25%) → mở hồ sơ liêm chính tự động.
         var kq = await Doc<KiemTraDaoVanItem>(await pdt.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
@@ -261,29 +261,29 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     public async Task IDOR_tai_phien_ban_quyen_cua_nguoi_khong_lien_quan_bi_chan()
     {
         // Phần 15.2 (IDOR): tải một phiên bản quyển cần quan hệ với hồ sơ (SV chính chủ, GVHD/GVĐD, PĐT đúng cơ sở).
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        var pb = await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen-idor.pdf", "%PDF-1.4 idor");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        var pb = await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen-idor.pdf", "%PDF-1.4 idor");
 
         // SV khác (hồ sơ khác, không cùng đề tài) và GV không được phân công hồ sơ này: không tải được.
-        var svKhac = await Login("sv.65hn001");
+        var svKhac = await Login("sv.6551019001");
         Assert.False((await svKhac.GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
         // gv004 không được phân công hồ sơ này (ChuanBiAsync gán GV001 làm GVHD, GV003 làm GVĐD).
         Assert.False((await (await Login("gv004")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
 
         // PĐT cơ sở khác: không thấy phiên bản của cơ sở Hà Nội.
-        Assert.False((await (await Login("pdt.hcm")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
+        Assert.False((await (await Login("pdt.phu")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct)).IsSuccessStatusCode);
 
         // Chủ hồ sơ (SV chính chủ) tải được.
-        var chuHoSo = await (await Login("sv.65hn005")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct);
+        var chuHoSo = await (await Login("sv.6551019005")).GetAsync($"/api/v1/quyen/{pb.Id}/tai", Ct);
         Assert.True(chuHoSo.IsSuccessStatusCode, await chuHoSo.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]
     public async Task Liem_chinh_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay()
     {
-        var (tsId, batGoc) = await BatDaoVanAsync("65HN005");
+        var (tsId, batGoc) = await BatDaoVanAsync("6551019005");
         try
         {
             await ChayLiemChinhNgoaiPhamViAsync();
@@ -296,15 +296,15 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
 
     private async Task ChayLiemChinhNgoaiPhamViAsync()
     {
-        var pdtHn = await Login("pdt.hn");
+        var pdtHn = await Login("pdt");
         var dot = await TaoDotAsync(pdtHn, Today(-1));
-        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "65HN005", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen liem chinh ngoai pham vi");
+        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "6551019005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen liem chinh ngoai pham vi");
         await pdtHn.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay", new NhapTayDaoVanRequest("Turnitin (khoa)", 99m), Json, Ct);
         var dangMo = await Doc<PagedResult<HoSoLiemChinhItem>>(await pdtHn.GetAsync("/api/v1/liem-chinh?trangThai=DangXuLy&pageSize=100", Ct));
         var hs = Assert.Single(dangMo.Items, x => x.SVTrongDotId == hoSo);
 
-        var pdtHcm = await Login("pdt.hcm");
+        var pdtHcm = await Login("pdt.phu");
         await AssertLoiAsync(await pdtHcm.GetAsync($"/api/v1/liem-chinh/{hs.Id}", Ct), "UPM_LIEM_CHINH_NOT_FOUND");
         await AssertLoiAsync(await pdtHcm.PostAsJsonAsync($"/api/v1/liem-chinh/{hs.Id}/ghi-nhan",
             new LiemChinhGhiNhanRequest("Không được ghi."), Json, Ct), "UPM_LIEM_CHINH_NOT_FOUND");
@@ -313,12 +313,12 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Dao_van_va_ban_bao_ve_ngoai_pham_vi_co_so_bi_coi_la_khong_tim_thay()
     {
-        // PĐT UTC2 (pdt.hcm) có quyền PĐT nhưng hồ sơ thuộc cơ sở Hà Nội: không được nhập tay, xem cấu hình, hay đánh dấu bản bảo vệ.
-        var pdtHn = await Login("pdt.hn");
+        // PĐT UTC2 (pdt.phu) có quyền PĐT nhưng hồ sơ thuộc cơ sở Hà Nội: không được nhập tay, xem cấu hình, hay đánh dấu bản bảo vệ.
+        var pdtHn = await Login("pdt");
         var dot = await TaoDotAsync(pdtHn, Today(-1));
-        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "65HN005", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen ngoai pham vi");
-        var pdtHcm = await Login("pdt.hcm");
+        var hoSo = await ChuanBiAsync(pdtHn, dot.Id, "6551019005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen ngoai pham vi");
+        var pdtHcm = await Login("pdt.phu");
 
         await AssertLoiAsync(await pdtHcm.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
             new NhapTayDaoVanRequest("Turnitin (khoa)", 35m), Json, Ct), "UPM_DOT_HO_SO_NOT_FOUND");
@@ -330,12 +330,12 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     public async Task Truong_BM_khac_bo_mon_hoac_khac_co_so_bi_coi_la_khong_tim_thay()
     {
         // BA (15.2): hồ sơ có đề tài thuộc BM CAU (HN). BM cùng khoa khác bộ môn (DUONG) và BM khác cơ sở (HCM/CAU) đều không thấy.
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen pham vi bo mon");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen pham vi bo mon");
 
-        foreach (var tk in new[] { "tbm.duong.hn", "tbm.cau.hcm" })
+        foreach (var tk in new[] { "tbm.duong", "tbm.cau.phu" })
         {
             var bm = await Login(tk);
             await AssertLoiAsync(await bm.GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
@@ -348,27 +348,27 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Ho_so_chua_co_de_tai_thi_BM_cung_khoa_thay_va_BM_khac_co_so_khong_thay()
     {
-        // BA (15.2): chưa có đề tài → theo khoa của SV (65HN005 thuộc khoa CT): BM DUONG (khoa CT) thấy; BM HCM thì không.
-        var pdt = await Login("pdt.hn");
+        // BA (15.2): chưa có đề tài → theo khoa của SV (6551019005 thuộc khoa CT): BM DUONG (khoa CT) thấy; BM HCM thì không.
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = (await ThemAsync(pdt, dot.Id, "65HN005")).Single();
+        var hoSo = (await ThemAsync(pdt, dot.Id, "6551019005")).Single();
 
-        Assert.Equal(HttpStatusCode.OK, (await (await Login("tbm.duong.hn")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct)).StatusCode);
-        await AssertLoiAsync(await (await Login("tbm.cau.hcm")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
+        Assert.Equal(HttpStatusCode.OK, (await (await Login("tbm.duong")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct)).StatusCode);
+        await AssertLoiAsync(await (await Login("tbm.cau.phu")).GetAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/cau-hinh", Ct), "UPM_DOT_HO_SO_NOT_FOUND");
     }
 
     [Fact]
     public async Task D11_Dao_van_vuot_nguong_chan_bao_ve()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        var pb = await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen dao van");
-        var ctdtId = await CtdtIdAsync("65HN005");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        var pb = await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen dao van");
+        var ctdtId = await CtdtIdAsync("6551019005");
         var tsId = await BatDaoVanAsync(ctdtId, 20m);
         try
         {
-            var bm = await Login("tbm.cau.hn");
+            var bm = await Login("tbm.cau");
             var kq = await Doc<KiemTraDaoVanItem>(await bm.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/dao-van/nhap-tay",
                 new NhapTayDaoVanRequest("Turnitin (khoa)", 35m), Json, Ct));
             Assert.True(kq.VuotNguong);
@@ -398,10 +398,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D13_Ban_bao_ve_la_ban_GVDD_da_doc_va_hash_doi_khi_nop_ban_khac()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
         var v1 = await NopQuyenAsync(sv, hoSo, "quyen-v1.pdf", "%PDF-1.4 ban thu nhat");
         var gvdd = await Login("gv003");
         var suaGap = await gvdd.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/doc-duyet", new DocDuyetRequest(KetQuaDocDuyetLoai.SuaGap, "Sửa.", null, Today(2)), Json, Ct);
@@ -413,7 +413,7 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
         Assert.NotEqual(v1.HashSHA256, v2.HashSHA256);
 
         // Chưa đánh dấu → chưa đủ điều kiện bảo vệ.
-        var bm = await Login("tbm.cau.hn");
+        var bm = await Login("tbm.cau");
         var truocDanhDau = await Doc<KiemTraBaoVeItem>(await bm.GetAsync($"/api/v1/svtrongdot/{hoSo}/kiem-tra-bao-ve", Ct));
         Assert.Contains(truocDanhDau.LyDo, x => x.Contains("bản bảo vệ", StringComparison.Ordinal));
 
@@ -431,10 +431,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D12_Nop_qua_han_bi_chan_tru_khi_co_gia_han_duyet()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-100));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN004", gvdd: "GV003");
-        var sv = await Login("sv.65hn004");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019004", gvdd: "GV003");
+        var sv = await Login("sv.6551019004");
 
         using (var muon = new MultipartFormDataContent())
         {
@@ -458,11 +458,11 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task D09_GVDD_tre_han_BM_thay_duoc_con_SV_khong_bi_loi()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN005", gvdd: "GV003");
-        await NopQuyenAsync(await Login("sv.65hn005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen cho doc");
-        var tbm = await Login("tbm.cau.hn");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019005", gvdd: "GV003");
+        await NopQuyenAsync(await Login("sv.6551019005"), hoSo, "quyen.pdf", "%PDF-1.4 quyen cho doc");
+        var tbm = await Login("tbm.cau");
         var gvdd = await Login("gv003");
 
         // Vừa nộp: chưa quá hạn đọc → không thay được; hàng đợi GVĐD có hạn đọc.
@@ -511,7 +511,7 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
 
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
     {
-        var req = new DotDATNRequest(HN, $"QD{Guid.NewGuid():N}"[..14], "Đợt UC-3b", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"QD{Guid.NewGuid():N}"[..14], "Đợt UC-3b", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
@@ -522,7 +522,7 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     {
         var hoSo = (await ThemAsync(pdt, dotId, maSV)).Single();
         var gv = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var boMon = await BoMonIdAsync("CAU");
         var de = await Doc<DeTaiItem>(await gv.PostAsJsonAsync("/api/v1/de-tai", new
         {
@@ -555,10 +555,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Ban_chinh_DOCX_bi_tu_choi_khi_bat_chi_chap_nhan_PDF()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
 
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(TaoDocx()), "File", "quyen.docx");
@@ -569,10 +569,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task File_gia_mao_duoi_pdf_bi_tu_choi_theo_noi_dung()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
 
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent("MZ\x90\x00 exe gia mao"u8.ToArray()), "File", "quyen.pdf");
@@ -583,10 +583,10 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
     [Fact]
     public async Task Ban_chinh_PDF_kem_DOCX_dinh_kem_duoc_luu_rieng()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hoSo = await ChuanBiAsync(pdt, dot.Id, "65HN001", gvdd: "GV003");
-        var sv = await Login("sv.65hn001");
+        var hoSo = await ChuanBiAsync(pdt, dot.Id, "6551019001", gvdd: "GV003");
+        var sv = await Login("sv.6551019001");
 
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent("%PDF-1.4 ban chinh"u8.ToArray()), "File", "quyen.pdf");
@@ -644,7 +644,7 @@ public sealed class QuyenDocDuyetTests(UpmApiFactory factory)
         await factory.SeedAsync(Ct);
         await using var scope = factory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
-            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == CS && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)

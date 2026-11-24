@@ -629,14 +629,6 @@ namespace Upm.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1L,
-                            ConHoatDong = true,
-                            MaCoSo = "HN",
-                            NgayTao = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            TenCoSo = "Trường ĐH Giao thông Vận tải (UTC) – Hà Nội"
-                        },
-                        new
-                        {
                             Id = 2L,
                             ConHoatDong = true,
                             MaCoSo = "HCM",

@@ -34,7 +34,7 @@ public sealed class ThuVienHangDoiTests(UpmApiFactory factory)
         var phienBanId = await TaoBanCuoiAsync(svId, gvhdDongY: true);
         await DatTrangThaiAsync(svId, TrangThaiSVTrongDot.CHO_BAN_CUOI);
 
-        var thuVien = await lt.Login("thuvien.hn");
+        var thuVien = await lt.Login("thuvien");
         var hangDoi = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await thuVien.GetAsync("/api/v1/svtrongdot/ban-cuoi/cho-tiep-nhan", Ct));
         var muc = Assert.Single(hangDoi, x => x.PhienBanId == phienBanId);
         Assert.True(muc.GvhdDongY);

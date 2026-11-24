@@ -10,7 +10,8 @@ namespace Upm.Infrastructure.Persistence.Seed;
 
 /// <summary>
 /// Dữ liệu mẫu CHỈ dùng cho Development (bật bằng <c>Database:SeedSampleData = true</c>).
-/// Mỗi cơ sở: 1 khoa Kỹ thuật + 1 khoa Kinh tế, 2 bộ môn/khoa, 1 CTĐT/khoa (~15 học phần);
+/// Một cơ sở duy nhất – Phân hiệu TP.HCM (UTC2), bỏ phân chia HN/HCM (24/11/2026). 1 khoa Kỹ thuật + 1 khoa Kinh tế,
+/// 2 bộ môn/khoa; CTĐT Kỹ thuật (đại trà) và Kinh tế (đại trà + chất lượng cao) (~15 học phần);
 /// 6 giảng viên; 20 sinh viên với bảng điểm dựng theo kịch bản ngoại lệ A01–A09, G1–G3 (xem <see cref="Scenarios"/>).
 /// Thêm tài khoản dev cho mỗi vai trò (mật khẩu <see cref="MatKhauDev"/>, ghi trong README).
 /// Idempotent theo từng bước: đã có Khoa thì bỏ qua danh mục; đã có TaiKhoan thì bỏ qua tài khoản.
@@ -61,27 +62,25 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
 
     /// <summary>
     /// Tài khoản dev: (tên đăng nhập, vai trò, phạm vi, liên kết GV/SV). Phạm vi viết dạng
-    /// "HN" (cơ sở), "HN/CT" (khoa), "HN/CT/CAU" (bộ môn), null (toàn hệ thống).
+    /// "HCM" (cơ sở), "HCM/CT" (khoa), "HCM/CT/CAU" (bộ môn), null (toàn hệ thống). Chỉ còn cơ sở HCM nên tên đăng nhập
+    /// không còn hậu tố cơ sở.
     /// </summary>
     internal static readonly (string Ten, string VaiTro, string[] PhamVi, string? MaGV, string? MaSV)[] TaiKhoanDev =
     [
         ("admin", "QuanTri", [], null, null),
-        ("pdt.hn", "PhongDaoTao", ["HN"], null, null),
-        ("pdt.hcm", "PhongDaoTao", ["HCM"], null, null),
-        ("pdt.2coso", "PhongDaoTao", ["HN", "HCM"], null, null),
-        ("ldk.ct.hn", "LanhDaoKhoa", ["HN/CT"], null, null),
-        ("tbm.cau.hn", "TruongBoMon", ["HN/CT/CAU"], "GV001", null),
-        ("tbm.duong.hn", "TruongBoMon", ["HN/CT/DUONG"], null, null),   // BM cùng khoa CT, khác bộ môn (kiểm thử phạm vi BM, BA 15.2)
-        ("tbm.cau.hcm", "TruongBoMon", ["HCM/CT/CAU"], null, null),     // BM cùng bộ môn nhưng KHÁC cơ sở (kiểm thử phạm vi BM, BA 15.2)
-        ("giaovu.ct.hn", "GiaoVu", ["HN/CT"], null, null),
-        ("gv001", "GiangVien", ["HN/CT"], "GV001", null),
-        ("gv002", "GiangVien", ["HN/CT"], "GV002", null),
-        ("gv003", "GiangVien", ["HN/KT"], "GV003", null),
+        ("pdt", "PhongDaoTao", ["HCM"], null, null),
+        ("ldk.ct", "LanhDaoKhoa", ["HCM/CT"], null, null),
+        ("tbm.cau", "TruongBoMon", ["HCM/CT/CAU"], "GV001", null),
+        ("tbm.duong", "TruongBoMon", ["HCM/CT/DUONG"], null, null),   // BM cùng khoa CT, khác bộ môn (kiểm thử phạm vi BM, BA 15.2)
+        ("giaovu.ct", "GiaoVu", ["HCM/CT"], null, null),
+        ("gv001", "GiangVien", ["HCM/CT"], "GV001", null),
+        ("gv002", "GiangVien", ["HCM/CT"], "GV002", null),
+        ("gv003", "GiangVien", ["HCM/KT"], "GV003", null),
         ("gv004", "GiangVien", ["HCM/CT"], "GV004", null),
-        ("sv.65hn001", "SinhVien", ["HN"], null, "65HN001"),
-        ("sv.65hn004", "SinhVien", ["HN"], null, "65HN004"),
-        ("sv.65hn005", "SinhVien", ["HN"], null, "65HN005"),
-        ("thuvien.hn", "ThuVien", ["HN"], null, null),
+        ("sv.6551019001", "SinhVien", ["HCM"], null, "6551019001"),
+        ("sv.6551019004", "SinhVien", ["HCM"], null, "6551019004"),
+        ("sv.6551019005", "SinhVien", ["HCM"], null, "6551019005"),
+        ("thuvien", "ThuVien", ["HCM"], null, null),
     ];
 
     private async Task SeedTaiKhoanAsync(CancellationToken ct)
@@ -157,32 +156,28 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
         var hocPhan = HocPhanCatalog.CreateAll().ToDictionary(h => h.MaHP);
         db.HocPhan.AddRange(hocPhan.Values);
 
-        // ---------- Khoa, bộ môn, CTĐT theo cơ sở ----------
+        // ---------- Khoa, bộ môn, CTĐT (một cơ sở: TP.HCM) ----------
         var ctdtByKey = new Dictionary<string, ChuongTrinhDaoTao>();
         var boMonByKey = new Dictionary<string, BoMon>();
         var khoaList = new List<Khoa>();
 
-        foreach (var (coSoId, suffix, tenCoSo) in new[]
-                 {
-                     (ReferenceData.CoSoHaNoiId, "HN", "Hà Nội"),
-                     (ReferenceData.CoSoHcmId, "HCM", "TP.HCM"),
-                 })
         {
-            var khoaKT = new Khoa { CoSoId = coSoId, MaKhoa = "CT", TenKhoa = $"Khoa Công trình ({tenCoSo})", KhoiNganh = KhoiNganh.KyThuat };
-            var khoaKTe = new Khoa { CoSoId = coSoId, MaKhoa = "KT", TenKhoa = $"Khoa Kinh tế vận tải ({tenCoSo})", KhoiNganh = KhoiNganh.KinhTe };
+            var coSoId = ReferenceData.CoSoHcmId;
+            var khoaKT = new Khoa { CoSoId = coSoId, MaKhoa = "CT", TenKhoa = "Khoa Công trình", KhoiNganh = KhoiNganh.KyThuat };
+            var khoaKTe = new Khoa { CoSoId = coSoId, MaKhoa = "KT", TenKhoa = "Khoa Kinh tế vận tải", KhoiNganh = KhoiNganh.KinhTe };
             khoaList.AddRange([khoaKT, khoaKTe]);
             db.Khoa.AddRange(khoaKT, khoaKTe);
             await db.SaveChangesAsync(ct);
 
-            boMonByKey[$"{suffix}-CAU"] = new BoMon { KhoaId = khoaKT.Id, MaBM = "CAU", TenBM = "Bộ môn Cầu hầm" };
-            boMonByKey[$"{suffix}-DUONG"] = new BoMon { KhoaId = khoaKT.Id, MaBM = "DUONG", TenBM = "Bộ môn Đường bộ" };
-            boMonByKey[$"{suffix}-KTXD"] = new BoMon { KhoaId = khoaKTe.Id, MaBM = "KTXD", TenBM = "Bộ môn Kinh tế xây dựng" };
-            boMonByKey[$"{suffix}-QTKD"] = new BoMon { KhoaId = khoaKTe.Id, MaBM = "QTKD", TenBM = "Bộ môn Quản trị kinh doanh" };
+            boMonByKey["CAU"] = new BoMon { KhoaId = khoaKT.Id, MaBM = "CAU", TenBM = "Bộ môn Cầu hầm" };
+            boMonByKey["DUONG"] = new BoMon { KhoaId = khoaKT.Id, MaBM = "DUONG", TenBM = "Bộ môn Đường bộ" };
+            boMonByKey["KTXD"] = new BoMon { KhoaId = khoaKTe.Id, MaBM = "KTXD", TenBM = "Bộ môn Kinh tế xây dựng" };
+            boMonByKey["QTKD"] = new BoMon { KhoaId = khoaKTe.Id, MaBM = "QTKD", TenBM = "Bộ môn Quản trị kinh doanh" };
 
-            ctdtByKey[$"{suffix}-KT"] = new ChuongTrinhDaoTao
+            ctdtByKey["KT"] = new ChuongTrinhDaoTao
             {
                 KhoaId = khoaKT.Id,
-                MaCTDT = $"7580205-{suffix}",
+                MaCTDT = "7580205",
                 TenCTDT = "Kỹ sư Kỹ thuật xây dựng công trình giao thông",
                 Nganh = "Kỹ thuật xây dựng công trình giao thông",
                 He = HeDaoTao.KySuChuyenSau,
@@ -192,20 +187,27 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
                 TCTTTN = 6, // cụm TTTN + ĐATN = 18
                 CoHocPhanThayThe = false,
             };
-            ctdtByKey[$"{suffix}-KTE"] = new ChuongTrinhDaoTao
+            // Kinh tế: hai chương trình trong cùng khoa – chất lượng cao (bật quét đạo văn) và đại trà.
+            foreach (var (key, ma, ten, loai) in new[]
+                     {
+                         ("KTE-CLC", "7840104-CLC", "Cử nhân Kinh tế vận tải (chất lượng cao)", LoaiChuongTrinh.CLC),
+                         ("KTE", "7840104", "Cử nhân Kinh tế vận tải", LoaiChuongTrinh.DaiTra),
+                     })
             {
-                KhoaId = khoaKTe.Id,
-                MaCTDT = $"7840104-{suffix}",
-                TenCTDT = "Cử nhân Kinh tế vận tải",
-                Nganh = "Kinh tế vận tải",
-                He = HeDaoTao.CuNhan,
-                // HN: chất lượng cao (bật quét đạo văn); HCM: đại trà.
-                ChuongTrinh = suffix == "HN" ? LoaiChuongTrinh.CLC : LoaiChuongTrinh.DaiTra,
-                TongTCYeuCau = 130,
-                TCDATN = 8,
-                TCTTTN = 5, // cụm TTTN + ĐATN = 13
-                CoHocPhanThayThe = true,
-            };
+                ctdtByKey[key] = new ChuongTrinhDaoTao
+                {
+                    KhoaId = khoaKTe.Id,
+                    MaCTDT = ma,
+                    TenCTDT = ten,
+                    Nganh = "Kinh tế vận tải",
+                    He = HeDaoTao.CuNhan,
+                    ChuongTrinh = loai,
+                    TongTCYeuCau = 130,
+                    TCDATN = 8,
+                    TCTTTN = 5, // cụm TTTN + ĐATN = 13
+                    CoHocPhanThayThe = true,
+                };
+            }
         }
 
         db.BoMon.AddRange(boMonByKey.Values);
@@ -215,7 +217,7 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
         // ---------- CTĐT – học phần ----------
         foreach (var (key, ctdt) in ctdtByKey)
         {
-            var plan = key.EndsWith("-KTE", StringComparison.Ordinal) ? HocPhanCatalog.KeHoachKinhTe : HocPhanCatalog.KeHoachKyThuat;
+            var plan = key.StartsWith("KTE", StringComparison.Ordinal) ? HocPhanCatalog.KeHoachKinhTe : HocPhanCatalog.KeHoachKyThuat;
             db.CTDTHocPhan.AddRange(plan.Select(p => new CTDTHocPhan
             {
                 CTDTId = ctdt.Id,
@@ -257,19 +259,19 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
 
         // ---------- Giảng viên ----------
         db.GiangVien.AddRange(
-            Gv("GV001", "PGS.TS Trần Minh Cường", "PGS", "TS", LoaiGiangVien.CoHuu, 10, boMonByKey["HN-CAU"], ReferenceData.CoSoHaNoiId),
-            Gv("GV002", "TS Lê Thị Hoa", null, "TS", LoaiGiangVien.CoHuu, 8, boMonByKey["HN-DUONG"], ReferenceData.CoSoHaNoiId),
-            Gv("GV003", "ThS Phạm Quốc Bảo", null, "ThS", LoaiGiangVien.CoHuu, 5, boMonByKey["HN-KTXD"], ReferenceData.CoSoHaNoiId),
-            Gv("GV004", "TS Nguyễn Thanh Tùng", null, "TS", LoaiGiangVien.CoHuu, 8, boMonByKey["HCM-CAU"], ReferenceData.CoSoHcmId),
-            Gv("GV005", "ThS Võ Ngọc Lan", null, "ThS", LoaiGiangVien.CoHuu, 6, boMonByKey["HCM-QTKD"], ReferenceData.CoSoHcmId),
-            Gv("GV006", "TS Đỗ Hải Nam (ngoài trường)", null, "TS", LoaiGiangVien.NgoaiTruong, 5, boMonByKey["HN-DUONG"], ReferenceData.CoSoHaNoiId));
+            Gv("GV001", "PGS.TS Trần Minh Cường", "PGS", "TS", LoaiGiangVien.CoHuu, 10, boMonByKey["CAU"], ReferenceData.CoSoHcmId),
+            Gv("GV002", "TS Lê Thị Hoa", null, "TS", LoaiGiangVien.CoHuu, 8, boMonByKey["DUONG"], ReferenceData.CoSoHcmId),
+            Gv("GV003", "ThS Phạm Quốc Bảo", null, "ThS", LoaiGiangVien.CoHuu, 5, boMonByKey["KTXD"], ReferenceData.CoSoHcmId),
+            Gv("GV004", "TS Nguyễn Thanh Tùng", null, "TS", LoaiGiangVien.CoHuu, 8, boMonByKey["CAU"], ReferenceData.CoSoHcmId),
+            Gv("GV005", "ThS Võ Ngọc Lan", null, "ThS", LoaiGiangVien.CoHuu, 6, boMonByKey["QTKD"], ReferenceData.CoSoHcmId),
+            Gv("GV006", "TS Đỗ Hải Nam (ngoài trường)", null, "TS", LoaiGiangVien.NgoaiTruong, 5, boMonByKey["DUONG"], ReferenceData.CoSoHcmId));
 
         // ---------- Sinh viên + tiến độ + bảng điểm + kỷ luật ----------
         for (var stt = 0; stt < Scenarios.Count; stt++)
         {
             var s = Scenarios[stt];
-            var coSoId = s.CoSo == "HN" ? ReferenceData.CoSoHaNoiId : ReferenceData.CoSoHcmId;
-            var ctdt = ctdtByKey[$"{s.CoSo}-{s.Khoi}"];
+            var coSoId = ReferenceData.CoSoHcmId;
+            var ctdt = ctdtByKey[s.Khoi];
             var laKyThuat = s.Khoi == "KT";
             var nhapHoc = new DateOnly(1959 + s.KhoaHoc, 9, 1); // K67 = tuyển sinh 2026
             var soNamChuan = laKyThuat ? 5 : 4;
@@ -373,41 +375,41 @@ public sealed class DevDataSeeder(UpmDbContext db, IClock clock, IPasswordHasher
     // =====================================================================
     internal static readonly IReadOnlyList<KichBanSV> Scenarios =
     [
-        new("65HN001", "Nguyễn Văn An", 65, "HN", "KT", 7.5m, "Đủ điều kiện, đã qua TTTN, không nợ"),
-        new("65HN002", "Trần Thị Bình", 65, "HN", "KT", 7.0m, "A01: nợ 6 TC (KTH104 4 + KTH108 2) ≤ 10 → giao + cờ NO_TIN_CHI",
+        new("6551019001", "Nguyễn Văn An", 65, "KT", 7.5m, "Đủ điều kiện, đã qua TTTN, không nợ"),
+        new("6551019002", "Trần Thị Bình", 65, "KT", 7.0m, "A01: nợ 6 TC (KTH104 4 + KTH108 2) ≤ 10 → giao + cờ NO_TIN_CHI",
             Diem: new() { ["KTH104"] = KieuDiem.Rot, ["KTH108"] = KieuDiem.Rot }),
-        new("65HN003", "Lê Văn Cường", 65, "HN", "KT", 6.5m, "A02: nợ 14 TC > 10 → KHONG_DU_DK",
+        new("6551019003", "Lê Văn Cường", 65, "KT", 6.5m, "A02: nợ 14 TC > 10 → KHONG_DU_DK",
             Diem: new() { ["KTH104"] = KieuDiem.Rot, ["KTH106"] = KieuDiem.Rot, ["KTH107"] = KieuDiem.Rot, ["KTH109"] = KieuDiem.Rot }),
-        new("65HN004", "Phạm Thu Dung", 65, "HN", "KT", 7.0m, "A03: nợ ĐÚNG 10 TC (4 + 3 + 3) → vẫn được giao",
+        new("6551019004", "Phạm Thu Dung", 65, "KT", 7.0m, "A03: nợ ĐÚNG 10 TC (4 + 3 + 3) → vẫn được giao",
             Diem: new() { ["KTH104"] = KieuDiem.Rot, ["KTH105"] = KieuDiem.Rot, ["KTH107"] = KieuDiem.Rot }),
-        new("65HN005", "Hoàng Văn Em", 65, "HN", "KT", 7.2m, "A04: 2 môn đang học chưa có điểm (3 + 2) + nợ 2 TC = 7",
+        new("6551019005", "Hoàng Văn Em", 65, "KT", 7.2m, "A04: 2 môn đang học chưa có điểm (3 + 2) + nợ 2 TC = 7",
             Diem: new() { ["KTH109"] = KieuDiem.DangHoc, ["KTH110"] = KieuDiem.DangHoc, ["KTH108"] = KieuDiem.Rot }),
-        new("65HN006", "Vũ Thị Giang", 65, "HN", "KT", 7.0m, "A05: nợ GDQP + GDTC (không tính) + nợ KTH103 3 TC → 3 TC",
+        new("6551019006", "Vũ Thị Giang", 65, "KT", 7.0m, "A05: nợ GDQP + GDTC (không tính) + nợ KTH103 3 TC → 3 TC",
             Diem: new() { ["GDQP"] = KieuDiem.Rot, ["GDTC"] = KieuDiem.Rot, ["KTH103"] = KieuDiem.Rot }),
-        new("65HN007", "Đặng Văn Hải", 65, "HN", "KT", 7.8m, "A06: đúng tiến độ, chưa học TTTN → TTTN không tính, cờ CHUA_QUA_TTTN",
+        new("6551019007", "Đặng Văn Hải", 65, "KT", 7.8m, "A06: đúng tiến độ, chưa học TTTN → TTTN không tính, cờ CHUA_QUA_TTTN",
             Diem: new() { ["KTH-TTTN"] = KieuDiem.ChuaHoc }),
-        new("65HN008", "Bùi Thị Khánh", 65, "HN", "KT", 6.8m, "A07: TRỄ tiến độ, chưa có TTTN: nợ 5 TC + TTTN 6 TC = 11 > 10 → KHONG_DU_DK",
+        new("6551019008", "Bùi Thị Khánh", 65, "KT", 6.8m, "A07: TRỄ tiến độ, chưa có TTTN: nợ 5 TC + TTTN 6 TC = 11 > 10 → KHONG_DU_DK",
             DungTienDo: false, Diem: new() { ["KTH-TTTN"] = KieuDiem.ChuaHoc, ["KTH105"] = KieuDiem.Rot, ["KTH108"] = KieuDiem.Rot }),
-        new("65HN009", "Ngô Văn Long", 65, "HN", "KT", 7.1m, "A08: điểm I (KTH106 4 TC) + điểm X (KTH107 3 TC) = 7 TC chưa tích lũy",
+        new("6551019009", "Ngô Văn Long", 65, "KT", 7.1m, "A08: điểm I (KTH106 4 TC) + điểm X (KTH107 3 TC) = 7 TC chưa tích lũy",
             Diem: new() { ["KTH106"] = KieuDiem.I, ["KTH107"] = KieuDiem.X }),
-        new("65HN010", "Đỗ Thị Mai", 65, "HN", "KT", 8.0m, "A09: KTH101, KTH102 điểm R (miễn) → đã tích lũy, không vào GPA",
+        new("6551019010", "Đỗ Thị Mai", 65, "KT", 8.0m, "A09: KTH101, KTH102 điểm R (miễn) → đã tích lũy, không vào GPA",
             Diem: new() { ["KTH101"] = KieuDiem.R, ["KTH102"] = KieuDiem.R }),
-        new("65HN011", "Lý Văn Nam", 65, "HN", "KTE", 6.5m, "Kinh tế có HP thay thế, nợ 12 TC > 10 → KHONG_DU_DK_CHUYEN_THAY_THE (T02)",
+        new("6551029011", "Lý Văn Nam", 65, "KTE-CLC", 6.5m, "Kinh tế có HP thay thế, nợ 12 TC > 10 → KHONG_DU_DK_CHUYEN_THAY_THE (T02)",
             Diem: new() { ["KTE104"] = KieuDiem.Rot, ["KTE107"] = KieuDiem.Rot, ["KTE108"] = KieuDiem.Rot, ["KTE109"] = KieuDiem.Rot }),
-        new("65HN012", "Trịnh Thị Oanh", 65, "HN", "KT", 7.0m, "G1: đang bị đình chỉ học tập → KHONG_DU_DK",
+        new("6551019012", "Trịnh Thị Oanh", 65, "KT", 7.0m, "G1: đang bị đình chỉ học tập → KHONG_DU_DK",
             KyLuat: new("Đình chỉ học tập có thời hạn", DinhChi: true, HinhSu: false)),
-        new("65HCM013", "Mai Văn Phúc", 65, "HCM", "KT", 7.0m, "G1: bị truy cứu trách nhiệm hình sự → KHONG_DU_DK",
+        new("6551019013", "Mai Văn Phúc", 65, "KT", 7.0m, "G1: bị truy cứu trách nhiệm hình sự → KHONG_DU_DK",
             KyLuat: new("Bị truy cứu trách nhiệm hình sự", DinhChi: false, HinhSu: true)),
-        new("65HCM014", "Châu Thị Quyên", 65, "HCM", "KTE", 7.0m, "G2: đang nghỉ học tạm thời → KHONG_DU_DK",
+        new("6551029014", "Châu Thị Quyên", 65, "KTE", 7.0m, "G2: đang nghỉ học tạm thời → KHONG_DU_DK",
             TrangThaiHocTap: TrangThaiHocTap.NghiTamThoi),
-        new("55HCM015", "Tạ Văn Sơn", 55, "HCM", "KTE", 6.0m, "G2: K55, quá thời gian học tối đa (2 × 4 năm) → KHONG_DU_DK",
+        new("5551029015", "Tạ Văn Sơn", 55, "KTE", 6.0m, "G2: K55, quá thời gian học tối đa (2 × 4 năm) → KHONG_DU_DK",
             DungTienDo: false),
-        new("65HCM016", "Hồ Thị Trang", 65, "HCM", "KT", 5.0m, "GPA thấp (~1,6–1,8): đủ giao nhưng sẽ trượt K5 (GPA < 1,90) khi xét bảo vệ"),
-        new("64HCM017", "Kiều Văn Uy", 64, "HCM", "KTE", 7.5m, "Học lại KTE103, KTE110 (LanHoc 2 đạt) – dữ liệu cho hạ hạng tốt nghiệp",
+        new("6551019016", "Hồ Thị Trang", 65, "KT", 5.0m, "GPA thấp (~1,6–1,8): đủ giao nhưng sẽ trượt K5 (GPA < 1,90) khi xét bảo vệ"),
+        new("6451029017", "Kiều Văn Uy", 64, "KTE", 7.5m, "Học lại KTE103, KTE110 (LanHoc 2 đạt) – dữ liệu cho hạ hạng tốt nghiệp",
             Diem: new() { ["KTE103"] = KieuDiem.HocLai, ["KTE110"] = KieuDiem.HocLai }),
-        new("66HN018", "Phan Thị Vân", 66, "HN", "KT", 7.3m, "O2: K66 → UTC-2021 (mọi khóa một RuleSet)"),
-        new("67HCM019", "Lưu Văn Xuân", 67, "HCM", "KTE", 7.6m, "O2: K67 → UTC-2021 (mọi khóa một RuleSet)"),
-        new("64HN020", "Dương Thị Yến", 64, "HN", "KTE", 7.0m, "Đúng tiến độ: nợ 5 TC (KTE104 3 + KTE105 2) + chưa học TTTN → giao, cờ NO_TIN_CHI + CHUA_QUA_TTTN",
+        new("6651019018", "Phan Thị Vân", 66, "KT", 7.3m, "O2: K66 → UTC-2021 (mọi khóa một RuleSet)"),
+        new("6751029019", "Lưu Văn Xuân", 67, "KTE", 7.6m, "O2: K67 → UTC-2021 (mọi khóa một RuleSet)"),
+        new("6451029020", "Dương Thị Yến", 64, "KTE-CLC", 7.0m, "Đúng tiến độ: nợ 5 TC (KTE104 3 + KTE105 2) + chưa học TTTN → giao, cờ NO_TIN_CHI + CHUA_QUA_TTTN",
             Diem: new() { ["KTE-TTTN"] = KieuDiem.ChuaHoc, ["KTE104"] = KieuDiem.Rot, ["KTE105"] = KieuDiem.Rot }),
     ];
 
@@ -472,7 +474,7 @@ internal sealed record KichBanSV(
     string MaSV,
     string HoTen,
     int KhoaHoc,
-    string CoSo,
+    /// <summary>KT = Kỹ thuật; KTE = Kinh tế đại trà; KTE-CLC = Kinh tế chất lượng cao.</summary>
     string Khoi,
     decimal DiemNen,
     string MoTa,

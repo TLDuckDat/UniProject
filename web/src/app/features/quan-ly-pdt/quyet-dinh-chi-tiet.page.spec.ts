@@ -154,7 +154,7 @@ describe('QuyetDinhChiTietPage', () => {
         doiTuong: [
           {
             id: 31,
-            maSV: '65HN001',
+            maSV: '6551019001',
             svTrongDotId: 7,
             hoiDongId: null,
             phanCongId: null,
@@ -195,7 +195,7 @@ describe('QuyetDinhChiTietPage', () => {
         doiTuong: [
           {
             id: 31,
-            maSV: '65HN001',
+            maSV: '6551019001',
             svTrongDotId: 7,
             hoiDongId: null,
             phanCongId: null,

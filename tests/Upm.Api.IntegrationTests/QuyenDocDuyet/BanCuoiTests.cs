@@ -34,7 +34,7 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
         var (lt, hoSo, svLogin) = await ChuanBiHoSoDatAsync(soNgayTruocBaoVe: 1);
         var sv = await lt.Login(svLogin);
         var gv = await lt.Login("gv001");
-        var thuVien = await lt.Login("thuvien.hn");
+        var thuVien = await lt.Login("thuvien");
 
         // SV nộp bản cuối (T21): hồ sơ chuyển CHO_BAN_CUOI.
         var nop = await lt.Doc<PhienBanQuyenItem>(await NopBanCuoiAsync(sv, hoSo, "ban-cuoi-1.pdf", "%PDF-1.4 ban cuoi 1"));
@@ -148,7 +148,7 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
         Assert.False(svXem.IsSuccessStatusCode);
 
         // Hàng đợi Thư viện cũng chỉ có phiên bản mới nhất của SV.
-        var thuVien = await lt.Login("thuvien.hn");
+        var thuVien = await lt.Login("thuvien");
         var hangDoi = await lt.Doc<List<BanCuoiChoTiepNhanItem>>(await thuVien.GetAsync("/api/v1/svtrongdot/ban-cuoi/cho-tiep-nhan", Ct));
         Assert.Contains(hangDoi, x => x.PhienBanId == nop2.Id);
         Assert.DoesNotContain(hangDoi, x => x.PhienBanId == nop.Id);
@@ -160,13 +160,13 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
 
     private async Task<(LichBaoVeTests Lt, long HoSo, string SvLogin)> ChuanBiHoSoDatAsync(int soNgayTruocBaoVe)
     {
-        const string maSv = "65HN005";
+        const string maSv = "6551019005";
         var lt = new LichBaoVeTests(factory);
-        var pdt = await lt.Login("pdt.hn");
-        var giaoVu = await lt.Login("giaovu.ct.hn");
-        var ldk = await lt.Login("ldk.ct.hn");
+        var pdt = await lt.Login("pdt");
+        var giaoVu = await lt.Login("giaovu.ct");
+        var ldk = await lt.Login("ldk.ct");
 
-        // Đợt mới ở cơ sở Hà Nội; SV 65HN005 có tài khoản đăng nhập sẵn (sv.65hn005) nên hồ sơ dùng đúng SV này.
+        // Đợt mới ở cơ sở Hà Nội; SV 6551019005 có tài khoản đăng nhập sẵn (sv.6551019005) nên hồ sơ dùng đúng SV này.
         var dot = await TaoDotAsync(pdt, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-60));
         var hoSo = (await ThemAsync(pdt, dot.Id, maSv)).Single();
 
@@ -174,7 +174,7 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
         await using (var scope = factory.CreateScope())
         {
             khoaId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().Khoa
-                .Where(x => x.MaKhoa == "CT" && x.CoSoId == 1).Select(x => x.Id).SingleAsync(Ct);
+                .Where(x => x.MaKhoa == "CT" && x.CoSoId == 2).Select(x => x.Id).SingleAsync(Ct);
         }
         var c = new LichBaoVeTests.Ngu(giaoVu, pdt, ldk, dot.Id, khoaId, [hoSo]);
         var hd = await lt.TaoHoiDongCoQuyetDinhAsync(c, $"HD-BC-{Guid.NewGuid():N}"[..12], ["GV001", "GV002", "GV006"]);
@@ -211,7 +211,7 @@ public sealed class BanCuoiTests(UpmApiFactory factory)
 
     private async Task<DotDATNItem> TaoDotAsync(HttpClient pdt, DateOnly batDau)
     {
-        var req = new DotDATNRequest(1, $"DT{Guid.NewGuid():N}"[..10], "Đợt bản cuối", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(2, $"DT{Guid.NewGuid():N}"[..10], "Đợt bản cuối", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await pdt.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;

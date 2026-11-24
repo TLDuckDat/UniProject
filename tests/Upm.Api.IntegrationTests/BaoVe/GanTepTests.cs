@@ -29,7 +29,7 @@ public sealed class GanTepTests(UpmApiFactory factory)
         var lt = new LichBaoVeTests(factory);
         var c = await lt.ChuanBiAsync(1);
         var hd = await lt.TaoHoiDongCoQuyetDinhAsync(c, $"HD-GT-{Guid.NewGuid():N}"[..12], ["GV001", "GV002", "GV003"]);
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
 
         var tep = await pdt.PostAsync("/api/v1/tep", MultipartPdf(), Ct);
         Assert.Equal(HttpStatusCode.OK, tep.StatusCode);
@@ -63,11 +63,11 @@ public sealed class GanTepTests(UpmApiFactory factory)
         await db.SaveChangesAsync(Ct);
 
         var truyCap = scope.ServiceProvider.GetRequiredService<ITruyCapTepService>();
-        var ex = await Assert.ThrowsAsync<DomainException>(() => truyCap.KiemTraGanTepAsync(tep.Id, coSoId: 1, Ct));
+        var ex = await Assert.ThrowsAsync<DomainException>(() => truyCap.KiemTraGanTepAsync(tep.Id, coSoId: 2, Ct));
         Assert.Equal("UPM_TEP_KHONG_DUNG_NGUOI_TAO", ex.Code);
 
         // Không gắn tệp nào → không kiểm gì.
-        await truyCap.KiemTraGanTepAsync(null, coSoId: 1, Ct);
+        await truyCap.KiemTraGanTepAsync(null, coSoId: 2, Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)

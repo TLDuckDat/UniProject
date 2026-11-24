@@ -18,7 +18,7 @@ describe('HoSoKhongXetComponent (lô xét không bỏ qua im lặng)', () => {
       [
         {
           svTrongDotId: 1,
-          maSV: '65HN001',
+          maSV: '6551019001',
           code: 'UPM_XET_GIAO_DA_CO_KET_QUA',
           lyDo: 'Đã có kết quả xét giao; dùng «Xét lại» (A19).',
         },
@@ -26,7 +26,7 @@ describe('HoSoKhongXetComponent (lô xét không bỏ qua im lặng)', () => {
     );
     expect(el.textContent).toContain('Hồ sơ không xét trong lượt này (1), kèm lý do');
     expect(el.querySelector('.ds-bo-qua')?.textContent).toContain(
-      '65HN001: Đã có kết quả xét giao; dùng «Xét lại» (A19).',
+      '6551019001: Đã có kết quả xét giao; dùng «Xét lại» (A19).',
     );
   });
 
@@ -35,7 +35,7 @@ describe('HoSoKhongXetComponent (lô xét không bỏ qua im lặng)', () => {
       [
         {
           svTrongDotId: 2,
-          maSV: '65HN002',
+          maSV: '6551019002',
           code: 'UPM_XET_GIAO_THIEU_TIEN_DO',
           message: 'Chưa đồng bộ thông tin tiến độ.',
         },
@@ -43,7 +43,7 @@ describe('HoSoKhongXetComponent (lô xét không bỏ qua im lặng)', () => {
       [],
     );
     expect(el.querySelector('.ds-loi')?.textContent).toContain(
-      '65HN002: Chưa đồng bộ thông tin tiến độ.',
+      '6551019002: Chưa đồng bộ thông tin tiến độ.',
     );
     expect(el.querySelector('.ds-bo-qua')).toBeNull();
   });

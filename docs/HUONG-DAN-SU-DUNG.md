@@ -5,7 +5,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 ## Chung
 
 - Đăng nhập tại `/dang-nhap`. Phiên làm việc tự gia hạn; nếu hết phiên, hệ thống đưa về trang đăng nhập.
-- Chọn cơ sở đang làm việc ở thanh trên (HN hoặc UTC2) nếu tài khoản thuộc nhiều cơ sở.
+- Hệ thống chỉ có một cơ sở (Phân hiệu TP.HCM – UTC2); không cần chọn cơ sở.
 - Số điểm hiển thị một chữ số thập phân, dấu phẩy (ví dụ 7,5).
 - Tệp tải lên có giới hạn dung lượng: quyển ĐATN tối đa 100 MB; tệp khác (minh chứng, báo cáo tiến độ, quyết định, file import) tối đa 20 MB. Giao diện kiểm dung lượng ngay khi chọn tệp và báo rõ giới hạn; tệp quá lớn không được gửi. Hai ngưỡng này là quyết định tạm, chờ Khoa xác nhận.
 

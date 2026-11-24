@@ -32,12 +32,12 @@ public sealed class ChuyenVaiTroTests(UpmApiFactory factory)
         var (admin, adminToken, refreshAdmin) = await factory.DangNhapAsync("admin", Ct);
 
         var ungVien = await Doc<List<ChuyenVaiTroUngVienItem>>(await admin.GetAsync("/api/v1/auth/chuyen-vai-tro/ung-vien?vaiTro=GiaoVu", Ct));
-        var gv = Assert.Single(ungVien, x => x.TenDangNhap == "giaovu.ct.hn");
+        var gv = Assert.Single(ungVien, x => x.TenDangNhap == "giaovu.ct");
         Assert.All(ungVien, x => Assert.DoesNotContain(x.VaiTro, v => v.MaVaiTro == VaiTroMa.QuanTri));
 
         var dongVai = await Doc<TokenResponse>(await admin.PostAsJsonAsync("/api/v1/auth/chuyen-vai-tro",
             new ChuyenVaiTroRequest(gv.TaiKhoanId), Json, Ct));
-        Assert.Equal("giaovu.ct.hn", dongVai.NguoiDung.TenDangNhap);
+        Assert.Equal("giaovu.ct", dongVai.NguoiDung.TenDangNhap);
         Assert.Contains(Quyen.LichBaoVeQuanLy, dongVai.NguoiDung.Quyen);
         Assert.DoesNotContain(Quyen.TaiKhoanQuanLy, dongVai.NguoiDung.Quyen);
 
@@ -46,7 +46,7 @@ public sealed class ChuyenVaiTroTests(UpmApiFactory factory)
         // API kiểm quyền THẬT của Giáo vụ: vào được danh sách đợt, không vào được quản lý tài khoản của Quản trị.
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/dot-datn", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/tai-khoan/quan-ly", Ct)).StatusCode);
-        Assert.Equal("giaovu.ct.hn", (await Doc<NguoiDungResponse>(await client.GetAsync("/api/v1/auth/me", Ct))).TenDangNhap);
+        Assert.Equal("giaovu.ct", (await Doc<NguoiDungResponse>(await client.GetAsync("/api/v1/auth/me", Ct))).TenDangNhap);
         // Không chuyển tiếp từ phiên đóng vai (Giáo vụ không có quyền chuyển vai trò).
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/v1/auth/chuyen-vai-tro",
             new ChuyenVaiTroRequest(adminToken.NguoiDung.Id), Json, Ct)).StatusCode);
@@ -78,9 +78,9 @@ public sealed class ChuyenVaiTroTests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pdt.hn")]
-    [InlineData("giaovu.ct.hn")]
-    [InlineData("sv.65hn005")]
+    [InlineData("pdt")]
+    [InlineData("giaovu.ct")]
+    [InlineData("sv.6551019005")]
     public async Task Ngoai_Quan_tri_bi_chan_403(string tk)
     {
         var (client, _, _) = await factory.DangNhapAsync(tk, Ct);

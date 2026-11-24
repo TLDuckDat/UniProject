@@ -25,7 +25,7 @@ namespace Upm.Api.IntegrationTests.TienDo;
 [Collection(SharedApiFixture.Name)]
 public sealed class TienDoTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -36,7 +36,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Dot_moi_sinh_3_moc_voi_han_mac_dinh_theo_tuan()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var batDau = Today(-1);
         var dot = await TaoDotAsync(pdt, batDau);
 
@@ -54,13 +54,13 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Nhom_2_SV_co_phieu_rieng_va_PDF_dung_dinh_dang()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var boMon = await BoMonIdAsync("CAU");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var hsA = (await ThemAsync(pdt, dot.Id, "65HN001")).Single();
-        var hsB = (await ThemAsync(pdt, dot.Id, "65HN005")).Single();
+        var hsA = (await ThemAsync(pdt, dot.Id, "6551019001")).Single();
+        var hsB = (await ThemAsync(pdt, dot.Id, "6551019005")).Single();
         var deTai = await TaoDeTaiNhomAsync(gv, tbm, dot.Id, boMon);
         var gv1 = await GiangVienIdAsync("GV001");
         Assert.Equal(HttpStatusCode.OK, (await PhanCongAsync(tbm, hsA, deTai.Id, gv1)).StatusCode);
@@ -93,10 +93,10 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Nop_bao_cao_can_cam_ket_AI_C07_va_duoi_yeu_cau_la_CanhBao_C02()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var (hoSo, gvId, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, gvId, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
         var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
         var m2 = mocs.Single(x => x.MaMoc == MaMocTienDo.M2).Id;
 
@@ -160,16 +160,16 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Job_nhac_viec_khong_gui_trung_va_chuyen_T04()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         // Đợt bắt đầu 25 ngày trước → mốc M1 còn 2 ngày: nhắc trước hạn.
         var dot = await TaoDotAsync(pdt, Today(-25));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001", chayNhacViec: false);
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001", chayNhacViec: false);
         var truoc = factory.Email.DaGui.Count;
 
         var lan1 = await ChayNhacViecAsync();
         var guiMoi = factory.Email.DaGui.Skip(truoc).ToArray();
 
-        Assert.Contains(guiMoi, x => x.To == "65hn001@st.utc.edu.vn" && x.Subject.StartsWith("Sắp đến hạn", StringComparison.Ordinal));
+        Assert.Contains(guiMoi, x => x.To == "6551019001@st.utc.edu.vn" && x.Subject.StartsWith("Sắp đến hạn", StringComparison.Ordinal));
         Assert.True(lan1.SoEmail > 0);
 
         // Chạy lại trong cùng ngày: không gửi thêm lần nào.
@@ -189,11 +189,11 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Bo_hai_moc_chi_goi_y_RUT_cho_Bo_mon_khong_tu_dong_chuyen()
     {
-        var pdt = await Login("pdt.hn");
-        var tbm = await Login("tbm.cau.hn");
+        var pdt = await Login("pdt");
+        var tbm = await Login("tbm.cau");
         // Đợt bắt đầu 70 ngày trước: M1 (cuối tuần 4) và M2 (cuối tuần 9) đều đã quá hạn, không nộp báo cáo.
         var dot = await TaoDotAsync(pdt, Today(-70));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN004");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019004");
 
         var cham = await Doc<List<HoSoTienDoItem>>(await tbm.GetAsync($"/api/v1/tien-do/bo-mon?dotId={dot.Id}", Ct));
         var h = cham.Single(x => x.SVTrongDotId == hoSo);
@@ -207,7 +207,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
 
         // Job cảnh báo C01 gửi cho SV và GVHD (mã trong tiêu đề).
         await ChayNhacViecAsync();
-        Assert.Contains(factory.Email.DaGui, x => x.To == "65hn004@st.utc.edu.vn" && x.Subject.StartsWith("[C01]", StringComparison.Ordinal));
+        Assert.Contains(factory.Email.DaGui, x => x.To == "6551019004@st.utc.edu.vn" && x.Subject.StartsWith("[C01]", StringComparison.Ordinal));
     }
 
     // ================================================================= C05 gia hạn, C04 xin dừng → RUT
@@ -215,12 +215,12 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task C05_gia_han_phai_sau_han_cu_va_C04_xin_dung_duyet_roi_chuyen_RUT()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var dot = await TaoDotAsync(pdt, Today(-25));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
         var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
         var hanM1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1).NgayHan;
 
@@ -240,8 +240,8 @@ public sealed class TienDoTests(UpmApiFactory factory)
         Assert.True(m1.DaGiaHan);
 
         // C04: SV xin dừng; Trưởng BM duyệt → hồ sơ chuyển RUT (T06) với lý do.
-        var (hoSo2, _, _) = await DuaDenDangThucHienAsync(pdt, (await TaoDotAsync(pdt, Today(-1))).Id, "65HN004");
-        var sv4 = await Login("sv.65hn004");
+        var (hoSo2, _, _) = await DuaDenDangThucHienAsync(pdt, (await TaoDotAsync(pdt, Today(-1))).Id, "6551019004");
+        var sv4 = await Login("sv.6551019004");
         var xinDung = await Doc<DonTienDoItem>(await sv4.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo2}/don-tien-do",
             new DonTienDoTaoRequest(LoaiDon.XinDung, "Chuyển ngành, xin dừng ĐATN."), Json, Ct));
         var duyetDung = await tbm.PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet",
@@ -256,11 +256,11 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task C03_tam_dung_qua_khung_don_PDT_dong_y_moi_chuyen_T05_va_loi_thi_giu_nguyen()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
 
         // Chỉ SV chính chủ tạo đơn: giảng viên không tạo được.
         var gvTao = await gv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tu",
@@ -296,7 +296,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
             Assert.Equal(TrangThaiDonTu.ChoXuLy, await db.DonTu.Where(x => x.Id == don.Id).Select(x => x.TrangThai).SingleAsync(Ct));
 
             // Chuẩn bị dữ liệu test: QLĐT ghi nhận SV nghỉ học tạm thời (điều kiện của T05). Trả lại sau test vì DB dùng chung.
-            var sinhVien = await db.SinhVien.SingleAsync(x => x.MaSV == "65HN001", Ct);
+            var sinhVien = await db.SinhVien.SingleAsync(x => x.MaSV == "6551019001", Ct);
             trangThaiHocTapGoc = sinhVien.TrangThaiHocTap;
             sinhVien.TrangThaiHocTap = TrangThaiHocTap.NghiTamThoi;
             await db.SaveChangesAsync(Ct);
@@ -319,7 +319,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
         {
             await using var scopeDon = factory.CreateScope();
             var dbDon = scopeDon.ServiceProvider.GetRequiredService<UpmDbContext>();
-            var svTra = await dbDon.SinhVien.SingleAsync(x => x.MaSV == "65HN001", Ct);
+            var svTra = await dbDon.SinhVien.SingleAsync(x => x.MaSV == "6551019001", Ct);
             svTra.TrangThaiHocTap = trangThaiHocTapGoc;
             await dbDon.SaveChangesAsync(Ct);
         }
@@ -329,11 +329,11 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task P23_xu_ly_chung_gia_han_ap_hieu_luc_va_chan_han_khong_hop_le()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
         var dot = await TaoDotAsync(pdt, Today(-25));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
         var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
         var hanM1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1).NgayHan;
         var don = await Doc<DonTienDoItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tien-do",
@@ -365,11 +365,11 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task P21b_luong_hai_buoc_GVHD_roi_PDT_duyet_xong_don()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
         await CauHinhVangBaoVeHaiBuocAsync();
         try
         {
@@ -410,11 +410,11 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task P21b_tu_choi_o_buoc_mot_ket_thuc_don()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gv = await Login("gv001");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN001");
-        var sv = await Login("sv.65hn001");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019001");
+        var sv = await Login("sv.6551019001");
         await CauHinhVangBaoVeHaiBuocAsync();
         try
         {
@@ -458,21 +458,21 @@ public sealed class TienDoTests(UpmApiFactory factory)
     public async Task Don_tien_do_chi_BM_cua_bo_mon_co_de_tai_duyet_duoc()
     {
         // BA (15.2): hồ sơ có đề tài thuộc BM CAU (HN). BM cùng khoa khác bộ môn (DUONG) và BM khác cơ sở (HCM/CAU) bị NOT_FOUND; BM CAU duyệt được.
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
-        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "65HN004");
-        var sv = await Login("sv.65hn004");
+        var (hoSo, _, _) = await DuaDenDangThucHienAsync(pdt, dot.Id, "6551019004");
+        var sv = await Login("sv.6551019004");
         var xinDung = await Doc<DonTienDoItem>(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{hoSo}/don-tien-do",
             new DonTienDoTaoRequest(LoaiDon.XinDung, "Xin dừng ĐATN (kiểm phạm vi bộ môn)."), Json, Ct));
         var yeuCau = new DuyetDonTienDoRequest(true, null, "Đồng ý cho dừng theo đơn.");
 
-        foreach (var tk in new[] { "tbm.duong.hn", "tbm.cau.hcm" })
+        foreach (var tk in new[] { "tbm.duong", "tbm.cau.phu" })
         {
             await AssertLoiAsync(await (await Login(tk)).PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet", yeuCau, Json, Ct),
                 "UPM_DON_NOT_FOUND");
         }
 
-        var duyet = await (await Login("tbm.cau.hn")).PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet", yeuCau, Json, Ct);
+        var duyet = await (await Login("tbm.cau")).PostAsJsonAsync($"/api/v1/tien-do/don/{xinDung.DonTuId}/duyet", yeuCau, Json, Ct);
         Assert.True(duyet.StatusCode == HttpStatusCode.NoContent, await duyet.Content.ReadAsStringAsync(Ct));
     }
 
@@ -481,7 +481,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Moc_khong_duoc_dat_nguoc_thu_tu_va_PDT_sua_duoc()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dot = await TaoDotAsync(pdt, Today(-1));
         var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
         var m1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1);
@@ -503,8 +503,8 @@ public sealed class TienDoTests(UpmApiFactory factory)
     [Fact]
     public async Task Moc_da_qua_han_chi_Phong_DT_duoc_sua()
     {
-        var pdt = await Login("pdt.hn");
-        var tbm = await Login("tbm.cau.hn");
+        var pdt = await Login("pdt");
+        var tbm = await Login("tbm.cau");
         var dot = await TaoDotAsync(pdt, Today(-100));
         var mocs = await Doc<List<MocTienDoItem>>(await pdt.GetAsync($"/api/v1/tien-do/moc?dotId={dot.Id}", Ct));
         var m1 = mocs.Single(x => x.MaMoc == MaMocTienDo.M1);
@@ -528,7 +528,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
 
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
     {
-        var req = new DotDATNRequest(HN, $"TD{Guid.NewGuid():N}"[..14], "Đợt UC-3a", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"TD{Guid.NewGuid():N}"[..14], "Đợt UC-3a", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
@@ -558,7 +558,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
         await factory.SeedAsync(Ct);
         await using var scope = factory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
-            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == CS && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)
@@ -592,7 +592,7 @@ public sealed class TienDoTests(UpmApiFactory factory)
     {
         var hoSo = (await ThemAsync(pdt, dotId, maSV)).Single();
         var gv = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var boMon = await BoMonIdAsync("CAU");
         var de = await Doc<DeTaiItem>(await gv.PostAsJsonAsync("/api/v1/de-tai", new
         {

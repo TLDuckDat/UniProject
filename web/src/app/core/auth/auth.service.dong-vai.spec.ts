@@ -37,7 +37,7 @@ describe('AuthService – đóng vai', () => {
         {
           provide: ChuyenVaiTroService,
           useValue: {
-            chuyenVaiTroBatDau: () => of(token('giaovu.ct.hn')),
+            chuyenVaiTroBatDau: () => of(token('giaovu.ct')),
             chuyenVaiTroKetThuc: () => {
               ketThucGoi++;
               return of(undefined);
@@ -52,8 +52,8 @@ describe('AuthService – đóng vai', () => {
     const auth = TestBed.inject(AuthService);
     await firstValueFrom(auth.dangNhap('admin', 'x'));
     await firstValueFrom(auth.batDauDongVai(5));
-    expect(auth.token).toBe('tok-giaovu.ct.hn');
-    expect(auth.nguoiDung()?.tenDangNhap).toBe('giaovu.ct.hn');
+    expect(auth.token).toBe('tok-giaovu.ct');
+    expect(auth.nguoiDung()?.tenDangNhap).toBe('giaovu.ct');
     expect(auth.dongVai()?.quanTri.tenDangNhap).toBe('admin');
   });
 

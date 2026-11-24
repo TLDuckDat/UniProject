@@ -22,13 +22,13 @@ public sealed class XacThucTests(UpmApiFactory factory)
         await factory.SeedAsync(Ct);
         var client = factory.CreateRawClient();
 
-        var res = await client.PostAsJsonAsync("/api/v1/auth/login", new DangNhapRequest("pdt.hn", "Upm@123456"), Ct);
+        var res = await client.PostAsJsonAsync("/api/v1/auth/login", new DangNhapRequest("pdt", "Upm@123456"), Ct);
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var token = await res.Content.ReadFromJsonAsync<TokenResponse>(Ct);
         Assert.False(string.IsNullOrEmpty(token!.AccessToken));
         Assert.InRange(token.HetHanLuc - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(16)); // 15 phút
-        Assert.Contains(token.NguoiDung.VaiTro, v => v is { MaVaiTro: "PhongDaoTao", MaCoSo: "HN" });
+        Assert.Contains(token.NguoiDung.VaiTro, v => v is { MaVaiTro: "PhongDaoTao", MaCoSo: "HCM" });
 
         var cookie = Assert.Single(res.Headers.GetValues("Set-Cookie"), c => c.StartsWith("upm_rt=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
@@ -39,7 +39,7 @@ public sealed class XacThucTests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pdt.hn", "SaiMatKhau")]
+    [InlineData("pdt", "SaiMatKhau")]
     [InlineData("khong.ton.tai", "Upm@123456")]
     public async Task Sai_thong_tin_tra_401_cung_mot_thong_bao(string ten, string matKhau)
     {
@@ -70,7 +70,7 @@ public sealed class XacThucTests(UpmApiFactory factory)
         var me = await client.GetFromJsonAsync<NguoiDungResponse>("/api/v1/auth/me", Ct);
 
         Assert.Equal("pdt.2coso", me!.TenDangNhap);
-        Assert.Equal(["HCM", "HN"], me.CoSoDuocPhep.Select(c => c.MaCoSo).Order());
+        Assert.Equal(["HCM", "PHU"], me.CoSoDuocPhep.Select(c => c.MaCoSo).Order());
         Assert.Contains("Dot.QuanLy", me.Quyen);
         Assert.Equal(2, me.VaiTro.Count);
     }
@@ -137,7 +137,7 @@ public sealed class XacThucTests(UpmApiFactory factory)
     [Fact]
     public async Task Dang_xuat_thu_hoi_refresh_token_va_xoa_cookie()
     {
-        var (_, _, refresh) = await factory.DangNhapAsync("thuvien.hn", Ct);
+        var (_, _, refresh) = await factory.DangNhapAsync("thuvien", Ct);
 
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout");
         req.Headers.Add("Cookie", $"upm_rt={refresh}");

@@ -21,7 +21,7 @@ test.describe('Luồng chính theo vai trò', () => {
   test('Phòng ĐT: mở danh sách đợt, vào một đợt và thấy tab Sinh viên & xét giao', async ({
     page,
   }) => {
-    await dangNhap(page, 'pdt.hn');
+    await dangNhap(page, 'pdt');
 
     await page.goto('/dot-datn');
     await expect(
@@ -35,7 +35,7 @@ test.describe('Luồng chính theo vai trò', () => {
   });
 
   test('Sinh viên: xem kết quả xét giao và mở dòng thời gian hồ sơ', async ({ page }) => {
-    await dangNhap(page, 'sv.65hn001');
+    await dangNhap(page, 'sv.6551019001');
 
     await page.goto('/ho-so');
     await expect(page.getByRole('heading', { name: 'Kết quả xét giao ĐATN' })).toBeVisible();
@@ -53,7 +53,7 @@ test.describe('Luồng chính theo vai trò', () => {
   });
 
   test('Thư viện: mở hàng đợi tiếp nhận bản cuối', async ({ page }) => {
-    await dangNhap(page, 'thuvien.hn');
+    await dangNhap(page, 'thuvien');
 
     await page.goto('/thu-vien');
     await expect(page.getByRole('heading', { name: 'Hàng đợi tiếp nhận bản cuối' })).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Luồng chính theo vai trò', () => {
   });
 
   test('Sinh viên không vào được khu Thư viện (phân quyền phía giao diện)', async ({ page }) => {
-    await dangNhap(page, 'sv.65hn001');
+    await dangNhap(page, 'sv.6551019001');
 
     await page.goto('/thu-vien');
     await expect(page).toHaveURL(/\/403$/);

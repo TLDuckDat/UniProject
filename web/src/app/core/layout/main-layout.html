@@ -61,11 +61,6 @@
             <nz-option [nzValue]="c.id" [nzLabel]="tenNganCoSo(c) + ' – ' + c.tenCoSo"></nz-option>
           }
         </nz-select>
-      } @else if (coSo) {
-        <nz-tag class="tag-co-so" [title]="coSo.tenCoSo">
-          <nz-icon nzType="bank" />
-          {{ tenNganCoSo(coSo) }}
-        </nz-tag>
       }
 
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">

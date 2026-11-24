@@ -11,7 +11,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
 const hoSo = {
   svTrongDotId: 42,
   dotId: 7,
-  maDot: 'DEMO-HK1-26-27-HN',
+  maDot: 'DEMO-HK1-26-27-HCM',
   tenDot: 'Đợt demo HK1 2026–2027',
   trangThai: 'PHAI_LAM_LAI',
 } as unknown as HoSoCuaToiXetGiaoItem;
@@ -19,7 +19,7 @@ const hoSo = {
 const dotMo = [
   {
     id: 9,
-    maDot: 'DEMO-HK2-26-27-HN',
+    maDot: 'DEMO-HK2-26-27-HCM',
     tenDot: 'Đợt demo HK2 2026–2027 (làm lại)',
     namHoc: '2026-2027',
     hocKy: 2,
@@ -101,7 +101,13 @@ describe('DangKyLamLaiComponent', () => {
       hanToiDa: '2034-09-01',
       dotMo: [
         ...dotMo,
-        { id: 10, maDot: 'DEMO-HK2-26-27-HN-B', tenDot: 'Đợt khác', namHoc: '2026-2027', hocKy: 2 },
+        {
+          id: 10,
+          maDot: 'DEMO-HK2-26-27-HCM-B',
+          tenDot: 'Đợt khác',
+          namHoc: '2026-2027',
+          hocKy: 2,
+        },
       ],
     } as unknown as LamLaiKiemTraItem);
     fixture.componentRef.setInput('hoSo', hoSo);

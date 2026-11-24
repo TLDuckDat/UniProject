@@ -9,7 +9,7 @@ namespace Upm.Infrastructure.Persistence.Seed;
 /// </summary>
 internal static class ReferenceData
 {
-    public const long CoSoHaNoiId = 1;
+    /// <summary>Cơ sở duy nhất (24/11/2026: bỏ phân chia HN/HCM – quy chế hai cơ sở như nhau). Giữ Id 2 để khóa ngoại cũ ổn định.</summary>
     public const long CoSoHcmId = 2;
     public const long RuleSetUtc2021Id = 1;
     public const long RuleSetUtc2026Id = 2;
@@ -19,7 +19,6 @@ internal static class ReferenceData
 
     public static readonly CoSo[] CoSo =
     [
-        new() { NgayTao = NgaySeed, Id = CoSoHaNoiId, MaCoSo = "HN", TenCoSo = "Trường ĐH Giao thông Vận tải (UTC) – Hà Nội", ConHoatDong = true },
         new() { NgayTao = NgaySeed, Id = CoSoHcmId, MaCoSo = "HCM", TenCoSo = "Phân hiệu TP. Hồ Chí Minh (UTC2)", ConHoatDong = true },
     ];
 

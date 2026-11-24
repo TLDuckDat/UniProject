@@ -10,9 +10,9 @@ const danhSach: BanCuoiChoTiepNhanItem[] = [
   {
     phienBanId: 31,
     svTrongDotId: 11,
-    maSV: '65HN115',
+    maSV: '6551019115',
     hoTen: 'Trần Thị Bình',
-    maDot: 'DEMO-HK1-26-27-HN',
+    maDot: 'DEMO-HK1-26-27-HCM',
     ngayNop: '2026-11-16T08:00:00',
     gvhdDongY: false,
     ngayGvhdXacNhan: null,
@@ -59,7 +59,7 @@ describe('BanCuoiGvhdComponent', () => {
 
   it('tải bản cuối chờ GVHD đúng đợt và hiện mã SV', () => {
     expect(api.quyenBanCuoiChoGvhd).toHaveBeenCalledWith({ dotId: 7 });
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('65HN115');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('6551019115');
   });
 
   it('Đồng ý gửi quyết định đồng ý, không kèm nhận xét', () => {

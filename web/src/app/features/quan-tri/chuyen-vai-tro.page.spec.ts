@@ -32,7 +32,7 @@ describe('ChuyenVaiTroPage', () => {
               return of([
                 {
                   taiKhoanId: 9,
-                  tenDangNhap: 'giaovu.ct.hn',
+                  tenDangNhap: 'giaovu.ct',
                   hoTen: null,
                   vaiTro: [
                     {

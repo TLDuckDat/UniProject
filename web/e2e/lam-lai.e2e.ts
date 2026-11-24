@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
  * Luồng làm lại ĐATN (13.3) trên dữ liệu demo (docs/DEMO.md, Seed:Demo).
- * Test «ghi» (đăng ký làm lại của SV 65HN109, PHAI_LAM_LAI) chỉ chạy một lần trên CSDL demo mới;
+ * Test «ghi» (đăng ký làm lại của SV 6551019109, PHAI_LAM_LAI) chỉ chạy một lần trên CSDL demo mới;
  * test «chỉ đọc» chạy lại được.
  */
 
@@ -24,13 +24,13 @@ async function moVaiTro(
 }
 
 test.describe('Làm lại ĐATN (dữ liệu demo)', () => {
-  test('SV 65HN109 (PHAI_LAM_LAI) đăng ký làm lại vào đợt HK2; PĐT thấy hồ sơ làm lại liên kết hồ sơ cũ', async ({
+  test('SV 6551019109 (PHAI_LAM_LAI) đăng ký làm lại vào đợt HK2; PĐT thấy hồ sơ làm lại liên kết hồ sơ cũ', async ({
     browser,
   }) => {
-    const sv = await moVaiTro(browser, 'sv.65hn109');
+    const sv = await moVaiTro(browser, 'sv.6551019109');
     try {
       await sv.page.goto('/ho-so');
-      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HN' });
+      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HCM' });
       await expect(the).toBeVisible();
       await the.getByRole('button', { name: 'Đăng ký làm lại' }).click();
 
@@ -44,27 +44,27 @@ test.describe('Làm lại ĐATN (dữ liệu demo)', () => {
       await sv.dong();
     }
 
-    const pdt = await moVaiTro(browser, 'pdt.hn');
+    const pdt = await moVaiTro(browser, 'pdt');
     try {
       await pdt.page.goto('/dot-datn');
-      await pdt.page.getByRole('link', { name: 'DEMO-HK2-26-27-HN' }).first().click();
+      await pdt.page.getByRole('link', { name: 'DEMO-HK2-26-27-HCM' }).first().click();
       await pdt.page.getByRole('link', { name: 'Hồ sơ làm lại' }).click();
       await expect(pdt.page).toHaveURL(/\/dot-datn\/\d+\/lam-lai$/);
-      const dong = pdt.page.locator('tr', { hasText: '65HN109' });
+      const dong = pdt.page.locator('tr', { hasText: '6551019109' });
       await expect(dong).toBeVisible();
-      await expect(dong.getByRole('link', { name: 'DEMO-HK1-26-27-HN' })).toBeVisible();
+      await expect(dong.getByRole('link', { name: 'DEMO-HK1-26-27-HCM' })).toBeVisible();
     } finally {
       await pdt.dong();
     }
   });
 
-  test('SV 65HN101 (KHONG_DU_DK): thấy nút đăng ký làm lại và đợt HK2 đang mở (chỉ đọc)', async ({
+  test('SV 6551019101 (KHONG_DU_DK): thấy nút đăng ký làm lại và đợt HK2 đang mở (chỉ đọc)', async ({
     browser,
   }) => {
-    const sv = await moVaiTro(browser, 'sv.65hn101');
+    const sv = await moVaiTro(browser, 'sv.6551019101');
     try {
       await sv.page.goto('/ho-so');
-      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HN' });
+      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HCM' });
       await expect(the).toBeVisible();
       await the.getByRole('button', { name: 'Đăng ký làm lại' }).click();
       const hop = sv.page.locator('.ant-modal-content', { hasText: 'Đăng ký làm lại ĐATN' });
@@ -75,11 +75,11 @@ test.describe('Làm lại ĐATN (dữ liệu demo)', () => {
     }
   });
 
-  test('SV 65HN120 (CHO_XET): không có nút đăng ký làm lại (chỉ đọc)', async ({ browser }) => {
-    const sv = await moVaiTro(browser, 'sv.65hn120');
+  test('SV 6551019120 (CHO_XET): không có nút đăng ký làm lại (chỉ đọc)', async ({ browser }) => {
+    const sv = await moVaiTro(browser, 'sv.6551019120');
     try {
       await sv.page.goto('/ho-so');
-      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HN' });
+      const the = sv.page.locator('.ant-card', { hasText: 'DEMO-HK1-26-27-HCM' });
       await expect(the).toBeVisible();
       await expect(the.getByRole('button', { name: 'Đăng ký làm lại' })).toHaveCount(0);
     } finally {

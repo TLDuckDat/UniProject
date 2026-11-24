@@ -25,7 +25,7 @@ public sealed class WorkflowConcurrencyTests(UpmApiFactory factory)
         await using (var scope = factory.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-            var account = await db.TaiKhoan.SingleAsync(x => x.TenDangNhap == "sv.65hn001", Ct);
+            var account = await db.TaiKhoan.SingleAsync(x => x.TenDangNhap == "sv.6551019001", Ct);
             var sinhVienId = account.SinhVienId!.Value;
             var student = await db.SinhVien.SingleAsync(x => x.Id == sinhVienId, Ct);
             var dot = new DotDATN
@@ -57,7 +57,7 @@ public sealed class WorkflowConcurrencyTests(UpmApiFactory factory)
             rowVersion = record.RowVersion;
         }
 
-        var login = await factory.DangNhapAsync("sv.65hn001", Ct);
+        var login = await factory.DangNhapAsync("sv.6551019001", Ct);
         using var client = login.Client;
         var definitions = await client.GetFromJsonAsync<JsonElement>("/api/v1/workflow/dinh-nghia", Ct);
         Assert.Equal(24, definitions.GetArrayLength()); // T01–T22 + T01R, T02R (A19)

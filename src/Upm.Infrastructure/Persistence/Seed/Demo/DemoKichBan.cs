@@ -15,30 +15,23 @@ internal sealed record ThanhVienDemo(string MaGV, ChucDanhHoiDong ChucDanh);
 internal sealed record CoSoDemo(string Ma, string TaiKhoanPdt, string MaGVDD, IReadOnlyList<BoMonDemo> BoMon,
     IReadOnlyList<ThanhVienDemo> HoiDongA, IReadOnlyList<ThanhVienDemo> HoiDongB)
 {
+    /// <summary>Chỉ một cơ sở (TP.HCM) từ 24/11/2026 – bỏ phân chia HN/HCM.</summary>
     public static readonly IReadOnlyList<CoSoDemo> TatCa =
     [
-        new("HN", "pdt.hn", "GV003",
+        new("HCM", "pdt", "GV003",
         [
-            new BoMonDemo("CAU", "tbm.cau.hn", "GV001"),
-            new BoMonDemo("DUONG", "tbm.duong.hn", "GV002"),
+            new BoMonDemo("CAU", "tbm.cau", "GV001"),
+            new BoMonDemo("DUONG", "tbm.duong", "GV002"),
         ],
         [new ThanhVienDemo("GV003", ChucDanhHoiDong.ChuTich), new ThanhVienDemo("GV007", ChucDanhHoiDong.ThuKy), new ThanhVienDemo("GV008", ChucDanhHoiDong.UyVien)],
         [new ThanhVienDemo("GV008", ChucDanhHoiDong.ChuTich), new ThanhVienDemo("GV003", ChucDanhHoiDong.ThuKy), new ThanhVienDemo("GV007", ChucDanhHoiDong.UyVien)]),
-        new("HCM", "pdt.hcm", "GV005",
-        [
-            new BoMonDemo("CAU", "tbm.cau.hcm", "GV004"),
-        ],
-        [new ThanhVienDemo("GV005", ChucDanhHoiDong.ChuTich), new ThanhVienDemo("GV009", ChucDanhHoiDong.ThuKy), new ThanhVienDemo("GV010", ChucDanhHoiDong.UyVien)],
-        [new ThanhVienDemo("GV009", ChucDanhHoiDong.ChuTich), new ThanhVienDemo("GV005", ChucDanhHoiDong.ThuKy), new ThanhVienDemo("GV010", ChucDanhHoiDong.UyVien)]),
     ];
 
     /// <summary>GV thêm cho bộ demo (ngoài danh mục seed): thành viên hội đồng không phải GVHD.</summary>
     internal static readonly IReadOnlyList<(string MaGV, string HoTen, string Co, string MaKhoa, string MaBM, int Quota)> GiangVienBoSung =
     [
-        ("GV007", "ThS Đinh Văn Hòa", "HN", "KT", "KTXD", 8),
-        ("GV008", "TS Vũ Quang Huy", "HN", "KT", "QTKD", 8),
-        ("GV009", "ThS Trương Mỹ Linh", "HCM", "KT", "QTKD", 8),
-        ("GV010", "TS Phan Đức Thắng", "HCM", "CT", "CAU", 8),
+        ("GV007", "ThS Đinh Văn Hòa", "HCM", "KT", "KTXD", 8),
+        ("GV008", "TS Vũ Quang Huy", "HCM", "KT", "QTKD", 8),
     ];
 }
 

@@ -21,7 +21,7 @@ namespace Upm.Api.IntegrationTests.BaoVe;
 [Collection(SharedApiFixture.Name)]
 public sealed class LichBaoVeTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -94,7 +94,7 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
     [Fact]
     public async Task Luu_lich_kiem_quy_che_theo_khoa_cua_tung_SV()
     {
-        // SV mẫu 65HN001 thuộc khóa 65 → RuleSet UTC-2021. HĐ 4 thành viên hợp lệ với RuleSet khóa mới nhất (3–5).
+        // SV mẫu 6551019001 thuộc khóa 65 → RuleSet UTC-2021. HĐ 4 thành viên hợp lệ với RuleSet khóa mới nhất (3–5).
         var c = await ChuanBiAsync(soSV: 1);
         var hd = await TaoHoiDongCoQuyetDinhAsync(c, "HD-LICH-QC", ["GV001", "GV002", "GV006", "GV003"]);
         var phong = await TaoPhongAsync("LB-QC");
@@ -149,14 +149,14 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
         }
         await kb.ChayXetBaoVeAsync(dotId);
 
-        var giaoVu = await Login("giaovu.ct.hn");
-        var pdt = await Login("pdt.hn");
-        var ldk = await Login("ldk.ct.hn");
+        var giaoVu = await Login("giaovu.ct");
+        var pdt = await Login("pdt");
+        var ldk = await Login("ldk.ct");
         long khoaId;
         await using (var scope = factory.CreateScope())
         {
             khoaId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().Khoa
-                .Where(x => x.MaKhoa == "CT" && x.CoSoId == HN).Select(x => x.Id).SingleAsync(Ct);
+                .Where(x => x.MaKhoa == "CT" && x.CoSoId == CS).Select(x => x.Id).SingleAsync(Ct);
         }
         return new Ngu(giaoVu, pdt, ldk, dotId, khoaId, svIds.ToArray());
     }
@@ -180,7 +180,7 @@ public sealed class LichBaoVeTests(UpmApiFactory factory)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-        var phong = new PhongBaoVe { CoSoId = HN, TenPhong = $"{ten}-{Guid.NewGuid():N}"[..20], SucChua = 30, ConSuDung = true };
+        var phong = new PhongBaoVe { CoSoId = CS, TenPhong = $"{ten}-{Guid.NewGuid():N}"[..20], SucChua = 30, ConSuDung = true };
         db.PhongBaoVe.Add(phong);
         await db.SaveChangesAsync(Ct);
         return phong.Id;

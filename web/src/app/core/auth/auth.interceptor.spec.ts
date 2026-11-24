@@ -10,7 +10,7 @@ import { AuthService } from './auth.service';
 
 const nguoiDung: NguoiDungResponse = {
   id: 1,
-  tenDangNhap: 'pdt.hn',
+  tenDangNhap: 'pdt',
   vaiTro: [],
   quyen: ['Dot.QuanLy'],
   coSoDuocPhep: [{ id: 1, maCoSo: 'HN', tenCoSo: 'Hà Nội' }],
@@ -45,7 +45,7 @@ describe('authInterceptor', () => {
   afterEach(() => httpTesting.verify());
 
   function dangNhap(accessToken = 'cu'): void {
-    auth.dangNhap('pdt.hn', 'x').subscribe();
+    auth.dangNhap('pdt', 'x').subscribe();
     httpTesting.expectOne('/api/v1/auth/login').flush(token(accessToken));
   }
 

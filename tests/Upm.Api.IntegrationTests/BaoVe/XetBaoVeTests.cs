@@ -25,7 +25,7 @@ namespace Upm.Api.IntegrationTests.BaoVe;
 [Collection(SharedApiFixture.Name)]
 public sealed class XetBaoVeTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -111,7 +111,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     public async Task Thieu_y_kien_GVHD_bao_loi_cho_SV_do_con_SV_khac_van_xet()
     {
         var (dotId, hoSoCoYKien) = await DuaDenDaNopQuyenAsync(gvhdDongY: true);
-        var (_, hoSoThieu) = await DuaDenDaNopQuyenAsync(gvhdDongY: null, dotIdDaCo: dotId, maSVMau: "65HN004");
+        var (_, hoSoThieu) = await DuaDenDaNopQuyenAsync(gvhdDongY: null, dotIdDaCo: dotId, maSVMau: "6551019004");
 
         var kq = await ChayXetBaoVeAsync(dotId);
 
@@ -124,7 +124,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     }
 
     /// <summary>
-    /// Tái hiện 65HN107/108 của bộ demo: HOAN_BAO_VE cần ngày kết thúc học kỳ liền kề (D01); thiếu dòng LichHocKy thì
+    /// Tái hiện 6551019107/108 của bộ demo: HOAN_BAO_VE cần ngày kết thúc học kỳ liền kề (D01); thiếu dòng LichHocKy thì
     /// hồ sơ không chuyển được. Nguyên tắc: lô không bỏ qua im lặng – hồ sơ phải nằm trong Loi của kết quả job (màn hình PĐT)
     /// kèm mã và lý do, và mọi hồ sơ trong lô đều có mặt ở KetQua hoặc Loi.
     /// </summary>
@@ -202,20 +202,20 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     // ================================================================= Chuẩn bị dữ liệu
 
     /// <summary>
-    /// Đưa một SV (mẫu 65HN001 hoặc mẫu khác) tới DA_NOP_QUYEN: đề tài, GVHD/GVĐD, QĐ giao, nộp quyển, GVĐD đồng ý.
+    /// Đưa một SV (mẫu 6551019001 hoặc mẫu khác) tới DA_NOP_QUYEN: đề tài, GVHD/GVĐD, QĐ giao, nộp quyển, GVĐD đồng ý.
     /// gvhdDongY = null → không tạo ý kiến GVHD (kịch bản thiếu K2).
     /// </summary>
     internal async Task<(long DotId, long HoSo)> DuaDenDaNopQuyenAsync(bool? gvhdDongY, bool gpaLaTi = false,
-        long? dotIdDaCo = null, string maSVMau = "65HN001")
+        long? dotIdDaCo = null, string maSVMau = "6551019001")
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var dotId = dotIdDaCo ?? (await TaoDotAsync(pdt, Today(-1))).Id;
 
         var svId = await SinhVienMau.TaoAsync(factory, maSVMau, Array.Empty<string>(), Ct);
         var maSV = await MaSVAsync(svId);
         var hoSo = (await ThemAsync(pdt, dotId, maSV)).Single();
         var gv = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var de = await Doc<DeTaiItem>(await gv.PostAsJsonAsync("/api/v1/de-tai", new
         {
             dotId, boMonId = await BoMonIdAsync("CAU"), tenDeTai = $"Đề tài BV {Guid.NewGuid():N}"[..24], loaiDeTai = "LyThuyet",
@@ -270,7 +270,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
     /// <summary>POST đưa job vào hàng đợi (202) → poll tiến độ đến khi xong (tối đa 60 giây). Trả về kết quả của job.</summary>
     private async Task<XetBaoVeJobItem> ChayXetBaoVeJobAsync(long dotId)
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var res = await pdt.PostAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve", null, Ct);
         Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         var job = (await res.Content.ReadFromJsonAsync<XetBaoVeJobItem>(Json, Ct))!;
@@ -298,7 +298,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         Assert.Equal(TrangThaiSVTrongDot.DUOC_BAO_VE, await TrangThaiAsync(hoSo));
 
         // Lượt gần nhất của đợt là chính job này.
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var ganNhat = await Doc<XetBaoVeJobItem>(await pdt.GetAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve/jobs/gan-nhat", Ct));
         Assert.Equal(job.JobId, ganNhat.JobId);
 
@@ -504,7 +504,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
 
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
     {
-        var req = new DotDATNRequest(HN, $"BV{Guid.NewGuid():N}"[..14], "Đợt bảo vệ", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"BV{Guid.NewGuid():N}"[..14], "Đợt bảo vệ", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
@@ -539,7 +539,7 @@ public sealed class XetBaoVeTests(UpmApiFactory factory)
         await factory.SeedAsync(Ct);
         await using var scope = factory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
-            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == CS && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)

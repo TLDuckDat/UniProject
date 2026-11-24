@@ -15,7 +15,7 @@ function chiTiet(trangThai: TrangThaiLiemChinh): HoSoLiemChinhChiTietItem {
     id: 7,
     svTrongDotId: 3,
     dotId: 1,
-    maSV: '65HN005',
+    maSV: '6551019005',
     hoTen: 'Nguyễn Văn A',
     trangThai,
     hauKiemSauTotNghiep: false,

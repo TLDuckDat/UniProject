@@ -34,7 +34,7 @@ public sealed class DemoDataSeeder(
     IPasswordHasher<TaiKhoan> hasher,
     ILogger<DemoDataSeeder> logger)
 {
-    /// <summary>Mã gốc của đợt demo; mỗi cơ sở thêm hậu tố «-HN» / «-HCM». Mã đợt tối đa 20 ký tự (DotDATNService).</summary>
+    /// <summary>Mã gốc của đợt demo; thêm hậu tố cơ sở «-HCM». Mã đợt tối đa 20 ký tự (DotDATNService).</summary>
     public const string MaDotGoc = "DEMO-HK1-26-27";
 
     public const string TenDot = "Đợt demo HK1 2026–2027";
@@ -88,8 +88,6 @@ public sealed class DemoDataSeeder(
         await BatKiemDaoVanDemoAsync(ct);
         await DamBaoTaiKhoanGiangVienAsync(ct);
         await DamBaoGiangVienBoSungAsync(ct);
-        await DamBaoLanhDaoKhoaAsync(ct);
-        await DamBaoGiaoVuHcmAsync(ct);
         foreach (var co in CoSoDemo.TatCa)
         {
             await SeedCoSoAsync(co, ct);
@@ -145,46 +143,6 @@ public sealed class DemoDataSeeder(
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Lãnh đạo Khoa CT từng cơ sở đề xuất hội đồng: HN đã có «ldk.ct.hn» trong seed mẫu; HCM tạo «ldk.ct.hcm».</summary>
-    private async Task DamBaoLanhDaoKhoaAsync(CancellationToken ct)
-    {
-        const string ten = "ldk.ct.hcm";
-        if (await db.TaiKhoan.AnyAsync(x => x.TenDangNhap == ten, ct))
-        {
-            return;
-        }
-
-        var coSoId = await db.CoSo.Where(c => c.MaCoSo == "HCM").Select(c => c.Id).SingleAsync(ct);
-        var khoaId = await db.Khoa.Where(k => k.CoSoId == coSoId && k.MaKhoa == "CT").Select(k => k.Id).SingleAsync(ct);
-        var vaiTroId = await db.VaiTro.Where(v => v.MaVaiTro == "LanhDaoKhoa").Select(v => v.Id).SingleAsync(ct);
-        var tk = new TaiKhoan { TenDangNhap = ten, Email = $"{ten}@utc.edu.vn", LoaiTK = LoaiTaiKhoan.NoiBo, ConHoatDong = true };
-        tk.MatKhauHash = hasher.HashPassword(tk, DevDataSeeder.MatKhauDev);
-        db.TaiKhoan.Add(tk);
-        await db.SaveChangesAsync(ct);
-        db.TaiKhoanVaiTro.Add(new TaiKhoanVaiTro { TaiKhoanId = tk.Id, VaiTroId = vaiTroId, KhoaId = khoaId });
-        await db.SaveChangesAsync(ct);
-    }
-
-    /// <summary>Giáo vụ CT HCM xếp lịch bảo vệ: HN đã có «giaovu.ct.hn» trong seed mẫu; HCM tạo «giaovu.ct.hcm».</summary>
-    private async Task DamBaoGiaoVuHcmAsync(CancellationToken ct)
-    {
-        const string ten = "giaovu.ct.hcm";
-        if (await db.TaiKhoan.AnyAsync(x => x.TenDangNhap == ten, ct))
-        {
-            return;
-        }
-
-        var coSoId = await db.CoSo.Where(c => c.MaCoSo == "HCM").Select(c => c.Id).SingleAsync(ct);
-        var khoaId = await db.Khoa.Where(k => k.CoSoId == coSoId && k.MaKhoa == "CT").Select(k => k.Id).SingleAsync(ct);
-        var vaiTroId = await db.VaiTro.Where(v => v.MaVaiTro == "GiaoVu").Select(v => v.Id).SingleAsync(ct);
-        var tk = new TaiKhoan { TenDangNhap = ten, Email = $"{ten}@utc.edu.vn", LoaiTK = LoaiTaiKhoan.NoiBo, ConHoatDong = true };
-        tk.MatKhauHash = hasher.HashPassword(tk, DevDataSeeder.MatKhauDev);
-        db.TaiKhoan.Add(tk);
-        await db.SaveChangesAsync(ct);
-        db.TaiKhoanVaiTro.Add(new TaiKhoanVaiTro { TaiKhoanId = tk.Id, VaiTroId = vaiTroId, KhoaId = khoaId });
-        await db.SaveChangesAsync(ct);
-    }
-
     /// <summary>GV bổ sung cho hội đồng demo (không là GVHD của SV trong hội đồng): GV + tài khoản, quyền GiangVien theo khoa.</summary>
     private async Task DamBaoGiangVienBoSungAsync(CancellationToken ct)
     {
@@ -225,7 +183,7 @@ public sealed class DemoDataSeeder(
     private async Task SeedCoSoAsync(CoSoDemo co, CancellationToken ct)
     {
         var coSoId = await db.CoSo.Where(c => c.MaCoSo == co.Ma).Select(c => c.Id).SingleAsync(ct);
-        var ctdtId = await db.ChuongTrinhDaoTao.Where(c => c.MaCTDT == $"7580205-{co.Ma}").Select(c => c.Id).SingleAsync(ct);
+        var ctdtId = await db.ChuongTrinhDaoTao.Where(c => c.MaCTDT == "7580205").Select(c => c.Id).SingleAsync(ct);
         var pdt = await TaiKhoanAsync(co.TaiKhoanPdt, ct);
 
         var svs = await TaoSinhVienAsync(co, coSoId, ctdtId, ct);
@@ -299,7 +257,8 @@ public sealed class DemoDataSeeder(
         for (var i = 0; i < SoSVMoiCoSo; i++)
         {
             var kich = KichBanDemoRules.Cua(i);
-            var maSV = $"65{co.Ma}{101 + i:D3}";
+            // MSSV dạng UTC2 10 số: khóa 65 + 51 + ngành 01 (Kỹ thuật XD) + STT 9101… (dải 9xxx không trùng SV thật).
+            var maSV = $"655101{9101 + i}";
             var da = await db.SinhVien.Where(s => s.MaSV == maSV).Select(s => (long?)s.Id).FirstOrDefaultAsync(ct);
             if (da is { } daId)
             {
@@ -355,7 +314,7 @@ public sealed class DemoDataSeeder(
     }
 
     private static string TenSV(CoSoDemo co, int i) =>
-        $"{HoDem[(i + (co.Ma == "HCM" ? 5 : 0)) % HoDem.Length]} {Ten[i % Ten.Length]}";
+        $"{HoDem[i % HoDem.Length]} {Ten[i % Ten.Length]}";
 
     private static BangDiem BangDiemDat(long svId, long hpId, string hocKy, decimal diem10, DateTime now)
     {
@@ -575,7 +534,7 @@ public sealed class DemoDataSeeder(
         var ngay = clock.Today.AddDays(7);
         var suats = xepLich.Select((x, k) => new SuatLichRequest(x.Hd.Id, hoSo[svs[x.Index].MaSV], phongId, ngay, x.Ca, k + 1)).ToList();
         // Giáo vụ xếp lịch (LichBaoVe.Xep); PĐT mở phiên và chốt điểm.
-        var giaoVu = await TaiKhoanAsync($"giaovu.ct.{co.Ma.ToLowerInvariant()}", ct);
+        var giaoVu = await TaiKhoanAsync("giaovu.ct", ct);
         var lich = await _dong.ChayAsync(giaoVu, coSoId, sp => sp.GetRequiredService<ILichBaoVeService>().LuuAsync(dotId,
             new LuuLichBaoVeRequest(suats), ct));
         var lichTheoSV = lich.ToDictionary(x => x.SVTrongDotId, x => x.Id);
@@ -667,10 +626,10 @@ public sealed class DemoDataSeeder(
         return pb.Id;
     }
 
-    /// <summary>Thư viện tiếp nhận bản cuối của cơ sở: HN dùng «thuvien.hn» trong seed mẫu; HCM tạo «thuvien.hcm».</summary>
+    /// <summary>Thư viện tiếp nhận bản cuối: dùng «thuvien» của seed mẫu (tạo nếu thiếu).</summary>
     private async Task<NguoiThucHien> DamBaoThuVienAsync(CoSoDemo co, long coSoId, CancellationToken ct)
     {
-        var ten = $"thuvien.{co.Ma.ToLowerInvariant()}";
+        const string ten = "thuvien";
         if (!await db.TaiKhoan.AnyAsync(x => x.TenDangNhap == ten, ct))
         {
             var vaiTroId = await db.VaiTro.Where(v => v.MaVaiTro == "ThuVien").Select(v => v.Id).SingleAsync(ct);
@@ -704,7 +663,7 @@ public sealed class DemoDataSeeder(
         }
 
         // Lãnh đạo Khoa đề xuất hội đồng (HoiDongService.TaoAsync); Phòng ĐT ghi nhận quyết định thành lập.
-        var ldk = await TaiKhoanAsync($"ldk.ct.{co.Ma.ToLowerInvariant()}", ct);
+        var ldk = await TaiKhoanAsync("ldk.ct", ct);
         var hd = await _dong.ChayAsync(ldk, coSoId, sp => sp.GetRequiredService<IHoiDongService>().TaoAsync(dotId,
             new HoiDongTaoRequest(khoaId, $"DEMO-HD{nhan}-{co.Ma}", tenHD, HinhThucBaoVe.TrucTiep, null, tvRequest), ct));
         return await _dong.ChayAsync(pdt, coSoId, sp => sp.GetRequiredService<IHoiDongService>().GhiNhanQuyetDinhAsync(hd.Id,

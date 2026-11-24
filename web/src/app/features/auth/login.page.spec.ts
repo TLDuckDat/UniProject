@@ -52,17 +52,17 @@ describe('LoginPage', () => {
 
   it('hợp lệ: đăng nhập rồi chuyển tới returnUrl nội bộ', async () => {
     fixture.componentRef.setInput('returnUrl', '/de-tai');
-    nhap('  pdt.hn ', 'Upm@123456');
+    nhap('  pdt ', 'Upm@123456');
 
     await submit();
 
-    expect(dangNhap).toHaveBeenCalledWith('pdt.hn', 'Upm@123456');
+    expect(dangNhap).toHaveBeenCalledWith('pdt', 'Upm@123456');
     expect(navigate).toHaveBeenCalledWith('/de-tai');
   });
 
   it('chặn open redirect: returnUrl ra ngoài site → về trang chủ', async () => {
     fixture.componentRef.setInput('returnUrl', '//evil.example.com');
-    nhap('pdt.hn', 'x');
+    nhap('pdt', 'x');
 
     await submit();
 

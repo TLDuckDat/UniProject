@@ -96,7 +96,7 @@ describe('XetTotNghiepPage', () => {
   const luotMau: LuotDayXetItem = {
     id: 9,
     thoiDiem: '2026-11-18T10:00:00',
-    nguoiDay: 'pdt.hn',
+    nguoiDay: 'pdt',
     soSinhVien: 1,
   };
 
@@ -151,7 +151,7 @@ describe('XetTotNghiepPage', () => {
     expect(text).toContain('Tổng: 3');
     expect(text).toContain('Đủ điều kiện: 2');
     expect(text).toContain('Đã đẩy xét: 1');
-    expect(text).toContain('pdt.hn');
+    expect(text).toContain('pdt');
   });
 
   it('đẩy xét gửi đúng các SV đã chọn mặc định và chưa xác nhận đẩy lại', () => {

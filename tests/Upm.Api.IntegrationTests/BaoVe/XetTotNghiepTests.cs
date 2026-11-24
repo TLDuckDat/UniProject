@@ -56,7 +56,7 @@ public sealed class XetTotNghiepTests(UpmApiFactory factory)
     {
         var lt = new LichBaoVeTests(factory);
         var c = await lt.ChuanBiAsync(soSV: 1);
-        var sv = await lt.Login("sv.65hn004");
+        var sv = await lt.Login("sv.6551019004");
         var res = await sv.GetAsync($"/api/v1/dot-datn/{c.DotId}/xet-tot-nghiep", Ct);
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
     }

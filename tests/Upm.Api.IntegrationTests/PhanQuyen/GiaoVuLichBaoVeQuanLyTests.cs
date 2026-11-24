@@ -17,7 +17,6 @@ namespace Upm.Api.IntegrationTests.PhanQuyen;
 [Collection(SharedApiFixture.Name)]
 public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
 {
-    private const long HCM = 2;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -26,6 +25,7 @@ public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
     [Fact]
     public async Task Giao_vu_vao_duoc_dot_trong_pham_vi_va_lich_hoi_dong_phong()
     {
+        var HCM = await CoSoPhuKiemThu.IdAsync(factory, Ct); // cơ sở KHÁC = cơ sở phụ chỉ có trong test
         var lt = new LichBaoVeTests(factory);
         var c = await lt.ChuanBiAsync(soSV: 1);
         var gv = c.GiaoVu;
@@ -47,12 +47,12 @@ public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
         Assert.Equal(c.SVIds.Order(), choXep.Select(x => x.Id).Order());
         var tenPhong = $"GV-{Guid.NewGuid():N}"[..12];
         var tao = await gv.PostAsJsonAsync("/api/v1/phong-bao-ve",
-            new { coSoId = 1L, tenPhong, sucChua = 40, conSuDung = true }, Json, Ct);
+            new { coSoId = 2L, tenPhong, sucChua = 40, conSuDung = true }, Json, Ct);
         Assert.Equal(HttpStatusCode.OK, tao.StatusCode);
         // Phạm vi KHOA thấy phòng của cơ sở chứa khoa (trước đây danh sách rỗng → màn xếp lịch không có phòng).
-        var phongs = await lt.Doc<List<Upm.Application.DanhMucPhong.PhongBaoVeItem>>(await gv.GetAsync("/api/v1/phong-bao-ve?coSoId=1", Ct));
+        var phongs = await lt.Doc<List<Upm.Application.DanhMucPhong.PhongBaoVeItem>>(await gv.GetAsync("/api/v1/phong-bao-ve?coSoId=2", Ct));
         Assert.Contains(phongs, p => p.TenPhong == tenPhong);
-        Assert.All(phongs, p => Assert.Equal(1L, p.CoSoId));
+        Assert.All(phongs, p => Assert.Equal(2L, p.CoSoId));
     }
 
     public static TheoryData<string, string> ThaoTacKhacCuaDot => new()
@@ -78,7 +78,7 @@ public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
     public async Task Giao_vu_bi_chan_403_moi_thao_tac_khac_cua_dot(string method, string duongDan)
     {
         var lt = new LichBaoVeTests(factory);
-        var gv = await lt.Login("giaovu.ct.hn");
+        var gv = await lt.Login("giaovu.ct");
         var dotId = await DotHnAsync(lt);
         using var req = new HttpRequestMessage(new HttpMethod(method), duongDan.Replace("{id}", dotId.ToString(System.Globalization.CultureInfo.InvariantCulture)))
         {
@@ -90,9 +90,10 @@ public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
     [Fact]
     public async Task Giao_vu_khong_thay_dot_va_phong_cua_co_so_khac()
     {
+        var HCM = await CoSoPhuKiemThu.IdAsync(factory, Ct); // cơ sở KHÁC = cơ sở phụ chỉ có trong test
         var lt = new LichBaoVeTests(factory);
-        var gv = await lt.Login("giaovu.ct.hn");
-        var pdtHcm = await lt.Login("pdt.hcm");
+        var gv = await lt.Login("giaovu.ct");
+        var pdtHcm = await lt.Login("pdt.phu");
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var dotHcm = await lt.Doc<DotDATNItem>(await pdtHcm.PostAsJsonAsync("/api/v1/dot-datn",
             new DotDATNRequest(HCM, $"GVH{Guid.NewGuid():N}"[..14], "Đợt HCM", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct));
@@ -109,22 +110,22 @@ public sealed class GiaoVuLichBaoVeQuanLyTests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("tbm.cau.hn")]
+    [InlineData("tbm.cau")]
     [InlineData("gv001")]
-    [InlineData("sv.65hn005")]
+    [InlineData("sv.6551019005")]
     public async Task Vai_tro_khong_co_quyen_van_bi_chan_danh_sach_dot_va_phong(string tk)
     {
         var lt = new LichBaoVeTests(factory);
         var client = await lt.Login(tk);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/dot-datn", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/phong-bao-ve?coSoId=1", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/phong-bao-ve?coSoId=2", Ct)).StatusCode);
     }
 
     private async Task<long> DotHnAsync(LichBaoVeTests lt)
     {
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         return (await lt.Doc<DotDATNItem>(await pdt.PostAsJsonAsync("/api/v1/dot-datn",
-            new DotDATNRequest(1, $"GVN{Guid.NewGuid():N}"[..14], "Đợt HN", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct))).Id;
+            new DotDATNRequest(2, $"GVN{Guid.NewGuid():N}"[..14], "Đợt CS", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct))).Id;
     }
 }

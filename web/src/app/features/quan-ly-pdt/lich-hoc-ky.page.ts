@@ -62,17 +62,19 @@ const NAM_HOC = /^(\d{4})-(\d{4})$/;
   template: `
     <section class="page-head">
       <h1>Lịch học kỳ</h1>
-      <nz-select
-        class="chon-co-so"
-        [ngModel]="coSoId()"
-        (ngModelChange)="doiCoSo($event)"
-        nzPlaceHolder="Chọn cơ sở"
-        aria-label="Cơ sở"
-      >
-        @for (cs of coSoList(); track cs.id) {
-          <nz-option [nzValue]="cs.id" [nzLabel]="cs.tenCoSo" />
-        }
-      </nz-select>
+      @if (coSoList().length > 1) {
+        <nz-select
+          class="chon-co-so"
+          [ngModel]="coSoId()"
+          (ngModelChange)="doiCoSo($event)"
+          nzPlaceHolder="Chọn cơ sở"
+          aria-label="Cơ sở"
+        >
+          @for (cs of coSoList(); track cs.id) {
+            <nz-option [nzValue]="cs.id" [nzLabel]="cs.tenCoSo" />
+          }
+        </nz-select>
+      }
       <button nz-button nzType="primary" [disabled]="coSoId() === null" (click)="moForm(null)">
         Thêm học kỳ
       </button>

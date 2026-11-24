@@ -14,7 +14,7 @@ public sealed class PhieuGiaoPdfTests
     public void Phieu_giao_nhiem_vu_la_PDF_that_va_trich_xuat_duoc_tieng_Viet_co_dau()
     {
         var pdf = new MigraDocPdfRenderer().DungPhieuGiaoNhiemVu(new PhieuGiaoPdfDuLieu(
-            MaSV: "65HN001",
+            MaSV: "6551019001",
             HoTen: "Nguyễn Văn An",
             TenCTDT: "Kỹ thuật xây dựng cầu hầm",
             TenDot: "Đợt ĐATN 2026-1",

@@ -129,9 +129,9 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await (await lt.Login("gv002")).GetAsync(url, Ct)).StatusCode);
 
         // Không được xem: SV khác, PĐT khác cơ sở, GV không thuộc Hội đồng, Giáo vụ không có quyền trên HĐ.
-        var svKhac = await lt.Login("sv.65hn004");
+        var svKhac = await lt.Login("sv.6551019004");
         Assert.Equal(HttpStatusCode.Forbidden, (await svKhac.GetAsync(url, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("pdt.hcm")).GetAsync(url, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("pdt.phu")).GetAsync(url, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv004")).GetAsync(url, Ct)).StatusCode);
 
         // Cùng một tệp qua đường chung /tep/{id} cũng bị chặn đúng quy tắc.
@@ -229,7 +229,7 @@ public sealed class MoPhienTests(UpmApiFactory factory)
         var svClient = await SvClientAsync(lt, svIds[0]);
 
         // SV khác không nộp được cho lịch của người khác.
-        await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(await lt.Login("sv.65hn004"), lichId, "Ốm", PdfMau), "UPM_PERMISSION_DENIED");
+        await LichBaoVeTests.AssertLoiAsync(await NopMinhChungAsync(await lt.Login("sv.6551019004"), lichId, "Ốm", PdfMau), "UPM_PERMISSION_DENIED");
         // Đuôi .pdf nhưng nội dung không phải PDF → bị từ chối theo magic bytes.
         Assert.False((await NopMinhChungAsync(svClient, lichId, "Ốm", "không phải pdf"u8.ToArray())).IsSuccessStatusCode);
 

@@ -142,9 +142,6 @@ interface DotControls {
     >
       <ng-container *nzDrawerContent>
         <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="luu()">
-          <p>
-            Cơ sở: <strong>{{ auth.coSoDangLamViec()?.tenCoSo ?? '—' }}</strong>
-          </p>
           <nz-form-item>
             <nz-form-label nzRequired>Mã đợt</nz-form-label>
             <nz-form-control nzErrorTip="Tối đa 20 ký tự">

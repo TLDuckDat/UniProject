@@ -46,6 +46,6 @@ public sealed class BangDiemExcelTests(UpmApiFactory factory)
         var url = $"/api/v1/dot-datn/{c.DotId}/bang-diem/xlsx";
 
         Assert.Equal(HttpStatusCode.Forbidden, (await (await lt.Login("gv001")).GetAsync(url, Ct)).StatusCode);
-        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("pdt.hcm")).GetAsync(url, Ct), "UPM_DOT_NOT_FOUND");
+        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("pdt.phu")).GetAsync(url, Ct), "UPM_DOT_NOT_FOUND");
     }
 }

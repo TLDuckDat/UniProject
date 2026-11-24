@@ -14,7 +14,7 @@ const hoSo: HoSoCuaToiXetGiaoItem = {
   dotId: 1,
   maDot: 'D2026-1',
   tenDot: 'Đợt ĐATN HK1 2026-2027',
-  maCTDT: '7580205-HN',
+  maCTDT: '7580205',
   tenCTDT: 'Kỹ thuật xây dựng',
   trangThai: 'CHO_XET',
   daCoQuyetDinhGiao: false,
@@ -36,7 +36,7 @@ const hoSo: HoSoCuaToiXetGiaoItem = {
     {
       id: 3,
       svTrongDotId: 7,
-      maSV: '65HN001',
+      maSV: '6551019001',
       hoTen: 'Nguyễn Văn An',
       noiDung: 'Đề nghị xét lại.',
       ngayGui: '2026-11-09T04:00:00Z',

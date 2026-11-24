@@ -11,7 +11,7 @@ namespace Upm.Api.IntegrationTests.DanhMuc;
 [Collection(SharedApiFixture.Name)]
 public sealed class PhongBaoVeTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -24,15 +24,15 @@ public sealed class PhongBaoVeTests(UpmApiFactory factory)
         var admin = (await factory.DangNhapAsync("admin", Ct)).Client;
         var ten = $"P-{Guid.NewGuid():N}"[..12];
 
-        var tao = await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(HN, ten, 30), Json, Ct);
+        var tao = await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(CS, ten, 30), Json, Ct);
         Assert.Equal(HttpStatusCode.OK, tao.StatusCode);
         var item = (await tao.Content.ReadFromJsonAsync<PhongBaoVeItem>(Json, Ct))!;
 
-        var ds = (await admin.GetFromJsonAsync<List<PhongBaoVeItem>>($"/api/v1/phong-bao-ve?coSoId={HN}", Json, Ct))!;
+        var ds = (await admin.GetFromJsonAsync<List<PhongBaoVeItem>>($"/api/v1/phong-bao-ve?coSoId={CS}", Json, Ct))!;
         Assert.Contains(ds, x => x.Id == item.Id);
-        Assert.All(ds, x => Assert.Equal(HN, x.CoSoId));
+        Assert.All(ds, x => Assert.Equal(CS, x.CoSoId));
 
-        var trung = await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(HN, ten, 10), Json, Ct);
+        var trung = await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(CS, ten, 10), Json, Ct);
         Assert.Contains("UPM_PHONG_TRUNG_TEN", await trung.Content.ReadAsStringAsync(Ct));
     }
 
@@ -41,17 +41,17 @@ public sealed class PhongBaoVeTests(UpmApiFactory factory)
     {
         await factory.SeedAsync(Ct);
         var admin = (await factory.DangNhapAsync("admin", Ct)).Client;
-        var tao = (await (await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(HN, $"Q-{Guid.NewGuid():N}"[..12], 20), Json, Ct))
+        var tao = (await (await admin.PostAsJsonAsync("/api/v1/phong-bao-ve", new PhongBaoVeRequest(CS, $"Q-{Guid.NewGuid():N}"[..12], 20), Json, Ct))
             .Content.ReadFromJsonAsync<PhongBaoVeItem>(Json, Ct))!;
 
         var sua = await admin.PutAsJsonAsync($"/api/v1/phong-bao-ve/{tao.Id}",
-            new PhongBaoVeRequest(HN, tao.TenPhong, 25, ConSuDung: false), Json, Ct);
+            new PhongBaoVeRequest(CS, tao.TenPhong, 25, ConSuDung: false), Json, Ct);
         var da = (await sua.Content.ReadFromJsonAsync<PhongBaoVeItem>(Json, Ct))!;
         Assert.False(da.ConSuDung);
         Assert.Equal(25, da.SucChua);
 
-        var pdt = (await factory.DangNhapAsync("pdt.hn", Ct)).Client;
-        var cam = await pdt.GetAsync($"/api/v1/phong-bao-ve?coSoId={HN}", Ct);
+        var pdt = (await factory.DangNhapAsync("pdt", Ct)).Client;
+        var cam = await pdt.GetAsync($"/api/v1/phong-bao-ve?coSoId={CS}", Ct);
         Assert.Equal(HttpStatusCode.Forbidden, cam.StatusCode);
     }
 }

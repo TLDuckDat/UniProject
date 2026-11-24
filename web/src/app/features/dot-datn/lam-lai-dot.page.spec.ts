@@ -11,13 +11,13 @@ const danhSach = [
   {
     id: 501,
     sinhVienId: 3,
-    maSV: '65HN109',
+    maSV: '6551019109',
     hoTen: 'Sinh viên demo',
     lanLamLai: 1,
     trangThai: 'CHO_XET',
     hoSoTruocId: 77,
     dotCuId: 5,
-    maDotCu: 'DEMO-HK1-26-27-HN',
+    maDotCu: 'DEMO-HK1-26-27-HCM',
   },
 ] as unknown as HoSoLamLaiItem[];
 
@@ -44,10 +44,10 @@ describe('LamLaiDotPage', () => {
   it('tải hồ sơ làm lại theo đợt và liên kết tới hồ sơ cũ', () => {
     expect(api.dotHoSoLamLai).toHaveBeenCalledWith({ id: 9 });
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('65HN109');
-    expect(text).toContain('DEMO-HK1-26-27-HN');
+    expect(text).toContain('6551019109');
+    expect(text).toContain('DEMO-HK1-26-27-HCM');
     expect(text).toContain('hồ sơ #77');
     const lienKet = (fixture.nativeElement as HTMLElement).querySelector('a[href="/dot-datn/5"]');
-    expect(lienKet?.textContent).toContain('DEMO-HK1-26-27-HN');
+    expect(lienKet?.textContent).toContain('DEMO-HK1-26-27-HCM');
   });
 });

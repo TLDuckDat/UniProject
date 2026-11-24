@@ -23,7 +23,6 @@ namespace Upm.Api.IntegrationTests.PhanQuyen;
 [Collection(SharedApiFixture.Name)]
 public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
 {
-    private const long HCM = 2;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -32,6 +31,7 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
     [Fact]
     public async Task LDK_vao_dot_trong_pham_vi_de_xuat_va_sua_hoi_dong_nhap_nhung_khong_duyet()
     {
+        var HCM = await CoSoPhuKiemThu.IdAsync(factory, Ct); // cơ sở KHÁC = cơ sở phụ chỉ có trong test
         var lt = new LichBaoVeTests(factory);
         var c = await lt.ChuanBiAsync(soSV: 1);
         var ldk = c.Ldk;
@@ -92,7 +92,7 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
         { "POST", "/api/v1/dot-datn/{id}/lich-bao-ve" },
         { "GET", "/api/v1/dot-datn/{id}/lich-bao-ve/sinh-vien-cho-xep" },
         { "PUT", "/api/v1/dot-datn/{id}/ca-bao-ve" },
-        { "GET", "/api/v1/phong-bao-ve?coSoId=1" },
+        { "GET", "/api/v1/phong-bao-ve?coSoId=2" },
         { "GET", "/api/v1/lich-hoc-ky" },
     };
 
@@ -101,7 +101,7 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
     public async Task LDK_bi_chan_403_moi_thao_tac_khac_cua_dot(string method, string duongDan)
     {
         var lt = new LichBaoVeTests(factory);
-        var ldk = await lt.Login("ldk.ct.hn");
+        var ldk = await lt.Login("ldk.ct");
         var dotId = await DotHnAsync(lt);
         using var req = new HttpRequestMessage(new HttpMethod(method), duongDan.Replace("{id}", dotId.ToString(CultureInfo.InvariantCulture)))
         {
@@ -113,9 +113,10 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
     [Fact]
     public async Task LDK_HN_khong_thay_dot_cua_co_so_HCM()
     {
+        var HCM = await CoSoPhuKiemThu.IdAsync(factory, Ct); // cơ sở KHÁC = cơ sở phụ chỉ có trong test
         var lt = new LichBaoVeTests(factory);
-        var ldk = await lt.Login("ldk.ct.hn");
-        var pdtHcm = await lt.Login("pdt.hcm");
+        var ldk = await lt.Login("ldk.ct");
+        var pdtHcm = await lt.Login("pdt.phu");
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var dotHcm = await lt.Doc<DotDATNItem>(await pdtHcm.PostAsJsonAsync("/api/v1/dot-datn",
             new DotDATNRequest(HCM, $"LDH{Guid.NewGuid():N}"[..14], "Đợt HCM", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct));
@@ -135,9 +136,9 @@ public sealed class LanhDaoKhoaHoiDongTests(UpmApiFactory factory)
 
     private async Task<long> DotHnAsync(LichBaoVeTests lt)
     {
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         return (await lt.Doc<DotDATNItem>(await pdt.PostAsJsonAsync("/api/v1/dot-datn",
-            new DotDATNRequest(1, $"LDN{Guid.NewGuid():N}"[..14], "Đợt HN", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct))).Id;
+            new DotDATNRequest(2, $"LDN{Guid.NewGuid():N}"[..14], "Đợt CS", "2026-2027", 1, batDau, 12, batDau.AddDays(84)), Json, Ct))).Id;
     }
 }

@@ -337,6 +337,17 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Một cơ sở (TP.HCM), MSSV dạng UTC2 (24/11/2026)
+
+- Người phụ trách: chỉ làm ở TP.HCM, quy chế HN và HCM như nhau → bỏ phân chia. Chọn mức «chỉ còn TP.HCM»: dữ liệu, tài khoản, giao diện chỉ một cơ sở; GIỮ cột `CoSoId` và cơ chế cách ly (ScopeFilter) để bật lại được.
+- Migration `MotCoSoHcm`: xóa cơ sở HN nếu không còn tham chiếu, ngược lại `ConHoatDong = 0` (không xóa dây chuyền). `ReferenceData` chỉ còn HCM (Id 2).
+- Seed mẫu: một khoa Công trình + một khoa Kinh tế, 4 bộ môn; CTĐT `7580205` (Kỹ thuật), `7840104-CLC` (Kinh tế chất lượng cao – bản HN cũ, bật quét đạo văn) và `7840104` (Kinh tế đại trà) để giữ nguyên kịch bản đạo văn. Tài khoản bỏ hậu tố cơ sở: `pdt`, `ldk.ct`, `giaovu.ct`, `tbm.cau`, `tbm.duong`, `thuvien`; bỏ `pdt.hcm`, `pdt.2coso`, `tbm.cau.hcm`, `gv009`, `gv010`.
+- MSSV dạng UTC2 10 số `{khóa}51{ngành}{STT}` (như 6551071021): seed `{khóa}51{01|02}9{STT cũ}` (65HN001 → 6551019001), demo `65510191xx` (65HN101 → 6551019101). Dải STT 9xxx để không trùng SV thật (SV thật từ 1001).
+- Demo: một bộ ở HCM dựng theo cấu hình đầy đủ của bản HN cũ (2 bộ môn, HĐ-A/HĐ-B), mã đợt `DEMO-HK1-26-27-HCM`.
+- Giao diện: bỏ thẻ cơ sở ở header và trang chủ, dòng «Cơ sở» khi mở đợt, biểu đồ «Theo cơ sở»; ô chọn cơ sở (header, Lịch học kỳ, Phòng bảo vệ) chỉ hiện khi có hơn một cơ sở.
+- Test: cách ly cơ sở vẫn kiểm bằng cơ sở PHỤ chỉ tạo trong test (`tests/.../Infrastructure/CoSoPhuKiemThu.cs`: `pdt.phu`, `tbm.cau.phu`, `gvp01`, `pdt.2coso`), không còn dữ liệu HN. Sửa kèm lỗi test: `HocPhanTests` gắn học phần thử vào CTĐT có sẵn làm SV của CTĐT đó «nợ» thêm 3 TC (gây HOAN_BAO_VE ở test khác) → tự tạo CTĐT riêng.
+- CSDL dev `Upm` cũ còn dữ liệu và tài khoản HN: cần tạo lại (DEMO.md «Tạo lại CSDL dev») để có tài khoản mới; dữ liệu CNTT thật nạp lại bằng `../upm-data-thuc/gtvt2` (`nap.mjs`, `kich-ban.mjs`).
+
 ### Sửa lỗi tạo học phần mới (24/11/2026)
 
 - Học phần chưa gắn CTĐT nào bị phạm vi danh mục lọc mất (`HocPhanCoPhamVi` chỉ lấy học phần có `CTDTHocPhan` trong phạm vi): `POST danh-muc/hoc-phan` lưu được nhưng trả 422 `UPM_DANH_MUC_NOT_FOUND`, học phần không hiện trong danh sách nên không gắn được vào CTĐT. Sửa: học phần chưa gắn CTĐT nào luôn hiện (HocPhan không có CoSoId, chưa thuộc khoa nào). Test `HocPhanTests` (tạo → 201 → thấy trong danh sách → gắn CTĐT; PĐT không có `DanhMuc.QuanLy` → 403).

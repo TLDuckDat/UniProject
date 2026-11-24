@@ -29,7 +29,7 @@ public sealed class DemoDataSeederTests(UpmApiFactory factory)
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
 
-        foreach (var ma in new[] { "HN", "HCM" })
+        foreach (var ma in new[] { "HCM" }) // chỉ còn một cơ sở
         {
             var maDot = $"{DemoDataSeeder.MaDotGoc}-{ma}";
             var dot = await db.DotDATN.AsNoTracking().SingleAsync(x => x.MaDot == maDot, Ct);
@@ -91,8 +91,8 @@ public sealed class DemoDataSeederTests(UpmApiFactory factory)
 
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-        Assert.Equal(2, await db.DotDATN.CountAsync(x => x.MaDot.StartsWith(DemoDataSeeder.MaDotGoc), Ct));
-        Assert.Equal(40, await db.SVTrongDot.CountAsync(x => x.Dot.MaDot.StartsWith(DemoDataSeeder.MaDotGoc), Ct));
+        Assert.Equal(1, await db.DotDATN.CountAsync(x => x.MaDot.StartsWith(DemoDataSeeder.MaDotGoc), Ct)); // một cơ sở
+        Assert.Equal(20, await db.SVTrongDot.CountAsync(x => x.Dot.MaDot.StartsWith(DemoDataSeeder.MaDotGoc), Ct));
     }
 
     private async Task SeedDemoAsync()

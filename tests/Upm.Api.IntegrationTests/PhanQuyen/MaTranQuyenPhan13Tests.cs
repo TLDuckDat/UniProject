@@ -14,10 +14,10 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("pdt.hn", HttpStatusCode.OK)]
-    [InlineData("tbm.cau.hn", HttpStatusCode.Forbidden)]
+    [InlineData("pdt", HttpStatusCode.OK)]
+    [InlineData("tbm.cau", HttpStatusCode.Forbidden)]
     [InlineData("gv001", HttpStatusCode.Forbidden)]
-    [InlineData("sv.65hn005", HttpStatusCode.Forbidden)]
+    [InlineData("sv.6551019005", HttpStatusCode.Forbidden)]
     public async Task Quyet_dinh_danh_sach_chi_PDT_xem(string tk, HttpStatusCode mong)
     {
         var lt = new LichBaoVeTests(factory);
@@ -25,10 +25,10 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pdt.hn", HttpStatusCode.OK)]
-    [InlineData("tbm.cau.hn", HttpStatusCode.Forbidden)]
+    [InlineData("pdt", HttpStatusCode.OK)]
+    [InlineData("tbm.cau", HttpStatusCode.Forbidden)]
     [InlineData("gv001", HttpStatusCode.Forbidden)]
-    [InlineData("sv.65hn005", HttpStatusCode.Forbidden)]
+    [InlineData("sv.6551019005", HttpStatusCode.Forbidden)]
     public async Task Hop_lien_chinh_danh_sach_chi_PDT_xem(string tk, HttpStatusCode mong)
     {
         var lt = new LichBaoVeTests(factory);
@@ -36,10 +36,10 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pdt.hn", HttpStatusCode.OK)]
-    [InlineData("tbm.cau.hn", HttpStatusCode.OK)]
+    [InlineData("pdt", HttpStatusCode.OK)]
+    [InlineData("tbm.cau", HttpStatusCode.OK)]
     [InlineData("gv001", HttpStatusCode.OK)]
-    [InlineData("sv.65hn005", HttpStatusCode.Forbidden)]
+    [InlineData("sv.6551019005", HttpStatusCode.Forbidden)]
     public async Task Hop_don_cho_xu_ly_theo_buoc_PDT_BM_GV_xem_duoc_SV_khong(string tk, HttpStatusCode mong)
     {
         var lt = new LichBaoVeTests(factory);
@@ -47,10 +47,10 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("pdt.hn", HttpStatusCode.OK)]
-    [InlineData("tbm.cau.hn", HttpStatusCode.Forbidden)]
+    [InlineData("pdt", HttpStatusCode.OK)]
+    [InlineData("tbm.cau", HttpStatusCode.Forbidden)]
     [InlineData("gv001", HttpStatusCode.Forbidden)]
-    [InlineData("sv.65hn005", HttpStatusCode.Forbidden)]
+    [InlineData("sv.6551019005", HttpStatusCode.Forbidden)]
     public async Task Xet_tot_nghiep_va_bang_xlsx_chi_PDT(string tk, HttpStatusCode mong)
     {
         var lt = new LichBaoVeTests(factory);
@@ -61,7 +61,7 @@ public sealed class MaTranQuyenPhan13Tests(UpmApiFactory factory)
     }
 
     [Theory]
-    [InlineData("tbm.cau.hn")]
+    [InlineData("tbm.cau")]
     [InlineData("gv001")]
     public async Task Mo_hau_kiem_va_ghi_nhan_liem_chinh_khong_dung_cho_BM_va_GV(string tk)
     {

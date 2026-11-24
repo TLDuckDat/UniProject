@@ -24,7 +24,7 @@ namespace Upm.Api.IntegrationTests.PhanQuyen;
 [Collection(SharedApiFixture.Name)]
 public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -33,14 +33,14 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
     [Fact]
     public async Task Ma_tran_quyen_tren_ho_so_SV_dung_vai_tro_va_pham_vi()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gvhd = await Login("gv001");
         var gvdd = await Login("gv002");
         var dongHd = await Login("gv003");
         var gvNgoai = await Login("gv004");
-        var tbm = await Login("tbm.cau.hn");
-        var svChinh = await Login("sv.65hn001");
-        var svKhac = await Login("sv.65hn004");
+        var tbm = await Login("tbm.cau");
+        var svChinh = await Login("sv.6551019001");
+        var svKhac = await Login("sv.6551019004");
 
         var (dotId, hoSo, baoCaoId) = await ChuanBiHoSoAsync(pdt, gvhd, tbm);
 
@@ -148,9 +148,9 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
     [Fact]
     public async Task Tep_bao_cao_chi_mo_cho_nguoi_co_quyen_tren_ho_so()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gvhd = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var (_, _, baoCaoId) = await ChuanBiHoSoAsync(pdt, gvhd, tbm);
         const string noiDung = "%PDF-1.4 bao cao tien do";
         var tepId = await LuuTepAsync("bao-cao-tien-do.pdf", noiDung);
@@ -158,14 +158,14 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
 
         var mong = new (string VaiTro, string TaiKhoan, HttpStatusCode Ma)[]
         {
-            ("SV chính chủ", "sv.65hn001", HttpStatusCode.OK),
+            ("SV chính chủ", "sv.6551019001", HttpStatusCode.OK),
             ("GVHD", "gv001", HttpStatusCode.OK),
             ("Đồng HD", "gv003", HttpStatusCode.OK),
             ("GVĐD", "gv002", HttpStatusCode.Forbidden),
-            ("SV khác", "sv.65hn004", HttpStatusCode.Forbidden),
+            ("SV khác", "sv.6551019004", HttpStatusCode.Forbidden),
             ("GV ngoài", "gv004", HttpStatusCode.Forbidden),
-            ("PĐT", "pdt.hn", HttpStatusCode.OK),
-            ("TBM", "tbm.cau.hn", HttpStatusCode.OK),
+            ("PĐT", "pdt", HttpStatusCode.OK),
+            ("TBM", "tbm.cau", HttpStatusCode.OK),
         };
         var sai = new List<string>();
         foreach (var (vaiTro, taiKhoan, ma) in mong)
@@ -177,7 +177,7 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
         Assert.Empty(sai);
 
         // Tệp không gắn với đối tượng nào → 422 UPM_TEP_NOT_FOUND (không lộ tệp của người khác).
-        var khong = await (await Login("pdt.hn")).GetAsync("/api/v1/tep/999999", Ct);
+        var khong = await (await Login("pdt")).GetAsync("/api/v1/tep/999999", Ct);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, khong.StatusCode);
         Assert.Contains("UPM_TEP_NOT_FOUND", await khong.Content.ReadAsStringAsync(Ct));
     }
@@ -185,9 +185,9 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
     [Fact]
     public async Task FK_cot_tep_chan_tham_chieu_toi_tep_khong_ton_tai()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gvhd = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var (_, _, baoCaoId) = await ChuanBiHoSoAsync(pdt, gvhd, tbm);
 
         await using var scope = factory.CreateScope();
@@ -200,9 +200,9 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
     [Fact]
     public async Task Tai_phien_ban_quyen_chi_mo_cho_GVHD_GVDD_va_SV_chinh_chu()
     {
-        var pdt = await Login("pdt.hn");
+        var pdt = await Login("pdt");
         var gvhd = await Login("gv001");
-        var tbm = await Login("tbm.cau.hn");
+        var tbm = await Login("tbm.cau");
         var (_, hoSo, _) = await ChuanBiHoSoAsync(pdt, gvhd, tbm);
         var tepId = await LuuTepAsync("quyen-v1.pdf", "%PDF-1.4 quyen");
         long phienBanId;
@@ -221,11 +221,11 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
 
         var mong = new (string VaiTro, string TaiKhoan, HttpStatusCode Ma)[]
         {
-            ("SV chính chủ", "sv.65hn001", HttpStatusCode.OK),
+            ("SV chính chủ", "sv.6551019001", HttpStatusCode.OK),
             ("GVHD", "gv001", HttpStatusCode.OK),
             ("GVĐD", "gv002", HttpStatusCode.OK),
             ("Đồng HD", "gv003", HttpStatusCode.Forbidden),
-            ("SV khác", "sv.65hn004", HttpStatusCode.Forbidden),
+            ("SV khác", "sv.6551019004", HttpStatusCode.Forbidden),
             ("GV ngoài", "gv004", HttpStatusCode.Forbidden),
         };
         var sai = new List<string>();
@@ -239,11 +239,11 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
 
     // ============================================================= Hỗ trợ
 
-    /// <summary>Đợt, hồ sơ 65HN001, đề tài CAU đã duyệt, phân công GVHD/GVĐD/đồng HD, phiếu và một báo cáo tiến độ.</summary>
+    /// <summary>Đợt, hồ sơ 6551019001, đề tài CAU đã duyệt, phân công GVHD/GVĐD/đồng HD, phiếu và một báo cáo tiến độ.</summary>
     private async Task<(long DotId, long HoSo, long BaoCaoId)> ChuanBiHoSoAsync(HttpClient pdt, HttpClient gvhd, HttpClient tbm)
     {
         var dot = await TaoDotAsync(pdt, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-1));
-        var hoSo = await ThemAsync(pdt, dot.Id, "65HN001");
+        var hoSo = await ThemAsync(pdt, dot.Id, "6551019001");
         var boMon = await BoMonIdAsync("CAU");
         var de = await Doc<DeTaiItem>(await gvhd.PostAsJsonAsync("/api/v1/de-tai", new
         {
@@ -306,7 +306,7 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
 
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
     {
-        var req = new DotDATNRequest(HN, $"MT{Guid.NewGuid():N}"[..14], "Đợt ma trận quyền", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"MT{Guid.NewGuid():N}"[..14], "Đợt ma trận quyền", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
@@ -335,7 +335,7 @@ public sealed class PhanQuyenHoSoMatrixTests(UpmApiFactory factory)
         await factory.SeedAsync(Ct);
         await using var scope = factory.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<UpmDbContext>().BoMon
-            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == HN && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
+            .Where(x => x.MaBM == maBM && x.Khoa.CoSoId == CS && x.Khoa.MaKhoa == "CT").Select(x => x.Id).SingleAsync(Ct);
     }
 
     private async Task<long> GiangVienIdAsync(string maGV)

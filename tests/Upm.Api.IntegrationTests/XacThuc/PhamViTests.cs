@@ -9,7 +9,8 @@ namespace Upm.Api.IntegrationTests.XacThuc;
 
 /// <summary>
 /// Lọc dữ liệu theo phạm vi cơ sở → khoa (CLAUDE.md §5.7) qua GET /api/v1/sinh-vien.
-/// Dữ liệu mẫu: HN-Công trình 12 SV, HN-Kinh tế 2, HCM-Công trình 2, HCM-Kinh tế 4 (tổng 20).
+/// Dữ liệu mẫu (một cơ sở TP.HCM từ 24/11/2026): khoa Công trình 14 SV, khoa Kinh tế 6 SV (tổng 20). Cách ly cơ sở kiểm bằng
+/// cơ sở phụ chỉ có trong test (<see cref="CoSoPhuKiemThu"/>, không có SV).
 /// </summary>
 [Collection(SharedApiFixture.Name)]
 public sealed class PhamViTests(UpmApiFactory factory)
@@ -17,34 +18,34 @@ public sealed class PhamViTests(UpmApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task GV_khoa_Cong_trinh_HN_khong_thay_SV_khoa_khac()
+    public async Task GV_khoa_Cong_trinh_khong_thay_SV_khoa_khac()
     {
         var ds = await DanhSachAsync("gv001");
 
-        Assert.Equal(12, SoSVSeed(ds));
+        Assert.Equal(14, SoSVSeed(ds));
         Assert.All(ds.Items, sv =>
         {
-            Assert.Equal("HN", sv.MaCoSo);
-            Assert.Equal("Khoa Công trình (Hà Nội)", sv.TenKhoa);
+            Assert.Equal("HCM", sv.MaCoSo);
+            Assert.Equal("Khoa Công trình", sv.TenKhoa);
         });
     }
 
     [Fact]
-    public async Task GV_khoa_Kinh_te_HN_chi_thay_SV_khoa_minh()
+    public async Task GV_khoa_Kinh_te_chi_thay_SV_khoa_minh()
     {
         var ds = await DanhSachAsync("gv003");
 
-        Assert.Equal(2, SoSVSeed(ds));
-        Assert.All(ds.Items, sv => Assert.Equal("Khoa Kinh tế vận tải (Hà Nội)", sv.TenKhoa));
+        Assert.Equal(6, SoSVSeed(ds));
+        Assert.All(ds.Items, sv => Assert.Equal("Khoa Kinh tế vận tải", sv.TenKhoa));
     }
 
     [Fact]
-    public async Task Phong_DT_co_so_HN_thay_moi_khoa_HN_khong_thay_HCM()
+    public async Task Phong_DT_co_so_thay_moi_khoa_cua_co_so()
     {
-        var ds = await DanhSachAsync("pdt.hn");
+        var ds = await DanhSachAsync("pdt");
 
-        Assert.Equal(14, SoSVSeed(ds));
-        Assert.All(ds.Items, sv => Assert.Equal("HN", sv.MaCoSo));
+        Assert.Equal(20, SoSVSeed(ds));
+        Assert.All(ds.Items, sv => Assert.Equal("HCM", sv.MaCoSo));
     }
 
     [Fact]
@@ -56,28 +57,32 @@ public sealed class PhamViTests(UpmApiFactory factory)
     [Fact]
     public async Task Tai_khoan_2_co_so_chon_co_so_dang_lam_viec_qua_header()
     {
-        var hcmId = await CoSoIdAsync("pdt.2coso", "HCM");
+        var phuId = await CoSoPhuKiemThu.IdAsync(factory, Ct);
 
         Assert.Equal(20, SoSVSeed(await DanhSachAsync("pdt.2coso")));
+        // Chọn cơ sở phụ (không có SV) → không thấy SV của cơ sở chính.
+        Assert.Equal(0, SoSVSeed(await DanhSachAsync("pdt.2coso", coSoId: phuId)));
+        var hcmId = await CoSoIdAsync("pdt.2coso", "HCM");
         var ds = await DanhSachAsync("pdt.2coso", coSoId: hcmId);
-        Assert.Equal(6, SoSVSeed(ds));
+        Assert.Equal(20, SoSVSeed(ds));
         Assert.All(ds.Items, sv => Assert.Equal("HCM", sv.MaCoSo));
     }
 
     [Fact]
     public async Task Header_co_so_ngoai_quyen_bi_bo_qua_khong_mo_rong_pham_vi()
     {
+        // PĐT cơ sở phụ gửi header cơ sở chính: bị bỏ qua, vẫn chỉ thấy cơ sở của mình (không có SV).
         var hcmId = await CoSoIdAsync("admin", "HCM");
 
-        var ds = await DanhSachAsync("pdt.hn", coSoId: hcmId);
+        var ds = await DanhSachAsync("pdt.phu", coSoId: hcmId);
 
-        Assert.Equal(14, SoSVSeed(ds));
-        Assert.All(ds.Items, sv => Assert.Equal("HN", sv.MaCoSo));
+        Assert.Equal(0, SoSVSeed(ds));
+        Assert.Empty(ds.Items.Where(sv => sv.MaCoSo == "HCM"));
     }
 
     [Theory]
-    [InlineData("sv.65hn001")]
-    [InlineData("thuvien.hn")]
+    [InlineData("sv.6551019001")]
+    [InlineData("thuvien")]
     public async Task Vai_tro_khong_co_quyen_SinhVien_Xem_bi_403(string tenDangNhap)
     {
         var (client, _, _) = await factory.DangNhapAsync(tenDangNhap, Ct);
@@ -92,11 +97,10 @@ public sealed class PhamViTests(UpmApiFactory factory)
     /// Số SV seed: không tính SV kiểm thử có mã T7… (tạo bởi test khác trong cùng database dùng chung, xem SinhVienMau),
     /// để kết quả không phụ thuộc thứ tự chạy các lớp test.
     /// </summary>
-    // Chỉ đếm SV seed mẫu: bỏ SV kiểm thử (T7…) và SV của bộ demo (65HN1xx, 65HCM1xx; Seed:Demo).
+    // Chỉ đếm SV seed mẫu: bỏ SV kiểm thử (T7…) và SV của bộ demo (65510191xx; Seed:Demo).
     private static int SoSVSeed(PagedResult<SinhVienListItem> ds) => ds.Items.Count(x =>
         !x.MaSV.StartsWith("T7", StringComparison.Ordinal)
-        && !x.MaSV.StartsWith("65HN1", StringComparison.Ordinal)
-        && !x.MaSV.StartsWith("65HCM1", StringComparison.Ordinal));
+        && !x.MaSV.StartsWith("65510191", StringComparison.Ordinal));
 
     private async Task<PagedResult<SinhVienListItem>> DanhSachAsync(string tenDangNhap, long? coSoId = null)
     {

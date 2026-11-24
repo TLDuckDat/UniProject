@@ -57,7 +57,7 @@ public sealed class HieuNangTests
             ketQua.Them("Khởi động API + migrate + seed mẫu", sw.Elapsed, "");
 
             var admin = await PerfClient.DangNhapAsync(factory, "admin", Ct);
-            var pdt = await PerfClient.DangNhapAsync(factory, "pdt.hn", Ct);
+            var pdt = await PerfClient.DangNhapAsync(factory, "pdt", Ct);
 
             // 1) Nhập 5.000 SV qua đường CSV: xem trước rồi xác nhận.
             await NhapCsvAsync(admin, ketQua, "SinhVien", "sinhvien.csv", TaoCsvSinhVien(SoSinhVien));
@@ -158,7 +158,7 @@ public sealed class HieuNangTests
         for (var i = 1; i <= n; i++)
         {
             var ngaySinh = new DateOnly(2002, 1, 1).AddDays(i % 900).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            sb.Append($"{MaSV(i)};Sinh viên đo {i:D5};{ngaySinh};65;7580205-HN;HN;DangHoc;2024-09-01;{MaSV(i).ToLowerInvariant()}@st.utc.edu.vn\r\n");
+            sb.Append($"{MaSV(i)};Sinh viên đo {i:D5};{ngaySinh};65;7580205;CS;DangHoc;2024-09-01;{MaSV(i).ToLowerInvariant()}@st.utc.edu.vn\r\n");
         }
         return sb.ToString();
     }
@@ -271,7 +271,7 @@ public sealed class HieuNangTests
     private static async Task<DotDATNItem> TaoDotAsync(HttpClient pdt, KetQuaDo ketQua)
     {
         var batDau = new DateOnly(2026, 9, 7);
-        var yeuCau = new DotDATNRequest(1, $"PERF-{Guid.NewGuid():N}"[..13], "Đợt đo hiệu năng 15.3", "2026-2027", 1,
+        var yeuCau = new DotDATNRequest(2, $"PERF-{Guid.NewGuid():N}"[..13], "Đợt đo hiệu năng 15.3", "2026-2027", 1,
             batDau, 12, batDau.AddDays(12 * 7));
         var res = await pdt.PostAsJsonAsync("/api/v1/dot-datn", yeuCau, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);

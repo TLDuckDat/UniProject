@@ -65,7 +65,7 @@ public sealed class DiemE07Tests(UpmApiFactory factory)
     public async Task Tao_bu_diem_can_quyen_chot_diem()
     {
         var (lt, c, _) = await ChuanBiAsync();
-        var sv = await lt.Login("sv.65hn004");
+        var sv = await lt.Login("sv.6551019004");
         var res = await sv.PostAsync($"/api/v1/dot-datn/{c.DotId}/diem/tao-bu-e07", null, Ct);
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
     }

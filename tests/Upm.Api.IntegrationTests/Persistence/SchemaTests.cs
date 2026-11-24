@@ -167,7 +167,9 @@ public sealed class SchemaTests(UpmApiFactory factory)
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
         var ct = TestContext.Current.CancellationToken;
 
-        Assert.Equal(["HCM", "HN"], await db.CoSo.Select(x => x.MaCoSo).OrderBy(x => x).ToListAsync(ct));
+        var coSo = await db.CoSo.Select(x => x.MaCoSo).ToListAsync(ct); // HN đã bỏ (24/11/2026); PHU chỉ do test tạo
+        Assert.Contains("HCM", coSo);
+        Assert.DoesNotContain("HN", coSo);
         Assert.Equal(
             ["GiangVien", "GiaoVu", "LanhDaoKhoa", "PhongDaoTao", "QuanTri", "SinhVien", "ThuVien", "TruongBoMon"],
             await db.VaiTro.Select(x => x.MaVaiTro).OrderBy(x => x).ToListAsync(ct));

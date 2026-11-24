@@ -18,7 +18,7 @@ namespace Upm.Api.ConfigTests;
 
 /// <summary>
 /// API khởi động bằng appsettings.json THẬT (môi trường Production, không appsettings.Development.json), chỉ thêm
-/// connection string tới container test. Mục tiêu: lỗi cấu hình (như thiếu lịch học kỳ trước đây – 65HN107/108) phải lộ
+/// connection string tới container test. Mục tiêu: lỗi cấu hình (như thiếu lịch học kỳ trước đây – 6551019107/108) phải lộ
 /// ra ở test, không bị factory test che. Bí mật Jwt:SigningKey không thể nằm trong appsettings.json: nguồn thật là biến
 /// môi trường Jwt__SigningKey (docs/TRIEN-KHAI.md); test 1 chứng minh thiếu nó thì API dừng ngay với thông báo rõ ràng.
 /// </summary>
@@ -103,7 +103,7 @@ public sealed class CauHinhThatTests : IAsyncLifetime
         await using (var scope = sp.CreateAsyncScope())
         {
             dotId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().DotDATN
-                .Where(x => x.MaDot == "DEMO-HK1-26-27-HN").Select(x => x.Id).SingleAsync(Ct);
+                .Where(x => x.MaDot == "DEMO-HK1-26-27-HCM").Select(x => x.Id).SingleAsync(Ct);
         }
         await using (var scope = sp.CreateAsyncScope())
         {

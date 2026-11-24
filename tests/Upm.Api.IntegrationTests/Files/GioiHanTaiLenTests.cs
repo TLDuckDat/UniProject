@@ -65,7 +65,7 @@ public sealed class GioiHanTaiLenTests(UpmApiFactory factory)
     [Fact]
     public async Task P26_Gioi_han_tai_len_tra_ve_cau_hinh_hien_hanh_cho_FE()
     {
-        var (sv, _, _) = await factory.DangNhapAsync("sv.65hn001", Ct);
+        var (sv, _, _) = await factory.DangNhapAsync("sv.6551019001", Ct);
         var item = await sv.GetFromJsonAsync<GioiHanTaiLenItem>("/api/v1/tep/gioi-han", Json, Ct);
         Assert.Equal(new GioiHanTaiLenItem(4, 3, 1), item);
     }
@@ -75,7 +75,7 @@ public sealed class GioiHanTaiLenTests(UpmApiFactory factory)
     [Fact]
     public async Task P26_Tep_khac_vuot_gioi_han_loai_bi_tu_choi_voi_ma_UPM_TEP_QUA_GIOI_HAN()
     {
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
 
         using var vuot = new MultipartFormDataContent();
         vuot.Add(new ByteArrayContent(PdfCo(1_500_000)), "File", "scan-qd.pdf"); // 1,5 MB > 1 MB (tệp khác)
@@ -90,7 +90,7 @@ public sealed class GioiHanTaiLenTests(UpmApiFactory factory)
     [Fact]
     public async Task P26_Tep_vuot_tran_truyen_tai_bi_chan_413_voi_ma_UPM_TEP_VUOT_TRAN_GIOI_HAN_va_JSON()
     {
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var lon = new MultipartFormDataContent();
         lon.Add(new ByteArrayContent(PdfCo(5_000_000)), "File", "lon.pdf"); // 5 MB > truyền tải ≈ 4,4 MB
 
@@ -107,7 +107,7 @@ public sealed class GioiHanTaiLenTests(UpmApiFactory factory)
     public async Task P26_Form_vuot_tran_khong_co_Content_Length_van_bi_413_voi_cung_ma()
     {
         // Không có Content-Length (gửi chunked): middleware không thấy, lỗi đi qua ModelState của MVC → vẫn 413 cùng mã.
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
         const string ranh = "upm-ranh-gioi-han";
         var than = new MemoryStream();
         var dau = Encoding.ASCII.GetBytes($"--{ranh}\r\nContent-Disposition: form-data; name=\"File\"; filename=\"lon.pdf\"\r\nContent-Type: application/pdf\r\n\r\n");
@@ -129,7 +129,7 @@ public sealed class GioiHanTaiLenTests(UpmApiFactory factory)
     public async Task P26_Tep_trong_gioi_han_van_qua_kiem_quyen_SV_bi_403()
     {
         // Giới hạn kích thước không thay đổi phân quyền: tệp dùng chung chỉ Phòng ĐT (QuyetDinh.GhiNhan) tải được.
-        var (sv, _, _) = await factory.DangNhapAsync("sv.65hn001", Ct);
+        var (sv, _, _) = await factory.DangNhapAsync("sv.6551019001", Ct);
         using var nho = new MultipartFormDataContent();
         nho.Add(new ByteArrayContent(PdfCo(200_000)), "File", "nho.pdf");
         Assert.Equal(HttpStatusCode.Forbidden, (await sv.PostAsync("/api/v1/tep", nho, Ct)).StatusCode);

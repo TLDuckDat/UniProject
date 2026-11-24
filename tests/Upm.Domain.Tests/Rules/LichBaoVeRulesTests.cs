@@ -47,7 +47,7 @@ public class LichBaoVeRulesTests
     public void GoiY_uu_tien_hoi_dong_cung_bo_mon_voi_GVHD()
     {
         var hds = new[] { new HoiDongChoXepLich(1, 100, [1L]), new HoiDongChoXepLich(2, 200, [2L]) };
-        var svs = new[] { new SVChoXepLich(55, "65HN001", 200) };
+        var svs = new[] { new SVChoXepLich(55, "6551019001", 200) };
 
         var ketQua = LichBaoVeRules.GoiYXep(svs, hds, [10L], new CauHinhLichBaoVe(Ngay, 1, 1, 4));
 

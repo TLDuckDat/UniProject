@@ -23,7 +23,7 @@ public sealed class XetBaoVeHoSoTests(UpmApiFactory factory)
         var (dotId, hoSo) = await kb.DuaDenDaNopQuyenAsync(gvhdDongY: true);
         await kb.ChayXetBaoVeAsync(dotId);
 
-        var pdt = await kb.Login("pdt.hn");
+        var pdt = await kb.Login("pdt");
         var res = await pdt.GetAsync($"/api/v1/dot-datn/{dotId}/xet-bao-ve/ho-so", Ct);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var ds = await res.Content.ReadFromJsonAsync<List<XetBaoVeHoSoItem>>(Json, Ct);
@@ -41,8 +41,8 @@ public sealed class XetBaoVeHoSoTests(UpmApiFactory factory)
     public async Task Tai_len_tep_scan_chi_nguoi_co_quyen_ghi_nhan_QD()
     {
         var kb = new XetBaoVeTests(factory);
-        var pdt = await kb.Login("pdt.hn");
-        var sv = await kb.Login("sv.65hn001");
+        var pdt = await kb.Login("pdt");
+        var sv = await kb.Login("sv.6551019001");
 
         var res = await pdt.PostAsync("/api/v1/tep", MultipartPdf(), Ct);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);

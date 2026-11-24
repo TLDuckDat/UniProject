@@ -30,12 +30,12 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
     public async Task P21c_nhap_sua_duoc_roi_ban_hanh_can_so_va_scan_roi_khoa_va_chi_dieu_chinh_sau_do()
     {
         var lt = new LichBaoVeTests(factory);
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var so = SoMoi();
 
         // Tạo nháp: chưa khóa dữ liệu.
         var nhap = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.GiaoDATN, "Hiệu trưởng", null, null), Json, Ct));
+            new QuyetDinhTaoRequest(2, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.GiaoDATN, "Hiệu trưởng", null, null), Json, Ct));
         Assert.Equal(TrangThaiQuyetDinh.Nhap, nhap.TrangThai);
         Assert.False(nhap.DaKhoaDuLieu);
 
@@ -79,9 +79,9 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
     public async Task Dieu_chinh_chi_lap_cho_quyet_dinh_da_ban_hanh()
     {
         var lt = new LichBaoVeTests(factory);
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var nhap = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct));
+            new QuyetDinhTaoRequest(2, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct));
         await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync($"/api/v1/quyet-dinh/{nhap.Id}/dieu-chinh",
             new QuyetDinhDieuChinhRequest(SoMoi(), new DateOnly(2026, 11, 21), null, null), Json, Ct), "UPM_QD_GOC_CHUA_BAN_HANH");
     }
@@ -90,17 +90,17 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
     public async Task So_quyet_dinh_trung_trong_co_so_bi_chan_va_PDT_co_so_khac_khong_tao_duoc()
     {
         var lt = new LichBaoVeTests(factory);
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var so = SoMoi();
         Assert.Equal(HttpStatusCode.OK, (await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct)).StatusCode);
+            new QuyetDinhTaoRequest(2, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct)).StatusCode);
 
         await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct), "UPM_QD_TRUNG_SO");
+            new QuyetDinhTaoRequest(2, so, new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct), "UPM_QD_TRUNG_SO");
 
-        var pdtHcm = await lt.Login("pdt.hcm");
+        var pdtHcm = await lt.Login("pdt.phu");
         await LichBaoVeTests.AssertLoiAsync(await pdtHcm.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct), "UPM_PERMISSION_DENIED");
+            new QuyetDinhTaoRequest(2, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.Khac, null, null, null), Json, Ct), "UPM_PERMISSION_DENIED");
     }
 
     [Fact]
@@ -110,9 +110,9 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
         var gv = await lt.Login("gv001");
         Assert.Equal(HttpStatusCode.Forbidden, (await gv.GetAsync("/api/v1/quyet-dinh", Ct)).StatusCode);
 
-        var pdt = await lt.Login("pdt.hn");
+        var pdt = await lt.Login("pdt");
         var qd = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.ThanhLapHD, null, null, null), Json, Ct));
+            new QuyetDinhTaoRequest(2, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.ThanhLapHD, null, null, null), Json, Ct));
         Assert.Null(qd.FileScanId);
         await LichBaoVeTests.AssertLoiAsync(await pdt.PutAsJsonAsync($"/api/v1/quyet-dinh/{qd.Id}/file-scan",
             new QuyetDinhGanFileRequest(987_654_321L), Json, Ct), "UPM_QD_FILE_KHONG_TON_TAI");
@@ -127,7 +127,7 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
         var svId = c.SVIds[0];
         var pdt = c.Pdt;
         var nhap = await lt.Doc<QuyetDinhItem>(await pdt.PostAsJsonAsync("/api/v1/quyet-dinh",
-            new QuyetDinhTaoRequest(1, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.GiaoDATN, null, null, null), Json, Ct));
+            new QuyetDinhTaoRequest(2, SoMoi(), new DateOnly(2026, 11, 18), LoaiQuyetDinh.GiaoDATN, null, null, null), Json, Ct));
         var url = $"/api/v1/quyet-dinh/{nhap.Id}/doi-tuong";
 
         // Gắn một SV trong đợt cơ sở HN.
@@ -140,7 +140,7 @@ public sealed class QuyetDinhQuanLyTests(UpmApiFactory factory)
         await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_DOI_TUONG_DA_GAN");
         await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, 999_999L, null, null), Json, Ct), "UPM_QD_DOI_TUONG_KHONG_HOP_LE");
         await LichBaoVeTests.AssertLoiAsync(await pdt.PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(987_654_321L, null, null, null), Json, Ct), "UPM_QD_DOI_TUONG_NOT_FOUND");
-        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("pdt.hcm")).PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_NOT_FOUND");
+        await LichBaoVeTests.AssertLoiAsync(await (await lt.Login("pdt.phu")).PostAsJsonAsync(url, new QuyetDinhGanDoiTuongRequest(svId, null, null, null), Json, Ct), "UPM_QD_NOT_FOUND");
 
         // Bỏ đối tượng khi còn là nháp.
         var saBo = await lt.Doc<QuyetDinhChiTietItem>(await pdt.DeleteAsync($"{url}/{dt.Id}", Ct));

@@ -20,7 +20,7 @@ namespace Upm.Api.IntegrationTests.BaoVe;
 [Collection(SharedApiFixture.Name)]
 public sealed class CaBaoVeTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -104,15 +104,15 @@ public sealed class CaBaoVeTests(UpmApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
             var dot = new DotDATN
             {
-                CoSoId = HN, MaDot = $"CA-{Guid.NewGuid():N}"[..15], TenDot = "Đợt test giờ ca", NamHoc = "2026-2027", HocKy = 1,
+                CoSoId = CS, MaDot = $"CA-{Guid.NewGuid():N}"[..15], TenDot = "Đợt test giờ ca", NamHoc = "2026-2027", HocKy = 1,
                 NgayBatDau = factory.Clock.Today, SoTuan = 12, NgayNopQuyenHan = factory.Clock.Today.AddDays(90), TrangThai = TrangThaiDot.Mo,
             };
             db.DotDATN.Add(dot);
             await db.SaveChangesAsync(Ct);
             dotId = dot.Id;
         }
-        var (giaoVu, _, _) = await factory.DangNhapAsync("giaovu.ct.hn", Ct);
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (giaoVu, _, _) = await factory.DangNhapAsync("giaovu.ct", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
         return (giaoVu, pdt, dotId);
     }
 
@@ -121,15 +121,15 @@ public sealed class CaBaoVeTests(UpmApiFactory factory)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-        var khoaId = await db.Khoa.Where(x => x.MaKhoa == "CT" && x.CoSoId == HN).Select(x => x.Id).SingleAsync(Ct);
-        var sv = await db.SinhVien.Where(x => x.CoSoId == HN).Select(x => new { x.Id, x.CTDTId }).FirstAsync(Ct);
-        var svTrongDot = new SVTrongDot { DotId = dotId, SinhVienId = sv.Id, CTDTId = sv.CTDTId, CoSoId = HN };
+        var khoaId = await db.Khoa.Where(x => x.MaKhoa == "CT" && x.CoSoId == CS).Select(x => x.Id).SingleAsync(Ct);
+        var sv = await db.SinhVien.Where(x => x.CoSoId == CS).Select(x => new { x.Id, x.CTDTId }).FirstAsync(Ct);
+        var svTrongDot = new SVTrongDot { DotId = dotId, SinhVienId = sv.Id, CTDTId = sv.CTDTId, CoSoId = CS };
         var hoiDong = new HoiDong
         {
-            DotId = dotId, CoSoId = HN, KhoaId = khoaId, MaHD = $"HD-CA-{Guid.NewGuid():N}"[..20], TenHD = "Hội đồng test giờ ca",
+            DotId = dotId, CoSoId = CS, KhoaId = khoaId, MaHD = $"HD-CA-{Guid.NewGuid():N}"[..20], TenHD = "Hội đồng test giờ ca",
             HinhThuc = HinhThucBaoVe.TrucTiep, TrangThai = TrangThaiHoiDong.Nhap,
         };
-        var phong = new PhongBaoVe { CoSoId = HN, TenPhong = $"CA-P-{Guid.NewGuid():N}"[..20], SucChua = 30, ConSuDung = true };
+        var phong = new PhongBaoVe { CoSoId = CS, TenPhong = $"CA-P-{Guid.NewGuid():N}"[..20], SucChua = 30, ConSuDung = true };
         db.AddRange(svTrongDot, hoiDong, phong);
         await db.SaveChangesAsync(Ct);
 

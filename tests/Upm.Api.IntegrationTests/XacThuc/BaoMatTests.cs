@@ -138,7 +138,7 @@ public sealed class BaoMatTests(UpmApiFactory factory)
     [InlineData("http://localhost:4200", HttpStatusCode.OK)]
     public async Task Refresh_kiem_tra_Origin(string origin, HttpStatusCode mongDoi)
     {
-        var (_, _, refresh) = await factory.DangNhapAsync("ldk.ct.hn", Ct);
+        var (_, _, refresh) = await factory.DangNhapAsync("ldk.ct", Ct);
 
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
         req.Headers.Add("Cookie", $"upm_rt={refresh}");
@@ -156,7 +156,7 @@ public sealed class BaoMatTests(UpmApiFactory factory)
     [Fact]
     public async Task Logout_tu_Origin_la_bi_403_va_khong_thu_hoi_token()
     {
-        var (_, _, refresh) = await factory.DangNhapAsync("giaovu.ct.hn", Ct);
+        var (_, _, refresh) = await factory.DangNhapAsync("giaovu.ct", Ct);
 
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout");
         req.Headers.Add("Cookie", $"upm_rt={refresh}");
@@ -182,7 +182,7 @@ public sealed class BaoMatTests(UpmApiFactory factory)
     [Fact]
     public async Task Hangfire_dashboard_vai_tro_khac_QuanTri_bi_tu_choi()
     {
-        var (_, token, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (_, token, _) = await factory.DangNhapAsync("pdt", Ct);
 
         var res = await factory.CreateRawClient().GetAsync($"/hangfire?access_token={token.AccessToken}", Ct);
 

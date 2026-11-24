@@ -71,17 +71,19 @@ const THAO_TAC: ThaoTacBang[] = [
   template: `
     <section class="page-head">
       <h1>Phòng bảo vệ</h1>
-      <nz-select
-        [ngModel]="coSoId()"
-        (ngModelChange)="doiCoSo($event)"
-        nzPlaceHolder="Chọn cơ sở"
-        aria-label="Cơ sở"
-        style="min-width: 200px"
-      >
-        @for (cs of coSoList(); track cs.id) {
-          <nz-option [nzValue]="cs.id" [nzLabel]="cs.tenCoSo" />
-        }
-      </nz-select>
+      @if (coSoList().length > 1) {
+        <nz-select
+          [ngModel]="coSoId()"
+          (ngModelChange)="doiCoSo($event)"
+          nzPlaceHolder="Chọn cơ sở"
+          aria-label="Cơ sở"
+          style="min-width: 200px"
+        >
+          @for (cs of coSoList(); track cs.id) {
+            <nz-option [nzValue]="cs.id" [nzLabel]="cs.tenCoSo" />
+          }
+        </nz-select>
+      }
       <button nz-button nzType="primary" [disabled]="coSoId() === null" (click)="moForm(null)">
         Thêm phòng
       </button>

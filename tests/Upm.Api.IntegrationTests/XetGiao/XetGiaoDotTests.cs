@@ -21,8 +21,7 @@ namespace Upm.Api.IntegrationTests.XetGiao;
 [Collection(SharedApiFixture.Name)]
 public sealed class XetGiaoDotTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
-    private const long HCM = 2;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     /// <summary>Ngày xét cố định: trong khoảng hiệu lực kỷ luật mẫu (01/09/2026–30/06/2027) của seeder.</summary>
     private static readonly DateOnly NgayXet = new(2026, 11, 9);
@@ -36,11 +35,11 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task Seed_HN_cho_dung_A01_A08_A10_A13_A14_va_job_chay_lai_khong_nhan_doi_snapshot()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var dot = await TaoDotAsync(client, HN, new DateOnly(2026, 9, 7));
-        string[] maSV = ["65HN001", "65HN002", "65HN003", "65HN004", "65HN005", "65HN006", "65HN007", "65HN008",
-            "65HN009", "65HN010", "65HN011", "65HN012", "66HN018"];
+        var dot = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
+        string[] maSV = ["6551019001", "6551019002", "6551019003", "6551019004", "6551019005", "6551019006", "6551019007", "6551019008",
+            "6551019009", "6551019010", "6551029011", "6551019012", "6651019018"];
         await ThemAsync(client, dot.Id, maSV);
 
         // Lần 1 qua Hangfire (đúng đường đi của nút "Chạy xét" + thanh tiến độ).
@@ -56,77 +55,77 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         async Task<XetGiaoSnapshotItem> Snap(string ma) => Assert.Single(await SnapshotAsync(client, hoSo[ma].Id));
 
         // Đủ điều kiện, không nợ: ở lại CHO_XET chờ đề tài + QĐ (T03 chưa chạy ở Phần 7).
-        var sv001 = await Snap("65HN001");
+        var sv001 = await Snap("6551019001");
         Assert.Equal("DU_DK", sv001.KetQua);
         Assert.Equal(0, sv001.TCChuaTichLuy);
         Assert.Empty(sv001.Co);
-        Assert.Equal(TrangThaiSVTrongDot.CHO_XET, hoSo["65HN001"].TrangThai);
+        Assert.Equal(TrangThaiSVTrongDot.CHO_XET, hoSo["6551019001"].TrangThai);
 
         // A01: nợ 6 ≤ 10 → giao + cờ NO_TIN_CHI.
-        var a01 = await Snap("65HN002");
+        var a01 = await Snap("6551019002");
         Assert.Equal(("DU_DK", 6, "A01"), (a01.KetQua, a01.TCChuaTichLuy, a01.MaNgoaiLe));
         Assert.Contains("NO_TIN_CHI", a01.Co);
-        Assert.True(hoSo["65HN002"].CoNoTinChi);
-        Assert.Equal(TrangThaiSVTrongDot.CHO_XET, hoSo["65HN002"].TrangThai);
+        Assert.True(hoSo["6551019002"].CoNoTinChi);
+        Assert.Equal(TrangThaiSVTrongDot.CHO_XET, hoSo["6551019002"].TrangThai);
 
         // A02 + A13: nợ 14 > 10, khối Kỹ thuật → KHONG_DU_DK (T01), liệt kê từng học phần nợ.
-        var a02 = await Snap("65HN003");
+        var a02 = await Snap("6551019003");
         Assert.Equal(("KHONG_DU_DK", 14, "A13"), (a02.KetQua, a02.TCChuaTichLuy, a02.MaNgoaiLe));
         Assert.False(a02.G3TinChi);
         Assert.Equal(["KTH104", "KTH106", "KTH107", "KTH109"],
             a02.ChiTiets.Where(c => !c.BiLoaiTru).Select(c => c.MaHP).Order().ToArray());
         Assert.Equal(14, a02.ChiTiets.Where(c => !c.BiLoaiTru).Sum(c => c.SoTC));
-        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, hoSo["65HN003"].TrangThai);
+        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, hoSo["6551019003"].TrangThai);
 
         // A03: đúng 10 TC → vẫn được giao (≤).
-        var a03 = await Snap("65HN004");
+        var a03 = await Snap("6551019004");
         Assert.Equal(("DU_DK", 10, "A03"), (a03.KetQua, a03.TCChuaTichLuy, a03.MaNgoaiLe));
 
         // A04: môn đang học chưa có điểm = chưa tích lũy (3 + 2) + nợ 2 = 7.
-        var a04 = await Snap("65HN005");
+        var a04 = await Snap("6551019005");
         Assert.Equal(("DU_DK", 7), (a04.KetQua, a04.TCChuaTichLuy));
         Assert.Equal(5, a04.ChiTiets.Where(c => c.LoaiNo == LoaiNo.DangHoc).Sum(c => c.SoTC));
 
         // A05: nợ GDQP, GDTC không cộng → chỉ 3 TC.
-        var a05 = await Snap("65HN006");
+        var a05 = await Snap("6551019006");
         Assert.Equal(("DU_DK", 3), (a05.KetQua, a05.TCChuaTichLuy));
         Assert.DoesNotContain(a05.ChiTiets, c => !c.BiLoaiTru && c.LoaiHP is LoaiHocPhan.GDQP or LoaiHocPhan.GDTC);
 
         // A06: đúng tiến độ, chưa học TTTN → TTTN không cộng, cờ CHUA_QUA_TTTN.
-        var a06 = await Snap("65HN007");
+        var a06 = await Snap("6551019007");
         Assert.Equal(("DU_DK", 0, "A06"), (a06.KetQua, a06.TCChuaTichLuy, a06.MaNgoaiLe));
         Assert.Equal(["CHUA_QUA_TTTN"], a06.Co);
-        Assert.True(hoSo["65HN007"].ChuaQuaTTTN);
-        Assert.False(hoSo["65HN007"].CoNoTinChi);
+        Assert.True(hoSo["6551019007"].ChuaQuaTTTN);
+        Assert.False(hoSo["6551019007"].CoNoTinChi);
 
         // A07: trễ tiến độ, chưa có điểm TTTN → TC TTTN bị cộng: 5 + 6 = 11 > 10.
-        var a07 = await Snap("65HN008");
+        var a07 = await Snap("6551019008");
         Assert.Equal(("KHONG_DU_DK", 11), (a07.KetQua, a07.TCChuaTichLuy));
         var tttn = Assert.Single(a07.ChiTiets, c => c.LoaiNo == LoaiNo.TTTNCong);
         Assert.False(tttn.BiLoaiTru);
         Assert.Equal(6, tttn.SoTC);
 
         // A08: điểm I và X = chưa tích lũy.
-        var a08 = await Snap("65HN009");
+        var a08 = await Snap("6551019009");
         Assert.Equal(("DU_DK", 7), (a08.KetQua, a08.TCChuaTichLuy));
         Assert.Contains(a08.ChiTiets, c => c.LoaiNo == LoaiNo.DiemI && c.MaHP == "KTH106");
         Assert.Contains(a08.ChiTiets, c => c.LoaiNo == LoaiNo.DiemX && c.MaHP == "KTH107");
 
         // A09 (không bắt buộc ở Phần 7, kiểm tra kèm): R = đã tích lũy.
-        Assert.Equal(("DU_DK", 0), ((await Snap("65HN010")).KetQua, (await Snap("65HN010")).TCChuaTichLuy));
+        Assert.Equal(("DU_DK", 0), ((await Snap("6551019010")).KetQua, (await Snap("6551019010")).TCChuaTichLuy));
 
         // A14: khối Kinh tế có HP thay thế, nợ 12 > 10 → KHONG_DU_DK_CHUYEN_THAY_THE (T02).
-        var a14 = await Snap("65HN011");
+        var a14 = await Snap("6551029011");
         Assert.Equal(("KHONG_DU_DK_CHUYEN_THAY_THE", "A14"), (a14.KetQua, a14.MaNgoaiLe));
-        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK_CHUYEN_THAY_THE, hoSo["65HN011"].TrangThai);
+        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK_CHUYEN_THAY_THE, hoSo["6551029011"].TrangThai);
 
         // A10: đang bị đình chỉ học tập → KHONG_DU_DK dù TC đủ.
-        var a10 = await Snap("65HN012");
+        var a10 = await Snap("6551019012");
         Assert.Equal(("KHONG_DU_DK", "A10", false), (a10.KetQua, a10.MaNgoaiLe, a10.G1KyLuat));
         Assert.True(a10.G3TinChi);
 
         // A16/O2: K66 tạm áp UTC-2021.
-        Assert.Equal("UTC-2021", (await Snap("66HN018")).MaRuleSet);
+        Assert.Equal("UTC-2021", (await Snap("6651019018")).MaRuleSet);
 
         // Chạy lại (cả runner trực tiếp lẫn job Hangfire): không thêm snapshot, không thêm lịch sử trạng thái.
         var (soSnapshot, soLichSu) = await DemAsync(dot.Id);
@@ -153,36 +152,36 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         // Bộ lọc tab SV: theo trạng thái + theo kết quả xét + thống kê.
         var khongDu = await client.GetFromJsonAsync<DanhSachHoSoKetQua>(
             $"/api/v1/dot-datn/{dot.Id}/sinh-vien?trangThai=KHONG_DU_DK", Json, Ct);
-        Assert.Equal(["65HN003", "65HN008", "65HN012"], khongDu!.Items.Select(x => x.MaSV).ToArray());
+        Assert.Equal(["6551019003", "6551019008", "6551019012"], khongDu!.Items.Select(x => x.MaSV).ToArray());
         Assert.Equal(3, khongDu.ThongKe.Single(x => x.TrangThai == TrangThaiSVTrongDot.KHONG_DU_DK).SoLuong);
         var coNo = await client.GetFromJsonAsync<DanhSachHoSoKetQua>(
             $"/api/v1/dot-datn/{dot.Id}/sinh-vien?coNoTinChi=true&ketQuaXet=DU_DK", Json, Ct);
-        Assert.Equal(["65HN002", "65HN004", "65HN005", "65HN006", "65HN009"], coNo!.Items.Select(x => x.MaSV).ToArray());
+        Assert.Equal(["6551019002", "6551019004", "6551019005", "6551019006", "6551019009"], coNo!.Items.Select(x => x.MaSV).ToArray());
     }
 
     [Fact]
     public async Task Seed_HCM_A10_A11_A12_va_O2_K64_K66_K67_cung_dot_deu_ap_UTC_2021()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hcm", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var dot = await TaoDotAsync(client, HCM, new DateOnly(2026, 9, 7));
+        var dot = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
 
         // A11: nghỉ học tạm thời → không đưa vào đợt (thêm trực tiếp bị chặn; thêm theo lọc thì bỏ qua + báo lý do).
-        var ids = await IdsAsync(["65HCM014"]);
+        var ids = await IdsAsync(["6551029014"]);
         var res = await client.PostAsJsonAsync($"/api/v1/dot-datn/{dot.Id}/sinh-vien",
             new[] { new HoSoTrongDotRequest(ids[0].SinhVienId, ids[0].CTDTId) }, Json, Ct);
         await AssertLoiAsync(res, "UPM_A11_NGHI_TAM_THOI");
         var theoLoc = await (await client.PostAsJsonAsync($"/api/v1/dot-datn/{dot.Id}/sinh-vien/theo-loc",
             new ThemHoSoTheoLocRequest(65, null, null), Json, Ct)).Content.ReadFromJsonAsync<ThemHoSoKetQua>(Json, Ct);
-        var boQua = Assert.Single(theoLoc!.BoQua, x => x.MaSV == "65HCM014");
+        var boQua = Assert.Single(theoLoc!.BoQua, x => x.MaSV == "6551029014");
         Assert.StartsWith("A11", boQua.LyDo, StringComparison.Ordinal);
         var ungVien = await client.GetFromJsonAsync<List<SinhVienUngVienItem>>(
-            $"/api/v1/dot-datn/{dot.Id}/sinh-vien-ung-vien?q=65HCM014", Json, Ct);
+            $"/api/v1/dot-datn/{dot.Id}/sinh-vien-ung-vien?q=6551029014", Json, Ct);
         Assert.False(Assert.Single(ungVien!).CoTheThem);
 
-        await ThemAsync(client, dot.Id, ["55HCM015", "64HCM017", "67HCM019"]);
-        // O2: seed HCM không có SV K66 → chép một SV K66 từ SV mẫu 64HCM017.
-        var maK66 = await MaSVAsync(await SinhVienMau.TaoAsync(factory, "64HCM017", [], Ct, khoaHoc: 66));
+        await ThemAsync(client, dot.Id, ["5551029015", "6451029017", "6751029019"]);
+        // O2: seed HCM không có SV K66 → chép một SV K66 từ SV mẫu 6451029017.
+        var maK66 = await MaSVAsync(await SinhVienMau.TaoAsync(factory, "6451029017", [], Ct, khoaHoc: 66));
         await ThemAsync(client, dot.Id, [maK66]);
         await using (var scope = factory.CreateScope())
         {
@@ -190,19 +189,19 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
             Assert.Empty(ketQua.Loi);
         }
         var hoSo = await HoSoTheoMaAsync(client, dot.Id);
-        Assert.DoesNotContain("65HCM014", hoSo.Keys);
+        Assert.DoesNotContain("6551029014", hoSo.Keys);
         async Task<XetGiaoSnapshotItem> Snap(string ma) => Assert.Single(await SnapshotAsync(client, hoSo[ma].Id));
 
         // A10: truy cứu trách nhiệm hình sự.
-        Assert.Equal(("KHONG_DU_DK", "A10"), ((await Snap("65HCM013")).KetQua, (await Snap("65HCM013")).MaNgoaiLe));
+        Assert.Equal(("KHONG_DU_DK", "A10"), ((await Snap("6551019013")).KetQua, (await Snap("6551019013")).MaNgoaiLe));
 
         // A12: K55 vượt thời gian học tối đa (2 × chuẩn).
-        var a12 = await Snap("55HCM015");
+        var a12 = await Snap("5551029015");
         Assert.Equal(("KHONG_DU_DK", "A12", false), (a12.KetQua, a12.MaNgoaiLe, a12.G2TrangThaiHocTap));
-        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, hoSo["55HCM015"].TrangThai);
+        Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, hoSo["5551029015"].TrangThai);
 
         // O2 (chốt): K64, K66, K67 CÙNG đợt → đều áp UTC-2021; RuleVersion vẫn lưu theo từng snapshot (A15).
-        foreach (var ma in new[] { "64HCM017", maK66, "67HCM019" })
+        foreach (var ma in new[] { "6451029017", maK66, "6751029019" })
         {
             var snap = await Snap(ma);
             Assert.Equal(("UTC-2021", "UTC-2021"), (snap.MaRuleSet, snap.RuleVersion));
@@ -215,11 +214,11 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task A19_xet_lai_giu_snapshot_cu_va_QD_giao_khoa_du_lieu()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var dot = await TaoDotAsync(client, HN, new DateOnly(2026, 9, 7));
+        var dot = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
         string[] no = ["KTH104", "KTH106", "KTH107", "KTH109"]; // 14 TC
-        var sinhVienId = await TaoSinhVienTuMauAsync("65HN001", no);
+        var sinhVienId = await TaoSinhVienTuMauAsync("6551019001", no);
         var hoSoId = (await ThemIdsAsync(client, dot.Id, sinhVienId)).Single();
         await ChayTrucTiepAsync(dot.Id);
         Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, await TrangThaiAsync(hoSoId));
@@ -230,7 +229,7 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, xetLai.StatusCode);
         var moi = (await xetLai.Content.ReadFromJsonAsync<XetGiaoSnapshotItem>(Json, Ct))!;
         Assert.Equal((LoaiXet.XetLai, "DU_DK", 0), (moi.LoaiXet, moi.KetQua, moi.TCChuaTichLuy));
-        Assert.Equal("pdt.hn", moi.NguoiChay);
+        Assert.Equal("pdt", moi.NguoiChay);
         var tatCa = await SnapshotAsync(client, hoSoId);
         Assert.Equal([(LoaiXet.Giao, "KHONG_DU_DK", 14), (LoaiXet.XetLai, "DU_DK", 0)],
             tatCa.Select(x => (x.LoaiXet, x.KetQua, x.TCChuaTichLuy)).ToArray());
@@ -265,10 +264,10 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task QD_giao_chan_ho_so_khong_du_dieu_kien()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var dot = await TaoDotAsync(client, HN, new DateOnly(2026, 9, 7));
-        var sinhVienId = await TaoSinhVienTuMauAsync("65HN001", ["KTH104", "KTH106", "KTH107", "KTH109"]);
+        var dot = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
+        var sinhVienId = await TaoSinhVienTuMauAsync("6551019001", ["KTH104", "KTH106", "KTH107", "KTH109"]);
         var hoSoId = (await ThemIdsAsync(client, dot.Id, sinhVienId)).Single();
         await ChayTrucTiepAsync(dot.Id);
         await GanDeTaiAsync(dot.Id, hoSoId);
@@ -284,13 +283,13 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task A20_SV_khieu_nai_Phong_DT_tu_choi_phai_co_ly_do_chap_nhan_thi_xet_lai()
     {
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
-        var (sv, _, _) = await factory.DangNhapAsync("sv.65hn001", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
+        var (sv, _, _) = await factory.DangNhapAsync("sv.6551019001", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var dot = await TaoDotAsync(pdt, HN, new DateOnly(2026, 9, 7));
-        await ThemAsync(pdt, dot.Id, ["65HN001"]);
+        var dot = await TaoDotAsync(pdt, CS, new DateOnly(2026, 9, 7));
+        await ThemAsync(pdt, dot.Id, ["6551019001"]);
         await ChayTrucTiepAsync(dot.Id);
-        var hoSoId = (await HoSoTheoMaAsync(pdt, dot.Id))["65HN001"].Id;
+        var hoSoId = (await HoSoTheoMaAsync(pdt, dot.Id))["6551019001"].Id;
 
         var cuaToi = await KetQuaCuaToiAsync(sv, dot.MaDot);
         Assert.True(cuaToi.CoTheKhieuNai);
@@ -337,21 +336,21 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task A18_hoc_hai_CTDT_co_hai_ho_so_va_chan_trung_ho_so()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
-        var dot = await TaoDotAsync(client, HN, new DateOnly(2026, 9, 7));
-        var sv = (await IdsAsync(["65HN001"]))[0];
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
+        var dot = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
+        var sv = (await IdsAsync(["6551019001"]))[0];
         long ctdtThuHai;
         await using (var scope = factory.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
-            ctdtThuHai = await db.ChuongTrinhDaoTao.Where(x => x.MaCTDT == "7840104-HN").Select(x => x.Id).SingleAsync(Ct);
+            ctdtThuHai = await db.ChuongTrinhDaoTao.Where(x => x.MaCTDT == "7840104-CLC").Select(x => x.Id).SingleAsync(Ct);
         }
 
         var res = await client.PostAsJsonAsync($"/api/v1/dot-datn/{dot.Id}/sinh-vien",
             new[] { new HoSoTrongDotRequest(sv.SinhVienId, sv.CTDTId), new HoSoTrongDotRequest(sv.SinhVienId, ctdtThuHai) }, Json, Ct);
         Assert.Equal(2, (await res.Content.ReadFromJsonAsync<ThemHoSoKetQua>(Json, Ct))!.SoDaThem);
         var ds = await client.GetFromJsonAsync<DanhSachHoSoKetQua>($"/api/v1/dot-datn/{dot.Id}/sinh-vien", Json, Ct);
-        Assert.Equal(["7580205-HN", "7840104-HN"], ds!.Items.Where(x => x.MaSV == "65HN001").Select(x => x.MaCTDT).ToArray());
+        Assert.Equal(["7580205", "7840104-CLC"], ds!.Items.Where(x => x.MaSV == "6551019001").Select(x => x.MaCTDT).ToArray());
 
         await AssertLoiAsync(await client.PostAsJsonAsync($"/api/v1/dot-datn/{dot.Id}/sinh-vien",
             new[] { new HoSoTrongDotRequest(sv.SinhVienId, sv.CTDTId) }, Json, Ct), "UPM_DOT_HO_SO_DA_TON_TAI");
@@ -361,15 +360,15 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task A21_ho_so_lam_lai_tu_lien_ket_ho_so_truoc_va_tang_LanLamLai()
     {
-        var (client, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
+        var (client, _, _) = await factory.DangNhapAsync("pdt", Ct);
         using var ngayXet = CoDinhNgayXet(); // sau khi đăng nhập: JWT phải cấp theo giờ thật
-        var sinhVienId = await TaoSinhVienTuMauAsync("65HN001", ["KTH104", "KTH106", "KTH107", "KTH109"]);
-        var dotTruoc = await TaoDotAsync(client, HN, new DateOnly(2026, 2, 2), "2025-2026", 2);
+        var sinhVienId = await TaoSinhVienTuMauAsync("6551019001", ["KTH104", "KTH106", "KTH107", "KTH109"]);
+        var dotTruoc = await TaoDotAsync(client, CS, new DateOnly(2026, 2, 2), "2025-2026", 2);
         var hoSoTruoc = (await ThemIdsAsync(client, dotTruoc.Id, sinhVienId)).Single();
         await ChayTrucTiepAsync(dotTruoc.Id);
         Assert.Equal(TrangThaiSVTrongDot.KHONG_DU_DK, await TrangThaiAsync(hoSoTruoc));
 
-        var dotSau = await TaoDotAsync(client, HN, new DateOnly(2026, 9, 7));
+        var dotSau = await TaoDotAsync(client, CS, new DateOnly(2026, 9, 7));
         var maSV = await MaSVAsync(sinhVienId);
         var ungVien = await client.GetFromJsonAsync<List<SinhVienUngVienItem>>(
             $"/api/v1/dot-datn/{dotSau.Id}/sinh-vien-ung-vien?q={maSV}", Json, Ct);
@@ -384,12 +383,12 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task Dot_kiem_tra_thong_tin_va_pham_vi_co_so()
     {
-        var (hn, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
-        var (hcm, _, _) = await factory.DangNhapAsync("pdt.hcm", Ct);
-        var dot = await TaoDotAsync(hn, HN, new DateOnly(2026, 9, 7));
+        var (hn, _, _) = await factory.DangNhapAsync("pdt", Ct);
+        var (hcm, _, _) = await factory.DangNhapAsync("pdt.phu", Ct);
+        var dot = await TaoDotAsync(hn, CS, new DateOnly(2026, 9, 7));
 
         // Số tuần ngoài 12–13 bị chặn; PĐT HCM không thấy / không tạo đợt ở HN.
-        var sai = new DotDATNRequest(HN, $"T7-{Guid.NewGuid():N}"[..16], "Đợt sai", "2026-2027", 1, new DateOnly(2026, 9, 7), 14,
+        var sai = new DotDATNRequest(CS, $"T7-{Guid.NewGuid():N}"[..16], "Đợt sai", "2026-2027", 1, new DateOnly(2026, 9, 7), 14,
             new DateOnly(2026, 12, 1));
         await AssertLoiAsync(await hn.PostAsJsonAsync("/api/v1/dot-datn", sai, Json, Ct), "UPM_DOT_THONG_TIN_KHONG_HOP_LE");
         await AssertLoiAsync(await hcm.PostAsJsonAsync("/api/v1/dot-datn", sai with { SoTuan = 12 }, Json, Ct), "UPM_DOT_SCOPE_DENIED");
@@ -425,14 +424,14 @@ public sealed class XetGiaoDotTests(UpmApiFactory factory)
     [Fact]
     public async Task P25_Ho_so_cua_toi_dong_thoi_gian_chi_cho_chinh_sinh_vien_va_gom_don_tu()
     {
-        var (pdt, _, _) = await factory.DangNhapAsync("pdt.hn", Ct);
-        var (sv, _, _) = await factory.DangNhapAsync("sv.65hn001", Ct);
-        var (svKhac, _, _) = await factory.DangNhapAsync("sv.65hn005", Ct);
+        var (pdt, _, _) = await factory.DangNhapAsync("pdt", Ct);
+        var (sv, _, _) = await factory.DangNhapAsync("sv.6551019001", Ct);
+        var (svKhac, _, _) = await factory.DangNhapAsync("sv.6551019005", Ct);
         using var ngayXet = CoDinhNgayXet();
-        var dot = await TaoDotAsync(pdt, HN, new DateOnly(2026, 9, 7));
-        await ThemAsync(pdt, dot.Id, ["65HN001"]);
+        var dot = await TaoDotAsync(pdt, CS, new DateOnly(2026, 9, 7));
+        await ThemAsync(pdt, dot.Id, ["6551019001"]);
         await ChayTrucTiepAsync(dot.Id);
-        var hoSoId = (await HoSoTheoMaAsync(pdt, dot.Id))["65HN001"].Id;
+        var hoSoId = (await HoSoTheoMaAsync(pdt, dot.Id))["6551019001"].Id;
         var gui = await sv.PostAsJsonAsync($"/api/v1/ho-so-cua-toi/{hoSoId}/khieu-nai-xet-giao",
             new DonKhieuNaiRequest("Đề nghị xem lại kết quả xét."), Json, Ct);
         Assert.Equal(HttpStatusCode.Created, gui.StatusCode);

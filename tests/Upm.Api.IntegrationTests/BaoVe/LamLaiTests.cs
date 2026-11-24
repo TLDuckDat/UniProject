@@ -81,7 +81,7 @@ public sealed class LamLaiTests(UpmApiFactory factory)
         var sv = await lt.Login(await SinhVienMau.TenDangNhapAsync(factory, sinhVienId, Ct));
         await DatTrangThaiAsync(svCuId, TrangThaiSVTrongDot.PHAI_LAM_LAI);
         await DatHanToiDaAsync(sinhVienId, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(2));
-        var dotHcmId = await TaoDotMoAsync(coSoId: 2, maDot: $"HC-{Guid.NewGuid():N}"[..15]);
+        var dotHcmId = await TaoDotMoAsync(coSoId: await CoSoPhuKiemThu.IdAsync(factory, Ct), maDot: $"HC-{Guid.NewGuid():N}"[..15]);
 
         await LichBaoVeTests.AssertLoiAsync(await sv.PostAsJsonAsync($"/api/v1/svtrongdot/{svCuId}/dang-ky-lam-lai",
             new DangKyLamLaiRequest(dotHcmId), Json, Ct), "UPM_LAM_LAI_KHAC_CO_SO");
@@ -173,8 +173,8 @@ public sealed class LamLaiTests(UpmApiFactory factory)
         await db.SaveChangesAsync(Ct);
     }
 
-    /// <summary>Đợt mới đang mở (mặc định cơ sở HN) để SV đăng ký làm lại.</summary>
-    private async Task<long> TaoDotMoAsync(long coSoId = 1, string? maDot = null)
+    /// <summary>Đợt mới đang mở (mặc định cơ sở chính – TP.HCM) để SV đăng ký làm lại.</summary>
+    private async Task<long> TaoDotMoAsync(long coSoId = 2, string? maDot = null)
     {
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();

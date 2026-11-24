@@ -114,7 +114,7 @@ public sealed class AuditLogTests(UpmApiFactory factory)
     [Fact]
     public async Task Refresh_token_khong_bi_ghi_nhat_ky()
     {
-        var (_, token, _) = await factory.DangNhapAsync("ldk.ct.hn", Ct);
+        var (_, token, _) = await factory.DangNhapAsync("ldk.ct", Ct);
         await using var scope = factory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UpmDbContext>();
 

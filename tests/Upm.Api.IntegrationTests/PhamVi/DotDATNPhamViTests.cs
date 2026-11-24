@@ -15,7 +15,7 @@ namespace Upm.Api.IntegrationTests.PhamVi;
 [Collection(SharedApiFixture.Name)]
 public sealed class DotDATNPhamViTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -24,8 +24,8 @@ public sealed class DotDATNPhamViTests(UpmApiFactory factory)
     [Fact]
     public async Task Phong_dao_tao_cung_co_so_thay_dot_va_co_so_khac_khong_thay()
     {
-        var pdtHn = await Login("pdt.hn");
-        var pdtHcm = await Login("pdt.hcm");
+        var pdtHn = await Login("pdt");
+        var pdtHcm = await Login("pdt.phu");
         var dot = await TaoDotAsync(pdtHn);
 
         var thay = await pdtHn.GetAsync($"/api/v1/dot-datn/{dot.Id}", Ct);
@@ -38,8 +38,8 @@ public sealed class DotDATNPhamViTests(UpmApiFactory factory)
     [Fact]
     public async Task Lanh_dao_khoa_cung_co_so_thay_dot_qua_pham_vi_khoa()
     {
-        var pdtHn = await Login("pdt.hn");
-        var ldk = await Login("ldk.ct.hn"); // phạm vi KHOA CT thuộc cơ sở HN
+        var pdtHn = await Login("pdt");
+        var ldk = await Login("ldk.ct"); // phạm vi KHOA CT thuộc cơ sở HN
         var dot = await TaoDotAsync(pdtHn);
 
         // Đường đi qua DotDATN scope: lãnh đạo khoa xem được HĐ của đợt thuộc cơ sở của khoa mình.
@@ -50,8 +50,8 @@ public sealed class DotDATNPhamViTests(UpmApiFactory factory)
     [Fact]
     public async Task Dot_khong_ton_tai_hoac_ngoai_pham_vi_bi_chan()
     {
-        var pdtHn = await Login("pdt.hn");
-        var ldk = await Login("ldk.ct.hn");
+        var pdtHn = await Login("pdt");
+        var ldk = await Login("ldk.ct");
         var dot = await TaoDotAsync(pdtHn);
 
         // Đợt không tồn tại (hoặc ngoài phạm vi) → không thấy, dù người gọi có phạm vi khoa.
@@ -68,7 +68,7 @@ public sealed class DotDATNPhamViTests(UpmApiFactory factory)
     private async Task<DotDATNItem> TaoDotAsync(HttpClient client)
     {
         var batDau = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-1);
-        var req = new DotDATNRequest(HN, $"PV{Guid.NewGuid():N}"[..14], "Đợt phạm vi", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"PV{Guid.NewGuid():N}"[..14], "Đợt phạm vi", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;

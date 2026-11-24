@@ -28,14 +28,14 @@ async function moVaiTro(
 /** Trang Quyển mặc định chọn đợt chưa đóng đầu tiên (có thể là đợt làm lại HK2): chọn đúng đợt HK1 của bộ demo. */
 async function chonDotHk1(page: Page): Promise<void> {
   await page.locator('nz-select.chon').click();
-  await page.locator('.ant-select-item-option', { hasText: 'DEMO-HK1-26-27-HN' }).click();
+  await page.locator('.ant-select-item-option', { hasText: 'DEMO-HK1-26-27-HCM' }).click();
 }
 
 test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
-  test('SV 65HN112 (đạt): nộp bản cuối → GVHD gv002 đồng ý → Thư viện tiếp nhận', async ({
+  test('SV 6551019112 (đạt): nộp bản cuối → GVHD gv002 đồng ý → Thư viện tiếp nhận', async ({
     browser,
   }) => {
-    const sv = await moVaiTro(browser, 'sv.65hn112');
+    const sv = await moVaiTro(browser, 'sv.6551019112');
     try {
       await sv.page.goto('/quyen');
       await chonDotHk1(sv.page);
@@ -60,7 +60,7 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
       await chonDotHk1(gv.page);
       await gv.page.getByRole('tab', { name: 'Hướng dẫn & đọc duyệt' }).click();
       const khuGv = gv.page.locator('app-ban-cuoi-gvhd');
-      const dong = khuGv.locator('tr', { hasText: '65HN112' });
+      const dong = khuGv.locator('tr', { hasText: '6551019112' });
       await expect(dong).toBeVisible();
       await dong.getByRole('button', { name: 'Đồng ý' }).click();
       await expect(gv.page.getByText('Đã xác nhận bản cuối.')).toBeVisible();
@@ -68,27 +68,27 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
       await gv.dong();
     }
 
-    const thuVien = await moVaiTro(browser, 'thuvien.hn');
+    const thuVien = await moVaiTro(browser, 'thuvien');
     try {
       await thuVien.page.goto('/thu-vien');
-      const dong = thuVien.page.locator('tr', { hasText: '65HN112' });
+      const dong = thuVien.page.locator('tr', { hasText: '6551019112' });
       await expect(dong).toBeVisible();
       await dong.getByRole('button', { name: 'Tiếp nhận' }).click();
       // Xác nhận hộp thoại của nút Tiếp nhận (nz-popconfirm).
       await thuVien.page.locator('.ant-popover-buttons button.ant-btn-primary').click();
-      await expect(thuVien.page.locator('tr', { hasText: '65HN112' })).toHaveCount(0);
+      await expect(thuVien.page.locator('tr', { hasText: '6551019112' })).toHaveCount(0);
     } finally {
       await thuVien.dong();
     }
   });
 
-  test('Thư viện: bản cuối 65HN115 chưa có GVHD đồng ý thì nút Tiếp nhận bị khóa', async ({
+  test('Thư viện: bản cuối 6551019115 chưa có GVHD đồng ý thì nút Tiếp nhận bị khóa', async ({
     browser,
   }) => {
-    const thuVien = await moVaiTro(browser, 'thuvien.hn');
+    const thuVien = await moVaiTro(browser, 'thuvien');
     try {
       await thuVien.page.goto('/thu-vien');
-      const dong = thuVien.page.locator('tr', { hasText: '65HN115' });
+      const dong = thuVien.page.locator('tr', { hasText: '6551019115' });
       await expect(dong).toBeVisible();
       await expect(dong.getByRole('button', { name: 'Tiếp nhận' })).toBeDisabled();
     } finally {
@@ -96,43 +96,43 @@ test.describe('Luồng demo (dữ liệu Seed:Demo)', () => {
     }
   });
 
-  test('GVĐD gv003 đọc duyệt quyển 65HN117: đồng ý kèm điểm', async ({ browser }) => {
+  test('GVĐD gv003 đọc duyệt quyển 6551019117: đồng ý kèm điểm', async ({ browser }) => {
     const gvdd = await moVaiTro(browser, 'gv003');
     try {
       await gvdd.page.goto('/quyen');
       await chonDotHk1(gvdd.page);
       await gvdd.page.getByRole('tab', { name: 'Hướng dẫn & đọc duyệt' }).click();
-      const dong = gvdd.page.locator('tr', { hasText: '65HN117' });
+      const dong = gvdd.page.locator('tr', { hasText: '6551019117' });
       await expect(dong).toBeVisible();
       await dong.getByRole('button', { name: 'Đọc và kết luận' }).click();
       const drawer = gvdd.page.locator('.ant-drawer-content');
       await expect(drawer).toBeVisible();
-      await expect(drawer.getByText('Đọc quyển – 65HN117')).toBeVisible();
+      await expect(drawer.getByText('Đọc quyển – 6551019117')).toBeVisible();
     } finally {
       await gvdd.dong();
     }
   });
 
   test('PĐT (chỉ đọc): đợt demo, quyết định nháp và hồ sơ liêm chính', async ({ browser }) => {
-    const pdt = await moVaiTro(browser, 'pdt.hn');
+    const pdt = await moVaiTro(browser, 'pdt');
     try {
       await pdt.page.goto('/dot-datn');
       await expect(pdt.page.getByText('Đợt demo HK1 2026–2027').first()).toBeVisible();
 
       await pdt.page.goto('/quan-ly-pdt/quyet-dinh');
-      await expect(pdt.page.getByText('DEMO-NHAP-HN-01')).toBeVisible();
+      await expect(pdt.page.getByText('DEMO-NHAP-HCM-01')).toBeVisible();
 
       await pdt.page.goto('/quan-ly-pdt/liem-chinh');
-      await expect(pdt.page.locator('tr', { hasText: '65HN117' })).toBeVisible();
+      await expect(pdt.page.locator('tr', { hasText: '6551019117' })).toBeVisible();
     } finally {
       await pdt.dong();
     }
   });
 
-  test('SV 65HN104 (đang thực hiện): hồ sơ hiện trong «Hồ sơ ĐATN của tôi»', async ({
+  test('SV 6551019104 (đang thực hiện): hồ sơ hiện trong «Hồ sơ ĐATN của tôi»', async ({
     browser,
   }) => {
-    const sv = await moVaiTro(browser, 'sv.65hn104');
+    const sv = await moVaiTro(browser, 'sv.6551019104');
     try {
       await sv.page.goto('/ho-so');
       await expect(sv.page.getByRole('heading', { name: 'Kết quả xét giao ĐATN' })).toBeVisible();

@@ -20,7 +20,7 @@ namespace Upm.Api.IntegrationTests.BaoVe;
 [Collection(SharedApiFixture.Name)]
 public sealed class HoiDongTests(UpmApiFactory factory)
 {
-    private const long HN = 1;
+    private const long CS = 2; // cơ sở duy nhất (TP.HCM), Id 2
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -121,12 +121,12 @@ public sealed class HoiDongTests(UpmApiFactory factory)
     public async Task GV_khac_co_so_canh_bao_nhung_khong_chan_va_HD_truc_tuyen_khong_canh_bao()
     {
         var c = await ChuanBiAsync();
-        // GV004 thuộc cơ sở HCM; HĐ thuộc cơ sở HN.
+        // GV của cơ sở phụ (chỉ có trong test); HĐ thuộc cơ sở chính.
         var tv = new List<ThanhVienHoiDongRequest>
         {
             new(await GiangVienIdAsync("GV001"), ChucDanhHoiDong.ChuTich),
             new(await GiangVienIdAsync("GV002"), ChucDanhHoiDong.ThuKy),
-            new(await GiangVienIdAsync("GV004"), ChucDanhHoiDong.UyVien),
+            new(await GiangVienIdAsync(CoSoPhuKiemThu.MaGV), ChucDanhHoiDong.UyVien),
         };
         var trucTiep = await Doc<HoiDongItem>(await c.Ldk.PostAsJsonAsync($"/api/v1/dot-datn/{c.DotId}/hoi-dong",
             new HoiDongTaoRequest(c.KhoaId, "HD-CB-1", "HD cảnh báo", HinhThucBaoVe.TrucTiep, null, tv), Json, Ct));
@@ -145,14 +145,14 @@ public sealed class HoiDongTests(UpmApiFactory factory)
     private async Task<Ngu> ChuanBiAsync()
     {
         await factory.SeedAsync(Ct);
-        var pdt = await Login("pdt.hn");
-        var ldk = await Login("ldk.ct.hn");
+        var pdt = await Login("pdt");
+        var ldk = await Login("ldk.ct");
         var dot = await TaoDotAsync(pdt, Today(-1));
         long khoaId;
         await using (var scope = factory.CreateScope())
         {
             khoaId = await scope.ServiceProvider.GetRequiredService<UpmDbContext>().Khoa
-                .Where(x => x.MaKhoa == "CT" && x.CoSoId == HN).Select(x => x.Id).SingleAsync(Ct);
+                .Where(x => x.MaKhoa == "CT" && x.CoSoId == CS).Select(x => x.Id).SingleAsync(Ct);
         }
         return new Ngu(ldk, pdt, dot.Id, khoaId);
     }
@@ -194,7 +194,7 @@ public sealed class HoiDongTests(UpmApiFactory factory)
 
     private async Task<DotDATNItem> TaoDotAsync(HttpClient client, DateOnly batDau)
     {
-        var req = new DotDATNRequest(HN, $"HD{Guid.NewGuid():N}"[..14], "Đợt hội đồng", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
+        var req = new DotDATNRequest(CS, $"HD{Guid.NewGuid():N}"[..14], "Đợt hội đồng", "2026-2027", 1, batDau, 12, batDau.AddDays(84));
         var res = await client.PostAsJsonAsync("/api/v1/dot-datn", req, Json, Ct);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         return (await res.Content.ReadFromJsonAsync<DotDATNItem>(Json, Ct))!;
