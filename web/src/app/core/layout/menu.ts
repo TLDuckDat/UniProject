@@ -13,16 +13,20 @@ export interface MenuItem extends MenuData {
 
 /**
  * Sinh menu từ cấu hình route con của layout: lấy route có `data.menu`, lọc theo `data.quyen`
- * (có MỘT quyền là đủ; không khai báo = ai đăng nhập cũng thấy), sắp theo `thuTu`.
+ * (có MỘT quyền là đủ; không khai báo = ai đăng nhập cũng thấy) hoặc `data.hoacVaiTro` (có một vai trò là đủ –
+ * khớp `roleGuard`), sắp theo `thuTu`.
  */
 export function taoMenu(
   routes: Routes | undefined,
   coQuyen: (...quyen: string[]) => boolean,
+  coVaiTro: (...vaiTro: string[]) => boolean = () => false,
 ): MenuItem[] {
   return (routes ?? [])
     .filter((r): r is Route & { data: { menu: MenuData } } => !!r.data?.['menu'])
     .filter((r) => {
       const quyen = r.data['quyen'] as string[] | undefined;
+      const hoacVaiTro = r.data['hoacVaiTro'] as string[] | undefined;
+      if (hoacVaiTro?.length && coVaiTro(...hoacVaiTro)) return true;
       return !quyen?.length || coQuyen(...quyen);
     })
     .map((r) => ({ ...r.data.menu, duongDan: '/' + (r.path ?? '') }))

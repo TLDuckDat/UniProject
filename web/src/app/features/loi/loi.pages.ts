@@ -30,18 +30,3 @@ export class ForbiddenPage {}
   `,
 })
 export class NotFoundPage {}
-
-/** Trang tạm cho các module nghiệp vụ chưa làm (thay ở các phần sau). */
-@Component({
-  selector: 'app-dang-xay-dung-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzResultModule],
-  template: `
-    <nz-result
-      nzStatus="info"
-      nzTitle="Đang xây dựng"
-      nzSubTitle="Chức năng này sẽ có trong các phần tiếp theo."
-    />
-  `,
-})
-export class DangXayDungPage {}

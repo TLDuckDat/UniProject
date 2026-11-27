@@ -59,6 +59,7 @@ export type { GioiHanTaiLenItem } from './models/gioi-han-tai-len-item';
 export type { GoiYPhanCongItem } from './models/goi-y-phan-cong-item';
 export type { GvddTreHanItem } from './models/gvdd-tre-han-item';
 export type { HinhThucBaoVe } from './models/hinh-thuc-bao-ve';
+export type { HoiDongCuaToiItem } from './models/hoi-dong-cua-toi-item';
 export type { HoiDongItem } from './models/hoi-dong-item';
 export type { HoiDongSuaRequest } from './models/hoi-dong-sua-request';
 export type { HoiDongTaoRequest } from './models/hoi-dong-tao-request';

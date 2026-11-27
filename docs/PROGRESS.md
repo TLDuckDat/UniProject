@@ -337,6 +337,16 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### «Hội đồng & bảo vệ» thay trang «Đang xây dựng» (27/11/2026, yêu cầu người phụ trách)
+
+- Chỗ hụt phát hiện: API phiếu điểm, nhập hộ, biên bản đã phân quyền theo thành viên Hội đồng (Phần 12), nhưng màn hình chấm điểm duy nhất (`/dot-datn/:id/cham-diem`) chỉ cho `Dot.QuanLy`/`XetDieuKien.Chay` – giảng viên trong Hội đồng KHÔNG có lối chấm phiếu trên giao diện (HUONG-DAN ghi sai đường dẫn). Menu «Hội đồng & bảo vệ» (`/hoi-dong`) trỏ trang tạm «Đang xây dựng» (chỉ LĐK, Giáo vụ thấy).
+- Backend: `GET api/v1/hoi-dong/cua-toi` (`IHoiDongService.CuaToiAsync`) – Hội đồng mình là thành viên còn hiệu lực + tên đợt, mã/chức danh/có mặt của mình. Không `[CoQuyen]` (phạm vi = tư cách thành viên, như `lich-bao-ve/cua-toi`); tài khoản không gắn giảng viên → rỗng. Test `HoiDongCuaToiTests` (3: thành viên thấy + chức danh; người ngoài/PĐT không thấy; E04 người bị thay mất, người thay thấy).
+- Frontend: trang `features/hoi-dong/hoi-dong-cua-toi.page.ts` (thẻ theo Hội đồng: trạng thái + gợi ý bước tiếp, chức danh, thành viên, buổi bảo vệ, «phiếu đã nộp» và «phiếu của tôi»; thao tác theo chức danh) + khu «Quản lý Hội đồng theo đợt» cho LĐK/Giáo vụ. Route mở cho giảng viên bằng `hoacVaiTro` (guard + menu + lối tắt trang chủ), xem PHAN-QUYEN §3.
+- Ngăn kéo phiếu / nhập hộ / biên bản tách thành `shared/components/phieu-bien-ban/PhieuBienBanDrawers`, dùng chung với trang chấm điểm PĐT (bỏ ~250 dòng trùng). Biên bản ẩn nút theo chức danh, thêm **Tải PDF** (`HoiDongTepService`); lỗi nghiệp vụ hiện trong ngăn kéo. Hàm tải tệp blob chuyển sang `shared/tep/tai-tep.ts` (`bang-diem-excel.service.ts` xuất lại để không đổi chỗ dùng cũ).
+- Bỏ trang `DangXayDungPage` (không còn route nào dùng).
+- PDF lịch theo Hội đồng chỉ hiện khi có `LichBaoVe.Xep`/`Dot.QuanLy`/`HoiDong.DeXuat` (đúng `[CoQuyen]` của endpoint); thành viên thường xem lịch ngay trên thẻ.
+- Test: `hoi-dong-cua-toi.page.spec.ts` (7), `phieu-bien-ban.drawers.spec.ts` (6, gồm 3 ca chuyển từ `cham-diem.page.spec.ts`), `guards.spec`/`menu.spec` (`hoacVaiTro`), E2E `hoi-dong.e2e.ts` (4: Thư ký gv003 xem phiếu đã nộp + lập biên bản; Chủ tịch gv008 thấy biên bản + nút xác nhận, không sửa được; Giáo vụ lối «Xếp lịch»; SV 403).
+
 ### Đổi vai nhanh từ mọi trang (27/11/2026, yêu cầu người phụ trách)
 
 - Nút «Đổi vai» trên thanh đầu trang + phím tắt Ctrl+K (⌘K) mở hộp tìm tài khoản (`core/layout/doi-vai-dialog.ts`): gõ tên/họ tên, lọc theo vai trò, ↑↓ + Enter; nhóm «Gần đây» (6 tài khoản, localStorage `upm.doiVai.ganDay` – chỉ tiện ích của người xem). Chỉ hiện khi có `HeThong.ChuyenVaiTro` và máy chủ bật cờ, hoặc khi đang đóng vai. Banner đóng vai có thêm «Đổi vai khác».

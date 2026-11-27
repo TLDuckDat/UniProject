@@ -14,10 +14,12 @@ import { authGuard, khachGuard, roleGuard } from './guards';
 describe('guards', () => {
   const daDangNhap = signal(false);
   let quyen: string[] = [];
+  let vaiTro: string[] = [];
 
   beforeEach(() => {
     daDangNhap.set(false);
     quyen = [];
+    vaiTro = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -26,7 +28,7 @@ describe('guards', () => {
           useValue: {
             daDangNhap,
             coQuyen: (...q: string[]) => q.some((x) => quyen.includes(x)),
-            coVaiTro: () => false,
+            coVaiTro: (...v: string[]) => v.some((x) => vaiTro.includes(x)),
           },
         },
       ],
@@ -53,6 +55,15 @@ describe('guards', () => {
     daDangNhap.set(true);
 
     expect(url(chay(() => khachGuard(route({}), {} as RouterStateSnapshot)))).toBe('/');
+  });
+
+  it('roleGuard: thiếu quyền nhưng có vai trò ở hoacVaiTro → cho qua; không có vai trò đó → /403', () => {
+    quyen = ['DeTai.DeXuat'];
+    const data = { quyen: ['HoiDong.DeXuat'], hoacVaiTro: ['GiangVien'] };
+
+    expect(url(chay(() => roleGuard(route(data), {} as RouterStateSnapshot)))).toBe('/403');
+    vaiTro = ['GiangVien'];
+    expect(chay(() => roleGuard(route(data), {} as RouterStateSnapshot))).toBe(true);
   });
 
   it('roleGuard: thiếu quyền → /403', () => {

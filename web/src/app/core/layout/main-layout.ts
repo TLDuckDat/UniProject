@@ -73,7 +73,12 @@ export class MainLayout {
   /** Menu tính lại khi quyền người dùng thay đổi (signal). */
   protected readonly menu = computed(() => {
     this.auth.quyen();
-    return taoMenu(this.routeChildren, (...q) => this.auth.coQuyen(...q));
+    this.auth.nguoiDung();
+    return taoMenu(
+      this.routeChildren,
+      (...q) => this.auth.coQuyen(...q),
+      (...v) => this.auth.coVaiTro(...v),
+    );
   });
 
   /** Tên vai trò (không trùng) của tài khoản đang dùng – hiện trên banner đóng vai. */

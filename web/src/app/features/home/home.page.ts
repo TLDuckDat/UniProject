@@ -43,10 +43,13 @@ export class HomePage {
   /** Lối tắt = các mục menu (trừ Trang chủ) của route layout, lọc theo quyền hiện tại. */
   protected readonly loiTat = computed(() => {
     this.auth.quyen();
+    this.auth.nguoiDung();
     const layout = this.router.config.find((r) => r.path === '' && r.children?.length);
-    return taoMenu(layout?.children, (...q) => this.auth.coQuyen(...q)).filter(
-      (m) => m.duongDan !== '/',
-    );
+    return taoMenu(
+      layout?.children,
+      (...q) => this.auth.coQuyen(...q),
+      (...v) => this.auth.coVaiTro(...v),
+    ).filter((m) => m.duongDan !== '/');
   });
 
   /** Trạng thái gọi GET /api/v1/ping; gọi lại mỗi khi `reloadCount` thay đổi. */

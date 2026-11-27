@@ -8,6 +8,7 @@ import {
   input,
   numberAttribute,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,23 +27,20 @@ import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { catchError, of } from 'rxjs';
 
-import type { BienBanItem } from '../../api/models/bien-ban-item';
 import type { ChotDiemKetQua } from '../../api/models/chot-diem-ket-qua';
 import type { HoiDongItem } from '../../api/models/hoi-dong-item';
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
-import type { PhieuDiemItem } from '../../api/models/phieu-diem-item';
 import type { TinhTrangPhieuItem } from '../../api/models/tinh-trang-phieu-item';
-import { BienBanService } from '../../api/services/bien-ban.service';
 import { ChamDiemService } from '../../api/services/cham-diem.service';
 import { ChotDiemService } from '../../api/services/chot-diem.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { SuaDiemService } from '../../api/services/sua-diem.service';
 import { Quyen } from '../../core/auth/quyen';
+import { PhieuBienBanDrawers } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
 import { BangDiemExcelService, luuTepVeMay } from './bang-diem-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
@@ -52,12 +50,6 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
   DaDuyet: 'Đã có QĐ',
   DaMoPhien: 'Đang mở phiên',
   DaChot: 'Đã chốt',
-};
-
-const TEN_CHUC_DANH: Record<string, string> = {
-  ChuTich: 'Chủ tịch',
-  ThuKy: 'Thư ký',
-  UyVien: 'Ủy viên',
 };
 
 /**
@@ -80,9 +72,9 @@ const TEN_CHUC_DANH: Record<string, string> = {
     NzDrawerModule,
     NzInputNumberModule,
     NzSelectModule,
-    NzSwitchModule,
     NzTagModule,
     CoQuyenDirective,
+    PhieuBienBanDrawers,
   ],
   template: `
     <nz-breadcrumb>
@@ -203,14 +195,19 @@ const TEN_CHUC_DANH: Record<string, string> = {
               </td>
               <td class="thao-tac">
                 @if (hd.trangThai === 'DaMoPhien') {
-                  <button nz-button nzType="link" nzSize="small" (click)="moPhieu(l)">
+                  <button nz-button nzType="link" nzSize="small" (click)="thaoTac().moPhieu(l)">
                     Phiếu của tôi
                   </button>
-                  <button nz-button nzType="link" nzSize="small" (click)="moNhapHo(l)">
+                  <button
+                    nz-button
+                    nzType="link"
+                    nzSize="small"
+                    (click)="thaoTac().moNhapHo(l, thanhVienCoMat())"
+                  >
                     Nhập hộ (Thư ký)
                   </button>
                 }
-                <button nz-button nzType="link" nzSize="small" (click)="moBienBan(l)">
+                <button nz-button nzType="link" nzSize="small" (click)="thaoTac().moBienBan(l)">
                   Biên bản
                 </button>
               </td>
@@ -224,136 +221,7 @@ const TEN_CHUC_DANH: Record<string, string> = {
       </table>
     }
 
-    <nz-drawer
-      [nzVisible]="drawerPhieu()"
-      nzTitle="Phiếu điểm của tôi"
-      [nzWidth]="440"
-      (nzOnClose)="drawerPhieu.set(false)"
-    >
-      <ng-container *nzDrawerContent>
-        <p class="hint">
-          Điểm 0–10, tối đa một chữ số thập phân. Nhận xét bắt buộc khi nộp (E09). Đã nộp thì khóa.
-        </p>
-        @if (phieuCt()?.daNop) {
-          <nz-alert nzType="info" nzShowIcon nzMessage="Phiếu đã nộp, không sửa được." />
-        }
-        <form [formGroup]="formPhieu" class="cot">
-          <label
-            >Điểm
-            <nz-input-number
-              formControlName="diem"
-              [nzMin]="0"
-              [nzMax]="10"
-              [nzPrecision]="1"
-              [nzStep]="0.1"
-          /></label>
-          <label>Nhận xét <textarea rows="4" formControlName="nhanXet"></textarea></label>
-          <div class="e09">
-            <nz-switch formControlName="svKhongGiaiTrinhDuoc" />
-            <span>SV không giải trình được số liệu</span>
-          </div>
-          <p class="hint">
-            Nhận xét bắt buộc khi nộp nếu điểm dưới ngưỡng đạt, hoặc khi đánh cờ này.
-          </p>
-        </form>
-        <button nz-button [disabled]="dangLuu() || phieuCt()?.daNop" (click)="luuPhieu(false)">
-          Lưu nháp
-        </button>
-        <button
-          nz-button
-          nzType="primary"
-          [disabled]="dangLuu() || phieuCt()?.daNop"
-          (click)="luuPhieu(true)"
-        >
-          Nộp phiếu
-        </button>
-      </ng-container>
-    </nz-drawer>
-
-    <nz-drawer
-      [nzVisible]="drawerNhapHo()"
-      nzTitle="Thư ký nhập hộ (E11)"
-      [nzWidth]="440"
-      (nzOnClose)="drawerNhapHo.set(false)"
-    >
-      <ng-container *nzDrawerContent>
-        <p class="hint">
-          Chỉ nhập hộ cho thành viên có mặt chưa nộp phiếu. Phiếu được đánh dấu "nhập hộ".
-        </p>
-        <form [formGroup]="formNhapHo" class="cot">
-          <label
-            >Thành viên
-            <nz-select formControlName="thanhVienId" style="width: 100%">
-              @for (tv of thanhVienCoMat(); track tv.id) {
-                <nz-option
-                  [nzValue]="tv.id"
-                  [nzLabel]="tv.hoTen + ' – ' + tenChucDanh(tv.chucDanh)"
-                />
-              }
-            </nz-select>
-          </label>
-          <label
-            >Điểm
-            <nz-input-number
-              formControlName="diem"
-              [nzMin]="0"
-              [nzMax]="10"
-              [nzPrecision]="1"
-              [nzStep]="0.1"
-          /></label>
-          <label>Nhận xét <textarea rows="3" formControlName="nhanXet"></textarea></label>
-          <div class="e09">
-            <nz-switch formControlName="svKhongGiaiTrinhDuoc" />
-            <span>SV không giải trình được số liệu</span>
-          </div>
-        </form>
-        <button nz-button nzType="primary" [disabled]="dangLuu()" (click)="luuNhapHo()">
-          Nhập hộ và nộp
-        </button>
-      </ng-container>
-    </nz-drawer>
-
-    <nz-drawer
-      [nzVisible]="drawerBienBan()"
-      nzTitle="Biên bản buổi bảo vệ"
-      [nzWidth]="480"
-      (nzOnClose)="drawerBienBan.set(false)"
-    >
-      <ng-container *nzDrawerContent>
-        @if (bienBanCt(); as bb) {
-          <p>
-            Chênh lệch điểm lớn nhất:
-            <strong>{{ bb.chenhLechMax | number: '1.1-1' : 'vi' }}</strong> (ngưỡng
-            {{ bb.nguongChenhLech | number: '1.1-1' : 'vi' }}).
-          </p>
-          @if (bb.canChuTichXacNhan) {
-            <nz-alert
-              nzType="warning"
-              nzShowIcon
-              [nzMessage]="
-                bb.chuTichXacNhan
-                  ? 'Chủ tịch đã xác nhận chênh lệch (E10).'
-                  : 'Chênh lệch từ ngưỡng: Chủ tịch cần xác nhận trước khi chốt (E10).'
-              "
-            />
-          }
-        }
-        <form [formGroup]="formBienBan" class="cot">
-          <label>Nội dung biên bản <textarea rows="5" formControlName="noiDung"></textarea></label>
-        </form>
-        <button nz-button [disabled]="dangLuu()" (click)="luuBienBan()">
-          Lưu biên bản (Thư ký)
-        </button>
-        <button
-          nz-button
-          nzType="primary"
-          [disabled]="dangLuu() || !bienBanCt()"
-          (click)="xacNhanBienBan()"
-        >
-          Chủ tịch xác nhận
-        </button>
-      </ng-container>
-    </nz-drawer>
+    <app-phieu-bien-ban-drawers (daThayDoi)="sauKhiGhi($event)" />
 
     <nz-drawer
       [nzVisible]="drawerSua()"
@@ -455,7 +323,6 @@ export class ChamDiemPage implements OnInit {
   private readonly hdApi = inject(HoiDongService);
   private readonly lichApi = inject(LichBaoVeService);
   private readonly chamApi = inject(ChamDiemService);
-  private readonly bbApi = inject(BienBanService);
   private readonly chotApi = inject(ChotDiemService);
   private readonly suaApi = inject(SuaDiemService);
   private readonly message = inject(NzMessageService);
@@ -464,10 +331,9 @@ export class ChamDiemPage implements OnInit {
   readonly dsHd = signal<HoiDongItem[]>([]);
   readonly hdChon = signal<HoiDongItem | null>(null);
   readonly lichDot = signal<LichBaoVeItem[]>([]);
-  readonly lichChon = signal<LichBaoVeItem | null>(null);
   readonly tinhTrang = signal<Record<number, TinhTrangPhieuItem>>({});
-  readonly phieuCt = signal<PhieuDiemItem | null>(null);
-  readonly bienBanCt = signal<BienBanItem | null>(null);
+  /** Phiếu của tôi, nhập hộ, biên bản: component dùng chung với trang «Hội đồng & bảo vệ». */
+  protected readonly thaoTac = viewChild.required(PhieuBienBanDrawers);
   readonly ketQuaChot = signal<ChotDiemKetQua | null>(null);
   readonly svSua = signal<{ id: number; maSV: string } | null>(null);
   readonly loi = signal<string | null>(null);
@@ -486,9 +352,6 @@ export class ChamDiemPage implements OnInit {
       });
   }
   readonly dangLuu = signal(false);
-  readonly drawerPhieu = signal(false);
-  readonly drawerNhapHo = signal(false);
-  readonly drawerBienBan = signal(false);
   readonly drawerSua = signal(false);
 
   readonly lichHd = computed(() => {
@@ -499,29 +362,6 @@ export class ChamDiemPage implements OnInit {
     (this.hdChon()?.thanhViens ?? []).filter((t) => t.dangHieuLuc && t.coMat),
   );
 
-  readonly formPhieu = new FormGroup({
-    diem: new FormControl<number | null>(null, [
-      Validators.required,
-      Validators.min(0),
-      Validators.max(10),
-    ]),
-    nhanXet: new FormControl('', { nonNullable: true }),
-    svKhongGiaiTrinhDuoc: new FormControl(false, { nonNullable: true }),
-  });
-  readonly formNhapHo = new FormGroup({
-    thanhVienId: new FormControl<number | null>(null, [Validators.required]),
-    diem: new FormControl<number | null>(null, [
-      Validators.required,
-      Validators.min(0),
-      Validators.max(10),
-    ]),
-    // E09: nhận xét bắt buộc khi điểm dưới ngưỡng hoặc có cờ; server kiểm và trả lỗi nghiệp vụ.
-    nhanXet: new FormControl('', { nonNullable: true }),
-    svKhongGiaiTrinhDuoc: new FormControl(false, { nonNullable: true }),
-  });
-  readonly formBienBan = new FormGroup({
-    noiDung: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-  });
   readonly formSua = new FormGroup({
     soQuyetDinh: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     ngayKy: new FormControl(new Date().toISOString().slice(0, 10), {
@@ -541,10 +381,6 @@ export class ChamDiemPage implements OnInit {
 
   tenTrangThaiHd(ma: string): string {
     return TEN_TRANG_THAI_HD[ma] ?? ma;
-  }
-
-  tenChucDanh(ma: string): string {
-    return TEN_CHUC_DANH[ma] ?? ma;
   }
 
   chonHd(hdId: number | null): void {
@@ -582,185 +418,10 @@ export class ChamDiemPage implements OnInit {
     }
   }
 
-  moPhieu(l: LichBaoVeItem): void {
-    this.lichChon.set(l);
-    this.loi.set(null);
-    this.chamApi
-      .phieuCuaToi({ id: l.id })
-      .pipe(
-        catchError((e: unknown) => {
-          this.loi.set(thongBaoLoi(e));
-          return of(null);
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((p) => {
-        this.phieuCt.set(p);
-        this.formPhieu.reset({
-          diem: p?.diem ?? null,
-          nhanXet: p?.nhanXet ?? '',
-          svKhongGiaiTrinhDuoc: p?.svKhongGiaiTrinhDuoc ?? false,
-        });
-        this.drawerPhieu.set(true);
-      });
-  }
-
-  luuPhieu(nop: boolean): void {
-    const l = this.lichChon();
-    if (!l) return;
-    const v = this.formPhieu.getRawValue();
-    if (v.diem === null) {
-      this.loi.set('Nhập điểm trước khi lưu.');
-      return;
-    }
-    this.dangLuu.set(true);
-    this.chamApi
-      .phieuLuu({
-        id: l.id,
-        body: {
-          diem: v.diem,
-          nhanXet: v.nhanXet.trim() || null,
-          svKhongGiaiTrinhDuoc: v.svKhongGiaiTrinhDuoc,
-        },
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (p) => {
-          this.phieuCt.set(p);
-          if (!nop) {
-            this.dangLuu.set(false);
-            this.message.success('Đã lưu nháp phiếu.');
-            return;
-          }
-          this.chamApi
-            .phieuNop({ id: l.id })
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: (np) => {
-                this.dangLuu.set(false);
-                this.phieuCt.set(np);
-                this.drawerPhieu.set(false);
-                this.loi.set(null);
-                this.message.success('Đã nộp phiếu.');
-                this.taiTinhTrang([l]);
-              },
-              error: (e: unknown) => {
-                this.dangLuu.set(false);
-                this.loi.set(thongBaoLoi(e));
-              },
-            });
-        },
-        error: (e: unknown) => {
-          this.dangLuu.set(false);
-          this.loi.set(thongBaoLoi(e));
-        },
-      });
-  }
-
-  moNhapHo(l: LichBaoVeItem): void {
-    this.lichChon.set(l);
-    this.formNhapHo.reset({
-      thanhVienId: null,
-      diem: null,
-      nhanXet: '',
-      svKhongGiaiTrinhDuoc: false,
-    });
-    this.loi.set(null);
-    this.drawerNhapHo.set(true);
-  }
-
-  luuNhapHo(): void {
-    const l = this.lichChon();
-    if (!l || this.formNhapHo.invalid) {
-      this.loi.set('Chọn thành viên, nhập điểm và nhận xét.');
-      return;
-    }
-    const v = this.formNhapHo.getRawValue();
-    this.dangLuu.set(true);
-    this.chamApi
-      .phieuNhapHo({
-        id: l.id,
-        thanhVienId: v.thanhVienId ?? 0,
-        body: {
-          diem: v.diem ?? 0,
-          nhanXet: v.nhanXet.trim() || null,
-          svKhongGiaiTrinhDuoc: v.svKhongGiaiTrinhDuoc,
-        },
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.dangLuu.set(false);
-          this.drawerNhapHo.set(false);
-          this.loi.set(null);
-          this.message.success('Đã nhập hộ phiếu.');
-          this.taiTinhTrang([l]);
-        },
-        error: (e: unknown) => {
-          this.dangLuu.set(false);
-          this.loi.set(thongBaoLoi(e));
-        },
-      });
-  }
-
-  moBienBan(l: LichBaoVeItem): void {
-    this.lichChon.set(l);
-    this.loi.set(null);
-    this.bbApi
-      .bienBanLay({ id: l.id })
-      .pipe(
-        catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((bb) => {
-        this.bienBanCt.set(bb);
-        this.formBienBan.reset({ noiDung: bb?.noiDung ?? '' });
-        this.drawerBienBan.set(true);
-      });
-  }
-
-  luuBienBan(): void {
-    const l = this.lichChon();
-    if (!l || this.formBienBan.invalid) {
-      this.loi.set('Biên bản cần có nội dung.');
-      return;
-    }
-    this.dangLuu.set(true);
-    this.bbApi
-      .bienBanLap({ id: l.id, body: { noiDung: this.formBienBan.getRawValue().noiDung } })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (bb) => {
-          this.dangLuu.set(false);
-          this.bienBanCt.set(bb);
-          this.loi.set(null);
-          this.message.success('Đã lưu biên bản.');
-        },
-        error: (e: unknown) => {
-          this.dangLuu.set(false);
-          this.loi.set(thongBaoLoi(e));
-        },
-      });
-  }
-
-  xacNhanBienBan(): void {
-    const l = this.lichChon();
-    if (!l) return;
-    this.dangLuu.set(true);
-    this.bbApi
-      .bienBanXacNhan({ id: l.id })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (bb) => {
-          this.dangLuu.set(false);
-          this.bienBanCt.set(bb);
-          this.message.success('Chủ tịch đã xác nhận biên bản.');
-        },
-        error: (e: unknown) => {
-          this.dangLuu.set(false);
-          this.loi.set(thongBaoLoi(e));
-        },
-      });
+  /** Đã ghi phiếu / nhập hộ / biên bản trên một buổi: cập nhật số phiếu đã nộp của buổi đó. */
+  sauKhiGhi(lichId: number): void {
+    const l = this.lichHd().find((x) => x.id === lichId);
+    if (l) this.taiTinhTrang([l]);
   }
 
   chotHd(): void {

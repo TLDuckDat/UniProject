@@ -2502,6 +2502,30 @@
         }
       }
     },
+    "/api/v1/hoi-dong/cua-toi": {
+      "get": {
+        "tags": [
+          "HoiDong"
+        ],
+        "summary": "Hội đồng mà người đang đăng nhập là thành viên còn hiệu lực, kèm chức danh của mình. Không cần quyền vai trò: phạm vi là\r\nchính tư cách thành viên (như «lịch của tôi»); thao tác chấm phiếu, nhập hộ, biên bản vẫn kiểm lại theo thành viên.",
+        "operationId": "hoiDongCuaToi",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoiDongCuaToiItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{dotId}/hoi-dong": {
       "get": {
         "tags": [
@@ -9279,6 +9303,35 @@
           },
           "rowVersion": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoiDongCuaToiItem": {
+        "required": [
+          "chucDanhCuaToi",
+          "coMatCuaToi",
+          "hoiDong",
+          "tenDot",
+          "thanhVienIdCuaToi"
+        ],
+        "type": "object",
+        "properties": {
+          "hoiDong": {
+            "$ref": "#/components/schemas/HoiDongItem"
+          },
+          "tenDot": {
+            "type": "string"
+          },
+          "thanhVienIdCuaToi": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "chucDanhCuaToi": {
+            "$ref": "#/components/schemas/ChucDanhHoiDong"
+          },
+          "coMatCuaToi": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

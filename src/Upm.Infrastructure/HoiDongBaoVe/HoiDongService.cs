@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Upm.Application.Abstractions;
 using Upm.Application.HoiDongBaoVe;
 using Upm.Application.PhanQuyen;
 using Upm.Domain.Common;
@@ -15,9 +16,42 @@ namespace Upm.Infrastructure.HoiDongBaoVe;
 /// thành lập (DaDuyet, E01 chặn khi ghi nhận) → thay thành viên phút chót (E04, cần QĐ thay thế khi đã có QĐ).
 /// Thành viên bị thay thế giữ lại dòng cũ (lịch sử); "còn hiệu lực" = không có dòng nào thay thế nó.
 /// </summary>
-public sealed class HoiDongService(UpmDbContext db, IScopeFilter scope, IQuyenHienTai quyen, Upm.Application.Files.ITruyCapTepService truyCapTep) : IHoiDongService
+public sealed class HoiDongService(
+    UpmDbContext db,
+    IScopeFilter scope,
+    IQuyenHienTai quyen,
+    Upm.Application.Files.ITruyCapTepService truyCapTep,
+    ICurrentUser currentUser) : IHoiDongService
 {
     private const int DoDaiLyDoToiDa = 300;
+
+    /// <summary>
+    /// Phạm vi theo VAI TRÒ TRÊN HỘI ĐỒNG (ThanhVienHoiDong), không theo phạm vi cơ sở/khoa: giảng viên thấy đúng các Hội đồng
+    /// mình là thành viên còn hiệu lực – thành viên đã bị thay (E04) không thấy nữa, người thay thấy ngay.
+    /// </summary>
+    public async Task<IReadOnlyList<HoiDongCuaToiItem>> CuaToiAsync(CancellationToken ct = default)
+    {
+        if (currentUser.GiangVienId is not { } gv) return [];
+        var cuaToi = await db.ThanhVienHoiDong.AsNoTracking()
+            .Where(t => t.GiangVienId == gv && !db.ThanhVienHoiDong.Any(r => r.ThayTheChoId == t.Id))
+            .Select(t => new { t.Id, t.HoiDongId, t.ChucDanh, t.CoMat })
+            .ToListAsync(ct);
+        if (cuaToi.Count == 0) return [];
+
+        var hdIds = cuaToi.Select(x => x.HoiDongId).Distinct().ToList();
+        var hds = await db.HoiDong.AsNoTracking().Where(x => hdIds.Contains(x.Id))
+            .OrderByDescending(x => x.DotId).ThenBy(x => x.MaHD).ToListAsync(ct);
+        var dotIds = hds.Select(x => x.DotId).Distinct().ToList();
+        var tenDot = await db.DotDATN.AsNoTracking().Where(x => dotIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.TenDot, ct);
+        var items = await DungItemsAsync(hds, ct);
+
+        return items.Select(hd =>
+        {
+            var toi = cuaToi.First(x => x.HoiDongId == hd.Id);
+            return new HoiDongCuaToiItem(hd, tenDot.GetValueOrDefault(hd.DotId, ""), toi.Id, toi.ChucDanh, toi.CoMat);
+        }).ToList();
+    }
 
     public async Task<IReadOnlyList<HoiDongItem>> DanhSachAsync(long dotId, CancellationToken ct = default)
     {

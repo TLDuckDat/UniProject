@@ -22,6 +22,33 @@ describe('taoMenu', () => {
     expect(menu.map((m) => m.duongDan)).toEqual(['/', '/dot-datn']);
   });
 
+  it('hoacVaiTro: có vai trò thì thấy mục dù thiếu quyền', () => {
+    const coVaiTro: Routes = [
+      ...routes,
+      {
+        path: 'hoi-dong',
+        data: {
+          menu: { nhan: 'Hội đồng', icon: 'team', thuTu: 30 },
+          quyen: ['HoiDong.DeXuat'],
+          hoacVaiTro: ['GiangVien'],
+        },
+      },
+    ];
+    const khong = taoMenu(
+      coVaiTro,
+      () => false,
+      () => false,
+    ).map((m) => m.duongDan);
+    const co = taoMenu(
+      coVaiTro,
+      () => false,
+      (...v) => v.includes('GiangVien'),
+    ).map((m) => m.duongDan);
+
+    expect(khong).toEqual(['/']);
+    expect(co).toEqual(['/', '/hoi-dong']);
+  });
+
   it('không quyền nào vẫn thấy mục không yêu cầu quyền', () => {
     expect(taoMenu(routes, () => false).map((m) => m.nhan)).toEqual(['Trang chủ']);
   });

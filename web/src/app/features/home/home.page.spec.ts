@@ -62,6 +62,8 @@ describe('HomePage', () => {
             nguoiDung,
             quyen: computed(() => new Set(nguoiDung().quyen)),
             coQuyen: (...q: string[]) => q.some((x) => nguoiDung().quyen.includes(x)),
+            coVaiTro: (...v: string[]) =>
+              nguoiDung().vaiTro.some((x: { maVaiTro: string }) => v.includes(x.maVaiTro)),
             coSoDangLamViec: signal({ id: 1, maCoSo: 'HCM', tenCoSo: 'Phân hiệu TP.HCM' }),
           },
         },

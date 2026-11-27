@@ -11,6 +11,13 @@ namespace Upm.Api.Controllers;
 [Tags("HoiDong")]
 public sealed class HoiDongController(IHoiDongService service, IMoPhienService mo) : ControllerBase
 {
+    /// <summary>
+    /// Hội đồng mà người đang đăng nhập là thành viên còn hiệu lực, kèm chức danh của mình. Không cần quyền vai trò: phạm vi là
+    /// chính tư cách thành viên (như «lịch của tôi»); thao tác chấm phiếu, nhập hộ, biên bản vẫn kiểm lại theo thành viên.
+    /// </summary>
+    [HttpGet("hoi-dong/cua-toi", Name = "hoiDongCuaToi")]
+    public Task<IReadOnlyList<HoiDongCuaToiItem>> CuaToi(CancellationToken ct) => service.CuaToiAsync(ct);
+
     [HttpGet("dot-datn/{dotId:long}/hoi-dong", Name = "hoiDongDanhSach")]
     [CoQuyen(Quyen.HoiDongDeXuat, Quyen.DotQuanLy, Quyen.QuyetDinhGhiNhan, Quyen.LichBaoVeQuanLy)]
     public Task<IReadOnlyList<HoiDongItem>> DanhSach(long dotId, CancellationToken ct) =>

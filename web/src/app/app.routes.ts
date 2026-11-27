@@ -4,7 +4,6 @@ import { authGuard, khachGuard, roleGuard } from './core/auth/guards';
 import { Quyen } from './core/auth/quyen';
 import { MenuData } from './core/layout/menu';
 
-const dangXayDung = () => import('./features/loi/loi.pages').then((m) => m.DangXayDungPage);
 const menu = (nhan: string, icon: string, thuTu: number): { menu: MenuData } => ({
   menu: { nhan, icon, thuTu },
 });
@@ -30,7 +29,7 @@ export const routes: Routes = [
         data: menu('Trang chủ', 'home', 0),
         loadChildren: () => import('./features/home/home.routes').then((m) => m.HOME_ROUTES),
       },
-      // ----- Module nghiệp vụ: tạm trỏ trang "Đang xây dựng" (thay ở Phần 6–13) -----
+      // ----- Module nghiệp vụ -----
       {
         path: 'dot-datn',
         title: 'Đợt ĐATN – UPM',
@@ -58,14 +57,18 @@ export const routes: Routes = [
         loadChildren: () => import('./features/de-tai/de-tai.routes').then((m) => m.DE_TAI_ROUTES),
       },
       {
+        // Thành viên Hội đồng là vai trò TRÊN TỪNG HỘI ĐỒNG (ThanhVienHoiDong), không phải quyền: giảng viên vào bằng
+        // `hoacVaiTro`, không cấp thêm quyền rộng. Lãnh đạo Khoa / Giáo vụ vào bằng quyền hẹp sẵn có.
         path: 'hoi-dong',
-        title: 'Hội đồng – UPM',
+        title: 'Hội đồng & bảo vệ – UPM',
         canActivate: [roleGuard],
         data: {
           ...menu('Hội đồng & bảo vệ', 'team', 30),
-          quyen: [Quyen.HoiDongDeXuat, Quyen.LichBaoVeXep],
+          quyen: [Quyen.HoiDongDeXuat, Quyen.LichBaoVeXep, Quyen.LichBaoVeQuanLy],
+          hoacVaiTro: ['GiangVien'],
         },
-        loadComponent: dangXayDung,
+        loadChildren: () =>
+          import('./features/hoi-dong/hoi-dong.routes').then((m) => m.HOI_DONG_ROUTES),
       },
       {
         path: 'tien-do',

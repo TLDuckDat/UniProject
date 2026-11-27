@@ -27,17 +27,18 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 | Việc | Đường dẫn / cách làm |
 |---|---|
 | Xem lịch các Hội đồng mình tham gia | `/lich-cua-toi` (mục "Lịch các Hội đồng tôi tham gia") |
-| Chấm điểm bảo vệ (thành viên có mặt) | `/dot-datn/{id}/cham-diem` → chọn Hội đồng → "Phiếu của tôi": nhập điểm (0–10), nhận xét, **Lưu nháp** hoặc **Nộp phiếu**. Nộp rồi thì khóa. Nhận xét bắt buộc khi nộp. Bạn chỉ thấy phiếu của chính mình |
-| Thư ký nhập điểm hộ | `/dot-datn/{id}/cham-diem` → "Nhập hộ (Thư ký)" cho thành viên có mặt chưa nộp (được đánh dấu nhập hộ) |
-| Lập biên bản (Thư ký) | `/dot-datn/{id}/cham-diem` → "Biên bản" → nội dung → **Lưu biên bản**. Chênh lệch điểm được tính tự động |
-| Xác nhận chênh lệch (Chủ tịch) | Khi chênh lệch từ 2,0 điểm trở lên: Chủ tịch bấm **Chủ tịch xác nhận** trong biên bản. Bắt buộc trước khi chốt |
+| Xem các Hội đồng mình tham gia | Menu **«Hội đồng & bảo vệ»** (`/hoi-dong`): mỗi Hội đồng một thẻ – trạng thái (Nháp → Đã có QĐ → Đang mở phiên → Đã chốt điểm) kèm gợi ý bước tiếp theo, chức danh của bạn, thành viên, các buổi bảo vệ, số phiếu đã nộp và phiếu của bạn |
+| Chấm điểm bảo vệ (thành viên có mặt) | `/hoi-dong` → dòng sinh viên → **Chấm phiếu** (chỉ khi Hội đồng đang mở phiên và bạn có mặt): nhập điểm (0–10), nhận xét, **Lưu nháp** hoặc **Nộp phiếu**. Nộp rồi thì khóa (nút đổi thành «Xem phiếu»). Nhận xét bắt buộc khi nộp. Bạn chỉ thấy phiếu của chính mình |
+| Thư ký nhập điểm hộ | `/hoi-dong` → **Nhập hộ** (chỉ Thư ký) cho thành viên có mặt chưa nộp (được đánh dấu nhập hộ) |
+| Lập biên bản (Thư ký) | `/hoi-dong` → **Biên bản** → nội dung → **Lưu biên bản (Thư ký)**. Chênh lệch điểm được tính tự động; **Tải PDF** khi đã lập. Thành viên khác chỉ xem nội dung |
+| Xác nhận chênh lệch (Chủ tịch) | Khi chênh lệch từ 2,0 điểm trở lên: Chủ tịch mở **Biên bản** ở `/hoi-dong` và bấm **Chủ tịch xác nhận**. Bắt buộc trước khi chốt |
 | GVHD cho ý kiến, GVĐD đọc duyệt | Trên màn hình quyển và đọc duyệt (Phần 10, đã có) |
 | GVHD xác nhận bản cuối | `/quyen` → «Hướng dẫn & đọc duyệt» → «Bản cuối chờ xác nhận (GVHD)»: **Đồng ý**, hoặc **Yêu cầu nộp lại** (bắt buộc nhận xét). Chỉ hiện hồ sơ mà GV là GVHD |
 
 ## Trưởng bộ môn / Lãnh đạo Khoa
 
 - Duyệt đề tài và phân công GVHD trong phạm vi bộ môn/khoa (Phần 8, đã có).
-- Xem lịch và Hội đồng trong phạm vi khoa: `/dot-datn/{id}`.
+- Xem lịch và Hội đồng trong phạm vi khoa: `/dot-datn/{id}`, hoặc menu **«Hội đồng & bảo vệ»** (`/hoi-dong`) → «Quản lý Hội đồng theo đợt» → **Hội đồng** của đợt (Lãnh đạo Khoa đề xuất, sửa Hội đồng nháp).
 - Số liệu tổng hợp theo đợt: API `GET /api/v1/dot-datn/{id}/thong-ke` (phạm vi theo quyền). **(giao diện dashboard chưa có)**
 
 ## Phòng Đào tạo (PĐT)
@@ -60,7 +61,7 @@ Tài liệu này mô tả các màn hình đã có (cập nhật 2026-11-18, đ�
 
 ## Giáo vụ
 
-- Xếp lịch bảo vệ và giờ các ca (`/dot-datn/{id}/xep-lich`), dời buổi đã lưu (nút "Dời") khi Hội đồng chưa mở phiên.
+- Xếp lịch bảo vệ và giờ các ca (`/dot-datn/{id}/xep-lich`), dời buổi đã lưu (nút "Dời") khi Hội đồng chưa mở phiên. Lối tắt: menu **«Hội đồng & bảo vệ»** (`/hoi-dong`) → «Quản lý Hội đồng theo đợt» → **Hội đồng** / **Xếp lịch** / **Phiên bảo vệ** của từng đợt.
 - Không mở phiên và không chốt điểm (thuộc PĐT, Chủ tịch, Thư ký theo phân quyền).
 
 ## Thư viện

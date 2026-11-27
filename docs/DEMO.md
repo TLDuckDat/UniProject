@@ -34,6 +34,8 @@ SQL Server trong `docker-compose.yml` lưu dữ liệu ở **named volume** `upm
 
 Tài khoản đổi tên ngày 24/11/2026 (bỏ hậu tố cơ sở): `pdt` → `pdt`, `ldk.ct` → `ldk.ct`, `giaovu.ct` → `giaovu.ct`, `tbm.cau` → `tbm.cau`, `tbm.duong` → `tbm.duong`, `thuvien` → `thuvien`; MSSV `6551019101` → `6551019101`. Các tài khoản `.hcm` cũ, `pdt.2coso` và GV `gv009`, `gv010` không còn.
 
+«Hội đồng & bảo vệ» (`/hoi-dong`): đăng nhập `gv003` (Chủ tịch HĐ-A đã chốt, Thư ký HĐ-B đang mở phiên) để xem phiếu đã nộp của SV 6551019111, nhập hộ và lập biên bản; `gv008` (Chủ tịch HĐ-B) để xác nhận chênh lệch; `giaovu.ct` / `ldk.ct` thấy khu «Quản lý Hội đồng theo đợt».
+
 Mẹo trình diễn: đăng nhập `admin`, bấm **Ctrl+K** (hoặc nút «Đổi vai» trên thanh đầu trang), gõ tên tài khoản rồi Enter để đóng vai lần lượt các tài khoản trên mà không phải đăng xuất; đổi thẳng sang vai khác bằng «Đổi vai khác», «Quay về Quản trị» để trở lại. Tải lại trang vẫn giữ vai.
 
 ## Sinh viên và trạng thái đầu bộ demo

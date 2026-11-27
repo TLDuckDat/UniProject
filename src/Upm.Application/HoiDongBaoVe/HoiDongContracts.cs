@@ -74,8 +74,21 @@ public sealed record HoiDongItem(
     IReadOnlyList<KiemTraHoiDongItem> KiemTra,
     IReadOnlyList<string> CanhBao);
 
+/// <summary>
+/// Hội đồng mà người đang đăng nhập là thành viên CÒN HIỆU LỰC (trang «Hội đồng &amp; bảo vệ» của giảng viên): thông tin Hội đồng,
+/// tên đợt và vai trò của chính mình (để giao diện chỉ hiện thao tác đúng chức danh; server vẫn kiểm lại từng thao tác).
+/// </summary>
+public sealed record HoiDongCuaToiItem(
+    HoiDongItem HoiDong,
+    string TenDot,
+    long ThanhVienIdCuaToi,
+    ChucDanhHoiDong ChucDanhCuaToi,
+    bool CoMatCuaToi);
+
 public interface IHoiDongService
 {
+    /// <summary>Hội đồng mình là thành viên còn hiệu lực (không cần quyền vai trò; tài khoản không gắn giảng viên → rỗng).</summary>
+    Task<IReadOnlyList<HoiDongCuaToiItem>> CuaToiAsync(CancellationToken ct = default);
     Task<IReadOnlyList<HoiDongItem>> DanhSachAsync(long dotId, CancellationToken ct = default);
     Task<HoiDongItem> TaoAsync(long dotId, HoiDongTaoRequest request, CancellationToken ct = default);
     Task<HoiDongItem> SuaAsync(long hoiDongId, HoiDongSuaRequest request, CancellationToken ct = default);

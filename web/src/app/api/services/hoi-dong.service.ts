@@ -12,6 +12,9 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { hoiDongCauHinhTrucTuyen } from '../fn/hoi-dong/hoi-dong-cau-hinh-truc-tuyen';
 import { HoiDongCauHinhTrucTuyen$Params } from '../fn/hoi-dong/hoi-dong-cau-hinh-truc-tuyen';
+import { hoiDongCuaToi } from '../fn/hoi-dong/hoi-dong-cua-toi';
+import { HoiDongCuaToi$Params } from '../fn/hoi-dong/hoi-dong-cua-toi';
+import { HoiDongCuaToiItem } from '../models/hoi-dong-cua-toi-item';
 import { hoiDongDanhSach } from '../fn/hoi-dong/hoi-dong-danh-sach';
 import { HoiDongDanhSach$Params } from '../fn/hoi-dong/hoi-dong-danh-sach';
 import { hoiDongGhiNhanQuyetDinh } from '../fn/hoi-dong/hoi-dong-ghi-nhan-quyet-dinh';
@@ -31,6 +34,43 @@ import { MoPhienKetQua } from '../models/mo-phien-ket-qua';
 export class HoiDongService extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `hoiDongCuaToi()` */
+  static readonly HoiDongCuaToiPath = '/api/v1/hoi-dong/cua-toi';
+
+  /**
+   * Hội đồng mà người đang đăng nhập là thành viên còn hiệu lực, kèm chức danh của mình. Không cần quyền vai trò: phạm vi là
+   * chính tư cách thành viên (như «lịch của tôi»); thao tác chấm phiếu, nhập hộ, biên bản vẫn kiểm lại theo thành viên.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `hoiDongCuaToi()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  hoiDongCuaToi$Response(params?: HoiDongCuaToi$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<HoiDongCuaToiItem>>> {
+    const obs = hoiDongCuaToi(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Hội đồng mà người đang đăng nhập là thành viên còn hiệu lực, kèm chức danh của mình. Không cần quyền vai trò: phạm vi là
+   * chính tư cách thành viên (như «lịch của tôi»); thao tác chấm phiếu, nhập hộ, biên bản vẫn kiểm lại theo thành viên.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `hoiDongCuaToi$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  hoiDongCuaToi(params?: HoiDongCuaToi$Params, context?: HttpContext): Observable<Array<HoiDongCuaToiItem>> {
+    const resp = this.hoiDongCuaToi$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<Array<HoiDongCuaToiItem>>): Array<HoiDongCuaToiItem> => r.body)
+    );
   }
 
   /** Path part for operation `hoiDongDanhSach()` */

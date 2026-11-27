@@ -8,10 +8,15 @@ import {
 
 import { AuthService } from './auth.service';
 
-/** Dữ liệu route khai báo quyền: `data: { quyen: ['Dot.QuanLy'] }` (có MỘT trong các quyền là đủ). */
+/**
+ * Dữ liệu route khai báo quyền: `data: { quyen: ['Dot.QuanLy'] }` (có MỘT trong các quyền là đủ).
+ * `hoacVaiTro`: lối vào THAY THẾ theo vai trò – có một vai trò này thì vào được dù thiếu `quyen`/`vaiTro`. Dùng cho trang mà
+ * phạm vi dữ liệu nằm ở tư cách trên từng hồ sơ (vd. thành viên Hội đồng), không cần cấp thêm quyền rộng cho vai trò.
+ */
 export interface RouteQuyenData {
   quyen?: string[];
   vaiTro?: string[];
+  hoacVaiTro?: string[];
 }
 
 /** Bắt buộc đăng nhập; chưa đăng nhập → /dang-nhap?returnUrl=… */
@@ -35,7 +40,8 @@ export const khachGuard: CanActivateFn = () =>
 /** Kiểm quyền/vai trò khai báo ở `route.data`; không đủ → trang 403. */
 export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const auth = inject(AuthService);
-  const { quyen, vaiTro } = route.data as RouteQuyenData;
+  const { quyen, vaiTro, hoacVaiTro } = route.data as RouteQuyenData;
+  if (hoacVaiTro?.length && auth.coVaiTro(...hoacVaiTro)) return true;
   const datQuyen = !quyen?.length || auth.coQuyen(...quyen);
   const datVaiTro = !vaiTro?.length || auth.coVaiTro(...vaiTro);
   return datQuyen && datVaiTro ? true : inject(Router).createUrlTree(['/403']);

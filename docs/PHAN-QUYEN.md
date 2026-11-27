@@ -113,6 +113,8 @@ Kiểm qua `IQuyenTrenSV` trên từng hồ sơ `SVTrongDot`, KHÔNG phụ thu�
 | `LaGVHD` | `PhanCong` (VaiTro = GVHD, còn hiệu lực) | Chấm tiến độ, điểm GVHD, đồng ý/không đồng ý bảo vệ (UC-3) |
 | `LaGVDD` | `PhanCong` (VaiTro = GVDD, còn hiệu lực) | Đọc duyệt, điểm GVĐD, yêu cầu sửa gấp (UC-3) |
 | `LaThanhVienHoiDong` | `LichBaoVe` + `ThanhVienHoiDong` | Chấm phiếu điểm, biên bản, mở/chốt phiên (UC-4) |
+
+**Giao diện «Hội đồng & bảo vệ» (`/hoi-dong`, 27/11/2026).** Thành viên Hội đồng là vai trò trên từng Hội đồng, không phải quyền, nên route mở bằng `data.hoacVaiTro: ['GiangVien']` (menu và `roleGuard` đều xét: có MỘT vai trò này thì vào dù thiếu `quyen`) – không cấp thêm quyền rộng cho vai trò GiangVien. Vai trò quản lý vào bằng quyền hẹp sẵn có (`HoiDong.DeXuat`, `LichBaoVe.Xep`, `LichBaoVe.QuanLy`) và chỉ thấy khu «Quản lý Hội đồng theo đợt» (lối vào trang của đợt, mỗi lối ẩn theo quyền của route con). Thao tác trên buổi bảo vệ hiện theo chức danh và trạng thái Hội đồng (chấm phiếu: có mặt + đang mở phiên; nhập hộ: Thư ký; lập biên bản: Thư ký; xác nhận: Chủ tịch); server kiểm lại từng thao tác. Sinh viên, Thư viện, PĐT (không là giảng viên): không có mục menu, mở thẳng `/hoi-dong` → `/403` (E2E `hoi-dong.e2e.ts`).
 | `LaChinhSV` | `SVTrongDot.SinhVienId` | SV thao tác trên hồ sơ của chính mình |
 
 ## 4. Ma trận trên hồ sơ SV (Phần 8–10)
@@ -158,6 +160,7 @@ Kiểm theo `ITruyCapTepService` (`KiemTraQuyenLichBaoVeAsync`), `HoiDongService
 | Xem minh chứng vắng (`GET api/v1/lich-bao-ve/{id}/minh-chung`, `GET api/v1/tep/{id}`) | ✔ | ✘ | ✔ | ✔ | ✔ | ✘ | ✔ | ✘ | ✘ | ✘ |
 | Xem lịch toàn đợt (`GET api/v1/dot-datn/{id}/lich-bao-ve`, quyền `LichBaoVe.Xem`) | — | — | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ | ✔ | ✔ |
 | "Lịch của tôi" (`GET api/v1/lich-bao-ve/cua-toi`) – đầy đủ lịch các HĐ còn hiệu lực của mình | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ (không thấy HĐ khác) | — | — | — | — |
+| "Hội đồng của tôi" (`GET api/v1/hoi-dong/cua-toi`, 27/11/2026) – HĐ còn hiệu lực của mình + chức danh, thành viên; thành viên bị thay (E04) không thấy nữa | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ (rỗng nếu không thuộc HĐ nào) | rỗng | rỗng | rỗng | rỗng (trừ khi là thành viên) |
 | Chấm phiếu điểm, biên bản (Phần 12): xem mục 6 | — | — | ✔ (HĐ mình) | ✔ (HĐ mình) | ✔ (HĐ mình) | ✘ | — | — | — | — |
 
 Ghi chú:
