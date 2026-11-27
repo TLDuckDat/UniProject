@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { inject } from '@angular/core';
 import { catchError, defer, switchMap, throwError } from 'rxjs';
 
+import { DUNG_TOKEN } from './auth-context';
 import { AuthService } from './auth.service';
 
 /** Header chọn cơ sở đang làm việc (server chỉ chấp nhận cơ sở trong phạm vi được phép). */
@@ -26,7 +27,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // defer: đọc token tại thời điểm gửi (sau refresh sẽ là token mới).
   const gui = () => defer(() => next(ganHeader(req, auth)));
 
-  if (AUTH_KHONG_REFRESH.test(req.url)) {
+  if (AUTH_KHONG_REFRESH.test(req.url) || req.context.get(DUNG_TOKEN) !== null) {
     return gui();
   }
 
@@ -53,8 +54,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
 function ganHeader(req: HttpRequest<unknown>, auth: AuthService): HttpRequest<unknown> {
   const headers: Record<string, string> = {};
-  if (auth.token) {
-    headers['Authorization'] = `Bearer ${auth.token}`;
+  const token = req.context.get(DUNG_TOKEN) ?? auth.token;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
   const coSo = auth.coSoDangLamViec();
   if (coSo) {

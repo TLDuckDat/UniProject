@@ -63,6 +63,22 @@
         </nz-select>
       }
 
+      @if (coDoiVai()) {
+        <button
+          nz-button
+          class="doi-vai-mo"
+          [class.dang-dong-vai]="auth.dongVai()"
+          nz-tooltip
+          nzTooltipTitle="Đổi vai để kiểm thử (Ctrl+K)"
+          aria-keyshortcuts="Control+K"
+          (click)="moDoiVai.set(true)"
+        >
+          <nz-icon nzType="swap" />
+          <span class="doi-vai-mo-chu">Đổi vai</span>
+          <kbd class="doi-vai-mo-phim">Ctrl K</kbd>
+        </button>
+      }
+
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">
         <nz-avatar class="avatar" nzIcon="user" nzSize="small" />
         <span class="user-name">{{ tenHienThi() }}</span>
@@ -98,11 +114,16 @@
             tài khoản này; thao tác được ghi nhật ký.</span
           >
         </span>
+        <button nz-button nzSize="small" class="dong-vai-nut" (click)="moDoiVai.set(true)">
+          <nz-icon nzType="swap" /> Đổi vai khác
+        </button>
         <button nz-button nzSize="small" class="dong-vai-nut" (click)="quayVe()">
           <nz-icon nzType="rollback" /> Quay về Quản trị
         </button>
       </div>
     }
+
+    <app-doi-vai-dialog [(mo)]="moDoiVai" (daChuyen)="sauKhiDoiVai($event)" (daQuayVe)="quayVe()" />
 
     <nz-content class="content">
       <router-outlet />

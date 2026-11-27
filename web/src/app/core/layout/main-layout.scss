@@ -180,3 +180,37 @@
     margin: 16px 12px;
   }
 }
+
+/* Nút «Đổi vai» (Quản trị kiểm thử): luôn trong tầm tay ở mọi trang */
+.doi-vai-mo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+}
+
+.doi-vai-mo.dang-dong-vai {
+  border-color: var(--upm-sunset);
+  color: var(--upm-sunset-strong);
+  background: var(--upm-sunset-wash);
+}
+
+.doi-vai-mo-phim {
+  padding: 0 4px;
+  border: 1px solid var(--upm-border);
+  border-radius: 4px;
+  font:
+    11px/16px ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  color: var(--upm-muted);
+  background: var(--upm-surface);
+}
+
+@media (max-width: 640px) {
+  .doi-vai-mo-chu,
+  .doi-vai-mo-phim {
+    display: none;
+  }
+}

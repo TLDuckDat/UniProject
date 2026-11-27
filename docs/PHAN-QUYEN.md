@@ -87,9 +87,9 @@ Quản trị đóng vai một tài khoản khác để kiểm tra chức năng t
 
 Lỗi: `UPM_CHUYEN_VAI_TRO_TAT`, `UPM_CHUYEN_VAI_TRO_CHINH_MINH`, `UPM_CHUYEN_VAI_TRO_QUAN_TRI`, `UPM_CHUYEN_VAI_TRO_TAI_KHOAN_KHOA`, `UPM_TAI_KHOAN_NOT_FOUND`. AuditLog `LoaiDoiTuong = ChuyenVaiTro`: bắt đầu (Insert) và kết thúc (Delete), ghi id Quản trị và tài khoản đích.
 
-Giao diện: `/quan-tri/chuyen-vai-tro` (tab «Chuyển vai trò»). Khi đóng vai: dải cảnh báo cố định đầu trang + nút «Quay về Quản trị» (và trong menu người dùng). Token đóng vai chỉ ở bộ nhớ: tải lại trang, làm mới phiên hay hết hạn đều tự quay về Quản trị.
+Giao diện: `/quan-tri/chuyen-vai-tro` (tab «Chuyển vai trò») và nút «Đổi vai» / Ctrl+K trên thanh đầu trang (27/11/2026; chỉ hiện khi có quyền này và cờ bật, hoặc khi đang đóng vai). Khi đóng vai: dải cảnh báo cố định đầu trang + «Đổi vai khác», «Quay về Quản trị» (và trong menu người dùng). Đổi thẳng sang vai khác: FE kết thúc vai cũ rồi mới bắt đầu vai mới (máy chủ vẫn chặn đóng vai lồng). Tra danh sách khi đang đóng vai: FE gửi bằng token Quản trị gốc. Token đóng vai chỉ ở bộ nhớ; mã tài khoản đang đóng vai lưu ở sessionStorage nên tải lại trang hay token hết hạn thì FE đóng vai lại (đóng tab hoặc «Quay về Quản trị» là hết).
 
-Test: `ChuyenVaiTroTests` (đóng vai Giáo vụ có đúng quyền, quyền Quản trị bị 403, không đóng vai lồng; quay về Quản trị + audit; chính mình 422; PĐT/Giáo vụ/SV 403; cờ tắt), `chuyen-vai-tro.page.spec.ts`, `auth.service.dong-vai.spec.ts`.
+Test: `ChuyenVaiTroTests` (đóng vai Giáo vụ có đúng quyền, quyền Quản trị bị 403, không đóng vai lồng; quay về Quản trị + audit; chính mình 422; PĐT/Giáo vụ/SV 403; cờ tắt), `chuyen-vai-tro.page.spec.ts`, `auth.service.dong-vai.spec.ts`, `doi-vai-dialog.spec.ts`, E2E `doi-vai.e2e.ts` (PĐT không thấy nút, Ctrl+K không mở).
 
 ## 2. Các ô ⚠ – câu hỏi cho BA
 

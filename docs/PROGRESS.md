@@ -337,6 +337,15 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 
 ## Quyết định thiết kế
 
+### Đổi vai nhanh từ mọi trang (27/11/2026, yêu cầu người phụ trách)
+
+- Nút «Đổi vai» trên thanh đầu trang + phím tắt Ctrl+K (⌘K) mở hộp tìm tài khoản (`core/layout/doi-vai-dialog.ts`): gõ tên/họ tên, lọc theo vai trò, ↑↓ + Enter; nhóm «Gần đây» (6 tài khoản, localStorage `upm.doiVai.ganDay` – chỉ tiện ích của người xem). Chỉ hiện khi có `HeThong.ChuyenVaiTro` và máy chủ bật cờ, hoặc khi đang đóng vai. Banner đóng vai có thêm «Đổi vai khác».
+- Đổi thẳng từ vai này sang vai khác: máy chủ vẫn KHÔNG cho đóng vai lồng (không đổi backend); FE kết thúc vai cũ (ghi audit) → làm mới phiên bằng cookie Quản trị → bắt đầu vai mới.
+- Đang đóng vai vẫn tra được danh sách: FE dùng token Quản trị gốc (giữ trong bộ nhớ khi bắt đầu đóng vai; hết hạn thì lấy mới bằng cookie refresh, không áp vào phiên) qua `HttpContextToken` `DUNG_TOKEN` (`core/auth/auth-context.ts`). Không lộ gì mới: trang vốn lấy được token Quản trị bằng cookie bất cứ lúc nào.
+- **Thay quyết định 23/11/2026** («tải lại trang/hết hạn = tự quay về Quản trị»): mã tài khoản đang đóng vai lưu ở sessionStorage `upm.dongVai` (theo tab, chỉ MÃ, không lưu token). Mỗi lần làm mới phiên (tải lại trang, token 15 phút hết hạn) FE đóng vai lại ngay bằng token Quản trị vừa nhận – request này đi thẳng bằng `DUNG_TOKEN`, không chờ hàng làm mới của interceptor (nếu không sẽ tự chờ chính mình). Đóng vai lại lỗi (tài khoản khóa, cờ tắt, mất quyền) → ở lại Quản trị, xóa mã. Mỗi lần đóng vai lại ghi thêm một audit «BatDau» (không có «KetThuc» cho token hết hạn) – chấp nhận.
+- Đổi vai / quay về ở lại trang đang xem (chạy lại guard với quyền mới); vai mới không được vào → về Trang chủ thay vì dừng ở 403.
+- Danh sách vai trò kiểm thử chuyển sang `core/auth/vai-tro-kiem-thu.ts` (core không phụ thuộc trang feature). Test: `auth.service.dong-vai.spec.ts` (8 ca), `doi-vai-dialog.spec.ts`, E2E `doi-vai.e2e.ts` (gồm ca chuột đứng yên trên danh sách đang vẽ lại không làm Enter chọn nhầm dòng – dùng `mousemove`, không `mouseenter`).
+
 ### Một cơ sở (TP.HCM), MSSV dạng UTC2 (24/11/2026)
 
 - Người phụ trách: chỉ làm ở TP.HCM, quy chế HN và HCM như nhau → bỏ phân chia. Chọn mức «chỉ còn TP.HCM»: dữ liệu, tài khoản, giao diện chỉ một cơ sở; GIỮ cột `CoSoId` và cơ chế cách ly (ScopeFilter) để bật lại được.
@@ -370,7 +379,7 @@ Kiểm chứng: `dotnet build` 0 cảnh báo; `dotnet test` 274/274 (197 domain 
 ### Quản trị chuyển vai trò để kiểm thử (23/11/2026)
 
 - Quyền `HeThong.ChuyenVaiTro` (chỉ QuanTri), cờ `QuanTri:ChoPhepChuyenVaiTro` (false ở appsettings.json, true ở Development và `UpmApiFactory` – môi trường Testing là môi trường thử, không phải giá trị production). Chi tiết endpoint, lỗi, audit: PHAN-QUYEN mục 1d.
-- Không cấp refresh token cho phiên đóng vai: access token ngắn hạn của tài khoản đích + claim `chuyen_tu`; FE giữ token đóng vai trong bộ nhớ, mọi lần làm mới phiên dùng cookie của Quản trị nên tải lại trang/hết hạn = tự quay về Quản trị (không có trạng thái treo). Không đóng vai Quản trị khác, chính mình, tài khoản khóa; không đóng vai lồng.
+- Không cấp refresh token cho phiên đóng vai: access token ngắn hạn của tài khoản đích + claim `chuyen_tu`; FE giữ token đóng vai trong bộ nhớ, mọi lần làm mới phiên dùng cookie của Quản trị. (27/11/2026: tải lại trang/hết hạn nay đóng vai lại theo mã trong sessionStorage – xem «Đổi vai nhanh từ mọi trang».) Không đóng vai Quản trị khác, chính mình, tài khoản khóa; không đóng vai lồng.
 - Thao tác khi đóng vai mang danh tài khoản đích trong AuditLog nghiệp vụ; bắt đầu/kết thúc đóng vai ghi audit riêng (`ChuyenVaiTro`, có id Quản trị) để truy vết.
 
 ### v1.0.1 – Sao lưu và khôi phục CSDL + tệp (23/11/2026)

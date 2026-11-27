@@ -17,8 +17,14 @@ import {
 import { CoSoResponse, NguoiDungResponse, TokenResponse } from '../../api/models';
 import { ChuyenVaiTroService, XacThucService } from '../../api/services';
 import { SKIP_ERROR_MESSAGE } from '../http/problem-details.interceptor';
+import { DUNG_TOKEN } from './auth-context';
+import { Quyen } from './quyen';
 
 const COSO_KEY = 'upm.coSoDangLamViec';
+/** Mã tài khoản đang đóng vai (sessionStorage: theo tab, mất khi đóng tab). Chỉ lưu MÃ, không lưu token. */
+export const DONG_VAI_KEY = 'upm.dongVai';
+/** Token Quản trị còn dưới khoảng này thì lấy mới trước khi dùng. */
+const DU_PHONG_HET_HAN_MS = 30_000;
 
 /**
  * Phiên đăng nhập phía client.
@@ -33,12 +39,17 @@ export class AuthService {
   private readonly chuyenVaiTroApi = inject(ChuyenVaiTroService);
 
   private accessToken: string | null = null;
+  private hetHanLuc: string | null = null;
   private dangLamMoi$: Observable<string> | null = null;
 
   private readonly _nguoiDung = signal<NguoiDungResponse | null>(null);
   private readonly _coSoChonId = signal<number | null>(docCoSoDaLuu());
   /** Quản trị đang đóng vai tài khoản khác (chuyển vai trò để kiểm thử): lưu Quản trị gốc để hiện banner «Quay về». */
-  private readonly _dongVai = signal<{ quanTri: NguoiDungResponse } | null>(null);
+  private readonly _dongVai = signal<{ quanTri: NguoiDungResponse; taiKhoanId: number } | null>(
+    null,
+  );
+  /** Token của Quản trị gốc khi đang đóng vai – chỉ trong bộ nhớ, dùng tra danh sách tài khoản để đổi vai. */
+  private tokenQuanTri: { token: string; hetHan: number } | null = null;
 
   readonly nguoiDung = this._nguoiDung.asReadonly();
   readonly dongVai = this._dongVai.asReadonly();
@@ -78,16 +89,31 @@ export class AuthService {
   /**
    * Lấy access token mới bằng refresh token (cookie). Nhiều request 401 cùng lúc dùng chung MỘT lần gọi
    * (shareReplay) – không refresh trùng.
+   *
+   * Cookie refresh luôn là của Quản trị (đóng vai không cấp refresh). Nếu tab đang đóng vai (mã lưu ở sessionStorage)
+   * thì đóng vai lại ngay: tải lại trang hoặc token đóng vai hết hạn không đẩy Quản trị về phiên của mình.
+   * Đóng vai lại thất bại (tài khoản bị khóa, chức năng tắt…) → ở lại phiên Quản trị.
    */
   lamMoiToken(): Observable<string> {
     this.dangLamMoi$ ??= this.api
       .lamMoi(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true))
       .pipe(
-        map((res) => {
-          // Cookie refresh luôn là của Quản trị (đóng vai không cấp refresh) → làm mới = quay về Quản trị.
+        switchMap((res) => {
           this._dongVai.set(null);
+          this.tokenQuanTri = null;
           this.nhanToken(res);
-          return res.accessToken;
+          const id = docDongVaiDaLuu();
+          if (id === null || !this.coQuyen(Quyen.HeThongChuyenVaiTro)) {
+            luuDongVai(null);
+            return of(res.accessToken);
+          }
+          return this.goiBatDau(id, res).pipe(
+            map(() => this.accessToken ?? res.accessToken),
+            catchError(() => {
+              luuDongVai(null);
+              return of(res.accessToken);
+            }),
+          );
         }),
         catchError((err: unknown) => {
           this.xoaPhien();
@@ -127,21 +153,18 @@ export class AuthService {
 
   /**
    * Quản trị đóng vai một tài khoản (máy chủ cấp access token ngắn hạn của tài khoản đó, không đổi cookie phiên).
-   * Chỉ giữ trong bộ nhớ: tải lại trang hoặc token hết hạn → tự quay về Quản trị.
+   * Token chỉ trong bộ nhớ; mã tài khoản lưu ở sessionStorage để tải lại trang vẫn đóng vai tiếp (xem `lamMoiToken`).
+   * Đang đóng vai tài khoản khác → kết thúc vai cũ (ghi nhật ký) rồi mới đóng vai mới: máy chủ không cho đóng vai lồng.
    */
   batDauDongVai(taiKhoanId: number): Observable<void> {
-    const quanTri = this._nguoiDung();
-    if (!quanTri) return throwError(() => new Error('Chưa đăng nhập.'));
-    return this.chuyenVaiTroApi.chuyenVaiTroBatDau({ body: { taiKhoanId } }).pipe(
-      map((res) => {
-        this._dongVai.set({ quanTri });
-        this.nhanToken(res);
-      }),
-    );
+    if (!this._nguoiDung()) return throwError(() => new Error('Chưa đăng nhập.'));
+    const truoc$ = this._dongVai() ? this.quayVeQuanTri() : of(undefined);
+    return truoc$.pipe(switchMap(() => this.goiBatDau(taiKhoanId)));
   }
 
   /** Kết thúc đóng vai (máy chủ ghi AuditLog) rồi làm mới phiên bằng cookie của Quản trị. */
   quayVeQuanTri(): Observable<void> {
+    luuDongVai(null);
     return this.chuyenVaiTroApi
       .chuyenVaiTroKetThuc(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true))
       .pipe(
@@ -149,6 +172,23 @@ export class AuthService {
         switchMap(() => this.lamMoiToken()),
         map(() => undefined),
       );
+  }
+
+  /**
+   * Token của Quản trị để tra danh sách tài khoản khi đang đóng vai (token đóng vai không có quyền tra).
+   * Không đóng vai → null (request dùng token phiên). Token sắp hết hạn → lấy mới bằng cookie refresh nhưng KHÔNG áp
+   * vào phiên (vẫn đóng vai).
+   */
+  layTokenQuanTri(): Observable<string | null> {
+    if (!this._dongVai()) return of(null);
+    const t = this.tokenQuanTri;
+    if (t && t.hetHan - Date.now() > DU_PHONG_HET_HAN_MS) return of(t.token);
+    return this.api.lamMoi(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true)).pipe(
+      map((res) => {
+        this.tokenQuanTri = { token: res.accessToken, hetHan: Date.parse(res.hetHanLuc) };
+        return res.accessToken;
+      }),
+    );
   }
 
   chonCoSo(coSoId: number): void {
@@ -160,13 +200,42 @@ export class AuthService {
     }
   }
 
+  /**
+   * Gọi máy chủ bắt đầu đóng vai. `quanTriRes` có khi gọi trong lúc làm mới phiên: gửi thẳng bằng token Quản trị vừa nhận
+   * (không qua hàng chờ làm mới của interceptor – nếu không sẽ tự chờ chính mình) và không hiện thông báo lỗi.
+   */
+  private goiBatDau(taiKhoanId: number, quanTriRes?: TokenResponse): Observable<void> {
+    const quanTri = this._nguoiDung();
+    if (!quanTri) return throwError(() => new Error('Chưa đăng nhập.'));
+    const tokenQuanTri = quanTriRes?.accessToken ?? this.accessToken;
+    const hetHanQuanTri = Date.parse(quanTriRes?.hetHanLuc ?? this.hetHanLuc ?? '');
+    const context = quanTriRes
+      ? new HttpContext().set(DUNG_TOKEN, quanTriRes.accessToken).set(SKIP_ERROR_MESSAGE, true)
+      : undefined;
+    return this.chuyenVaiTroApi.chuyenVaiTroBatDau({ body: { taiKhoanId } }, context).pipe(
+      map((res) => {
+        this.tokenQuanTri =
+          tokenQuanTri && Number.isFinite(hetHanQuanTri)
+            ? { token: tokenQuanTri, hetHan: hetHanQuanTri }
+            : null;
+        this._dongVai.set({ quanTri, taiKhoanId });
+        this.nhanToken(res);
+        luuDongVai(taiKhoanId);
+      }),
+    );
+  }
+
   private nhanToken(res: TokenResponse): void {
     this.accessToken = res.accessToken;
+    this.hetHanLuc = res.hetHanLuc;
     this._nguoiDung.set(res.nguoiDung);
   }
 
   private xoaPhien(): void {
     this.accessToken = null;
+    this.hetHanLuc = null;
+    this.tokenQuanTri = null;
+    luuDongVai(null);
     this._dongVai.set(null);
     this._nguoiDung.set(null);
   }
@@ -178,5 +247,23 @@ function docCoSoDaLuu(): number | null {
     return Number.isFinite(v) && v > 0 ? v : null;
   } catch {
     return null;
+  }
+}
+
+function docDongVaiDaLuu(): number | null {
+  try {
+    const v = Number(sessionStorage.getItem(DONG_VAI_KEY));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function luuDongVai(taiKhoanId: number | null): void {
+  try {
+    if (taiKhoanId === null) sessionStorage.removeItem(DONG_VAI_KEY);
+    else sessionStorage.setItem(DONG_VAI_KEY, String(taiKhoanId));
+  } catch {
+    // trình duyệt chặn storage – đóng vai vẫn chạy, chỉ không giữ được qua lần tải lại trang
   }
 }

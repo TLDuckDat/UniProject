@@ -19,53 +19,12 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-ung-vien-item';
-import type { PhamViResponse } from '../../api/models/pham-vi-response';
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { moTaPhamVi, VAI_TRO_KIEM_THU } from '../../core/auth/vai-tro-kiem-thu';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
-/** Vai trò có thể đóng vai (không gồm Quản trị) – kèm mô tả để Quản trị biết mình đang kiểm gì. */
-export const VAI_TRO_KIEM_THU: readonly { ma: string; ten: string; icon: string; moTa: string }[] =
-  [
-    {
-      ma: 'PhongDaoTao',
-      ten: 'Phòng Đào tạo',
-      icon: 'bank',
-      moTa: 'Mở đợt, xét điều kiện, quyết định, chốt điểm, lịch học kỳ',
-    },
-    {
-      ma: 'LanhDaoKhoa',
-      ten: 'Lãnh đạo Khoa',
-      icon: 'team',
-      moTa: 'Đề xuất, sửa Hội đồng nháp trong khoa',
-    },
-    {
-      ma: 'TruongBoMon',
-      ten: 'Trưởng bộ môn',
-      icon: 'apartment',
-      moTa: 'Duyệt đề tài, phân công GVHD/GVĐD, xử lý đơn',
-    },
-    { ma: 'GiaoVu', ten: 'Giáo vụ', icon: 'calendar', moTa: 'Xếp lịch bảo vệ, phòng, mở phiên' },
-    {
-      ma: 'GiangVien',
-      ten: 'Giảng viên',
-      icon: 'user',
-      moTa: 'Hướng dẫn, đọc duyệt quyển, chấm phiếu',
-    },
-    {
-      ma: 'SinhVien',
-      ten: 'Sinh viên',
-      icon: 'profile',
-      moTa: 'Hồ sơ của tôi, nộp quyển, bản cuối, làm lại',
-    },
-    { ma: 'ThuVien', ten: 'Thư viện', icon: 'book', moTa: 'Tiếp nhận bản cuối' },
-  ];
-
-/** Một dòng phạm vi dễ đọc: «Giáo vụ · HN / Khoa Công trình». */
-export function moTaPhamVi(p: PhamViResponse): string {
-  const noi = [p.maCoSo, p.tenKhoa, p.tenBoMon].filter((x): x is string => !!x);
-  return noi.length > 0 ? `${p.tenVaiTro} · ${noi.join(' / ')}` : p.tenVaiTro;
-}
+export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
 
 /**
  * Quản trị chuyển vai trò để kiểm thử chức năng: chọn vai trò → chọn tài khoản → «Đóng vai». Mọi thao tác sau đó chạy bằng
