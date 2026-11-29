@@ -12,7 +12,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -34,6 +33,7 @@ import {
   PhieuBienBanDrawers,
   TEN_CHUC_DANH,
 } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
 import { luuTepVeMay } from '../../shared/tep/tai-tep';
 import { nhanTrangThaiDot } from '../dot-datn/dot-datn-nhan';
@@ -100,11 +100,11 @@ const QUAN_LY_LICH = [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQua
     RouterLink,
     NzAlertModule,
     NzButtonModule,
-    NzIconModule,
     NzSpinModule,
     NzTagModule,
     CoQuyenDirective,
     PhieuBienBanDrawers,
+    SvgIconComponent,
   ],
   template: `
     <h1>Hội đồng &amp; bảo vệ</h1>
@@ -224,7 +224,7 @@ const QUAN_LY_LICH = [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQua
                   nzSize="small"
                   (click)="taiLichPdf(h.hoiDong.id)"
                 >
-                  <nz-icon nzType="download" /> Lịch Hội đồng (PDF)
+                  <app-svg-icon name="tai-xuong" /> Lịch Hội đồng (PDF)
                 </button>
               </div>
 

@@ -13,7 +13,6 @@ import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/route
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -24,18 +23,19 @@ import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { CoSoResponse } from '../../api/models';
 import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-ung-vien-item';
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { AuthService } from '../auth/auth.service';
 import { Quyen } from '../auth/quyen';
 import { SKIP_ERROR_MESSAGE } from '../http/problem-details.interceptor';
 import { DoiVaiDialog } from './doi-vai-dialog';
 import { taoMenu } from './menu';
 
-/** Tên ngắn hiển thị của cơ sở: HN → UTC (Hà Nội), HCM → UTC2. */
+/** Tên ngắn hiển thị của cơ sở. */
 export function tenNganCoSo(coSo: CoSoResponse | null): string {
   if (!coSo) {
     return '';
   }
-  return coSo.maCoSo === 'HCM' ? 'UTC2' : coSo.maCoSo === 'HN' ? 'UTC (HN)' : coSo.maCoSo;
+  return coSo.tenCoSo || coSo.maCoSo;
 }
 
 @Component({
@@ -48,13 +48,13 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
     NzAvatarModule,
     NzButtonModule,
     NzDropDownModule,
-    NzIconModule,
     NzLayoutModule,
     NzMenuModule,
     NzSelectModule,
     NzTagModule,
     NzTooltipModule,
     DoiVaiDialog,
+    SvgIconComponent,
   ],
   host: { '(document:keydown)': 'phimTat($event)' },
   templateUrl: './main-layout.html',

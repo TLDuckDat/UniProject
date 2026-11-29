@@ -1,13 +1,91 @@
 import { registerLocaleData } from '@angular/common';
 import localeVi from '@angular/common/locales/vi';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
 import { of } from 'rxjs';
 
+import type { BangDiemVaDieuKienCuaToiItem } from '../../api/models/bang-diem-va-dieu-kien-cua-toi-item';
 import type { HoSoCuaToiDongThoiGianItem } from '../../api/models/ho-so-cua-toi-dong-thoi-gian-item';
 import type { HoSoCuaToiXetGiaoItem } from '../../api/models/ho-so-cua-toi-xet-giao-item';
 import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { KetQuaXetGiaoPage } from './ket-qua-xet-giao.page';
+
+const bangDiemMau: BangDiemVaDieuKienCuaToiItem = {
+  sinhVienId: 1,
+  maSV: '6551071021',
+  hoTen: 'Huỳnh Đức Đạt',
+  khoaHoc: 65,
+  maCTDT: '7480201',
+  tenCTDT: 'Cử nhân Công nghệ thông tin',
+  tongTCYeuCau: 138,
+  tongTCDaHoc: 74,
+  tongTCDaTichLuy: 74,
+  tcNoMonDaHoc: 0,
+  tcChuaTichLuy: 47,
+  maxTCChuaTichLuy: 10,
+  gpaTichLuyHe10: 8.17,
+  gpaTichLuyHe4: 3.36,
+  gpaBaoVeMin: 1.9,
+  gpaTotNghiepMin: 1.9,
+  maRuleSet: 'UTC-2026',
+  kyXetThamChieu: '2025.2',
+  duDieuKienLamDATN: false,
+  ketLuanLamDATN: 'KHONG_DU_DK',
+  lyDoLamDATN: 'Tổng tín chỉ chưa tích lũy 47 > ngưỡng 10.',
+  coLamDATN: [],
+  dieuKienLamDATN: [
+    {
+      maLuat: 'G1',
+      tenDieuKien: 'G1 · Kỷ luật & trách nhiệm hình sự',
+      dat: true,
+      lyDo: 'Không bị truy cứu TNHS, không đang bị đình chỉ học tập.',
+    },
+    {
+      maLuat: 'G3',
+      tenDieuKien: 'G3 · Tín chỉ chưa tích lũy (≤ 10 TC)',
+      dat: false,
+      lyDo: 'Tổng tín chỉ chưa tích lũy 47 > ngưỡng 10.',
+    },
+  ],
+  duDieuKienBaoVeHocTap: false,
+  ketLuanBaoVe: 'CHUA_DU_DK_BAO_VE',
+  lyDoBaoVe: 'Còn thiếu học phần theo CTĐT.',
+  dieuKienBaoVe: [
+    {
+      maLuat: 'K5',
+      tenDieuKien: 'K5 · GPA tích lũy hệ 4 đạt ngưỡng (≥ 1,90)',
+      dat: true,
+      lyDo: 'GPA tích lũy 3,36 ≥ 1,90.',
+    },
+  ],
+  hocPhanChuaTichLuy: [],
+  hocKys: [
+    {
+      hocKy: '2025.2',
+      tenHocKy: 'HỌC KỲ 2 NĂM HỌC 2025-2026',
+      tongTC: 20,
+      tongTCTinhDiem: 19,
+      diemTBHe10: 7.97,
+      diemTBHe4: 3.17,
+      monHocs: [
+        {
+          stt: 1,
+          maHP: 'U2-CNJ',
+          tenHP: 'Công nghệ Java',
+          soTC: 3,
+          loaiHP: 'Thuong',
+          tinhDiem: true,
+          lanHoc: 1,
+          diem10: 9.4,
+          diemChu: 'A',
+          diem4: 3.8,
+          trangThaiDiem: 'Dat',
+        },
+      ],
+    },
+  ],
+};
 
 const hoSo: HoSoCuaToiXetGiaoItem = {
   svTrongDotId: 7,
@@ -79,15 +157,20 @@ const dongThoiGian: HoSoCuaToiDongThoiGianItem = {
 describe('KetQuaXetGiaoPage', () => {
   beforeAll(() => registerLocaleData(localeVi));
 
-  function setup(items: HoSoCuaToiXetGiaoItem[]) {
+  function setup(items: HoSoCuaToiXetGiaoItem[], bangDiem: BangDiemVaDieuKienCuaToiItem | null = bangDiemMau) {
     const api = {
       hoSoCuaToiXetGiao: vi.fn(() => of(items)),
+      hoSoCuaToiBangDiem: vi.fn(() => of(bangDiem as BangDiemVaDieuKienCuaToiItem)),
       hoSoCuaToiKhieuNaiXetGiao: vi.fn(() => of({ donTuId: 9 })),
       hoSoCuaToiDongThoiGian: vi.fn(() => of(dongThoiGian)),
     };
     TestBed.configureTestingModule({
       imports: [KetQuaXetGiaoPage],
-      providers: [provideNzIconsTesting(), { provide: HoSoCuaToiService, useValue: api }],
+      providers: [
+        provideRouter([]),
+        provideNzIconsTesting(),
+        { provide: HoSoCuaToiService, useValue: api },
+      ],
     });
     return { fixture: TestBed.createComponent(KetQuaXetGiaoPage), api };
   }
@@ -141,11 +224,15 @@ describe('KetQuaXetGiaoPage', () => {
     expect(api.hoSoCuaToiDongThoiGian).toHaveBeenCalledTimes(1);
   });
 
-  it('chưa có hồ sơ → thông báo trống', async () => {
+  it('chưa có hồ sơ → thông báo trống nhưng vẫn hiển thị bảng điểm & tự kiểm tra điều kiện', async () => {
     const { fixture } = setup([]);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Bạn chưa có hồ sơ trong đợt ĐATN nào.',
-    );
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Bạn chưa có hồ sơ trong đợt ĐATN nào.');
+    expect(text).toContain('Huỳnh Đức Đạt');
+    expect(text).toContain('HỌC KỲ 2 NĂM HỌC 2025-2026');
+    expect(text).toContain('Công nghệ Java');
+    expect(text).toContain('7.97');
+    expect(text).toContain('3.17');
   });
 });

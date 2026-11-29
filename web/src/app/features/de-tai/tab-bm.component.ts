@@ -3,11 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -157,13 +158,50 @@ interface LuaChonPhanCong {
 
     <h4>3. Phân công GVHD / GVĐD</h4>
     <div class="thanh">
-      <button nz-button (click)="goiY()" [nzLoading]="dangGoiY()">Gợi ý theo tải GV</button>
-      <span class="goi-y">Gợi ý chỉ hiển thị để bạn xem; chỉ “Xác nhận” mới ghi phân công.</span>
+      <div class="bo-loc-pc">
+        <button
+          nz-button
+          nzSize="small"
+          [nzType]="boLocPhanCong() === 'TAT_CA' ? 'primary' : 'default'"
+          (click)="boLocPhanCong.set('TAT_CA')"
+        >
+          Tất cả ({{ hoSo().length }})
+        </button>
+        <button
+          nz-button
+          nzSize="small"
+          [nzType]="boLocPhanCong() === 'CHUA_GVHD' ? 'primary' : 'default'"
+          (click)="boLocPhanCong.set('CHUA_GVHD')"
+        >
+          Chưa có GVHD ({{ soChuaCoGvhd() }})
+        </button>
+        <button
+          nz-button
+          nzSize="small"
+          [nzType]="boLocPhanCong() === 'CHUA_GVDD' ? 'primary' : 'default'"
+          (click)="boLocPhanCong.set('CHUA_GVDD')"
+        >
+          Chưa có GVĐD ({{ soChuaCoGvdd() }})
+        </button>
+        <input
+          class="o-tim"
+          nz-input
+          nzSize="small"
+          placeholder="Tìm mã SV, họ tên, đề tài..."
+          [ngModel]="tuKhoaPhanCong()"
+          (ngModelChange)="tuKhoaPhanCong.set($event)"
+          aria-label="Tìm sinh viên phân công"
+        />
+      </div>
+      <div class="cum-goi-y">
+        <button nz-button (click)="goiY()" [nzLoading]="dangGoiY()">Gợi ý theo tải GV</button>
+        <span class="goi-y">Gợi ý chỉ hiển thị để bạn xem; chỉ “Xác nhận” mới ghi phân công.</span>
+      </div>
     </div>
     <nz-table
       #phanCongBang
       nzSize="small"
-      [nzData]="hoSo()"
+      [nzData]="hoSoLoc()"
       [nzShowPagination]="false"
       [nzLoading]="dangTai()"
     >
@@ -448,9 +486,26 @@ interface LuaChonPhanCong {
     }
     .thanh {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 12px;
       align-items: center;
       margin-bottom: 8px;
+    }
+    .bo-loc-pc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .o-tim {
+      width: 220px;
+    }
+    .cum-goi-y {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .goi-y {
       color: rgba(0, 0, 0, 0.55);
@@ -499,7 +554,7 @@ interface LuaChonPhanCong {
     }
   `,
 })
-export class TabBmComponent implements OnInit {
+export class TabBmComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(DeTaiService);
@@ -521,6 +576,24 @@ export class TabBmComponent implements OnInit {
   );
   protected readonly tai = signal<TaiGiangVienItem[]>([]);
   protected readonly hoSo = signal<PhanCongHoSoItem[]>([]);
+  protected readonly boLocPhanCong = signal<'TAT_CA' | 'CHUA_GVHD' | 'CHUA_GVDD'>('TAT_CA');
+  protected readonly tuKhoaPhanCong = signal('');
+  protected readonly soChuaCoGvhd = computed(() => this.hoSo().filter((h) => !h.gvhd).length);
+  protected readonly soChuaCoGvdd = computed(() => this.hoSo().filter((h) => !h.gvdd).length);
+  protected readonly hoSoLoc = computed(() => {
+    const loc = this.boLocPhanCong();
+    const q = this.tuKhoaPhanCong().trim().toLowerCase();
+    return this.hoSo().filter((h) => {
+      if (loc === 'CHUA_GVHD' && h.gvhd) return false;
+      if (loc === 'CHUA_GVDD' && h.gvdd) return false;
+      if (!q) return true;
+      return (
+        h.maSV.toLowerCase().includes(q) ||
+        h.hoTen.toLowerCase().includes(q) ||
+        (h.tenDeTai ?? '').toLowerCase().includes(q)
+      );
+    });
+  });
   protected readonly don = signal<DonDieuChinhItem[]>([]);
   protected readonly luaChonMap = signal<Record<number, LuaChonPhanCong>>({});
   protected readonly dangGoiY = signal(false);
@@ -548,8 +621,13 @@ export class TabBmComponent implements OnInit {
     return d.loaiDon === 'DoiGVHD' ? v.giangVienMoiId != null : v.tenDeTaiMoi.trim().length > 0;
   }
 
-  ngOnInit(): void {
-    this.nap();
+  constructor() {
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.nap();
+      });
+    });
   }
 
   protected duyet(d: DeTaiItem, dongY: boolean): void {

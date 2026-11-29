@@ -4,7 +4,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import { PingResponse } from '../../api/models';
 import { SystemService } from '../../api/services';
@@ -33,13 +33,13 @@ describe('HomePage', () => {
             children: [
               {
                 path: '',
-                data: { menu: { nhan: 'Trang chủ', icon: 'home', thuTu: 0 } },
+                data: { menu: { nhan: 'Trang chủ', icon: 'trang-chu', thuTu: 0 } },
                 children: [],
               },
               {
                 path: 'dot-datn',
                 data: {
-                  menu: { nhan: 'Đợt ĐATN', icon: 'calendar', thuTu: 10 },
+                  menu: { nhan: 'Đợt ĐATN', icon: 'dot-datn', thuTu: 10 },
                   quyen: ['Dot.QuanLy'],
                 },
                 children: [],
@@ -47,7 +47,7 @@ describe('HomePage', () => {
               {
                 path: 'quan-tri',
                 data: {
-                  menu: { nhan: 'Quản trị', icon: 'setting', thuTu: 80 },
+                  menu: { nhan: 'Quản trị', icon: 'quan-tri', thuTu: 80 },
                   quyen: ['TaiKhoan.QuanLy'],
                 },
                 children: [],
@@ -95,20 +95,56 @@ describe('HomePage', () => {
     expect(loiTat).toEqual(['Đợt ĐATN']);
   });
 
-  it('dòng trạng thái: máy chủ hoạt động, phiên bản và thời gian máy chủ', async () => {
+  it('ẩn phần trạng thái máy chủ / API ở cuối trang chủ', async () => {
     const fixture = setup(() =>
       of({ message: 'pong', version: '0.1.0', serverTime: '2026-11-08T20:05:32+07:00' }),
     );
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Máy chủ hoạt động');
-    expect(text).toContain('0.1.0');
-    expect(text).toContain('08/11/2026 20:05:32');
+    expect(text).not.toContain('Máy chủ hoạt động');
+    expect(text).not.toContain('Giờ máy chủ');
+    expect(text).not.toContain('UTC');
   });
 
-  it('hiển thị trạng thái lỗi khi API không trả lời', async () => {
-    const fixture = setup(() => throwError(() => new Error('down')));
+  it('hiển thị các thẻ Việc cần xử lý cho vai trò Giảng viên (SV đề xuất, Đề tài đang quản lý...)', async () => {
+    const nguoiDung = signal({
+      id: 2,
+      tenDangNhap: 'gv1',
+      hoTen: 'Trần Văn Giảng',
+      vaiTro: [{ maVaiTro: 'GiangVien', tenVaiTro: 'Giảng viên' }],
+      quyen: ['DeTai.DeXuat', 'TienDo.Xem'],
+      coSoDuocPhep: [],
+    });
+    TestBed.configureTestingModule({
+      imports: [HomePage],
+      providers: [
+        provideNzIconsTesting(),
+        provideRouter([]),
+        {
+          provide: SystemService,
+          useValue: {
+            ping: () =>
+              of({ message: 'pong', version: '0.1.0', serverTime: '2026-11-08T20:05:32+07:00' }),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            nguoiDung,
+            quyen: computed(() => new Set(nguoiDung().quyen)),
+            coQuyen: (...q: string[]) => q.some((x) => nguoiDung().quyen.includes(x)),
+            coVaiTro: (...v: string[]) =>
+              nguoiDung().vaiTro.some((x: { maVaiTro: string }) => v.includes(x.maVaiTro)),
+            coSoDangLamViec: signal({ id: 1, maCoSo: 'HCM', tenCoSo: 'Phân hiệu TP.HCM' }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(HomePage);
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Không gọi được API');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Sinh viên đề xuất đề tài');
+    expect(text).toContain('Đề tài đang quản lý');
+    expect(text).toContain('Sinh viên đang hướng dẫn & Phiếu giao NV');
   });
 });

@@ -12,7 +12,6 @@ import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -24,6 +23,7 @@ import type { DotDatnRequest } from '../../api/models/dot-datn-request';
 import { DotDatnService } from '../../api/services/dot-datn.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Quyen } from '../../core/auth/quyen';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
 import { nhanTrangThaiDot } from './dot-datn-nhan';
 
@@ -50,11 +50,11 @@ interface DotControls {
     NzButtonModule,
     NzDrawerModule,
     NzFormModule,
-    NzIconModule,
     NzInputModule,
     NzSelectModule,
     NzTableModule,
     NzTagModule,
+    SvgIconComponent,
   ],
   template: `
     <section class="page-head">
@@ -63,7 +63,7 @@ interface DotControls {
         <p>Mở đợt, thêm sinh viên, chạy xét điều kiện giao và ghi nhận quyết định giao ĐATN.</p>
       </div>
       <button nz-button nzType="primary" *coQuyen="quyen.DotQuanLy" (click)="moForm(null)">
-        <nz-icon nzType="plus" /> Mở đợt mới
+        <app-svg-icon name="them-moi" /> Mở đợt mới
       </button>
     </section>
 
@@ -106,7 +106,7 @@ interface DotControls {
             </td>
             <td>{{ d.tenDot }}</td>
             <td>{{ d.namHoc }} / HK{{ d.hocKy }}</td>
-            <td>{{ d.ngayBatDau | date: 'dd/MM/yyyy' }} ({{ d.soTuan }} tuần)</td>
+            <td>{{ d.ngayBatDau | date: 'dd/MM/yyyy' }} · {{ d.soTuan }} tuần</td>
             <td>{{ d.ngayNopQuyenHan | date: 'dd/MM/yyyy' }}</td>
             <td class="so">{{ d.soHoSo }}</td>
             <td>
@@ -114,8 +114,11 @@ interface DotControls {
                 trangThai(d.trangThai).label
               }}</nz-tag>
             </td>
-            <td>
+            <td class="hanh-dong-dot">
               <a [routerLink]="[d.id]">Chi tiết</a>
+              <a *coQuyen="quyen.DotQuanLy" class="ml" [routerLink]="[d.id, 'thong-ke']"
+                >Thống kê & Báo cáo</a
+              >
               @if (d.trangThai !== 'Dong') {
                 <button
                   nz-button
@@ -196,8 +199,8 @@ interface DotControls {
             </nz-form-control>
           </nz-form-item>
           <p class="goi-y">
-            Năm học + học kỳ là "kỳ xét" dùng để xác định sinh viên đúng / trễ tiến độ (A06, A07);
-            không đổi được sau khi đã chạy xét.
+            Năm học và học kỳ là kỳ xét dùng để xác định sinh viên đúng hoặc trễ tiến độ; không đổi
+            được sau khi đã chạy xét.
           </p>
           <button nz-button nzType="primary" [nzLoading]="dangLuu()" [disabled]="form.invalid">
             Lưu

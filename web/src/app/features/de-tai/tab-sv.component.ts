@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -76,7 +77,8 @@ const SO_NGUYEN_VONG_TOI_DA = 5;
       <h4>Nguyện vọng của tôi</h4>
       @if (nguyenVong().length === 0) {
         <p class="goi-y">
-          Chưa đăng ký nguyện vọng. Chọn đề tài bên dưới theo thứ tự ưu tiên (tối đa {{ toiDa }}).
+          Chưa đăng ký nguyện vọng. Chọn đề tài bên dưới theo thứ tự ưu tiên, tối đa
+          {{ toiDa }} nguyện vọng.
         </p>
       } @else {
         <ol>
@@ -296,7 +298,7 @@ const SO_NGUYEN_VONG_TOI_DA = 5;
     }
   `,
 })
-export class TabSvComponent implements OnInit {
+export class TabSvComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(DeTaiService);
@@ -340,23 +342,28 @@ export class TabSvComponent implements OnInit {
     noiDung: ['', [Validators.required, Validators.maxLength(4000)]],
   });
 
-  ngOnInit(): void {
-    this.hoSoApi
-      .hoSoCuaToiXetGiao()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ds) =>
-        this.hoSoId.set(ds.find((x) => x.dotId === this.dotId())?.svTrongDotId ?? null),
-      );
-    this.api
-      .deTaiGvDeNghi({ dotId: this.dotId() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((g) => this.gvs.set(g));
-    this.api
-      .deTaiBoMon({ dotId: this.dotId() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((b) => this.boMons.set(b));
-    this.tai();
-    this.taiNguyenVong();
+  constructor() {
+    effect(() => {
+      const dotId = this.dotId();
+      untracked(() => {
+        this.hoSoApi
+          .hoSoCuaToiXetGiao()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((ds) =>
+            this.hoSoId.set(ds.find((x) => x.dotId === dotId)?.svTrongDotId ?? null),
+          );
+        this.api
+          .deTaiGvDeNghi({ dotId })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((g) => this.gvs.set(g));
+        this.api
+          .deTaiBoMon({ dotId })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((b) => this.boMons.set(b));
+        this.tai();
+        this.taiNguyenVong();
+      });
+    });
   }
 
   protected moTuDeXuat(): void {

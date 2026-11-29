@@ -81,6 +81,25 @@ public sealed class XacThucController(IXacThucService xacThuc, ICurrentUser curr
     public async Task<ActionResult<NguoiDungResponse>> Toi(CancellationToken ct) =>
         Ok(await xacThuc.ThongTinAsync(currentUser.TaiKhoanId!.Value, ct));
 
+    /// <summary>Đổi mật khẩu của tài khoản đang đăng nhập.</summary>
+    [HttpPost("doi-mat-khau", Name = "doiMatKhau")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public async Task<IActionResult> DoiMatKhau(DoiMatKhauRequest request, CancellationToken ct)
+    {
+        await xacThuc.DoiMatKhauAsync(currentUser.TaiKhoanId!.Value, request, ct);
+        return NoContent();
+    }
+
+    /// <summary>Cập nhật thông tin liên hệ (email) của tài khoản đang đăng nhập.</summary>
+    [HttpPut("ho-so", Name = "capNhatHoSoCaNhan")]
+    [Authorize]
+    [ProducesResponseType<NguoiDungResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public async Task<ActionResult<NguoiDungResponse>> CapNhatHoSo(CapNhatHoSoCaNhanRequest request, CancellationToken ct) =>
+        Ok(await xacThuc.CapNhatHoSoAsync(currentUser.TaiKhoanId!.Value, request, ct));
+
     private void GhiCookie(PhienDangNhap phien) =>
         Response.Cookies.Append(RefreshCookie, phien.RefreshToken, new CookieOptions
         {

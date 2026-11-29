@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
@@ -27,6 +28,7 @@ import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/tr
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NzBreadCrumbModule,
     NzCardModule,
     NzEmptyModule,
     NzSpinModule,
@@ -35,6 +37,14 @@ import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/tr
     TrangThaiTagComponent,
   ],
   template: `
+    <nz-breadcrumb>
+      <nz-breadcrumb-item><a routerLink="/dot-datn">Đợt ĐATN</a></nz-breadcrumb-item>
+      <nz-breadcrumb-item
+        ><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item
+      >
+      <nz-breadcrumb-item>Hồ sơ làm lại</nz-breadcrumb-item>
+    </nz-breadcrumb>
+
     <section class="page-head">
       <div>
         <h2>Hồ sơ làm lại trong đợt</h2>

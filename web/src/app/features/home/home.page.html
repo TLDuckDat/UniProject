@@ -1,59 +1,75 @@
 <section class="chao" aria-labelledby="chao-tieu-de">
   <div class="chao-noi-dung">
-    <p class="chao-phu">Hệ thống quản lý Đồ án tốt nghiệp · UTC / UTC2</p>
+    <p class="chao-phu">Hệ thống quản lý Đồ án tốt nghiệp</p>
     <h1 id="chao-tieu-de">Xin chào, {{ ten() }}</h1>
     <div class="chao-the">
       @for (v of vaiTro(); track v) {
         <nz-tag class="the-vai-tro">{{ v }}</nz-tag>
+      }
+      @if (dotHienHanh(); as dot) {
+        <nz-tag class="the-co-so">Đợt hiện hành: {{ dot.tenDot }} · {{ dot.maDot }}</nz-tag>
       }
     </div>
   </div>
   <div class="mat-troi" aria-hidden="true"></div>
 </section>
 
+@if (svHoSo().length > 0) {
+  <h2 class="muc">Hồ sơ ĐATN của tôi</h2>
+  <div class="ds-ho-so-sv">
+    @for (h of svHoSo(); track h.svTrongDotId) {
+      <div class="the-sv">
+        <div class="the-sv-dau">
+          <div>
+            <strong>{{ h.tenDot }}</strong>
+            <span class="phu"> · {{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }}</span>
+          </div>
+          <app-trang-thai-tag [trangThai]="h.trangThai" />
+        </div>
+        <div class="the-sv-nut">
+          <a nz-button nzSize="small" nzType="primary" routerLink="/ho-so"
+            >Kết quả xét giao & Đơn từ</a
+          >
+          <a nz-button nzSize="small" routerLink="/de-tai">Đề tài & Nguyện vọng</a>
+          <a nz-button nzSize="small" routerLink="/tien-do">Tiến độ 3 mốc & Phiếu giao</a>
+          <a nz-button nzSize="small" routerLink="/quyen">Nộp quyển & Bản cuối</a>
+          <a nz-button nzSize="small" routerLink="/lich-cua-toi">Lịch bảo vệ</a>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (theCongViec().length > 0) {
+  <h2 class="muc">Việc cần xử lý & Nghiệp vụ theo vai trò</h2>
+  <div class="luoi-viec">
+    @for (v of theCongViec(); track v.nhan) {
+      <a class="the-viec" [routerLink]="v.duongDan">
+        <div class="the-viec-dau">
+          <div class="the-viec-nhom-icon">
+            <span class="the-viec-icon"><app-svg-icon [name]="v.icon" /></span>
+            <span class="nhom-vai-tro">{{ v.nhom }}</span>
+          </div>
+          @if (v.nhanTag) {
+            <nz-tag [nzColor]="v.mauTag || 'default'">{{ v.nhanTag }}</nz-tag>
+          }
+        </div>
+        <div class="the-viec-ten">{{ v.nhan }}</div>
+        <p class="the-viec-mota">{{ v.moTa }}</p>
+      </a>
+    }
+  </div>
+}
+
 @if (loiTat().length > 0) {
   <h2 class="muc">Truy cập nhanh</h2>
   <nav class="loi-tat" aria-label="Truy cập nhanh">
     @for (m of loiTat(); track m.duongDan) {
       <a class="o" [routerLink]="m.duongDan">
-        <span class="o-icon"><nz-icon [nzType]="m.icon" nzTheme="outline" /></span>
+        <span class="o-icon"><app-svg-icon [name]="m.icon" /></span>
         <span class="o-ten">{{ m.nhan }}</span>
-        <nz-icon nzType="right" class="o-mui-ten" />
+        <app-svg-icon name="mui-ten-phai" class="o-mui-ten" />
       </a>
     }
   </nav>
 }
-
-<footer class="trang-thai" aria-live="polite">
-  @switch (ping().status) {
-    @case ('loading') {
-      <span class="cham dang"></span> Đang kiểm tra kết nối máy chủ…
-    }
-    @case ('error') {
-      <span class="cham loi"></span>
-      <span>Không gọi được API – kiểm tra API đã chạy rồi bấm «Kiểm tra lại».</span>
-    }
-    @case ('ok') {
-      @let result = ping();
-      @if (result.status === 'ok') {
-        <span class="cham tot"></span>
-        <span data-testid="ping-message" [title]="result.data.message">Máy chủ hoạt động</span>
-        <span class="tach">·</span>
-        <span>API {{ result.data.version }}</span>
-        <span class="tach">·</span>
-        <span
-          >Giờ máy chủ {{ result.data.serverTime | date: 'dd/MM/yyyy HH:mm:ss' : '+0700' }}</span
-        >
-      }
-    }
-  }
-  <button
-    nz-button
-    nzType="link"
-    nzSize="small"
-    (click)="reload()"
-    [nzLoading]="ping().status === 'loading'"
-  >
-    <nz-icon nzType="reload" /> Kiểm tra lại
-  </button>
-</footer>

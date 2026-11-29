@@ -3,8 +3,17 @@ import type { LoaiDon } from '../../api/models/loai-don';
 import type { LoaiQuyetDinh } from '../../api/models/loai-quyet-dinh';
 import type { TrangThaiLiemChinh } from '../../api/models/trang-thai-liem-chinh';
 
-const TEN_LOAI_DON: Partial<Record<LoaiDon, string>> = {
-  TamDung: 'Tạm dừng (C03)',
+const TEN_LOAI_DON: Record<LoaiDon, string> = {
+  DoiDeTai: 'Đổi đề tài',
+  DoiGVHD: 'Đổi GVHD',
+  GiaHan: 'Gia hạn mốc',
+  HoanBaoVe: 'Hoãn bảo vệ',
+  VangBaoVe: 'Vắng bảo vệ',
+  XinDung: 'Xin dừng ĐATN',
+  KhieuNai: 'Khiếu nại',
+  KhieuNaiXetGiao: 'Khiếu nại xét giao',
+  PhucKhao: 'Phúc khảo điểm',
+  TamDung: 'Tạm dừng',
 };
 
 const TEN_TRANG_THAI_LIEM_CHINH: Record<TrangThaiLiemChinh, string> = {

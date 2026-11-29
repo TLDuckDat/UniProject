@@ -123,7 +123,7 @@ public static class XetGiao
         ngayNhapHoc.AddMonths((int)Math.Round(soNamChuan * heSoThoiGianToiDa * 12m, MidpointRounding.AwayFromZero));
 
     /// <summary>G1 / K1: không truy cứu TNHS, không đang đình chỉ học tập tại ngày xét.</summary>
-    internal static KetQuaLuat XetKyLuat(string maLuat, IReadOnlyList<KyLuat> kyLuat, DateOnly ngay, string maNgoaiLe)
+    public static KetQuaLuat XetKyLuat(string maLuat, IReadOnlyList<KyLuat> kyLuat, DateOnly ngay, string maNgoaiLe)
     {
         ArgumentNullException.ThrowIfNull(kyLuat);
         var chan = kyLuat.Where(k => k.ChanTai(ngay)).ToList();

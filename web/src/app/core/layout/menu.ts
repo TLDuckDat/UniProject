@@ -1,8 +1,9 @@
 import { Route, Routes } from '@angular/router';
 
-/** Khai báo mục menu ngay trên route: `data: { menu: { nhan: 'Đợt ĐATN', icon: 'calendar', thuTu: 10 }, quyen: [...] }`. */
+/** Khai báo mục menu ngay trên route: `data: { menu: { nhan: 'Đợt ĐATN', icon: 'dot-datn', thuTu: 10 }, quyen: [...] }`. */
 export interface MenuData {
   nhan: string;
+  /** Tên file SVG trong `/icons/<icon>.svg` */
   icon: string;
   thuTu: number;
 }

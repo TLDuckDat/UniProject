@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -47,6 +49,8 @@ interface DeTaiControls {
   maxSV: FormControl<number>;
 }
 
+type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
+
 /** Tab GV: đề tài của tôi, xác nhận đề xuất của SV (B04), đề xuất đề tài mới (B01, B02, B10), duyệt SV đăng ký. */
 @Component({
   selector: 'app-tab-gv',
@@ -68,13 +72,89 @@ interface DeTaiControls {
   ],
   template: `
     <div class="thanh">
+      <div class="bo-loc">
+        <button
+          nz-button
+          [nzType]="boLoc() === 'TAT_CA' ? 'primary' : 'default'"
+          (click)="boLoc.set('TAT_CA')"
+        >
+          Tất cả ({{ items().length }})
+        </button>
+        <button
+          nz-button
+          [nzType]="boLoc() === 'SV_DE_XUAT' ? 'primary' : 'default'"
+          (click)="boLoc.set('SV_DE_XUAT')"
+        >
+          Sinh viên đề xuất ({{ svDeXuatDs().length }})
+          @if (svDeXuatChoXacNhan().length > 0) {
+            <nz-tag class="tag-dem" nzColor="orange"
+              >{{ svDeXuatChoXacNhan().length }} chờ nhận</nz-tag
+            >
+          }
+        </button>
+        <button
+          nz-button
+          [nzType]="boLoc() === 'DANG_QUAN_LY' ? 'primary' : 'default'"
+          (click)="boLoc.set('DANG_QUAN_LY')"
+        >
+          Đề tài đang quản lý ({{ dangQuanLyDs().length }})
+        </button>
+        <button
+          nz-button
+          [nzType]="boLoc() === 'CHO_BM_DUYET' ? 'primary' : 'default'"
+          (click)="boLoc.set('CHO_BM_DUYET')"
+        >
+          Chờ Bộ môn duyệt ({{ choBmDuyetDs().length }})
+        </button>
+      </div>
       <button nz-button nzType="primary" (click)="moForm()">Đề xuất đề tài mới</button>
     </div>
+
+    @if (svDeXuatChoXacNhan().length > 0) {
+      <div class="khu-uu-tien">
+        <div class="tieu-de-khu">
+          <strong>Sinh viên tự đề xuất đề tài chờ giảng viên xác nhận</strong>
+          <span class="phu"
+            >· {{ svDeXuatChoXacNhan().length }} đề xuất – xác nhận nhận hướng dẫn để chuyển Bộ môn
+            duyệt</span
+          >
+        </div>
+        <div class="ds-de-xuat">
+          @for (d of svDeXuatChoXacNhan(); track d.id) {
+            <div class="the-de-xuat">
+              <div class="thong-tin">
+                <div class="dong-ten">
+                  <nz-tag nzColor="purple">SV: {{ d.maSVDeXuat }}</nz-tag>
+                  <strong>{{ d.tenDeTai }}</strong>
+                  @if (d.canhBaoTrung) {
+                    <nz-tag nzColor="gold">Trùng đề tài năm trước</nz-tag>
+                  }
+                </div>
+                <div class="phu">
+                  Bộ môn: {{ d.maBoMon }} · Loại: {{ loai(d.loaiDeTai) }}
+                  @if (d.moTa) {
+                    · Mô tả: {{ d.moTa }}
+                  }
+                </div>
+              </div>
+              <div class="nut-nhanh">
+                <button nz-button nzType="primary" nzSize="small" (click)="xacNhan(d, true)">
+                  Nhận hướng dẫn
+                </button>
+                <button nz-button nzDanger nzSize="small" (click)="xacNhan(d, false)">
+                  Từ chối
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
 
     <nz-table
       #bang
       nzSize="middle"
-      [nzData]="items()"
+      [nzData]="danhSachLoc()"
       [nzLoading]="dangTai()"
       [nzShowPagination]="false"
     >
@@ -85,24 +165,35 @@ interface DeTaiControls {
           <th>Loại</th>
           <th nzAlign="right">SV</th>
           <th>Trạng thái</th>
-          <th></th>
+          <th>Thao tác nhanh</th>
         </tr>
       </thead>
       <tbody>
         @for (d of bang.data; track d.id) {
           <tr>
             <td>
-              {{ d.tenDeTai }}
-              @if (d.canhBaoTrung) {
-                <nz-tag nzColor="gold">Trùng đề tài năm trước</nz-tag>
+              <div class="ten-de-tai">{{ d.tenDeTai }}</div>
+              @if (d.moTa) {
+                <div class="phu">{{ d.moTa }}</div>
               }
-              @if (d.nguonDeXuat === 'SV') {
-                <nz-tag nzColor="purple">SV đề xuất: {{ d.maSVDeXuat }}</nz-tag>
-              }
+              <div class="nhan-phu">
+                @if (d.canhBaoTrung) {
+                  <nz-tag nzColor="gold">Trùng đề tài năm trước</nz-tag>
+                }
+                @if (d.nguonDeXuat === 'SV') {
+                  <nz-tag nzColor="purple">SV đề xuất: {{ d.maSVDeXuat }}</nz-tag>
+                } @else {
+                  <nz-tag nzColor="blue">GV đề xuất</nz-tag>
+                }
+              </div>
             </td>
             <td>{{ d.maBoMon }}</td>
             <td>{{ loai(d.loaiDeTai) }}</td>
-            <td class="so">{{ d.soSVDaNhan }}/{{ d.maxSV }}</td>
+            <td class="so">
+              <nz-tag [nzColor]="d.soSVDaNhan >= d.maxSV ? 'green' : 'default'">
+                {{ d.soSVDaNhan }}/{{ d.maxSV }}
+              </nz-tag>
+            </td>
             <td>
               <nz-tag [nzColor]="trangThai(d.trangThaiDuyet).color">{{
                 trangThai(d.trangThaiDuyet).label
@@ -122,7 +213,7 @@ interface DeTaiControls {
           </tr>
         } @empty {
           <tr>
-            <td colspan="6"><nz-empty nzNotFoundContent="Chưa có đề tài nào trong đợt này." /></td>
+            <td colspan="6"><nz-empty nzNotFoundContent="Chưa có đề tài nào trong mục này." /></td>
           </tr>
         }
       </tbody>
@@ -153,7 +244,7 @@ interface DeTaiControls {
             <nz-form-control nzErrorTip="Chọn bộ môn">
               <nz-select formControlName="boMonId" nzPlaceHolder="Chọn bộ môn">
                 @for (b of boMons(); track b.id) {
-                  <nz-option [nzValue]="b.id" [nzLabel]="b.tenBM + ' (' + b.tenKhoa + ')'" />
+                  <nz-option [nzValue]="b.id" [nzLabel]="b.tenBM + ' · ' + b.tenKhoa" />
                 }
               </nz-select>
             </nz-form-control>
@@ -265,7 +356,70 @@ interface DeTaiControls {
   `,
   styles: `
     .thanh {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-bottom: 12px;
+    }
+    .bo-loc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tag-dem {
+      margin-left: 6px;
+      margin-right: 0;
+    }
+    .khu-uu-tien {
+      border: 1px solid #ffd591;
+      background: #fff7e6;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .tieu-de-khu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .ds-de-xuat {
+      display: grid;
+      gap: 8px;
+    }
+    .the-de-xuat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid #ffe7ba;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .dong-ten {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .nut-nhanh {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ten-de-tai {
+      font-weight: 500;
+    }
+    .phu {
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+    }
+    .nhan-phu {
+      margin-top: 4px;
     }
     .so {
       text-align: right;
@@ -278,7 +432,7 @@ interface DeTaiControls {
     }
   `,
 })
-export class TabGvComponent implements OnInit {
+export class TabGvComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(DeTaiService);
@@ -291,6 +445,7 @@ export class TabGvComponent implements OnInit {
   protected readonly loaiLuaChon = LOAI_DE_TAI_LUA_CHON;
 
   protected readonly items = signal<DeTaiItem[]>([]);
+  protected readonly boLoc = signal<BoLocDeTaiGv>('TAT_CA');
   protected readonly dangTai = signal(false);
   protected readonly boMons = signal<BoMonTomTat[]>([]);
   protected readonly formMo = signal(false);
@@ -300,6 +455,31 @@ export class TabGvComponent implements OnInit {
   protected readonly dangKy = signal<DangKyNguyenVongItem[]>([]);
   protected readonly dangTaiDangKy = signal(false);
 
+  protected readonly svDeXuatDs = computed(() =>
+    this.items().filter((d) => d.nguonDeXuat === 'SV'),
+  );
+  protected readonly svDeXuatChoXacNhan = computed(() =>
+    this.items().filter((d) => d.nguonDeXuat === 'SV' && d.trangThaiDuyet === 'Nhap'),
+  );
+  protected readonly dangQuanLyDs = computed(() =>
+    this.items().filter((d) => d.trangThaiDuyet === 'DaDuyet'),
+  );
+  protected readonly choBmDuyetDs = computed(() =>
+    this.items().filter((d) => d.trangThaiDuyet === 'ChoDuyet'),
+  );
+  protected readonly danhSachLoc = computed(() => {
+    switch (this.boLoc()) {
+      case 'SV_DE_XUAT':
+        return this.svDeXuatDs();
+      case 'DANG_QUAN_LY':
+        return this.dangQuanLyDs();
+      case 'CHO_BM_DUYET':
+        return this.choBmDuyetDs();
+      default:
+        return this.items();
+    }
+  });
+
   protected readonly form: FormGroup<DeTaiControls> = inject(NonNullableFormBuilder).group({
     tenDeTai: ['', [Validators.required, Validators.maxLength(500)]],
     moTa: [''],
@@ -308,12 +488,17 @@ export class TabGvComponent implements OnInit {
     maxSV: [1, [Validators.required, Validators.min(1), Validators.max(3)]],
   });
 
-  ngOnInit(): void {
-    this.tai();
-    this.api
-      .deTaiBoMon({ dotId: this.dotId() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((b) => this.boMons.set(b));
+  constructor() {
+    effect(() => {
+      const dotId = this.dotId();
+      untracked(() => {
+        this.tai();
+        this.api
+          .deTaiBoMon({ dotId })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((b) => this.boMons.set(b));
+      });
+    });
   }
 
   protected moForm(): void {

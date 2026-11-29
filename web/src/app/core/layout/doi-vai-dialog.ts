@@ -15,7 +15,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
@@ -24,6 +23,7 @@ import { Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 
 import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-ung-vien-item';
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { DUNG_TOKEN } from '../auth/auth-context';
 import { AuthService } from '../auth/auth.service';
 import { moTaPhamVi, VAI_TRO_KIEM_THU } from '../auth/vai-tro-kiem-thu';
@@ -68,7 +68,14 @@ interface Dong {
 @Component({
   selector: 'app-doi-vai-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, NzIconModule, NzInputModule, NzModalModule, NzSpinModule, NzTagModule],
+  imports: [
+    NzButtonModule,
+    NzInputModule,
+    NzModalModule,
+    NzSpinModule,
+    NzTagModule,
+    SvgIconComponent,
+  ],
   template: `
     <nz-modal
       [nzVisible]="mo()"
@@ -96,7 +103,7 @@ interface Dong {
             (keydown)="phim($event)"
           />
         </nz-input-group>
-        <ng-template #kinhLup><nz-icon nzType="search" /></ng-template>
+        <ng-template #kinhLup><app-svg-icon name="tim-kiem" /></ng-template>
 
         <div class="loc" role="group" aria-label="Lọc theo vai trò">
           <nz-tag nzMode="checkable" [nzChecked]="!vaiTro()" (nzCheckedChange)="chonVaiTro(null)"
@@ -146,7 +153,7 @@ interface Dong {
                   }
                 </span>
                 @if (dangChuyen() === d.u.taiKhoanId) {
-                  <nz-icon nzType="loading" />
+                  <app-svg-icon name="dang-tai" [spin]="true" />
                 }
               </li>
             } @empty {
@@ -166,7 +173,7 @@ interface Dong {
         >
         @if (dangDongVaiId() !== null) {
           <button nz-button (click)="quayVe()">
-            <nz-icon nzType="rollback" /> Quay về Quản trị
+            <app-svg-icon name="quay-ve" /> Quay về Quản trị
           </button>
         }
       </div>

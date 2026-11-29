@@ -15,7 +15,6 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import {
   RuleSetCohort,
@@ -73,7 +72,6 @@ interface PlagiarismControls {
     NzFormModule,
     NzInputModule,
     NzSelectModule,
-    NzTagModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -86,33 +84,25 @@ interface PlagiarismControls {
         >Phiên bản A
         <nz-select [ngModel]="leftId()" (ngModelChange)="chonTrai($event)">
           @for (r of ruleSets(); track r.id) {
-            <nz-option [nzValue]="r.id" [nzLabel]="r.maRuleSet + ' · ' + r.tenRuleSet" />
+            <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
           }</nz-select
       ></label>
       <label
         >Phiên bản B
         <nz-select [ngModel]="rightId()" (ngModelChange)="chonPhai($event)">
           @for (r of ruleSets(); track r.id) {
-            <nz-option [nzValue]="r.id" [nzLabel]="r.maRuleSet + ' · ' + r.tenRuleSet" />
+            <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
           }</nz-select
       ></label>
     </div>
     <div class="compare-grid">
       @for (item of [left(), right()]; track $index) {
         @if (item) {
-          <nz-card [nzTitle]="item.maRuleSet + ' · ' + item.tenRuleSet">
-            <p>{{ item.canCuPhapLy || 'Chưa khai căn cứ pháp lý' }}</p>
-            <nz-tag nzColor="blue"
-              >Trọng số QT {{ item.trongSoQT }} / HĐ {{ 1 - item.trongSoQT }} · toàn trường (O1 đã
-              chốt)</nz-tag
-            >
-            @if (item.daVoHieu) {
-              <nz-tag nzColor="default">Đã vô hiệu (O2) · không gán khóa</nz-tag>
-            }
-            <nz-tag [nzColor]="item.daSuDung ? 'default' : 'green'">{{
-              item.daSuDung ? 'Đã dùng · khóa sửa' : 'Chưa sử dụng · có thể sửa'
-            }}</nz-tag>
+          <nz-card [nzTitle]="nhanRuleSet(item)">
+            <p>{{ lamSachChuoi(item.canCuPhapLy) || 'Chưa khai căn cứ pháp lý' }}</p>
             <dl>
+              <dt>Trọng số điểm</dt>
+              <dd>Quá trình {{ item.trongSoQT }} · Hội đồng {{ 1 - item.trongSoQT }}</dd>
               <dt>TC chưa tích lũy tối đa</dt>
               <dd>{{ item.maxTCChuaTichLuy }}</dd>
               <dt>GPA bảo vệ / tốt nghiệp</dt>
@@ -136,10 +126,7 @@ interface PlagiarismControls {
     </div>
     <div class="config-grid">
       <nz-card nzTitle="Gán khóa học">
-        <p>
-          Mỗi dòng là một khoảng: <code>64-65</code>, <code>67-*</code>. Hiện mọi khóa áp UTC-2021
-          (O2 đã chốt); RuleSet đã vô hiệu không gán được.
-        </p>
+        <p>Mỗi dòng nhập một khoảng khóa học, ví dụ: <code>64-65</code>, <code>67-*</code>.</p>
         <form [formGroup]="cohortForm" (ngSubmit)="luuKhoaHoc()">
           <textarea
             nz-input
@@ -152,12 +139,12 @@ interface PlagiarismControls {
             nzType="primary"
             [disabled]="!leftId() || !!left()?.daSuDung || !!left()?.daVoHieu"
           >
-            Lưu khoảng khóa học cho {{ left()?.maRuleSet }}
+            Lưu khoảng khóa học
           </button>
         </form>
       </nz-card>
-      <nz-card nzTitle="Tham số bộ môn · ⚠ O4">
-        <p>Trọng số QT/HĐ không đặt theo bộ môn: dùng trọng số của RuleSet cho toàn trường (O1).</p>
+      <nz-card nzTitle="Tham số bộ môn">
+        <p>Thiết lập quy định riêng cho từng bộ môn theo phiên bản quy chế.</p>
         <form nz-form [formGroup]="departmentForm" (ngSubmit)="luuThamSoBoMon()">
           <nz-form-item
             ><nz-form-label>ID bộ môn</nz-form-label
@@ -165,15 +152,15 @@ interface PlagiarismControls {
               ><input nz-input type="number" formControlName="boMonId" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>RuleSet</nz-form-label
+            ><nz-form-label>Quy chế</nz-form-label
             ><nz-form-control
               ><nz-select formControlName="ruleSetId">
                 @for (r of ruleSets(); track r.id) {
-                  <nz-option [nzValue]="r.id" [nzLabel]="r.maRuleSet" />
+                  <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
                 }</nz-select></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>Số ngày sửa gấp (1–3)</nz-form-label
+            ><nz-form-label>Số ngày sửa gấp tối đa</nz-form-label
             ><nz-form-control
               ><input nz-input type="number" formControlName="soNgaySuaGapToiDa" /></nz-form-control
           ></nz-form-item>
@@ -181,7 +168,7 @@ interface PlagiarismControls {
           ><br />
           <label
             ><input type="checkbox" formControlName="dungHanKhiNghiTamThoi" /> Dừng hạn khi nghỉ tạm
-            thời (O4)</label
+            thời</label
           ><br />
           <button nz-button type="button" (click)="taiThamSoBoMon()">Tải cài đặt hiện có</button>
           <button nz-button nzType="primary" [disabled]="!!left()?.daSuDung">
@@ -189,7 +176,7 @@ interface PlagiarismControls {
           </button>
         </form>
       </nz-card>
-      <nz-card nzTitle="Tham số đạo văn theo Khoa × Chương trình">
+      <nz-card nzTitle="Tham số đạo văn theo Khoa và Chương trình">
         <form nz-form [formGroup]="plagiarismForm" (ngSubmit)="luuThamSoDaoVan()">
           <nz-form-item
             ><nz-form-label>ID khoa</nz-form-label
@@ -197,7 +184,7 @@ interface PlagiarismControls {
               ><input nz-input type="number" formControlName="khoaId" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>RuleSet ID (0 = mặc định)</nz-form-label
+            ><nz-form-label>ID quy chế</nz-form-label
             ><nz-form-control
               ><input nz-input type="number" formControlName="ruleSetId" /></nz-form-control
           ></nz-form-item>
@@ -212,7 +199,7 @@ interface PlagiarismControls {
                   nzLabel="Tiên tiến" /></nz-select></nz-form-control
           ></nz-form-item>
           <nz-form-item
-            ><nz-form-label>Ngưỡng (20–25%)</nz-form-label
+            ><nz-form-label>Ngưỡng tỷ lệ trùng (%)</nz-form-label
             ><nz-form-control
               ><input
                 nz-input
@@ -474,6 +461,20 @@ export class RuleSetPage {
       (this.cohorts()[id] ?? []).map((x) => `${x.khoaHocTu}–${x.khoaHocDen ?? '∞'}`).join(', ') ||
       'Chưa gán'
     );
+  }
+  protected lamSachChuoi(s: string | null | undefined): string {
+    if (!s) return '';
+    return s
+      .replace(/UTC-/g, 'QC-')
+      .replace(/\s+UTC\s+/g, ' ')
+      .replace(/ĐHGTVT/g, 'Đào tạo')
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
+  }
+  protected nhanRuleSet(r: RuleSetItem): string {
+    const ma = this.lamSachChuoi(r.maRuleSet);
+    const ten = this.lamSachChuoi(r.tenRuleSet);
+    return ten ? `${ma} · ${ten}` : ma;
   }
   protected luuKhoaHoc(): void {
     const id = this.leftId();

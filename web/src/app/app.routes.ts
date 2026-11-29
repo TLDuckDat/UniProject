@@ -26,7 +26,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        data: menu('Trang chủ', 'home', 0),
+        data: menu('Trang chủ', 'trang-chu', 0),
         loadChildren: () => import('./features/home/home.routes').then((m) => m.HOME_ROUTES),
       },
       // ----- Module nghiệp vụ -----
@@ -35,7 +35,7 @@ export const routes: Routes = [
         title: 'Đợt ĐATN – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Đợt ĐATN & xét điều kiện', 'calendar', 10),
+          ...menu('Đợt ĐATN & xét điều kiện', 'dot-datn', 10),
           quyen: [
             Quyen.DotQuanLy,
             Quyen.XetDieuKienChay,
@@ -51,7 +51,7 @@ export const routes: Routes = [
         title: 'Đề tài – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Đề tài & phân công', 'file-text', 20),
+          ...menu('Đề tài & phân công', 'de-tai', 20),
           quyen: [Quyen.DeTaiDeXuat, Quyen.DeTaiDuyet, Quyen.PhanCongQuanLy],
         },
         loadChildren: () => import('./features/de-tai/de-tai.routes').then((m) => m.DE_TAI_ROUTES),
@@ -63,7 +63,7 @@ export const routes: Routes = [
         title: 'Hội đồng & bảo vệ – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Hội đồng & bảo vệ', 'team', 30),
+          ...menu('Hội đồng & bảo vệ', 'hoi-dong', 30),
           quyen: [Quyen.HoiDongDeXuat, Quyen.LichBaoVeXep, Quyen.LichBaoVeQuanLy],
           hoacVaiTro: ['GiangVien'],
         },
@@ -75,7 +75,7 @@ export const routes: Routes = [
         title: 'Tiến độ ĐATN – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Tiến độ 3 mốc', 'calendar', 35),
+          ...menu('Tiến độ 3 mốc', 'tien-do', 35),
           quyen: [Quyen.HoSoCuaToi, Quyen.DeTaiDeXuat, Quyen.PhanCongQuanLy],
         },
         loadChildren: () =>
@@ -85,7 +85,7 @@ export const routes: Routes = [
         path: 'lich-cua-toi',
         title: 'Lịch của tôi – UPM',
         canActivate: [authGuard],
-        data: menu('Lịch của tôi', 'calendar', 36),
+        data: menu('Lịch của tôi', 'lich-cua-toi', 36),
         loadComponent: () =>
           import('./features/lich-cua-toi/lich-cua-toi.page').then((m) => m.LichCuaToiPage),
       },
@@ -94,7 +94,7 @@ export const routes: Routes = [
         title: 'Nộp & đọc quyển – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Nộp & đọc quyển', 'file-text', 36),
+          ...menu('Nộp & đọc quyển', 'quyen', 36),
           quyen: [Quyen.HoSoCuaToi, Quyen.DeTaiDeXuat, Quyen.PhanCongQuanLy],
         },
         loadChildren: () => import('./features/quyen/quyen.routes').then((m) => m.QUYEN_ROUTES),
@@ -103,7 +103,7 @@ export const routes: Routes = [
         path: 'ho-so',
         title: 'Hồ sơ ĐATN của tôi – UPM',
         canActivate: [roleGuard],
-        data: { ...menu('Hồ sơ ĐATN của tôi', 'profile', 40), quyen: [Quyen.HoSoCuaToi] },
+        data: { ...menu('Hồ sơ ĐATN của tôi', 'ho-so', 40), quyen: [Quyen.HoSoCuaToi] },
         loadChildren: () => import('./features/ho-so/ho-so.routes').then((m) => m.HO_SO_ROUTES),
       },
       {
@@ -111,7 +111,7 @@ export const routes: Routes = [
         title: 'Quản lý PĐT – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Quản lý PĐT', 'file-text', 15),
+          ...menu('Quản lý PĐT', 'quan-ly-pdt', 15),
           quyen: [Quyen.DotQuanLy],
         },
         loadChildren: () =>
@@ -122,7 +122,7 @@ export const routes: Routes = [
         title: 'Lịch học kỳ – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Lịch học kỳ', 'calendar', 16),
+          ...menu('Lịch học kỳ', 'lich-hoc-ky', 16),
           quyen: [Quyen.LichHocKyQuanLy],
         },
         loadComponent: () =>
@@ -133,7 +133,7 @@ export const routes: Routes = [
         title: 'Thư viện – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Tiếp nhận bản cuối', 'bank', 37),
+          ...menu('Tiếp nhận bản cuối', 'thu-vien', 37),
           quyen: [Quyen.ThuVienTiepNhan],
         },
         loadChildren: () =>
@@ -144,7 +144,7 @@ export const routes: Routes = [
         title: 'Quản trị – UPM',
         canActivate: [roleGuard],
         data: {
-          ...menu('Quản trị hệ thống', 'setting', 80),
+          ...menu('Quản trị hệ thống', 'quan-tri', 80),
           quyen: [
             Quyen.TaiKhoanQuanLy,
             Quyen.RuleSetQuanLy,
@@ -158,7 +158,7 @@ export const routes: Routes = [
       {
         path: 'tai-khoan',
         title: 'Tài khoản của tôi – UPM',
-        data: menu('Tài khoản của tôi', 'user', 90),
+        data: menu('Tài khoản của tôi', 'tai-khoan', 90),
         loadComponent: () =>
           import('./features/tai-khoan/tai-khoan.page').then((m) => m.TaiKhoanPage),
       },

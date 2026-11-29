@@ -57,7 +57,7 @@ const CO_THE_XET_LAI = new Set(['CHO_XET', 'KHONG_DU_DK', 'KHONG_DU_DK_CHUYEN_TH
           <p class="tom-tat">
             CTĐT {{ h.maCTDT }} – {{ h.tenCTDT }} · Khóa K{{ h.khoaHoc }}
             @if (h.lanLamLai > 0) {
-              · Làm lại lần {{ h.lanLamLai }} (A21)
+              · Làm lại lần {{ h.lanLamLai }}
             }
             @if (h.soQuyetDinhGiao) {
               · QĐ giao số {{ h.soQuyetDinhGiao }}

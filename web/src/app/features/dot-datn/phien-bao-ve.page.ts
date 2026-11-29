@@ -123,7 +123,7 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     }
 
     @if (hdChon(); as hd) {
-      <h3>Lịch của {{ hd.maHD }} ({{ tenTrangThaiHd(hd.trangThai) }})</h3>
+      <h3>Lịch của {{ hd.maHD }} · {{ tenTrangThaiHd(hd.trangThai) }}</h3>
       <table class="bang">
         <thead>
           <tr>
@@ -182,8 +182,8 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     >
       <ng-container *nzDrawerContent>
         <p class="hint">
-          Đánh dấu thành viên có mặt. Server kiểm đủ chủ tịch, thư ký và số ủy viên tối thiểu (E02),
-          và điều kiện trực tuyến (E08).
+          Đánh dấu thành viên có mặt. Hệ thống kiểm đủ chủ tịch, thư ký, số ủy viên tối thiểu và
+          điều kiện trực tuyến.
         </p>
         <form [formGroup]="formMoPhien">
           <div formArrayName="thamDu">
@@ -214,13 +214,13 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
       <ng-container *nzDrawerContent>
         <form [formGroup]="formVang" class="cot">
           <nz-select formControlName="coLyDo" style="width: 100%">
-            <nz-option [nzValue]="true" nzLabel="Vắng có lý do (E06): cần minh chứng" />
-            <nz-option [nzValue]="false" nzLabel="Vắng không lý do (E07): điểm bảo vệ 0" />
+            <nz-option [nzValue]="true" nzLabel="Vắng có lý do · cần minh chứng" />
+            <nz-option [nzValue]="false" nzLabel="Vắng không lý do · điểm bảo vệ 0" />
           </nz-select>
           @if (formVang.controls.coLyDo.value) {
             <label>Lý do <textarea rows="3" formControlName="lyDo"></textarea></label>
             <label
-              >Minh chứng (PDF/DOCX)
+              >Minh chứng · PDF hoặc DOCX
               <input type="file" accept=".pdf,.docx" (change)="chonTepVang($event)"
             /></label>
           }
@@ -240,8 +240,8 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
       <ng-container *nzDrawerContent>
         @if (lichChon(); as l) {
           <p class="hint">
-            {{ l.maSV }} – {{ l.hoTen }}. Đồng ý: buổi thành bảo vệ bù (HOAN_BAO_VE). Từ chối: giữ
-            vắng không lý do (E07).
+            {{ l.maSV }} – {{ l.hoTen }}. Đồng ý: chuyển sang bảo vệ bù. Từ chối: giữ vắng không lý
+            do.
           </p>
         }
         <form [formGroup]="formDuyet" class="cot">

@@ -61,10 +61,7 @@ import { TabSvComponent } from './tab-sv.component';
           aria-label="Chọn đợt"
         >
           @for (d of dots(); track d.id) {
-            <nz-option
-              [nzValue]="d.id"
-              [nzLabel]="d.maDot + ' – ' + d.tenDot + ' (' + d.namHoc + ')'"
-            />
+            <nz-option [nzValue]="d.id" [nzLabel]="d.maDot + ' – ' + d.tenDot + ' · ' + d.namHoc" />
           }
         </nz-select>
       </div>

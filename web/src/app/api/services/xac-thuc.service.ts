@@ -10,10 +10,14 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { capNhatHoSoCaNhan } from '../fn/xac-thuc/cap-nhat-ho-so-ca-nhan';
+import { CapNhatHoSoCaNhan$Params } from '../fn/xac-thuc/cap-nhat-ho-so-ca-nhan';
 import { dangNhap } from '../fn/xac-thuc/dang-nhap';
 import { DangNhap$Params } from '../fn/xac-thuc/dang-nhap';
 import { dangXuat } from '../fn/xac-thuc/dang-xuat';
 import { DangXuat$Params } from '../fn/xac-thuc/dang-xuat';
+import { doiMatKhau } from '../fn/xac-thuc/doi-mat-khau';
+import { DoiMatKhau$Params } from '../fn/xac-thuc/doi-mat-khau';
 import { lamMoi } from '../fn/xac-thuc/lam-moi';
 import { LamMoi$Params } from '../fn/xac-thuc/lam-moi';
 import { NguoiDungResponse } from '../models/nguoi-dung-response';
@@ -162,6 +166,76 @@ export class XacThucService extends BaseService {
    */
   toi(params?: Toi$Params, context?: HttpContext): Observable<NguoiDungResponse> {
     const resp = this.toi$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<NguoiDungResponse>): NguoiDungResponse => r.body)
+    );
+  }
+
+  /** Path part for operation `doiMatKhau()` */
+  static readonly DoiMatKhauPath = '/api/v1/auth/doi-mat-khau';
+
+  /**
+   * Đổi mật khẩu của tài khoản đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `doiMatKhau()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  doiMatKhau$Response(params?: DoiMatKhau$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = doiMatKhau(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Đổi mật khẩu của tài khoản đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `doiMatKhau$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  doiMatKhau(params?: DoiMatKhau$Params, context?: HttpContext): Observable<void> {
+    const resp = this.doiMatKhau$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
+    );
+  }
+
+  /** Path part for operation `capNhatHoSoCaNhan()` */
+  static readonly CapNhatHoSoCaNhanPath = '/api/v1/auth/ho-so';
+
+  /**
+   * Cập nhật thông tin liên hệ (email) của tài khoản đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `capNhatHoSoCaNhan()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  capNhatHoSoCaNhan$Response(params?: CapNhatHoSoCaNhan$Params, context?: HttpContext): Observable<StrictHttpResponse<NguoiDungResponse>> {
+    const obs = capNhatHoSoCaNhan(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Cập nhật thông tin liên hệ (email) của tài khoản đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `capNhatHoSoCaNhan$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  capNhatHoSoCaNhan(params?: CapNhatHoSoCaNhan$Params, context?: HttpContext): Observable<NguoiDungResponse> {
+    const resp = this.capNhatHoSoCaNhan$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<NguoiDungResponse>): NguoiDungResponse => r.body)
     );

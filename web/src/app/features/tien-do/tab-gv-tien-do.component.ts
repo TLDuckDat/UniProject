@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -23,6 +24,7 @@ import type { BaoCaoTienDoItem } from '../../api/models/bao-cao-tien-do-item';
 import type { DonTienDoItem } from '../../api/models/don-tien-do-item';
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
 import { TienDoService } from '../../api/services/tien-do.service';
+import { TienDoTaiService } from './tien-do-tai.service';
 import {
   ngayVn,
   nhanLoaiDonTienDo,
@@ -31,7 +33,7 @@ import {
   tenMoc,
 } from './tien-do-nhan';
 
-/** Tab GVHD: danh sách SV hướng dẫn với trạng thái 3 mốc (màu), nhận xét báo cáo, duyệt đơn gia hạn. */
+/** Tab GVHD: danh sách SV hướng dẫn với trạng thái 3 mốc (màu), lập phiếu giao nhiệm vụ, nhận xét báo cáo, duyệt đơn gia hạn. */
 @Component({
   selector: 'app-tab-gv-tien-do',
   standalone: true,
@@ -58,17 +60,27 @@ import {
       <thead>
         <tr>
           <th>Sinh viên</th>
-          <th>Mốc 1 (tuần 3–4)</th>
-          <th>Mốc 2 (tuần 8–9)</th>
-          <th>Mốc 3 (tuần 12–13)</th>
+          <th>Phiếu giao NV</th>
+          <th>Mốc 1 · tuần 3–4</th>
+          <th>Mốc 2 · tuần 8–9</th>
+          <th>Mốc 3 · tuần 12–13</th>
           <th>Ghi chú</th>
-          <th></th>
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>
         @for (h of bang.data; track h.svTrongDotId) {
           <tr>
-            <td>{{ h.maSV }} – {{ h.hoTen }}</td>
+            <td>
+              <strong>{{ h.maSV }}</strong> – {{ h.hoTen }}
+            </td>
+            <td>
+              @if (h.coPhieu) {
+                <nz-tag nzColor="green">Đã lập</nz-tag>
+              } @else {
+                <nz-tag nzColor="default">Chưa lập</nz-tag>
+              }
+            </td>
             @for (m of h.cacMoc; track m.mocTienDoId) {
               <td>
                 <nz-tag [nzColor]="nhan(m.trangThai).color">{{ nhan(m.trangThai).label }}</nz-tag>
@@ -85,11 +97,19 @@ import {
                 <nz-tag nzColor="orange">Có đơn chờ duyệt</nz-tag>
               }
             </td>
-            <td><button nz-button nzType="link" (click)="moChiTiet(h)">Nhận xét</button></td>
+            <td class="hanh-dong">
+              <button nz-button nzType="link" (click)="moPhieuGiao(h)">
+                {{ h.coPhieu ? 'Sửa phiếu giao' : 'Lập phiếu giao' }}
+              </button>
+              @if (h.coPhieu) {
+                <button nz-button nzType="link" (click)="taiPhieuPdf(h)">Tải PDF</button>
+              }
+              <button nz-button nzType="link" (click)="moChiTiet(h)">Nhận xét</button>
+            </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="6">
+            <td colspan="7">
               <nz-empty nzNotFoundContent="Bạn chưa hướng dẫn sinh viên nào trong đợt này." />
             </td>
           </tr>
@@ -134,6 +154,70 @@ import {
             }
           </div>
         }
+      </ng-container>
+    </nz-drawer>
+
+    <nz-drawer
+      [nzVisible]="phieuDang() !== null"
+      [nzWidth]="520"
+      [nzTitle]="
+        'Phiếu giao nhiệm vụ ĐATN – ' +
+        (phieuDang()?.maSV ?? '') +
+        ' (' +
+        (phieuDang()?.hoTen ?? '') +
+        ')'
+      "
+      (nzOnClose)="phieuDang.set(null)"
+    >
+      <ng-container *nzDrawerContent>
+        <div class="dong-form">
+          <span>Ngày giao nhiệm vụ</span>
+          <input
+            nz-input
+            type="date"
+            [ngModel]="phieuNgayGiao()"
+            (ngModelChange)="phieuNgayGiao.set($event)"
+            aria-label="Ngày giao nhiệm vụ"
+          />
+        </div>
+        <div class="dong-form">
+          <span>Nội dung nhiệm vụ (bắt buộc)</span>
+          <textarea
+            nz-input
+            rows="5"
+            maxlength="4000"
+            [ngModel]="phieuNoiDung()"
+            (ngModelChange)="phieuNoiDung.set($event)"
+            placeholder="Mô tả chi tiết nội dung nhiệm vụ đồ án tốt nghiệp..."
+            aria-label="Nội dung nhiệm vụ"
+          ></textarea>
+        </div>
+        <div class="dong-form">
+          <span>Yêu cầu sản phẩm / kết quả đạt được</span>
+          <textarea
+            nz-input
+            rows="4"
+            maxlength="4000"
+            [ngModel]="phieuYeuCau()"
+            (ngModelChange)="phieuYeuCau.set($event)"
+            placeholder="Thuyết minh, bản vẽ, phần mềm, mô hình..."
+            aria-label="Yêu cầu sản phẩm"
+          ></textarea>
+        </div>
+        <div class="thanh-nut">
+          <button
+            nz-button
+            nzType="primary"
+            [disabled]="!phieuNgayGiao() || !phieuNoiDung().trim()"
+            [nzLoading]="dangLuu()"
+            (click)="luuPhieuGiao()"
+          >
+            Lưu phiếu giao nhiệm vụ
+          </button>
+          @if (phieuDang()?.coPhieu) {
+            <button nz-button (click)="taiPhieuPdf(phieuDang()!)">Tải PDF phiếu giao</button>
+          }
+        </div>
       </ng-container>
     </nz-drawer>
 
@@ -212,15 +296,28 @@ import {
       margin-top: 12px;
       display: block;
     }
+    .hanh-dong button {
+      padding: 0 6px;
+    }
+    .dong-form {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .thanh-nut {
+      display: flex;
+      gap: 8px;
+    }
     h4 {
       margin: 24px 0 8px;
     }
   `,
 })
-export class TabGvTienDoComponent implements OnInit {
+export class TabGvTienDoComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(TienDoService);
+  private readonly taiFile = inject(TienDoTaiService, { optional: true });
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -241,12 +338,83 @@ export class TabGvTienDoComponent implements OnInit {
   protected readonly hanMoi = signal('');
   protected readonly dangLuu = signal(false);
 
-  ngOnInit(): void {
-    this.tai();
+  protected readonly phieuDang = signal<HoSoTienDoItem | null>(null);
+  protected readonly phieuNgayGiao = signal('');
+  protected readonly phieuNoiDung = signal('');
+  protected readonly phieuYeuCau = signal('');
+
+  constructor() {
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
   }
 
   protected moChiTiet(h: HoSoTienDoItem): void {
     this.chiTiet.set(h);
+  }
+
+  protected moPhieuGiao(h: HoSoTienDoItem): void {
+    this.phieuDang.set(h);
+    this.phieuNgayGiao.set(new Date().toISOString().slice(0, 10));
+    this.phieuNoiDung.set('');
+    this.phieuYeuCau.set('');
+    if (h.coPhieu) {
+      this.api
+        .phieuGiaoLay({ id: h.svTrongDotId })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (p) => {
+            if (p) {
+              this.phieuNgayGiao.set(p.ngayGiao);
+              this.phieuNoiDung.set(p.noiDungNhiemVu);
+              this.phieuYeuCau.set(p.yeuCauSanPham ?? '');
+            }
+          },
+        });
+    }
+  }
+
+  protected luuPhieuGiao(): void {
+    const h = this.phieuDang();
+    if (!h || !this.phieuNgayGiao() || !this.phieuNoiDung().trim()) return;
+    this.dangLuu.set(true);
+    this.api
+      .phieuGiaoLuu({
+        id: h.svTrongDotId,
+        body: {
+          ngayGiao: this.phieuNgayGiao(),
+          noiDungNhiemVu: this.phieuNoiDung().trim(),
+          yeuCauSanPham: this.phieuYeuCau().trim() || null,
+        },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.dangLuu.set(false);
+          this.phieuDang.set(null);
+          this.message.success('Đã lưu phiếu giao nhiệm vụ.');
+          this.tai();
+        },
+        error: () => this.dangLuu.set(false),
+      });
+  }
+
+  protected taiPhieuPdf(h: HoSoTienDoItem): void {
+    if (!this.taiFile) return;
+    this.taiFile
+      .taiPhieuPdf(h.svTrongDotId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `phieu-giao-nhiem-vu-${h.maSV}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
   }
 
   protected moNhanXet(b: BaoCaoTienDoItem): void {

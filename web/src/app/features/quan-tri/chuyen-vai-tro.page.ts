@@ -11,7 +11,6 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -22,6 +21,7 @@ import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-un
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { moTaPhamVi, VAI_TRO_KIEM_THU } from '../../core/auth/vai-tro-kiem-thu';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
@@ -38,10 +38,10 @@ export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
     FormsModule,
     NzAlertModule,
     NzButtonModule,
-    NzIconModule,
     NzInputModule,
     NzTableModule,
     NzTagModule,
+    SvgIconComponent,
   ],
   template: `
     <section class="page-head">
@@ -72,7 +72,7 @@ export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
             [class.chon]="maChon() === v.ma"
             (click)="chonVaiTro(v.ma)"
           >
-            <nz-icon [nzType]="v.icon" nzTheme="outline" class="icon" />
+            <app-svg-icon [name]="v.icon" class="icon" />
             <span class="ten">{{ v.ten }}</span>
             <span class="mo-ta">{{ v.moTa }}</span>
           </button>
@@ -89,7 +89,7 @@ export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
             (ngModelChange)="timKiem$.next($event)"
           />
         </nz-input-group>
-        <ng-template #kinhLup><nz-icon nzType="search" /></ng-template>
+        <ng-template #kinhLup><app-svg-icon name="tim-kiem" /></ng-template>
       </div>
 
       <nz-table
@@ -125,7 +125,7 @@ export { moTaPhamVi } from '../../core/auth/vai-tro-kiem-thu';
                   [disabled]="dangChuyen() !== null"
                   (click)="dongVai(u)"
                 >
-                  <nz-icon nzType="swap" /> Đóng vai
+                  <app-svg-icon name="doi-vai" /> Đóng vai
                 </button>
               </td>
             </tr>

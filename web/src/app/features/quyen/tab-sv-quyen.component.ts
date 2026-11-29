@@ -55,7 +55,7 @@ import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-d
         (keydown.enter)="chonFile.click()"
       >
         <div>Kéo file PDF vào đây, hoặc bấm để chọn</div>
-        <div class="phu">Tối đa 50 MB</div>
+        <div class="phu">Tối đa 100 MB</div>
         <input #chonFile type="file" accept=".pdf" hidden (change)="chon($event)" />
       </div>
       @if (fileDaChon(); as f) {
@@ -95,7 +95,7 @@ import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-d
               </td>
               <td>
                 @if (p.nopQuaHan) {
-                  <nz-tag nzColor="orange">Nộp sau hạn (có gia hạn)</nz-tag>
+                  <nz-tag nzColor="orange">Nộp sau hạn</nz-tag>
                 }
                 @if (p.laBanBaoVe) {
                   <nz-tag nzColor="green">Bản bảo vệ</nz-tag>

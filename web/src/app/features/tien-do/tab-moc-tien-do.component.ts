@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
@@ -145,7 +146,7 @@ import { canhBaoAnhHuong, coTheSuaMoc, daQuaHan, homNayIso, kiemTraHanMoi } from
     }
   `,
 })
-export class TabMocTienDoComponent implements OnInit {
+export class TabMocTienDoComponent {
   readonly dotId = input.required<number>();
   /** Phòng Đào tạo (Dot.QuanLy): được sửa mọi mốc. */
   readonly laPhongDaoTao = input(false);
@@ -179,8 +180,13 @@ export class TabMocTienDoComponent implements OnInit {
   });
   protected readonly hopLe = computed(() => this.dangSua() !== null && this.loiHan() === null);
 
-  ngOnInit(): void {
-    this.tai();
+  constructor() {
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
   }
 
   protected daQua(m: MocTienDoItem): boolean {

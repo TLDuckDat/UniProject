@@ -50,7 +50,7 @@ import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
       class="mb"
       nzType="info"
       nzShowIcon
-      nzMessage="GVĐD quá hạn đọc quyển: Trưởng Bộ môn thay GVĐD. Sinh viên không bị tính lỗi (D09)."
+      nzMessage="GVĐD quá hạn đọc quyển: Trưởng Bộ môn thay GVĐD. Sinh viên không bị tính lỗi."
     />
 
     <nz-table

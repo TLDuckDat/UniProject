@@ -2822,6 +2822,27 @@
         }
       }
     },
+    "/api/v1/ho-so-cua-toi/bang-diem": {
+      "get": {
+        "tags": [
+          "HoSoCuaToi"
+        ],
+        "summary": "Bảng điểm các môn học và tự kiểm tra điều kiện nhận làm ĐATN (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) của sinh viên đang đăng nhập.",
+        "operationId": "hoSoCuaToiBangDiem",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BangDiemVaDieuKienCuaToiItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ho-so-cua-toi/{svTrongDotId}/dong-thoi-gian": {
       "get": {
         "tags": [
@@ -6586,6 +6607,79 @@
         }
       }
     },
+    "/api/v1/auth/doi-mat-khau": {
+      "post": {
+        "tags": [
+          "XacThuc"
+        ],
+        "summary": "Đổi mật khẩu của tài khoản đang đăng nhập.",
+        "operationId": "doiMatKhau",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoiMatKhauRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/ho-so": {
+      "put": {
+        "tags": [
+          "XacThuc"
+        ],
+        "summary": "Cập nhật thông tin liên hệ (email) của tài khoản đang đăng nhập.",
+        "operationId": "capNhatHoSoCaNhan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatHoSoCaNhanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguoiDungResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dot-datn/{id}/xet-bao-ve/ho-so": {
       "get": {
         "tags": [
@@ -6939,6 +7033,157 @@
         },
         "additionalProperties": false
       },
+      "BangDiemVaDieuKienCuaToiItem": {
+        "required": [
+          "coLamDATN",
+          "dieuKienBaoVe",
+          "dieuKienLamDATN",
+          "duDieuKienBaoVeHocTap",
+          "duDieuKienLamDATN",
+          "gpaBaoVeMin",
+          "gpaTichLuyHe10",
+          "gpaTichLuyHe4",
+          "gpaTotNghiepMin",
+          "hocKys",
+          "hocPhanChuaTichLuy",
+          "hoTen",
+          "ketLuanBaoVe",
+          "ketLuanLamDATN",
+          "khoaHoc",
+          "kyXetThamChieu",
+          "lyDoBaoVe",
+          "lyDoLamDATN",
+          "maCTDT",
+          "maRuleSet",
+          "maSV",
+          "maxTCChuaTichLuy",
+          "sinhVienId",
+          "tcChuaTichLuy",
+          "tcNoMonDaHoc",
+          "tenCTDT",
+          "tongTCDaHoc",
+          "tongTCDaTichLuy",
+          "tongTCYeuCau"
+        ],
+        "type": "object",
+        "properties": {
+          "sinhVienId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maSV": {
+            "type": "string"
+          },
+          "hoTen": {
+            "type": "string"
+          },
+          "khoaHoc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maCTDT": {
+            "type": "string"
+          },
+          "tenCTDT": {
+            "type": "string"
+          },
+          "tongTCYeuCau": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tongTCDaHoc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tongTCDaTichLuy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tcNoMonDaHoc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tcChuaTichLuy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxTCChuaTichLuy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gpaTichLuyHe10": {
+            "type": "number",
+            "format": "double"
+          },
+          "gpaTichLuyHe4": {
+            "type": "number",
+            "format": "double"
+          },
+          "gpaBaoVeMin": {
+            "type": "number",
+            "format": "double"
+          },
+          "gpaTotNghiepMin": {
+            "type": "number",
+            "format": "double"
+          },
+          "maRuleSet": {
+            "type": "string"
+          },
+          "kyXetThamChieu": {
+            "type": "string"
+          },
+          "duDieuKienLamDATN": {
+            "type": "boolean"
+          },
+          "ketLuanLamDATN": {
+            "type": "string"
+          },
+          "lyDoLamDATN": {
+            "type": "string"
+          },
+          "coLamDATN": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dieuKienLamDATN": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DieuKienKiemTraItem"
+            }
+          },
+          "duDieuKienBaoVeHocTap": {
+            "type": "boolean"
+          },
+          "ketLuanBaoVe": {
+            "type": "string"
+          },
+          "lyDoBaoVe": {
+            "type": "string"
+          },
+          "dieuKienBaoVe": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DieuKienKiemTraItem"
+            }
+          },
+          "hocPhanChuaTichLuy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietXetGiaoItem"
+            }
+          },
+          "hocKys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HocKyDiemCuaToiItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "BaoCaoTienDoItem": {
         "required": [
           "camKetAI",
@@ -7077,6 +7322,16 @@
           "gioKetThuc": {
             "type": "string",
             "format": "time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CapNhatHoSoCaNhanRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7921,6 +8176,34 @@
         },
         "additionalProperties": false
       },
+      "DieuKienKiemTraItem": {
+        "required": [
+          "lyDo",
+          "maLuat",
+          "tenDieuKien"
+        ],
+        "type": "object",
+        "properties": {
+          "maLuat": {
+            "type": "string"
+          },
+          "tenDieuKien": {
+            "type": "string"
+          },
+          "dat": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "lyDo": {
+            "type": "string"
+          },
+          "maNgoaiLe": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "DocDuyetItem": {
         "required": [
           "id",
@@ -8022,6 +8305,22 @@
           "phongBaoVeId": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DoiMatKhauRequest": {
+        "required": [
+          "matKhauHienTai",
+          "matKhauMoi"
+        ],
+        "type": "object",
+        "properties": {
+          "matKhauHienTai": {
+            "type": "string"
+          },
+          "matKhauMoi": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -9307,6 +9606,49 @@
         },
         "additionalProperties": false
       },
+      "HocKyDiemCuaToiItem": {
+        "required": [
+          "hocKy",
+          "monHocs",
+          "tenHocKy",
+          "tongTC",
+          "tongTCTinhDiem"
+        ],
+        "type": "object",
+        "properties": {
+          "hocKy": {
+            "type": "string"
+          },
+          "tenHocKy": {
+            "type": "string"
+          },
+          "tongTC": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tongTCTinhDiem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diemTBHe10": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "diemTBHe4": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "monHocs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonHocDiemCuaToiItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "HoiDongCuaToiItem": {
         "required": [
           "chucDanhCuaToi",
@@ -10336,6 +10678,63 @@
           "soSVDaNop": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonHocDiemCuaToiItem": {
+        "required": [
+          "lanHoc",
+          "loaiHP",
+          "maHP",
+          "soTC",
+          "stt",
+          "tenHP",
+          "tinhDiem",
+          "trangThaiDiem"
+        ],
+        "type": "object",
+        "properties": {
+          "stt": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maHP": {
+            "type": "string"
+          },
+          "tenHP": {
+            "type": "string"
+          },
+          "soTC": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "loaiHP": {
+            "$ref": "#/components/schemas/LoaiHocPhan"
+          },
+          "tinhDiem": {
+            "type": "boolean"
+          },
+          "lanHoc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diem10": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "diemChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "diem4": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trangThaiDiem": {
+            "$ref": "#/components/schemas/TrangThaiDiem"
           }
         },
         "additionalProperties": false
@@ -12701,6 +13100,17 @@
           }
         },
         "additionalProperties": false
+      },
+      "TrangThaiDiem": {
+        "enum": [
+          "Dat",
+          "I",
+          "X",
+          "R",
+          "DangHoc",
+          "Rot"
+        ],
+        "type": "string"
       },
       "TrangThaiDonTu": {
         "enum": [

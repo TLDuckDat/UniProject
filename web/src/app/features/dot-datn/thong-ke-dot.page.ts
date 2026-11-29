@@ -18,19 +18,23 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzBreadCrumbModule } from 'ng-zorro-antd/breadcrumb';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzStatisticModule } from 'ng-zorro-antd/statistic';
 
 import type { ThongKeDotItem } from '../../api/models/thong-ke-dot-item';
 import { ThongKeService } from '../../api/services/thong-ke.service';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
+import { BangDiemExcelService, luuTepVeMay } from './bang-diem-excel.service';
+import { BaoCaoExcelService, LoaiBaoCao, NHAN_BAO_CAO } from './bao-cao-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
 import { chiSoTongQuan, optionPhanBoDiem, optionTheoTrangThai } from './thong-ke-dot.options';
+import { XetTotNghiepExcelService } from './xet-tot-nghiep-excel.service';
 
 echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 /**
- * Thống kê đợt (Phần 14.2): số liệu tổng hợp từ máy chủ (GROUP BY phía SQL, theo phạm vi quyền).
- * Biểu đồ dựng bằng hàm thuần ở thong-ke-dot.options.ts để kiểm thử được không cần DOM.
+ * Thống kê & Xuất báo cáo đợt: số liệu tổng hợp từ máy chủ kèm trung tâm tải báo cáo Excel (.xlsx).
  */
 @Component({
   selector: 'app-thong-ke-dot-page',
@@ -39,8 +43,10 @@ echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponen
     RouterLink,
     NzAlertModule,
     NzBreadCrumbModule,
+    NzButtonModule,
     NzCardModule,
     NzStatisticModule,
+    SvgIconComponent,
   ],
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,14 +56,30 @@ echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponen
       <nz-breadcrumb-item
         ><a [routerLink]="['/dot-datn', id()]">Chi tiết đợt</a></nz-breadcrumb-item
       >
-      <nz-breadcrumb-item>Thống kê</nz-breadcrumb-item>
+      <nz-breadcrumb-item>Thống kê & Báo cáo</nz-breadcrumb-item>
     </nz-breadcrumb>
 
-    <h1>Thống kê đợt</h1>
+    <h1>Thống kê & Xuất báo cáo đợt</h1>
 
     @if (loi(); as l) {
-      <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
+      <nz-alert class="mb" nzType="error" nzShowIcon [nzMessage]="l" />
     }
+
+    <nz-card class="mb" nzTitle="Xuất báo cáo Excel (.xlsx)">
+      <div class="ds-bao-cao">
+        @for (b of baoCao; track b) {
+          <button nz-button nzType="default" (click)="taiBaoCao(b)">
+            <app-svg-icon name="tai-xuong" /> Báo cáo {{ nhanBaoCao[b] }}
+          </button>
+        }
+        <button nz-button nzType="default" (click)="taiBangDiem()">
+          <app-svg-icon name="tai-xuong" /> Bảng điểm toàn đợt
+        </button>
+        <button nz-button nzType="default" (click)="taiDsXetTotNghiep()">
+          <app-svg-icon name="tai-xuong" /> Danh sách xét tốt nghiệp
+        </button>
+      </div>
+    </nz-card>
 
     @if (tk(); as t) {
       <div class="kpi">
@@ -84,6 +106,14 @@ echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponen
     }
   `,
   styles: `
+    .mb {
+      margin-bottom: 16px;
+    }
+    .ds-bao-cao {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
     .kpi {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -103,10 +133,20 @@ echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponen
 })
 export class ThongKeDotPage implements OnInit {
   private readonly api = inject(ThongKeService);
+  private readonly baoCaoApi = inject(BaoCaoExcelService, { optional: true });
+  private readonly bangDiemApi = inject(BangDiemExcelService, { optional: true });
+  private readonly xetTotNghiepApi = inject(XetTotNghiepExcelService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<number, unknown>({ transform: numberAttribute });
 
+  protected readonly baoCao: LoaiBaoCao[] = [
+    'xet-giao',
+    'phan-cong',
+    'lich-bao-ve',
+    'hoan-lam-lai',
+  ];
+  protected readonly nhanBaoCao = NHAN_BAO_CAO;
   readonly tk = signal<ThongKeDotItem | null>(null);
   readonly loi = signal<string | null>(null);
 
@@ -123,6 +163,42 @@ export class ThongKeDotPage implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (t) => this.tk.set(t),
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
+  }
+
+  protected taiBaoCao(loai: LoaiBaoCao): void {
+    if (!this.baoCaoApi) return;
+    this.loi.set(null);
+    this.baoCaoApi
+      .taiBaoCao(this.id(), loai)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tep) => luuTepVeMay(tep),
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
+  }
+
+  protected taiBangDiem(): void {
+    if (!this.bangDiemApi) return;
+    this.loi.set(null);
+    this.bangDiemApi
+      .taiBangDiemDot(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tep) => luuTepVeMay(tep),
+        error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
+      });
+  }
+
+  protected taiDsXetTotNghiep(): void {
+    if (!this.xetTotNghiepApi) return;
+    this.loi.set(null);
+    this.xetTotNghiepApi
+      .taiDanhSachDayXet(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (tep) => luuTepVeMay(tep),
         error: (e: unknown) => this.loi.set(thongBaoLoi(e)),
       });
   }

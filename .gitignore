@@ -1,5 +1,13 @@
-# ---------- Tài liệu: docs/ và CLAUDE.md được theo dõi; chỉ bản nháp kế hoạch bị bỏ qua ----------
-KE-HOACH-PROMPT.md
+# ---------- Tài liệu, ghi chú, báo cáo (chỉ giữ source code & README.md) ----------
+*.md
+!README.md
+docs/
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+*.drawio
+*.drawio.bkp
 .claude/
 web/.vscode/mcp.json
 
@@ -45,12 +53,16 @@ Thumbs.db
 
 # ---------- Môi trường / bí mật ----------
 .env
+.env.*
+!.env.example
+!.env.prod.example
 *.local.json
 appsettings.*.local.json
 
 # ---------- Lưu file đính kèm (IFileStorage local) ----------
 storage/
 uploads/
+App_Data/
 
 # Bản sao lưu CSDL + tệp (scripts/sao-luu.sh) – chứa dữ liệu cá nhân, không commit
 backup/

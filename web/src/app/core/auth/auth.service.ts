@@ -200,6 +200,11 @@ export class AuthService {
     }
   }
 
+  /** Cập nhật lại thông tin người dùng hiện tại sau khi sửa hồ sơ cá nhân. */
+  capNhatNguoiDung(nguoiDung: NguoiDungResponse): void {
+    this._nguoiDung.set(nguoiDung);
+  }
+
   /**
    * Gọi máy chủ bắt đầu đóng vai. `quanTriRes` có khi gọi trong lúc làm mới phiên: gửi thẳng bằng token Quản trị vừa nhận
    * (không qua hàng chờ làm mới của interceptor – nếu không sẽ tự chờ chính mình) và không hiện thông báo lỗi.

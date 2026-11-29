@@ -393,8 +393,8 @@ export function giayHhmmss(gio: string): string {
     >
       <ng-container *nzDrawerContent>
         <p class="hint">
-          Hội đồng giữ nguyên. Server kiểm lại trùng phòng, trùng giảng viên và quy chế (E01) theo
-          khóa của SV.
+          Hội đồng giữ nguyên. Hệ thống kiểm lại trùng phòng, trùng giảng viên và quy chế theo khóa
+          của SV.
         </p>
         <form [formGroup]="formDoi" class="chon">
           <label>Ngày <input type="date" formControlName="ngay" /></label>

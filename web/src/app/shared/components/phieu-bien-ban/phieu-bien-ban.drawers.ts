@@ -75,7 +75,7 @@ export const TEN_CHUC_DANH: Record<string, string> = {
     >
       <ng-container *nzDrawerContent>
         <p class="hint">
-          Điểm 0–10, tối đa một chữ số thập phân. Nhận xét bắt buộc khi nộp (E09). Đã nộp thì khóa.
+          Điểm 0–10, tối đa một chữ số thập phân. Nhận xét bắt buộc khi nộp. Đã nộp thì khóa.
         </p>
         @if (loi(); as l) {
           <nz-alert nzType="error" nzShowIcon [nzMessage]="l" class="loi" />
@@ -129,7 +129,7 @@ export const TEN_CHUC_DANH: Record<string, string> = {
 
     <nz-drawer
       [nzVisible]="drawerNhapHo()"
-      [nzTitle]="'Thư ký nhập hộ (E11)' + tieuDeSv()"
+      [nzTitle]="'Thư ký nhập hộ' + tieuDeSv()"
       [nzWidth]="440"
       (nzOnClose)="drawerNhapHo.set(false)"
     >
@@ -186,8 +186,8 @@ export const TEN_CHUC_DANH: Record<string, string> = {
         @if (bienBanCt(); as bb) {
           <p>
             Chênh lệch điểm lớn nhất:
-            <strong>{{ bb.chenhLechMax | number: '1.1-1' : 'vi' }}</strong> (ngưỡng
-            {{ bb.nguongChenhLech | number: '1.1-1' : 'vi' }}).
+            <strong>{{ bb.chenhLechMax | number: '1.1-1' : 'vi' }}</strong> · ngưỡng
+            {{ bb.nguongChenhLech | number: '1.1-1' : 'vi' }}.
           </p>
           @if (bb.canChuTichXacNhan) {
             <nz-alert
@@ -196,8 +196,8 @@ export const TEN_CHUC_DANH: Record<string, string> = {
               class="loi"
               [nzMessage]="
                 bb.chuTichXacNhan
-                  ? 'Chủ tịch đã xác nhận chênh lệch (E10).'
-                  : 'Chênh lệch từ ngưỡng: Chủ tịch cần xác nhận trước khi chốt (E10).'
+                  ? 'Chủ tịch đã xác nhận chênh lệch.'
+                  : 'Chênh lệch từ ngưỡng: Chủ tịch cần xác nhận trước khi chốt.'
               "
             />
           }
@@ -220,9 +220,7 @@ export const TEN_CHUC_DANH: Record<string, string> = {
         }
         <div class="nut">
           @if (quyenBienBan().lap) {
-            <button nz-button [disabled]="dangLuu()" (click)="luuBienBan()">
-              Lưu biên bản (Thư ký)
-            </button>
+            <button nz-button [disabled]="dangLuu()" (click)="luuBienBan()">Lưu biên bản</button>
           }
           @if (quyenBienBan().xacNhan) {
             <button

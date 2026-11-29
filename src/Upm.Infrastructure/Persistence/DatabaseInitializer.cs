@@ -34,6 +34,12 @@ public static class DatabaseInitializer
             await scope.ServiceProvider.GetRequiredService<Seed.DevDataSeeder>().SeedAsync(ct);
         }
 
+        // Dữ liệu thực tế Bộ môn CNTT UTC2 (giảng viên + 264 sinh viên K63-K64-K65 + bảng điểm + tài khoản 123@UTC2).
+        if (configuration.GetValue<bool>("Database:SeedUtc2CnttData"))
+        {
+            await scope.ServiceProvider.GetRequiredService<Seed.Utc2CnttDataSeeder>().SeedAsync(ct);
+        }
+
         // Bộ dữ liệu demo (docs/DEMO.md): chỉ Development và chỉ khi Seed:Demo = true.
         if (configuration.GetValue<bool>("Seed:Demo"))
         {

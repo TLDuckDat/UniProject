@@ -6,12 +6,12 @@ describe('taoMenu', () => {
   const routes: Routes = [
     {
       path: 'quan-tri',
-      data: { menu: { nhan: 'Quản trị', icon: 'setting', thuTu: 80 }, quyen: ['TaiKhoan.QuanLy'] },
+      data: { menu: { nhan: 'Quản trị', icon: 'quan-tri', thuTu: 80 }, quyen: ['TaiKhoan.QuanLy'] },
     },
-    { path: '', data: { menu: { nhan: 'Trang chủ', icon: 'home', thuTu: 0 } } },
+    { path: '', data: { menu: { nhan: 'Trang chủ', icon: 'trang-chu', thuTu: 0 } } },
     {
       path: 'dot-datn',
-      data: { menu: { nhan: 'Đợt', icon: 'calendar', thuTu: 10 }, quyen: ['Dot.QuanLy'] },
+      data: { menu: { nhan: 'Đợt', icon: 'dot-datn', thuTu: 10 }, quyen: ['Dot.QuanLy'] },
     },
     { path: '403' }, // không có data.menu → không hiện
   ];

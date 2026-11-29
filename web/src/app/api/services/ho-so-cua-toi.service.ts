@@ -10,7 +10,10 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { BangDiemVaDieuKienCuaToiItem } from '../models/bang-diem-va-dieu-kien-cua-toi-item';
 import { DonKhieuNaiKetQua } from '../models/don-khieu-nai-ket-qua';
+import { hoSoCuaToiBangDiem } from '../fn/ho-so-cua-toi/ho-so-cua-toi-bang-diem';
+import { HoSoCuaToiBangDiem$Params } from '../fn/ho-so-cua-toi/ho-so-cua-toi-bang-diem';
 import { hoSoCuaToiDongThoiGian } from '../fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
 import { HoSoCuaToiDongThoiGian$Params } from '../fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
 import { HoSoCuaToiDongThoiGianItem } from '../models/ho-so-cua-toi-dong-thoi-gian-item';
@@ -50,6 +53,41 @@ export class HoSoCuaToiService extends BaseService {
     const resp = this.hoSoCuaToiXetGiao$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Array<HoSoCuaToiXetGiaoItem>>): Array<HoSoCuaToiXetGiaoItem> => r.body)
+    );
+  }
+
+  /** Path part for operation `hoSoCuaToiBangDiem()` */
+  static readonly HoSoCuaToiBangDiemPath = '/api/v1/ho-so-cua-toi/bang-diem';
+
+  /**
+   * Bảng điểm các môn học và tự kiểm tra điều kiện nhận làm ĐATN (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) của sinh viên đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `hoSoCuaToiBangDiem()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  hoSoCuaToiBangDiem$Response(params?: HoSoCuaToiBangDiem$Params, context?: HttpContext): Observable<StrictHttpResponse<BangDiemVaDieuKienCuaToiItem>> {
+    const obs = hoSoCuaToiBangDiem(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Bảng điểm các môn học và tự kiểm tra điều kiện nhận làm ĐATN (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) của sinh viên đang đăng nhập.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `hoSoCuaToiBangDiem$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  hoSoCuaToiBangDiem(params?: HoSoCuaToiBangDiem$Params, context?: HttpContext): Observable<BangDiemVaDieuKienCuaToiItem> {
+    const resp = this.hoSoCuaToiBangDiem$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<BangDiemVaDieuKienCuaToiItem>): BangDiemVaDieuKienCuaToiItem => r.body)
     );
   }
 

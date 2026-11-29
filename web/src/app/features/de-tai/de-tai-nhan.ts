@@ -29,9 +29,9 @@ export function nhanLoaiDeTai(loai: string): string {
 }
 
 export const LOAI_DE_TAI_LUA_CHON: readonly { value: string; label: string }[] = [
-  { value: 'LyThuyet', label: 'Lý thuyết (1 SV)' },
-  { value: 'CheTao', label: 'Chế tạo (1–3 SV, cần Bộ môn duyệt)' },
-  { value: 'HeThong', label: 'Hệ thống (1–3 SV, cần Bộ môn duyệt)' },
+  { value: 'LyThuyet', label: 'Lý thuyết · 1 SV' },
+  { value: 'CheTao', label: 'Chế tạo · 1–3 SV, cần Bộ môn duyệt' },
+  { value: 'HeThong', label: 'Hệ thống · 1–3 SV, cần Bộ môn duyệt' },
 ];
 
 const NGUYEN_VONG: Record<string, Nhan> = {

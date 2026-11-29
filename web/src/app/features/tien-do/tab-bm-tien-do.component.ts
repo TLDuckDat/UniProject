@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -35,7 +36,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
       class="mb"
       nzType="info"
       nzShowIcon
-      nzMessage="Hệ thống chỉ gợi ý RUT khi bỏ 2 mốc (C04). Quyết định dừng do Bộ môn xem xét và thực hiện qua duyệt đơn xin dừng."
+      nzMessage="Hệ thống chỉ gợi ý RUT khi bỏ 2 mốc. Quyết định dừng do Bộ môn xem xét và thực hiện qua duyệt đơn xin dừng."
     />
 
     <h4>Sinh viên chậm tiến độ</h4>
@@ -50,8 +51,8 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
         <tr>
           <th>Sinh viên</th>
           <th>GVHD</th>
-          <th nzAlign="right">Dưới yêu cầu (C02)</th>
-          <th nzAlign="right">Quá hạn chưa nộp (C01)</th>
+          <th nzAlign="right">Dưới yêu cầu</th>
+          <th nzAlign="right">Quá hạn chưa nộp</th>
           <th>Gợi ý</th>
         </tr>
       </thead>
@@ -64,7 +65,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
             <td class="so">{{ c.soKhongNop }}</td>
             <td>
               @if (c.canNhacRut) {
-                <nz-tag nzColor="red">Xem xét RUT (bỏ 2 mốc)</nz-tag>
+                <nz-tag nzColor="red">Xem xét RUT · bỏ 2 mốc</nz-tag>
               }
             </td>
           </tr>
@@ -145,7 +146,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
     }
   `,
 })
-export class TabBmTienDoComponent implements OnInit {
+export class TabBmTienDoComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(TienDoService);
@@ -162,8 +163,13 @@ export class TabBmTienDoComponent implements OnInit {
   protected readonly donXinDung = signal<DonTienDoItem[]>([]);
   protected readonly dangTai = signal(false);
 
-  ngOnInit(): void {
-    this.tai();
+  constructor() {
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
   }
 
   protected duyet(d: DonTienDoItem, dongY: boolean): void {

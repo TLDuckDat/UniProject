@@ -151,8 +151,7 @@ public sealed record HoSoCuaToiXetGiaoItem(
     XetGiaoSnapshotItem? KetQuaMoiNhat,
     IReadOnlyList<KhieuNaiItem> KhieuNai);
 
-/// <summary>
-/// Một sự kiện trên dòng thời gian hồ sơ của sinh viên (13.8). Loai: "TrangThai" | "DonTu" | "Quyen".
+/// <summary>Một sự kiện trên dòng thời gian hồ sơ của sinh viên (13.8). Loai: "TrangThai" | "DonTu" | "Quyen".
 /// Ma: trạng thái đến (TrangThai), loại đơn (DonTu) hoặc loại bản (Quyen). TrangThai chỉ có với đơn từ.
 /// Mã thô (không dịch): giao diện tự đặt nhãn tiếng Việt.
 /// </summary>
@@ -165,6 +164,72 @@ public sealed record HoSoCuaToiDongThoiGianItem(
     string TenDot,
     TrangThaiSVTrongDot TrangThai,
     IReadOnlyList<HoSoDongThoiGianSuKien> SuKien);
+
+/// <summary>Một học phần trong bảng điểm cá nhân của sinh viên.</summary>
+public sealed record MonHocDiemCuaToiItem(
+    int Stt,
+    string MaHP,
+    string TenHP,
+    int SoTC,
+    LoaiHocPhan LoaiHP,
+    bool TinhDiem,
+    int LanHoc,
+    decimal? Diem10,
+    string? DiemChu,
+    decimal? Diem4,
+    TrangThaiDiem TrangThaiDiem);
+
+/// <summary>Bảng điểm của một học kỳ kèm tổng kết học kỳ (tổng TC tính điểm, ĐTB hệ 10, ĐTB hệ 4).</summary>
+public sealed record HocKyDiemCuaToiItem(
+    string HocKy,
+    string TenHocKy,
+    int TongTC,
+    int TongTCTinhDiem,
+    decimal? DiemTBHe10,
+    decimal? DiemTBHe4,
+    IReadOnlyList<MonHocDiemCuaToiItem> MonHocs);
+
+/// <summary>Kết quả tự kiểm tra / xét thử một điều kiện (G1–G3 hoặc K1–K6).</summary>
+public sealed record DieuKienKiemTraItem(
+    string MaLuat,
+    string TenDieuKien,
+    bool? Dat,
+    string LyDo,
+    string? MaNgoaiLe);
+
+/// <summary>
+/// Bảng điểm toàn khóa và kết quả tự kiểm tra điều kiện nhận làm ĐATN (G1–G3) + điều kiện bảo vệ ĐATN (K1–K6) của sinh viên đang đăng nhập.
+/// </summary>
+public sealed record BangDiemVaDieuKienCuaToiItem(
+    long SinhVienId,
+    string MaSV,
+    string HoTen,
+    int KhoaHoc,
+    string MaCTDT,
+    string TenCTDT,
+    int TongTCYeuCau,
+    int TongTCDaHoc,
+    int TongTCDaTichLuy,
+    int TCNoMonDaHoc,
+    int TCChuaTichLuy,
+    int MaxTCChuaTichLuy,
+    decimal GpaTichLuyHe10,
+    decimal GpaTichLuyHe4,
+    decimal GpaBaoVeMin,
+    decimal GpaTotNghiepMin,
+    string MaRuleSet,
+    string KyXetThamChieu,
+    bool DuDieuKienLamDATN,
+    string KetLuanLamDATN,
+    string LyDoLamDATN,
+    IReadOnlyList<string> CoLamDATN,
+    IReadOnlyList<DieuKienKiemTraItem> DieuKienLamDATN,
+    bool DuDieuKienBaoVeHocTap,
+    string KetLuanBaoVe,
+    string LyDoBaoVe,
+    IReadOnlyList<DieuKienKiemTraItem> DieuKienBaoVe,
+    IReadOnlyList<ChiTietXetGiaoItem> HocPhanChuaTichLuy,
+    IReadOnlyList<HocKyDiemCuaToiItem> HocKys);
 
 public sealed record DonKhieuNaiRequest(string NoiDung, long? FileMinhChungId = null);
 public sealed record DonKhieuNaiKetQua(long DonTuId);
@@ -220,6 +285,8 @@ public interface IDotDATNService
     Task<ThemHoSoKetQua> ThemHoSoTheoLocAsync(long dotId, ThemHoSoTheoLocRequest loc, CancellationToken ct = default);
     Task<IReadOnlyList<XetGiaoSnapshotItem>> LaySnapshotAsync(long svTrongDotId, CancellationToken ct = default);
     Task<IReadOnlyList<HoSoCuaToiXetGiaoItem>> LayKetQuaCuaToiAsync(CancellationToken ct = default);
+    /// <summary>Bảng điểm các môn học theo từng học kỳ và tự kiểm tra điều kiện làm / bảo vệ ĐATN của chính sinh viên đang đăng nhập.</summary>
+    Task<BangDiemVaDieuKienCuaToiItem> LayBangDiemVaDieuKienCuaToiAsync(CancellationToken ct = default);
     /// <summary>Dòng thời gian (13.8): chỉ hồ sơ của chính sinh viên; hồ sơ khác: 422 UPM_HO_SO_CUA_TOI_NOT_FOUND.</summary>
     Task<HoSoCuaToiDongThoiGianItem> LayDongThoiGianCuaToiAsync(long svTrongDotId, CancellationToken ct = default);
     Task<XetGiaoSnapshotItem> XetLaiAsync(long svTrongDotId, CancellationToken ct = default);

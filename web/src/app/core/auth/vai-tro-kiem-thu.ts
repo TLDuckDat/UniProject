@@ -6,35 +6,40 @@ export const VAI_TRO_KIEM_THU: readonly { ma: string; ten: string; icon: string;
     {
       ma: 'PhongDaoTao',
       ten: 'Phòng Đào tạo',
-      icon: 'bank',
+      icon: 'vai-tro-pdt',
       moTa: 'Mở đợt, xét điều kiện, quyết định, chốt điểm, lịch học kỳ',
     },
     {
       ma: 'LanhDaoKhoa',
       ten: 'Lãnh đạo Khoa',
-      icon: 'team',
+      icon: 'vai-tro-khoa',
       moTa: 'Đề xuất, sửa Hội đồng nháp trong khoa',
     },
     {
       ma: 'TruongBoMon',
       ten: 'Trưởng bộ môn',
-      icon: 'apartment',
+      icon: 'vai-tro-bo-mon',
       moTa: 'Duyệt đề tài, phân công GVHD/GVĐD, xử lý đơn',
     },
-    { ma: 'GiaoVu', ten: 'Giáo vụ', icon: 'calendar', moTa: 'Xếp lịch bảo vệ, phòng, mở phiên' },
+    {
+      ma: 'GiaoVu',
+      ten: 'Giáo vụ',
+      icon: 'vai-tro-giao-vu',
+      moTa: 'Xếp lịch bảo vệ, phòng, mở phiên',
+    },
     {
       ma: 'GiangVien',
       ten: 'Giảng viên',
-      icon: 'user',
+      icon: 'vai-tro-giang-vien',
       moTa: 'Hướng dẫn, đọc duyệt quyển, chấm phiếu',
     },
     {
       ma: 'SinhVien',
       ten: 'Sinh viên',
-      icon: 'profile',
+      icon: 'vai-tro-sinh-vien',
       moTa: 'Hồ sơ của tôi, nộp quyển, bản cuối, làm lại',
     },
-    { ma: 'ThuVien', ten: 'Thư viện', icon: 'book', moTa: 'Tiếp nhận bản cuối' },
+    { ma: 'ThuVien', ten: 'Thư viện', icon: 'vai-tro-thu-vien', moTa: 'Tiếp nhận bản cuối' },
   ];
 
 /** Một dòng phạm vi dễ đọc: «Giáo vụ · HN / Khoa Công trình». */

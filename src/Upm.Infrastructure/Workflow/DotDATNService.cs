@@ -392,6 +392,331 @@ public sealed class DotDATNService(
         }).ToArray();
     }
 
+    public async Task<BangDiemVaDieuKienCuaToiItem> LayBangDiemVaDieuKienCuaToiAsync(CancellationToken ct = default)
+    {
+        var sinhVienId = SinhVienHienTai();
+        var sv = await db.SinhVien.AsNoTracking().Include(x => x.CTDT).SingleOrDefaultAsync(x => x.Id == sinhVienId, ct)
+            ?? throw Loi("UPM_SINH_VIEN_NOT_FOUND", "Không tìm thấy thông tin sinh viên.");
+
+        var anhXa = await db.RuleSetKhoaHoc.AsNoTracking()
+            .Select(x => new AnhXaRuleSetKhoa(x.RuleSet.MaRuleSet, x.KhoaHocTu, x.KhoaHocDen)).ToListAsync(ct);
+        var chonRs = ChonRuleSet.TheoKhoa(sv.KhoaHoc, anhXa);
+        var ruleSet = await db.RuleSet.AsNoTracking().SingleAsync(x => x.MaRuleSet == chonRs.MaRuleSet, ct);
+        var thamSoQuyChe = ThamSoQuyChe.Tu(ruleSet);
+
+        var tienDo = await db.ThongTinTienDoSV.AsNoTracking().SingleOrDefaultAsync(x => x.SinhVienId == sinhVienId, ct);
+        var kyCuoiKeHoach = tienDo is not null ? HocKy.Parse(tienDo.KyCuoiKeHoach) : new HocKy(1959 + sv.KhoaHoc + 3, 2);
+        var hanToiDa = tienDo?.HanToiDa ?? XetGiao.TinhHanToiDa(sv.NgayNhapHoc, 4m, ruleSet.HeSoThoiGianToiDa);
+
+        var ctdtHocPhan = await db.CTDTHocPhan.AsNoTracking()
+            .Where(x => x.CTDTId == sv.CTDTId)
+            .Select(x => new
+            {
+                x.HocPhanId,
+                x.HocPhan.MaHP,
+                x.HocPhan.TenHP,
+                x.HocPhan.SoTC,
+                x.HocPhan.LoaiHP,
+                x.HocPhan.TinhDiem,
+                x.LaHPThayTheDATN,
+            })
+            .ToListAsync(ct);
+
+        var bangDiemRows = await db.BangDiem.AsNoTracking()
+            .Where(x => x.SinhVienId == sinhVienId)
+            .OrderBy(x => x.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.HocPhanId,
+                x.HocPhan.MaHP,
+                x.HocPhan.TenHP,
+                x.HocPhan.SoTC,
+                x.HocPhan.LoaiHP,
+                x.HocPhan.TinhDiem,
+                x.HocKy,
+                x.LanHoc,
+                x.Diem10,
+                x.DiemChu,
+                x.Diem4,
+                x.TrangThaiDiem,
+            })
+            .ToListAsync(ct);
+
+        var kyLuatRows = (await db.KyLuatSV.AsNoTracking().Where(x => x.SinhVienId == sinhVienId)
+                .Select(x => new { x.MucKyLuat, x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu }).ToListAsync(ct))
+            .Select(x => new KyLuat(
+                Enum.TryParse<MucKyLuat>(x.MucKyLuat, true, out var muc) ? muc : MucKyLuat.KhienTrach,
+                x.TuNgay, x.DenNgay, x.DinhChiHocTap, x.TruyCuuHinhSu))
+            .ToArray();
+
+        // Kỳ xét tham chiếu: lấy từ hồ sơ ĐATN mới nhất của SV (nếu có), hoặc từ kỳ cuối kế hoạch.
+        var hoSoMoiNhat = await db.SVTrongDot.AsNoTracking()
+            .Where(x => x.SinhVienId == sinhVienId)
+            .OrderByDescending(x => x.Dot.NgayBatDau).ThenByDescending(x => x.Id)
+            .Select(x => new { x.Id, x.Dot.NamHoc, x.Dot.HocKy, x.TrangThai })
+            .FirstOrDefaultAsync(ct);
+
+        var kyXet = hoSoMoiNhat is not null
+            ? new HocKy(int.Parse(hoSoMoiNhat.NamHoc.AsSpan(0, 4), System.Globalization.CultureInfo.InvariantCulture), hoSoMoiNhat.HocKy)
+            : kyCuoiKeHoach;
+
+        var hocPhanCtdtList = ctdtHocPhan
+            .Select(x => new HocPhanCTDT(x.HocPhanId, x.MaHP, x.SoTC, x.LoaiHP, x.TinhDiem, x.LaHPThayTheDATN))
+            .ToList();
+        var diemHocPhanList = bangDiemRows
+            .Select(x => new DiemHocPhan(x.HocPhanId, x.TrangThaiDiem, x.LanHoc))
+            .ToList();
+
+        var duLieuHocTap = new DuLieuHocTapSV
+        {
+            HocPhanCTDT = hocPhanCtdtList,
+            BangDiem = diemHocPhanList,
+            KyCuoiKeHoach = kyCuoiKeHoach,
+        };
+
+        var ketQuaGiao = XetGiao.Xet(
+            new HoSoXetGiao
+            {
+                TrangThaiHocTap = sv.TrangThaiHocTap,
+                KyLuat = kyLuatRows,
+                HanToiDa = hanToiDa,
+                HocTap = duLieuHocTap,
+                CTDTCoHocPhanThayThe = sv.CTDT.CoHocPhanThayThe,
+            },
+            thamSoQuyChe,
+            kyXet,
+            clock.Today);
+
+        var tenHpTheoId = ctdtHocPhan.ToDictionary(x => x.HocPhanId, x => x.TenHP);
+        foreach (var b in bangDiemRows)
+        {
+            tenHpTheoId.TryAdd(b.HocPhanId, b.TenHP);
+        }
+
+        var chiTietChuaTichLuy = ketQuaGiao.TinChi.ChiTiet
+            .OrderBy(c => c.BiLoaiTru).ThenBy(c => c.MaHP)
+            .Select(c => new ChiTietXetGiaoItem(
+                c.MaHP,
+                tenHpTheoId.GetValueOrDefault(c.HocPhanId, c.MaHP),
+                c.LoaiHP,
+                c.SoTC,
+                c.LoaiNo,
+                c.BiLoaiTru,
+                c.MaNgoaiLe,
+                c.LyDo))
+            .ToList();
+
+        var dieuKienLam = ketQuaGiao.CacLuat.Select(l => new DieuKienKiemTraItem(
+            l.MaLuat,
+            l.MaLuat switch
+            {
+                MaLuat.G1 => "G1 · Kỷ luật & trách nhiệm hình sự",
+                MaLuat.G2 => "G2 · Trạng thái học tập & thời gian tối đa",
+                MaLuat.G3 => $"G3 · Tín chỉ chưa tích lũy (≤ {ruleSet.MaxTCChuaTichLuy} TC)",
+                _ => l.MaLuat,
+            },
+            l.Dat,
+            l.LyDo,
+            l.MaNgoaiLe)).ToList();
+
+        // Tính GPA tích lũy hệ 4 & hệ 10 trên các học phần đã học (theo cách lấy điểm học lại của RuleSet)
+        var lanHocDiem = bangDiemRows
+            .Select(x => new LanHocDiem(x.HocPhanId, x.LanHoc, x.Diem4 ?? 0m, x.SoTC, x.TrangThaiDiem, x.TinhDiem))
+            .ToList();
+        var gpaTho4 = tienDo?.GpaChinhThuc ?? GpaRules.GpaTinhLai(lanHocDiem, ruleSet.CachLayDiemHocLai);
+        var gpaHe4 = LamTron.Gpa(gpaTho4);
+
+        var moiHocPhanTinhDiemDat = bangDiemRows
+            .Where(x => x.TinhDiem)
+            .GroupBy(x => x.HocPhanId)
+            .Select(g => ruleSet.CachLayDiemHocLai == CachLayDiemHocLai.CaoNhat
+                ? g.OrderByDescending(x => x.Diem4 ?? 0m).ThenByDescending(x => x.LanHoc).First()
+                : g.OrderByDescending(x => x.LanHoc).First())
+            .Where(x => x.TrangThaiDiem == TrangThaiDiem.Dat && x.Diem10 is not null)
+            .ToList();
+        var tongTcTinhDiemDat = moiHocPhanTinhDiemDat.Sum(x => x.SoTC);
+        var gpaHe10 = tongTcTinhDiemDat > 0
+            ? LamTron.Gpa(moiHocPhanTinhDiemDat.Sum(x => x.Diem10!.Value * x.SoTC) / tongTcTinhDiemDat)
+            : 0m;
+
+        var tongTcDaHoc = bangDiemRows
+            .GroupBy(x => x.HocPhanId)
+            .Sum(g => g.First().SoTC);
+        var tongTcDaTichLuy = bangDiemRows
+            .Where(x => x.TrangThaiDiem is TrangThaiDiem.Dat or TrangThaiDiem.R)
+            .GroupBy(x => x.HocPhanId)
+            .Sum(g => g.First().SoTC);
+        var tcNoMonDaHoc = bangDiemRows
+            .GroupBy(x => x.HocPhanId)
+            .Where(g => !g.Any(x => x.TrangThaiDiem is TrangThaiDiem.Dat or TrangThaiDiem.R))
+            .Sum(g => g.First().SoTC);
+
+        // Kiểm tra điều kiện bảo vệ K1–K6 (K2, K3 lấy từ hồ sơ hiện tại nếu đã có, hoặc để null = chờ nộp quyển)
+        bool? k2Dat = null;
+        string k2LyDo = "Chưa có ý kiến của GVHD (xét sau khi hoàn thành quyển ĐATN).";
+        bool? k3Dat = null;
+        string k3LyDo = "Chưa có kết quả đọc duyệt của GVĐD (xét sau khi nộp quyển ĐATN).";
+
+        if (hoSoMoiNhat is not null)
+        {
+            var yk = await db.YKienGVHD.AsNoTracking()
+                .Where(x => x.SVTrongDotId == hoSoMoiNhat.Id)
+                .OrderByDescending(x => x.NgayCho)
+                .FirstOrDefaultAsync(ct);
+            if (yk is not null)
+            {
+                k2Dat = yk.DongY;
+                k2LyDo = yk.DongY ? "GVHD đồng ý cho bảo vệ." : $"GVHD không đồng ý: {yk.LyDoKhongDongY}";
+            }
+
+            var dd = await db.KetQuaDocDuyet.AsNoTracking()
+                .Where(x => x.SVTrongDotId == hoSoMoiNhat.Id && x.NgayQuyet != null)
+                .OrderByDescending(x => x.NgayQuyet).ThenByDescending(x => x.Id)
+                .FirstOrDefaultAsync(ct);
+            if (dd is not null)
+            {
+                k3Dat = dd.KetQua == KetQuaDocDuyetLoai.DongY;
+                k3LyDo = dd.KetQua switch
+                {
+                    KetQuaDocDuyetLoai.DongY => "GVĐD đồng ý cho bảo vệ.",
+                    KetQuaDocDuyetLoai.SuaGap => "GVĐD yêu cầu sửa gấp lỗi nhỏ.",
+                    _ => "GVĐD không đồng ý cho bảo vệ.",
+                };
+            }
+        }
+
+        var k1 = XetGiao.XetKyLuat(MaLuat.K1, kyLuatRows, clock.Today, "C06");
+        var conThieuK4 = chiTietChuaTichLuy.Where(c => c.LoaiHP == LoaiHocPhan.Thuong && !c.BiLoaiTru).ToList();
+        var tongThieuK4 = conThieuK4.Sum(c => c.SoTC);
+        var k4Dat = tongThieuK4 == 0;
+        var k4LyDo = k4Dat
+            ? "Đã tích lũy đủ các học phần bắt buộc theo CTĐT."
+            : $"Còn thiếu {tongThieuK4} TC chưa tích lũy: {string.Join(", ", conThieuK4.Select(c => $"{c.TenHP} ({c.SoTC} TC)"))}.";
+        var k5Dat = gpaHe4 >= ruleSet.GpaBaoVeMin;
+        var k5LyDo = k5Dat
+            ? $"GPA tích lũy {gpaHe4:0.00} ≥ {ruleSet.GpaBaoVeMin:0.00}."
+            : $"GPA tích lũy {gpaHe4:0.00} < {ruleSet.GpaBaoVeMin:0.00}.";
+        var k6Dat = ketQuaGiao.TinChi.DaDatTTTN;
+        var k6LyDo = k6Dat ? "Đã đạt học phần Thực tập tốt nghiệp." : "Chưa đạt / chưa có điểm Thực tập tốt nghiệp.";
+
+        var dieuKienBaoVe = new List<DieuKienKiemTraItem>
+        {
+            new(MaLuat.K1, "K1 · Không bị kỷ luật đình chỉ / truy cứu TNHS", k1.Dat, k1.LyDo, k1.MaNgoaiLe),
+            new(MaLuat.K2, "K2 · GVHD đồng ý cho bảo vệ", k2Dat, k2LyDo, k2Dat == false ? "D05" : null),
+            new(MaLuat.K3, "K3 · GVĐD đọc duyệt đồng ý cho bảo vệ", k3Dat, k3LyDo, k3Dat == false ? "D07" : null),
+            new(MaLuat.K4, "K4 · Hoàn thành đủ tín chỉ học phần theo CTĐT (0 TC nợ)", k4Dat, k4LyDo, k4Dat ? null : "D01"),
+            new(MaLuat.K5, $"K5 · GPA tích lũy hệ 4 đạt ngưỡng (≥ {ruleSet.GpaBaoVeMin:0.00})", k5Dat, k5LyDo, k5Dat ? null : "D02"),
+            new(MaLuat.K6, "K6 · Đã hoàn thành Thực tập tốt nghiệp (TTTN)", k6Dat, k6LyDo, k6Dat ? null : "D03"),
+        };
+
+        var duDkBaoVeHocTap = k1.Dat && k4Dat && k5Dat && k6Dat && k2Dat != false && k3Dat != false;
+        var duToanBoBaoVe = duDkBaoVeHocTap && k2Dat == true && k3Dat == true;
+        string ketLuanBaoVe;
+        string lyDoBaoVe;
+        if (duToanBoBaoVe)
+        {
+            ketLuanBaoVe = "DU_DK_BAO_VE";
+            lyDoBaoVe = "Đủ toàn bộ điều kiện bảo vệ ĐATN (K1–K6 đều đạt).";
+        }
+        else if (duDkBaoVeHocTap)
+        {
+            ketLuanBaoVe = "DU_DK_HOC_TAP_CHO_QUYEN";
+            lyDoBaoVe = "Đủ điều kiện học tập để bảo vệ (K1, K4, K5, K6 đều đạt); chờ nộp quyển và xác nhận của GVHD (K2), GVĐD (K3).";
+        }
+        else
+        {
+            ketLuanBaoVe = "CHUA_DU_DK_BAO_VE";
+            lyDoBaoVe = string.Join(" ", dieuKienBaoVe.Where(d => d.Dat == false).Select(d => d.LyDo));
+        }
+
+        // Nhóm bảng điểm theo học kỳ (giảm dần từ kỳ mới nhất, giống giao diện gtvt2.vercel.app)
+        var hocKys = bangDiemRows
+            .GroupBy(x => x.HocKy)
+            .OrderByDescending(g => ParseHocKySortKey(g.Key))
+            .Select(g =>
+            {
+                var mons = g.OrderBy(m => m.Id).Select((m, idx) => new MonHocDiemCuaToiItem(
+                    idx + 1,
+                    m.MaHP,
+                    m.TenHP,
+                    m.SoTC,
+                    m.LoaiHP,
+                    m.TinhDiem,
+                    m.LanHoc,
+                    m.Diem10,
+                    m.DiemChu,
+                    m.Diem4,
+                    m.TrangThaiDiem)).ToList();
+
+                // Tính tổng TC, ĐTB hệ 10, ĐTB hệ 4 của học kỳ (chỉ tính điểm các môn TinhDiem = true như bảng điểm GTVT2)
+                var coDiem = mons.Where(m => m.TinhDiem && m.Diem10 is not null && m.Diem4 is not null).ToList();
+                var tongTcKy = mons.Sum(m => m.SoTC);
+                var tongTcCoDiem = coDiem.Sum(m => m.SoTC);
+                decimal? dtb10 = tongTcCoDiem > 0
+                    ? LamTron.Gpa(coDiem.Sum(m => m.Diem10!.Value * m.SoTC) / tongTcCoDiem)
+                    : null;
+                decimal? dtb4 = tongTcCoDiem > 0
+                    ? LamTron.Gpa(coDiem.Sum(m => m.Diem4!.Value * m.SoTC) / tongTcCoDiem)
+                    : null;
+
+                return new HocKyDiemCuaToiItem(
+                    g.Key,
+                    FormatTenHocKy(g.Key),
+                    tongTcKy,
+                    mons.Where(m => m.TinhDiem).Sum(m => m.SoTC),
+                    dtb10,
+                    dtb4,
+                    mons);
+            })
+            .ToList();
+
+        return new BangDiemVaDieuKienCuaToiItem(
+            sv.Id,
+            sv.MaSV,
+            sv.HoTen,
+            sv.KhoaHoc,
+            sv.CTDT.MaCTDT,
+            sv.CTDT.TenCTDT,
+            sv.CTDT.TongTCYeuCau,
+            tongTcDaHoc,
+            tongTcDaTichLuy,
+            tcNoMonDaHoc,
+            ketQuaGiao.TinChi.TongTC,
+            ruleSet.MaxTCChuaTichLuy,
+            gpaHe10,
+            gpaHe4,
+            ruleSet.GpaBaoVeMin,
+            ruleSet.GpaTotNghiepMin,
+            ruleSet.MaRuleSet,
+            kyXet.ToString(),
+            ketQuaGiao.Dat,
+            ketQuaGiao.KetLuan.ToString(),
+            ketQuaGiao.LyDo,
+            ketQuaGiao.Co.Select(c => c.ToString()).ToList(),
+            dieuKienLam,
+            duDkBaoVeHocTap,
+            ketLuanBaoVe,
+            lyDoBaoVe,
+            dieuKienBaoVe,
+            chiTietChuaTichLuy,
+            hocKys);
+    }
+
+    private static (int Nam, int Ky) ParseHocKySortKey(string hocKy)
+    {
+        var parts = hocKy.Split('.');
+        var nam = parts.Length > 0 && int.TryParse(parts[0], out var y) ? y : 0;
+        var ky = parts.Length > 1 && int.TryParse(parts[1], out var k) ? k : 0;
+        return (nam, ky);
+    }
+
+    private static string FormatTenHocKy(string hocKy)
+    {
+        var (nam, ky) = ParseHocKySortKey(hocKy);
+        return nam > 0 && ky > 0 ? $"HỌC KỲ {ky} NĂM HỌC {nam}-{nam + 1}" : $"HỌC KỲ {hocKy}";
+    }
+
     public async Task<HoSoCuaToiDongThoiGianItem> LayDongThoiGianCuaToiAsync(long svTrongDotId, CancellationToken ct = default)
     {
         var sinhVienId = SinhVienHienTai();

@@ -13,18 +13,18 @@ export function nhanTrangThaiMoc(trangThai: string | null | undefined): NhanTien
     case 'Dat':
       return { label: 'Đạt', color: 'green' };
     case 'CanhBao':
-      return { label: 'Dưới yêu cầu (C02)', color: 'orange' };
+      return { label: 'Dưới yêu cầu', color: 'orange' };
     case 'KhongNop':
-      return { label: 'Quá hạn chưa nộp (C01)', color: 'red' };
+      return { label: 'Quá hạn chưa nộp', color: 'red' };
     default:
       return { label: 'Chưa đến hạn', color: 'default' };
   }
 }
 
 const TEN_MOC: Record<string, string> = {
-  M1: 'Mốc 1 – Đề cương / Chương 1 (tuần 3–4)',
-  M2: 'Mốc 2 – Tiến độ 60–70% (tuần 8–9)',
-  M3: 'Mốc 3 – Duyệt 100% và nộp quyển (tuần 12–13)',
+  M1: 'Mốc 1 – Đề cương / Chương 1 · tuần 3–4',
+  M2: 'Mốc 2 – Tiến độ 60–70% · tuần 8–9',
+  M3: 'Mốc 3 – Duyệt 100% và nộp quyển · tuần 12–13',
 };
 
 export function tenMoc(maMoc: string): string {

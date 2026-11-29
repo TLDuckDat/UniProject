@@ -7,12 +7,12 @@
     (nzCollapsedChange)="thuGon.set($event)"
     [nzTrigger]="null"
   >
-    <a class="logo" routerLink="/" aria-label="UPM · ĐATN – Trang chủ">
-      <span class="logo-dau"><nz-icon nzType="solution" nzTheme="outline" /></span>
+    <a class="logo" routerLink="/" aria-label="Hệ thống Quản lý ĐATN – Trang chủ">
+      <span class="logo-dau"><app-svg-icon name="logo-upm" /></span>
       @if (!thuGon()) {
         <span class="logo-chu">
-          <span class="logo-ten">UPM · ĐATN</span>
-          <span class="logo-phu">UTC / UTC2</span>
+          <span class="logo-ten">Quản lý ĐATN</span>
+          <span class="logo-phu">Hệ thống tốt nghiệp</span>
         </span>
       }
     </a>
@@ -27,7 +27,7 @@
           [nzTooltipTitle]="thuGon() ? item.nhan : ''"
         >
           <a [routerLink]="item.duongDan">
-            <nz-icon [nzType]="item.icon" nzTheme="outline" />
+            <app-svg-icon [name]="item.icon" />
             <span>{{ item.nhan }}</span>
           </a>
         </li>
@@ -43,7 +43,7 @@
         [attr.aria-label]="thuGon() ? 'Mở rộng menu' : 'Thu gọn menu'"
         (click)="thuGon.set(!thuGon())"
       >
-        <nz-icon [nzType]="thuGon() ? 'menu-unfold' : 'menu-fold'" />
+        <app-svg-icon [name]="thuGon() ? 'menu-mo-rong' : 'menu-thu-gon'" />
       </button>
 
       <span class="spacer"></span>
@@ -73,29 +73,31 @@
           aria-keyshortcuts="Control+K"
           (click)="moDoiVai.set(true)"
         >
-          <nz-icon nzType="swap" />
+          <app-svg-icon name="doi-vai" />
           <span class="doi-vai-mo-chu">Đổi vai</span>
           <kbd class="doi-vai-mo-phim">Ctrl K</kbd>
         </button>
       }
 
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">
-        <nz-avatar class="avatar" nzIcon="user" nzSize="small" />
+        <span class="avatar"><app-svg-icon name="tai-khoan" /></span>
         <span class="user-name">{{ tenHienThi() }}</span>
-        <nz-icon nzType="down" />
+        <app-svg-icon name="mui-ten-xuong" />
       </a>
       <nz-dropdown-menu #userMenu="nzDropdownMenu">
         <ul nz-menu>
           @if (auth.dongVai()) {
             <li nz-menu-item tabindex="0" (click)="quayVe()" (keydown.enter)="quayVe()">
-              <nz-icon nzType="rollback" /> Quay về Quản trị
+              <app-svg-icon name="quay-ve" /> Quay về Quản trị
             </li>
             <li nz-menu-divider></li>
           }
-          <li nz-menu-item routerLink="/tai-khoan"><nz-icon nzType="user" /> Tài khoản của tôi</li>
+          <li nz-menu-item routerLink="/tai-khoan">
+            <app-svg-icon name="tai-khoan" /> Tài khoản của tôi
+          </li>
           <li nz-menu-divider></li>
           <li nz-menu-item tabindex="0" (click)="dangXuat()" (keydown.enter)="dangXuat()">
-            <nz-icon nzType="logout" /> Đăng xuất
+            <app-svg-icon name="dang-xuat" /> Đăng xuất
           </li>
         </ul>
       </nz-dropdown-menu>
@@ -103,7 +105,7 @@
 
     @if (auth.dongVai(); as dv) {
       <div class="dong-vai" role="status" aria-live="polite">
-        <nz-icon nzType="experiment" class="dong-vai-icon" />
+        <app-svg-icon name="kiem-thu" class="dong-vai-icon" />
         <span class="dong-vai-chu">
           <strong>Đang đóng vai {{ tenHienThi() }}</strong>
           @if (vaiTroHienThi()) {
@@ -115,10 +117,10 @@
           >
         </span>
         <button nz-button nzSize="small" class="dong-vai-nut" (click)="moDoiVai.set(true)">
-          <nz-icon nzType="swap" /> Đổi vai khác
+          <app-svg-icon name="doi-vai" /> Đổi vai khác
         </button>
         <button nz-button nzSize="small" class="dong-vai-nut" (click)="quayVe()">
-          <nz-icon nzType="rollback" /> Quay về Quản trị
+          <app-svg-icon name="quay-ve" /> Quay về Quản trị
         </button>
       </div>
     }
@@ -129,6 +131,6 @@
       <router-outlet />
     </nz-content>
 
-    <nz-footer class="footer">© Trường Đại học Giao thông Vận tải – UTC / UTC2</nz-footer>
+    <nz-footer class="footer">© ĐATN · Tiểu luận môn học – Huỳnh Đức Đạt</nz-footer>
   </nz-layout>
 </nz-layout>

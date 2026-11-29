@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,17 +17,20 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzTagModule } from 'ng-zorro-antd/tag';
 
+import type { BanBaoVeItem } from '../../api/models/ban-bao-ve-item';
 import type { CauHinhDaoVanItem } from '../../api/models/cau-hinh-dao-van-item';
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
+import type { KiemTraBaoVeItem } from '../../api/models/kiem-tra-bao-ve-item';
 import type { KiemTraDaoVanItem } from '../../api/models/kiem-tra-dao-van-item';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
 import { TienDoService } from '../../api/services/tien-do.service';
 import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
 
 /**
- * Nhập tay kết quả đạo văn (khi không dùng quét tự động). Form chỉ hiện khi khoa × chương trình
- * của SV đã bật kiểm tra (ThamSoDaoVan.Bat). Vượt ngưỡng → cảnh báo đỏ (D11), server cũng chặn bảo vệ.
+ * Nhập tay kết quả đạo văn (khi không dùng quét tự động), kiểm tra điều kiện bảo vệ về quyển (D11, D13)
+ * và chốt đánh dấu bản bảo vệ (SHA-256).
  */
 @Component({
   selector: 'app-form-dao-van-thu-cong',
@@ -39,6 +43,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
     NzInputModule,
     NzInputNumberModule,
     NzSelectModule,
+    NzTagModule,
   ],
   template: `
     <div class="chon">
@@ -54,14 +59,45 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
           <nz-option [nzValue]="h.svTrongDotId" [nzLabel]="h.maSV + ' – ' + h.hoTen" />
         }
       </nz-select>
+      @if (svTrongDotId()) {
+        <button nz-button (click)="kiemTraBaoVe()">Kiểm tra điều kiện quyển bảo vệ</button>
+        <button nz-button nzType="primary" [nzLoading]="dangChotBan()" (click)="chotBanBaoVe()">
+          Đánh dấu bản bảo vệ
+        </button>
+      }
     </div>
+
+    @if (kiemTraKq(); as kt) {
+      <nz-alert
+        class="mt"
+        [nzType]="kt.duocBaoVe ? 'success' : 'warning'"
+        nzShowIcon
+        [nzMessage]="
+          kt.duocBaoVe
+            ? 'Đủ điều kiện quyển để đưa ra bảo vệ.'
+            : 'Chưa đủ điều kiện quyển để bảo vệ: ' + kt.lyDo.join('; ')
+        "
+      />
+    }
+
+    @if (banBaoVeKq(); as bbv) {
+      <nz-alert
+        class="mt"
+        nzType="success"
+        nzShowIcon
+        [nzMessage]="
+          'Đã chốt bản bảo vệ: Phiên bản v' + bbv.soPhienBan + ' · SHA-256: ' + bbv.hashSHA256
+        "
+      />
+    }
 
     @if (cauHinh(); as ch) {
       @if (!ch.bat) {
         <nz-alert
+          class="mt"
           nzType="info"
           nzShowIcon
-          nzMessage="Khoa × chương trình của sinh viên này chưa bật kiểm tra đạo văn (ThamSoDaoVan)."
+          nzMessage="Khoa và chương trình của sinh viên này chưa bật kiểm tra đạo văn."
         />
       } @else {
         <div class="form">
@@ -72,7 +108,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
             maxlength="100"
             [ngModel]="phanMem()"
             (ngModelChange)="phanMem.set($event)"
-            placeholder="Ví dụ: Turnitin (khoa)"
+            placeholder="Ví dụ: Turnitin"
           />
 
           <label class="nhan" for="ty-le">Tỉ lệ trùng (%)</label>
@@ -92,7 +128,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
               class="mt"
               nzType="error"
               nzShowIcon
-              nzMessage="Vượt ngưỡng – chặn bảo vệ (D11)"
+              nzMessage="Vượt ngưỡng – chặn bảo vệ"
               [nzDescription]="noiDungVuot()"
             />
           }
@@ -115,7 +151,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
                 class="mt"
                 nzType="error"
                 nzShowIcon
-                nzMessage="Vượt ngưỡng – chặn bảo vệ (D11)"
+                nzMessage="Vượt ngưỡng – chặn bảo vệ"
                 [nzDescription]="thongBaoVuotNguong(kq.tyLeTrungPct, kq.nguongApDungPct)"
               />
             } @else {
@@ -124,7 +160,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
                 nzType="success"
                 nzShowIcon
                 [nzMessage]="
-                  'Đã lưu: ' + kq.tyLeTrungPct + '% (dưới ngưỡng ' + kq.nguongApDungPct + '%).'
+                  'Đã lưu: ' + kq.tyLeTrungPct + '% · dưới ngưỡng ' + kq.nguongApDungPct + '%.'
                 "
               />
             }
@@ -136,6 +172,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
   styles: `
     .chon {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       margin-bottom: 12px;
@@ -165,7 +202,7 @@ import { tyLeVuotNguong, thongBaoVuotNguong } from './dao-van-nhan';
     }
   `,
 })
-export class FormDaoVanThuCongComponent implements OnInit {
+export class FormDaoVanThuCongComponent {
   readonly dotId = input.required<number>();
 
   private readonly tienDo = inject(TienDoService);
@@ -178,7 +215,10 @@ export class FormDaoVanThuCongComponent implements OnInit {
   protected readonly svTrongDotId = signal<number | null>(null);
   protected readonly cauHinh = signal<CauHinhDaoVanItem | null>(null);
   protected readonly ketQua = signal<KiemTraDaoVanItem | null>(null);
+  protected readonly kiemTraKq = signal<KiemTraBaoVeItem | null>(null);
+  protected readonly banBaoVeKq = signal<BanBaoVeItem | null>(null);
   protected readonly dangLuu = signal(false);
+  protected readonly dangChotBan = signal(false);
 
   protected readonly phanMem = signal('');
   protected readonly tyLe = signal<number | null>(null);
@@ -195,11 +235,16 @@ export class FormDaoVanThuCongComponent implements OnInit {
     () => this.svTrongDotId() !== null && this.phanMem().trim().length > 0 && this.tyLe() !== null,
   );
 
-  ngOnInit(): void {
-    this.tienDo
-      .tienDoBoMonDanhSach({ dotId: this.dotId() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ds) => this.hoSo.set(ds));
+  constructor() {
+    effect(() => {
+      const dotId = this.dotId();
+      untracked(() => {
+        this.tienDo
+          .tienDoBoMonDanhSach({ dotId })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((ds) => this.hoSo.set(ds));
+      });
+    });
   }
 
   protected noiDungVuot(): string {
@@ -213,11 +258,40 @@ export class FormDaoVanThuCongComponent implements OnInit {
     this.svTrongDotId.set(svId);
     this.ketQua.set(null);
     this.cauHinh.set(null);
+    this.kiemTraKq.set(null);
+    this.banBaoVeKq.set(null);
     if (svId === null) return;
     this.api
       .quyenCauHinhDaoVan({ id: svId })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ch) => this.cauHinh.set(ch));
+  }
+
+  protected kiemTraBaoVe(): void {
+    const id = this.svTrongDotId();
+    if (id === null) return;
+    this.api
+      .quyenKiemTraBaoVe({ id })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((kq) => this.kiemTraKq.set(kq));
+  }
+
+  protected chotBanBaoVe(): void {
+    const id = this.svTrongDotId();
+    if (id === null) return;
+    this.dangChotBan.set(true);
+    this.api
+      .quyenDanhDauBanBaoVe({ id })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (bbv) => {
+          this.dangChotBan.set(false);
+          this.banBaoVeKq.set(bbv);
+          this.message.success('Đã đánh dấu bản bảo vệ và chốt mã băm SHA-256.');
+          this.kiemTraBaoVe();
+        },
+        error: () => this.dangChotBan.set(false),
+      });
   }
 
   protected luu(): void {

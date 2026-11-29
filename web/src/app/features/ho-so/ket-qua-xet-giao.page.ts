@@ -1,7 +1,8 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -13,11 +14,14 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTimelineModule } from 'ng-zorro-antd/timeline';
 
+import type { BangDiemVaDieuKienCuaToiItem } from '../../api/models/bang-diem-va-dieu-kien-cua-toi-item';
 import type { HoSoCuaToiDongThoiGianItem } from '../../api/models/ho-so-cua-toi-dong-thoi-gian-item';
 import type { HoSoCuaToiXetGiaoItem } from '../../api/models/ho-so-cua-toi-xet-giao-item';
 import type { HoSoDongThoiGianSuKien } from '../../api/models/ho-so-dong-thoi-gian-su-kien';
 import type { LoaiDon } from '../../api/models/loai-don';
+import { DonTuTongQuatService } from '../../api/services/don-tu-tong-quat.service';
 import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
+import { PhucKhaoService } from '../../api/services/phuc-khao.service';
 import { SnapshotXetGiaoComponent } from '../../shared/components/snapshot-xet-giao/snapshot-xet-giao.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
 import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
@@ -27,14 +31,16 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
 
 import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
 
-/** Sinh viên: "Kết quả xét giao ĐATN" của từng hồ sơ (đợt + CTĐT) và gửi khiếu nại (A20). */
+/** Sinh viên: Bảng điểm toàn khóa, tự kiểm tra điều kiện làm/bảo vệ ĐATN và kết quả xét giao trong từng đợt ĐATN. */
 @Component({
   selector: 'app-ket-qua-xet-giao-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
+    DecimalPipe,
     FormsModule,
+    RouterLink,
     NzAlertModule,
     NzButtonModule,
     NzCardModule,
@@ -51,31 +57,203 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
   template: `
     <section class="page-head">
       <div>
-        <h2>Kết quả xét giao ĐATN</h2>
+        <h2>Hồ sơ học tập, bảng điểm & xét điều kiện ĐATN</h2>
         <p>
-          Kết quả xét điều kiện nhận đồ án tốt nghiệp theo quy chế áp dụng cho khóa của bạn. Nếu
-          thấy chưa đúng (ví dụ điểm đã được phúc khảo / cải thiện), bạn có thể gửi khiếu nại trước
-          khi có quyết định giao.
+          Tra cứu bảng điểm các môn học theo từng học kỳ và tự kiểm tra điều kiện nhận làm ĐATN
+          (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) theo quy chế áp dụng cho khóa của bạn.
         </p>
       </div>
     </section>
 
     <nz-spin [nzSpinning]="dangTai()">
+      @if (bangDiem(); as bd) {
+        <nz-card class="ho-so" [nzTitle]="tieuDeSv" [nzExtra]="nhanQuyChe">
+          <ng-template #tieuDeSv>
+            <strong>{{ bd.hoTen }}</strong>
+            <span class="phu">
+              · MSSV: {{ bd.maSV }} · Khóa {{ bd.khoaHoc }} · {{ bd.maCTDT }} – {{ bd.tenCTDT }}
+            </span>
+          </ng-template>
+          <ng-template #nhanQuyChe>
+            <nz-tag nzColor="blue">Quy chế {{ bd.maRuleSet }}</nz-tag>
+            <nz-tag>{{ bd.hocKys.length }} học kỳ</nz-tag>
+          </ng-template>
+
+          <div class="thong-ke-luoi">
+            <div class="o-thong-ke">
+              <span class="nhan-tk">Tín chỉ tích lũy / đã học</span>
+              <strong class="gia-tri-tk"
+                >{{ bd.tongTCDaTichLuy }} / {{ bd.tongTCDaHoc }} TC</strong
+              >
+              <span class="phu-tk">CTĐT yêu cầu: {{ bd.tongTCYeuCau }} TC</span>
+            </div>
+            <div class="o-thong-ke">
+              <span class="nhan-tk">Tín chỉ nợ môn đã học</span>
+              <strong class="gia-tri-tk" [class.canh-bao]="bd.tcNoMonDaHoc > 0">
+                {{ bd.tcNoMonDaHoc }} TC
+              </strong>
+              <span class="phu-tk">
+                {{ bd.tcNoMonDaHoc === 0 ? 'Không nợ môn nào đã học' : 'Các học phần điểm F (< 4,0)' }}
+              </span>
+            </div>
+            <div class="o-thong-ke">
+              <span class="nhan-tk">TC chưa tích lũy toàn CTĐT</span>
+              <strong class="gia-tri-tk" [class.canh-bao]="bd.tcChuaTichLuy > bd.maxTCChuaTichLuy">
+                {{ bd.tcChuaTichLuy }} TC
+              </strong>
+              <span class="phu-tk">Ngưỡng nhận ĐATN: ≤ {{ bd.maxTCChuaTichLuy }} TC</span>
+            </div>
+            <div class="o-thong-ke">
+              <span class="nhan-tk">Điểm TB tích lũy (GPA)</span>
+              <strong class="gia-tri-tk">
+                Hệ 10: {{ bd.gpaTichLuyHe10 | number: '1.2-2' }} · Hệ 4:
+                {{ bd.gpaTichLuyHe4 | number: '1.2-2' }}
+              </strong>
+              <span class="phu-tk">
+                Ngưỡng bảo vệ / tốt nghiệp: ≥ {{ bd.gpaBaoVeMin | number: '1.2-2' }} (hệ 4)
+              </span>
+            </div>
+          </div>
+
+          <div class="xet-dk-luoi">
+            <div class="khung-dk">
+              <div class="khung-dk-dau">
+                <h4>1. Điều kiện nhận làm ĐATN (G1–G3)</h4>
+                @if (bd.duDieuKienLamDATN) {
+                  <nz-tag nzColor="success">Đủ điều kiện làm ĐATN</nz-tag>
+                } @else {
+                  <nz-tag nzColor="error">Chưa đủ điều kiện làm ĐATN</nz-tag>
+                }
+              </div>
+              <p class="tom-tat-dk">{{ bd.lyDoLamDATN }}</p>
+              <ul class="ds-luat">
+                @for (dk of bd.dieuKienLamDATN; track dk.maLuat) {
+                  <li>
+                    <div class="dong-luat">
+                      <strong>{{ dk.tenDieuKien }}</strong>
+                      @if (dk.dat) {
+                        <nz-tag nzColor="success">Đạt</nz-tag>
+                      } @else {
+                        <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                      }
+                    </div>
+                    <div class="ly-do-luat">{{ dk.lyDo }}</div>
+                  </li>
+                }
+              </ul>
+
+              @if (bd.hocPhanChuaTichLuy.length > 0) {
+                <div class="chua-tl-wrap">
+                  <button
+                    nz-button
+                    nzSize="small"
+                    (click)="hienHocPhanChuaTichLuy.set(!hienHocPhanChuaTichLuy())"
+                  >
+                    {{
+                      hienHocPhanChuaTichLuy()
+                        ? 'Ẩn danh sách học phần CTĐT chưa tích lũy'
+                        : 'Xem chi tiết học phần CTĐT chưa tích lũy (' +
+                          bd.hocPhanChuaTichLuy.length +
+                          ' HP)'
+                    }}
+                  </button>
+                  @if (hienHocPhanChuaTichLuy()) {
+                    <table class="bang-nho">
+                      <thead>
+                        <tr>
+                          <th>Mã HP</th>
+                          <th>Tên học phần</th>
+                          <th>Số TC</th>
+                          <th>Ghi chú</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of bd.hocPhanChuaTichLuy; track c.maHP) {
+                          <tr [class.loai-tru]="c.biLoaiTru">
+                            <td>{{ c.maHP }}</td>
+                            <td>{{ c.tenHP }}</td>
+                            <td>{{ c.soTC }}</td>
+                            <td>{{ c.lyDo }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="khung-dk">
+              <div class="khung-dk-dau">
+                <h4>2. Điều kiện bảo vệ ĐATN (K1–K6)</h4>
+                @if (bd.ketLuanBaoVe === 'DU_DK_BAO_VE') {
+                  <nz-tag nzColor="success">Đủ điều kiện bảo vệ</nz-tag>
+                } @else if (bd.duDieuKienBaoVeHocTap) {
+                  <nz-tag nzColor="processing">Đủ ĐK học tập · Chờ nộp quyển</nz-tag>
+                } @else {
+                  <nz-tag nzColor="warning">Chưa đủ điều kiện bảo vệ</nz-tag>
+                }
+              </div>
+              <p class="tom-tat-dk">{{ bd.lyDoBaoVe }}</p>
+              <ul class="ds-luat">
+                @for (dk of bd.dieuKienBaoVe; track dk.maLuat) {
+                  <li>
+                    <div class="dong-luat">
+                      <strong>{{ dk.tenDieuKien }}</strong>
+                      @if (dk.dat === true) {
+                        <nz-tag nzColor="success">Đạt</nz-tag>
+                      } @else if (dk.dat === false) {
+                        <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                      } @else {
+                        <nz-tag nzColor="default">Chờ xét quyển</nz-tag>
+                      }
+                    </div>
+                    <div class="ly-do-luat">{{ dk.lyDo }}</div>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </nz-card>
+      }
+
+      <h3 class="tieu-de-phan">Hồ sơ trong đợt ĐATN</h3>
       @for (h of hoSo(); track h.svTrongDotId) {
         <nz-card class="ho-so" [nzTitle]="tieuDe" [nzExtra]="hanhDong">
           <ng-template #tieuDe>
             {{ h.tenDot }}
-            <span class="phu">({{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }})</span>
+            <span class="phu"> · {{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }}</span>
           </ng-template>
           <ng-template #hanhDong>
-            <app-trang-thai-tag [trangThai]="h.trangThai" />
-            @if (h.trangThai === 'PHAI_LAM_LAI' || h.trangThai === 'KHONG_DU_DK') {
-              <button nz-button nzSize="small" (click)="moLamLai(h)">Đăng ký làm lại</button>
-            }
-            @if (h.coTheKhieuNai) {
-              <button nz-button nzSize="small" (click)="moKhieuNai(h)">Khiếu nại kết quả</button>
-            }
+            <div class="cum-nut-extra">
+              <app-trang-thai-tag [trangThai]="h.trangThai" />
+              @if (h.trangThai === 'PHAI_LAM_LAI' || h.trangThai === 'KHONG_DU_DK') {
+                <button nz-button nzSize="small" (click)="moLamLai(h)">Đăng ký làm lại</button>
+              }
+              @if (h.coTheKhieuNai) {
+                <button nz-button nzSize="small" (click)="moKhieuNai(h)">Khiếu nại kết quả</button>
+              }
+              @if (h.trangThai === 'DANG_THUC_HIEN') {
+                <button nz-button nzSize="small" (click)="moTamDung(h)">Xin tạm dừng</button>
+              }
+              @if (
+                h.trangThai === 'DAT' ||
+                h.trangThai === 'KHONG_DAT' ||
+                h.trangThai === 'CHO_BAN_CUOI' ||
+                h.trangThai === 'PHAI_LAM_LAI'
+              ) {
+                <button nz-button nzSize="small" (click)="moPhucKhao(h)">Phúc khảo điểm</button>
+              }
+            </div>
           </ng-template>
+
+          <div class="loi-tat-sv">
+            <span class="nhan-lt">Truy cập nhanh:</span>
+            <a nz-button nzSize="small" routerLink="/de-tai">Đề tài & nguyện vọng</a>
+            <a nz-button nzSize="small" routerLink="/tien-do">Báo cáo tiến độ 3 mốc</a>
+            <a nz-button nzSize="small" routerLink="/quyen">Nộp quyển & bản cuối</a>
+            <a nz-button nzSize="small" routerLink="/lich-cua-toi">Lịch bảo vệ của tôi</a>
+          </div>
 
           @if (h.daCoQuyetDinhGiao) {
             <nz-alert
@@ -144,6 +322,81 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
           <nz-empty nzNotFoundContent="Bạn chưa có hồ sơ trong đợt ĐATN nào." />
         }
       }
+
+      @if (bangDiem(); as bd) {
+        <nz-card class="ho-so bang-diem-card" nzTitle="Bảng điểm các môn học theo từng học kỳ">
+          @for (hk of bd.hocKys; track hk.hocKy) {
+            <div class="khoi-hoc-ky">
+              <h4 class="tieu-de-hk">{{ hk.tenHocKy }}</h4>
+              <div class="bang-cuon">
+                <table class="bang-diem-gtvt">
+                  <thead>
+                    <tr>
+                      <th class="cot-stt">STT</th>
+                      <th>Môn học</th>
+                      <th class="cot-so">Số TC</th>
+                      <th class="cot-so">Hệ 10</th>
+                      <th class="cot-so">Điểm chữ</th>
+                      <th class="cot-so">Hệ 4</th>
+                      <th class="cot-tt">Kết quả</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of hk.monHocs; track m.stt) {
+                      <tr>
+                        <td class="cot-stt">{{ m.stt }}</td>
+                        <td>
+                          <span class="ten-mon">{{ m.tenHP }}</span>
+                          @if (!m.tinhDiem) {
+                            <span class="ghi-chu-mon">(không tính GPA)</span>
+                          }
+                        </td>
+                        <td class="cot-so">{{ m.soTC }}</td>
+                        <td class="cot-so">{{ m.diem10 ?? '—' }}</td>
+                        <td class="cot-so">{{ m.diemChu ?? '—' }}</td>
+                        <td class="cot-so">{{ m.diem4 ?? '—' }}</td>
+                        <td class="cot-tt">
+                          @if (m.trangThaiDiem === 'Dat' || m.trangThaiDiem === 'R') {
+                            <nz-tag nzColor="success">Đạt</nz-tag>
+                          } @else {
+                            <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr class="dong-tong">
+                      <td colspan="2"><strong>Tổng</strong></td>
+                      <td class="cot-so">
+                        <strong>{{ hk.tongTC }}</strong>
+                      </td>
+                      <td class="cot-so">
+                        <strong>{{
+                          hk.diemTBHe10 !== null && hk.diemTBHe10 !== undefined
+                            ? (hk.diemTBHe10 | number: '1.2-2')
+                            : '—'
+                        }}</strong>
+                      </td>
+                      <td></td>
+                      <td class="cot-so">
+                        <strong>{{
+                          hk.diemTBHe4 !== null && hk.diemTBHe4 !== undefined
+                            ? (hk.diemTBHe4 | number: '1.2-2')
+                            : '—'
+                        }}</strong>
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          } @empty {
+            <nz-empty nzNotFoundContent="Chưa có dữ liệu điểm môn học." />
+          }
+        </nz-card>
+      }
     </nz-spin>
 
     <nz-modal
@@ -157,7 +410,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     >
       <ng-container *nzModalContent>
         <p>
-          Trình bày lý do (vd. học phần nào đã có điểm mới, phúc khảo…). Phòng Đào tạo sẽ xử lý và
+          Trình bày lý do học phần đã có điểm mới hoặc kết quả phúc khảo. Phòng Đào tạo sẽ xử lý và
           phản hồi.
         </p>
         <textarea
@@ -171,11 +424,83 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
       </ng-container>
     </nz-modal>
 
+    <nz-modal
+      [nzVisible]="dangTamDung() !== null"
+      nzTitle="Xin tạm dừng ĐATN"
+      nzOkText="Gửi đơn tạm dừng"
+      [nzOkDisabled]="!noiDungTamDung().trim()"
+      [nzOkLoading]="dangGui()"
+      (nzOnCancel)="dangTamDung.set(null)"
+      (nzOnOk)="guiTamDung()"
+    >
+      <ng-container *nzModalContent>
+        <p>
+          Trình bày lý do bất khả kháng như ốm đau hoặc hoàn cảnh gia đình. Đơn xin tạm dừng sẽ được
+          chuyển tới Phòng Đào tạo xem xét.
+        </p>
+        <textarea
+          nz-input
+          rows="5"
+          maxlength="4000"
+          aria-label="Nội dung xin tạm dừng"
+          [ngModel]="noiDungTamDung()"
+          (ngModelChange)="noiDungTamDung.set($event)"
+        ></textarea>
+      </ng-container>
+    </nz-modal>
+
+    <nz-modal
+      [nzVisible]="dangPhucKhao() !== null"
+      nzTitle="Đơn phúc khảo điểm bảo vệ"
+      nzOkText="Gửi đơn phúc khảo"
+      [nzOkDisabled]="!noiDungPhucKhao().trim()"
+      [nzOkLoading]="dangGui()"
+      (nzOnCancel)="dangPhucKhao.set(null)"
+      (nzOnOk)="guiPhucKhao()"
+    >
+      <ng-container *nzModalContent>
+        <p>
+          Trình bày lý do đề nghị phúc khảo điểm bảo vệ ĐATN. Đơn được gửi trong thời hạn quy định
+          sau khi chốt điểm để Phòng Đào tạo xử lý.
+        </p>
+        <textarea
+          nz-input
+          rows="5"
+          maxlength="4000"
+          aria-label="Nội dung phúc khảo"
+          [ngModel]="noiDungPhucKhao()"
+          (ngModelChange)="noiDungPhucKhao.set($event)"
+        ></textarea>
+      </ng-container>
+    </nz-modal>
+
     <app-dang-ky-lam-lai [hoSo]="lamLai()" (dong)="lamLai.set(null)" (daDangKy)="daLamLai()" />
   `,
   styles: `
     .ho-so {
       margin-bottom: 16px;
+    }
+    .cum-nut-extra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .loi-tat-sv {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #fafafa;
+      border: 1px solid #f0f0f0;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .nhan-lt {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(0, 0, 0, 0.65);
     }
     .phu {
       color: rgba(0, 0, 0, 0.55);
@@ -203,19 +528,192 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
       display: grid;
       gap: 2px;
     }
+    .tieu-de-phan {
+      margin: 20px 0 12px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .thong-ke-luoi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .o-thong-ke {
+      padding: 12px 14px;
+      background: #fafafa;
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nhan-tk {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.55);
+    }
+    .gia-tri-tk {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1f1f1f;
+    }
+    .gia-tri-tk.canh-bao {
+      color: #cf1322;
+    }
+    .phu-tk {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.5);
+    }
+    .xet-dk-luoi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .khung-dk {
+      padding: 14px 16px;
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .khung-dk-dau {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .khung-dk-dau h4 {
+      margin: 0;
+    }
+    .tom-tat-dk {
+      margin: 4px 0 10px;
+      font-size: 13px;
+      color: rgba(0, 0, 0, 0.65);
+    }
+    .ds-luat {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .ds-luat li {
+      padding: 8px 10px;
+      background: #fafafa;
+      border-radius: 6px;
+      border: 1px solid #f0f0f0;
+    }
+    .dong-luat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ly-do-luat {
+      font-size: 12.5px;
+      color: rgba(0, 0, 0, 0.65);
+      margin-top: 2px;
+    }
+    .chua-tl-wrap {
+      margin-top: 12px;
+    }
+    .bang-nho {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+    .bang-nho th,
+    .bang-nho td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #f0f0f0;
+      text-align: left;
+    }
+    .bang-nho tr.loai-tru {
+      opacity: 0.6;
+    }
+    .khoi-hoc-ky {
+      margin-bottom: 24px;
+    }
+    .khoi-hoc-ky:last-child {
+      margin-bottom: 0;
+    }
+    .tieu-de-hk {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #34495e;
+      letter-spacing: 0.2px;
+    }
+    .bang-cuon {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid #ececec;
+    }
+    .bang-diem-gtvt {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .bang-diem-gtvt thead tr {
+      background: #f4c414;
+      color: #fff;
+    }
+    .bang-diem-gtvt th {
+      padding: 10px 14px;
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .bang-diem-gtvt td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .bang-diem-gtvt tbody tr:nth-child(even) {
+      background: #fafafa;
+    }
+    .bang-diem-gtvt .cot-stt {
+      width: 56px;
+    }
+    .bang-diem-gtvt .cot-so {
+      width: 90px;
+      text-align: left;
+    }
+    .bang-diem-gtvt .cot-tt {
+      width: 110px;
+    }
+    .ghi-chu-mon {
+      margin-left: 6px;
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.45);
+    }
+    .dong-tong td {
+      background: #fffdf5;
+      border-top: 2px solid #f0f0f0;
+      border-bottom: none;
+    }
   `,
 })
 export class KetQuaXetGiaoPage {
   private readonly api = inject(HoSoCuaToiService);
+  private readonly donTuApi = inject(DonTuTongQuatService, { optional: true });
+  private readonly phucKhaoApi = inject(PhucKhaoService, { optional: true });
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly trangThaiDon = nhanTrangThaiDon;
   protected readonly hoSo = signal<HoSoCuaToiXetGiaoItem[]>([]);
+  protected readonly bangDiem = signal<BangDiemVaDieuKienCuaToiItem | null>(null);
+  protected readonly hienHocPhanChuaTichLuy = signal(false);
   protected readonly dangTai = signal(false);
   protected readonly dangKhieuNai = signal<HoSoCuaToiXetGiaoItem | null>(null);
+  protected readonly dangTamDung = signal<HoSoCuaToiXetGiaoItem | null>(null);
+  protected readonly dangPhucKhao = signal<HoSoCuaToiXetGiaoItem | null>(null);
   protected readonly lamLai = signal<HoSoCuaToiXetGiaoItem | null>(null);
   protected readonly noiDung = signal('');
+  protected readonly noiDungTamDung = signal('');
+  protected readonly noiDungPhucKhao = signal('');
   protected readonly dangGui = signal(false);
   /** Dòng thời gian đã tải theo svTrongDotId (tải một lần, bật/tắt để xem). */
   protected readonly dongThoiGian = signal<Record<number, HoSoCuaToiDongThoiGianItem>>({});
@@ -239,6 +737,16 @@ export class KetQuaXetGiaoPage {
     this.dangKhieuNai.set(h);
   }
 
+  protected moTamDung(h: HoSoCuaToiXetGiaoItem): void {
+    this.noiDungTamDung.set('');
+    this.dangTamDung.set(h);
+  }
+
+  protected moPhucKhao(h: HoSoCuaToiXetGiaoItem): void {
+    this.noiDungPhucKhao.set('');
+    this.dangPhucKhao.set(h);
+  }
+
   protected guiKhieuNai(): void {
     const h = this.dangKhieuNai();
     if (!h) {
@@ -256,6 +764,52 @@ export class KetQuaXetGiaoPage {
           this.dangGui.set(false);
           this.dangKhieuNai.set(null);
           this.message.success('Đã gửi khiếu nại. Phòng Đào tạo sẽ xử lý và phản hồi.');
+          this.tai();
+        },
+        error: () => this.dangGui.set(false),
+      });
+  }
+
+  protected guiTamDung(): void {
+    const h = this.dangTamDung();
+    if (!h || !this.donTuApi) {
+      return;
+    }
+    this.dangGui.set(true);
+    this.donTuApi
+      .donTuTongQuatTao({
+        id: h.svTrongDotId,
+        body: { loaiDon: 'TamDung', noiDung: this.noiDungTamDung().trim() },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.dangGui.set(false);
+          this.dangTamDung.set(null);
+          this.message.success('Đã gửi đơn xin tạm dừng ĐATN cho Phòng Đào tạo.');
+          this.tai();
+        },
+        error: () => this.dangGui.set(false),
+      });
+  }
+
+  protected guiPhucKhao(): void {
+    const h = this.dangPhucKhao();
+    if (!h || !this.phucKhaoApi) {
+      return;
+    }
+    this.dangGui.set(true);
+    this.phucKhaoApi
+      .phucKhaoTao({
+        svTrongDotId: h.svTrongDotId,
+        body: { noiDung: this.noiDungPhucKhao().trim() },
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.dangGui.set(false);
+          this.dangPhucKhao.set(null);
+          this.message.success('Đã gửi đơn phúc khảo điểm cho Phòng Đào tạo.');
           this.tai();
         },
         error: () => this.dangGui.set(false),
@@ -304,6 +858,16 @@ export class KetQuaXetGiaoPage {
           this.dangTai.set(false);
         },
         error: () => this.dangTai.set(false),
+      });
+
+    this.api
+      .hoSoCuaToiBangDiem?.()
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (bd) => this.bangDiem.set(bd),
+        error: () => {
+          // Không chặn hiển thị danh sách hồ sơ nếu tải bảng điểm lỗi.
+        },
       });
   }
 }

@@ -3,10 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -123,7 +124,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
       (nzOnClose)="formNop.set(false)"
     >
       <ng-container *nzDrawerContent>
-        <p class="phu">File PDF hoặc DOCX, tối đa 50 MB. Chỉ nộp khi hồ sơ đang thực hiện.</p>
+        <p class="phu">File PDF hoặc DOCX, tối đa 20 MB. Chỉ nộp khi hồ sơ đang thực hiện.</p>
         <div class="dong">
           <span>Mốc</span>
           <nz-select
@@ -157,7 +158,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
         </div>
         <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- NG-ZORRO dựng <input> bên trong label -->
         <label nz-checkbox [ngModel]="camKet()" (ngModelChange)="camKet.set($event)">
-          Tôi cam kết không dùng AI để viết hộ hoặc bịa số liệu trong báo cáo này (C07).
+          Tôi cam kết không dùng AI để viết hộ hoặc bịa số liệu trong báo cáo này.
         </label>
         <div class="dong">
           <button
@@ -259,7 +260,7 @@ import { ngayVn, nhanLoaiDonTienDo, nhanTrangThaiMoc, tenMoc } from './tien-do-n
     }
   `,
 })
-export class TabSvTienDoComponent implements OnInit {
+export class TabSvTienDoComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(TienDoService);
@@ -284,8 +285,13 @@ export class TabSvTienDoComponent implements OnInit {
   protected readonly donLoai = signal<string | null>(null);
   protected readonly donNoiDung = signal('');
 
-  ngOnInit(): void {
-    this.tai();
+  constructor() {
+    effect(() => {
+      this.dotId();
+      untracked(() => {
+        this.tai();
+      });
+    });
     this.taiThongBao();
   }
 

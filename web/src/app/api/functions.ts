@@ -161,6 +161,8 @@ export type { HoiDongMoPhien$Params as HoiDongMoPhien$Params } from './fn/hoi-do
 export { hoiDongMoPhien as hoiDongMoPhien } from './fn/hoi-dong/hoi-dong-mo-phien';
 export type { HoSoCuaToiXetGiao$Params as HoSoCuaToiXetGiao$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-xet-giao';
 export { hoSoCuaToiXetGiao as hoSoCuaToiXetGiao } from './fn/ho-so-cua-toi/ho-so-cua-toi-xet-giao';
+export type { HoSoCuaToiBangDiem$Params as HoSoCuaToiBangDiem$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-bang-diem';
+export { hoSoCuaToiBangDiem as hoSoCuaToiBangDiem } from './fn/ho-so-cua-toi/ho-so-cua-toi-bang-diem';
 export type { HoSoCuaToiDongThoiGian$Params as HoSoCuaToiDongThoiGian$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
 export { hoSoCuaToiDongThoiGian as hoSoCuaToiDongThoiGian } from './fn/ho-so-cua-toi/ho-so-cua-toi-dong-thoi-gian';
 export type { HoSoCuaToiKhieuNaiXetGiao$Params as HoSoCuaToiKhieuNaiXetGiao$Params } from './fn/ho-so-cua-toi/ho-so-cua-toi-khieu-nai-xet-giao';
@@ -375,6 +377,10 @@ export type { DangXuat$Params as DangXuat$Params } from './fn/xac-thuc/dang-xuat
 export { dangXuat as dangXuat } from './fn/xac-thuc/dang-xuat';
 export type { Toi$Params as Toi$Params } from './fn/xac-thuc/toi';
 export { toi as toi } from './fn/xac-thuc/toi';
+export type { DoiMatKhau$Params as DoiMatKhau$Params } from './fn/xac-thuc/doi-mat-khau';
+export { doiMatKhau as doiMatKhau } from './fn/xac-thuc/doi-mat-khau';
+export type { CapNhatHoSoCaNhan$Params as CapNhatHoSoCaNhan$Params } from './fn/xac-thuc/cap-nhat-ho-so-ca-nhan';
+export { capNhatHoSoCaNhan as capNhatHoSoCaNhan } from './fn/xac-thuc/cap-nhat-ho-so-ca-nhan';
 export type { XetBaoVeHoSoDanhSach$Params as XetBaoVeHoSoDanhSach$Params } from './fn/xet-bao-ve/xet-bao-ve-ho-so-danh-sach';
 export { xetBaoVeHoSoDanhSach as xetBaoVeHoSoDanhSach } from './fn/xet-bao-ve/xet-bao-ve-ho-so-danh-sach';
 export type { XetGiaoSnapshot$Params as XetGiaoSnapshot$Params } from './fn/xet-giao/xet-giao-snapshot';

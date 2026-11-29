@@ -22,6 +22,13 @@ using Upm.Infrastructure.Workflow;
 
 const string WebCorsPolicy = "web";
 
+var moiTruongEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+    ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+if (string.IsNullOrEmpty(moiTruongEnv) || string.Equals(moiTruongEnv, Environments.Development, StringComparison.OrdinalIgnoreCase))
+{
+    NapDotEnv(Directory.GetCurrentDirectory());
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- Giới hạn tải tệp (Phần 15.4): MỘT tham số Files:GioiHanToiDaMB → Kestrel, IIS (in-process), FormOptions (+10% header multipart) ----------
@@ -229,6 +236,50 @@ if (app.Configuration.GetValue("Hangfire:DashboardEnabled", app.Environment.IsDe
 }
 
 await app.RunAsync();
+
+static void NapDotEnv(string thuMucBatDau)
+{
+    var dir = new DirectoryInfo(thuMucBatDau);
+    while (dir is not null)
+    {
+        var envPath = Path.Combine(dir.FullName, ".env");
+        if (File.Exists(envPath))
+        {
+            foreach (var rawLine in File.ReadAllLines(envPath))
+            {
+                var line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith('#'))
+                {
+                    continue;
+                }
+
+                var sep = line.IndexOf('=');
+                if (sep <= 0)
+                {
+                    continue;
+                }
+
+                var key = line[..sep].Trim();
+                var value = line[(sep + 1)..].Trim();
+                if ((value.StartsWith('"') && value.EndsWith('"')) || (value.StartsWith('\'') && value.EndsWith('\'')))
+                {
+                    if (value.Length >= 2)
+                    {
+                        value = value[1..^1];
+                    }
+                }
+
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+                {
+                    Environment.SetEnvironmentVariable(key, value);
+                }
+            }
+            break;
+        }
+
+        dir = dir.Parent;
+    }
+}
 
 /// <summary>Khai báo để WebApplicationFactory trong integration test tham chiếu được.</summary>
 public partial class Program;

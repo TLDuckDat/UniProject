@@ -77,7 +77,7 @@ describe('FormDaoVanThuCongComponent', () => {
 
     noi.tyLe.set(35);
     fixture.detectChanges();
-    expect(text(fixture.nativeElement)).toContain('Vượt ngưỡng – chặn bảo vệ (D11)');
+    expect(text(fixture.nativeElement)).toContain('Vượt ngưỡng – chặn bảo vệ');
   });
 
   it('không cảnh báo khi tỉ lệ dưới ngưỡng', () => {

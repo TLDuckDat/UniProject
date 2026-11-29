@@ -25,6 +25,7 @@ import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { BanCuoiGvhdComponent } from './ban-cuoi-gvhd.component';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
 
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
 import type { QuyenCanDocItem } from '../../api/models/quyen-can-doc-item';
@@ -52,9 +53,10 @@ import { QuyenTaiService } from './quyen-tai.service';
     NzRadioModule,
     NzTableModule,
     NzTagModule,
+    TrangThaiTagComponent,
   ],
   template: `
-    <h4>Hàng đợi quyển cần đọc (GVĐD)</h4>
+    <h4>Hàng đợi quyển cần đọc</h4>
     <nz-table
       nzSize="middle"
       [nzData]="canDoc()"
@@ -91,7 +93,7 @@ import { QuyenTaiService } from './quyen-tai.service';
 
     <app-ban-cuoi-gvhd [dotId]="dotId()" />
 
-    <h4>Sinh viên hướng dẫn – ý kiến cho bảo vệ (GVHD)</h4>
+    <h4>Sinh viên hướng dẫn – ý kiến cho bảo vệ</h4>
     <nz-table nzSize="middle" [nzData]="huongDan()" [nzShowPagination]="false">
       <thead>
         <tr>
@@ -104,7 +106,7 @@ import { QuyenTaiService } from './quyen-tai.service';
         @for (h of huongDan(); track h.svTrongDotId) {
           <tr>
             <td>{{ h.maSV }} – {{ h.hoTen }}</td>
-            <td>{{ h.trangThaiHoSo }}</td>
+            <td><app-trang-thai-tag [trangThai]="h.trangThaiHoSo" /></td>
             <td><button nz-button nzType="link" (click)="moYKien(h)">Ghi ý kiến</button></td>
           </tr>
         } @empty {
@@ -133,14 +135,14 @@ import { QuyenTaiService } from './quyen-tai.service';
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- NG-ZORRO dựng <input> bên trong label -->
           <label nz-radio nzValue="DongY">Đồng ý cho bảo vệ</label>
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- NG-ZORRO dựng <input> bên trong label -->
-          <label nz-radio nzValue="SuaGap">Yêu cầu sửa gấp (lỗi nhỏ, vòng 1)</label>
+          <label nz-radio nzValue="SuaGap">Yêu cầu sửa gấp</label>
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- NG-ZORRO dựng <input> bên trong label -->
           <label nz-radio nzValue="KhongDongY">Không đồng ý cho bảo vệ</label>
         </nz-radio-group>
 
         @if (ketQua === 'DongY') {
           <div class="dong">
-            <span>Điểm GVĐD (bắt buộc khi đồng ý)</span>
+            <span>Điểm đọc duyệt</span>
             <nz-input-number
               [(ngModel)]="diem"
               [nzMin]="0"
@@ -152,12 +154,12 @@ import { QuyenTaiService } from './quyen-tai.service';
         }
         @if (ketQua === 'SuaGap') {
           <div class="dong">
-            <span>Hạn sửa (yyyy-MM-dd, 1–3 ngày)</span>
+            <span>Hạn sửa · tối đa 3 ngày</span>
             <input nz-input type="date" [(ngModel)]="hanSua" aria-label="Hạn sửa" />
           </div>
         }
         <div class="dong">
-          <span>Nhận xét {{ ketQua === 'KhongDongY' ? '(bắt buộc)' : '' }}</span>
+          <span>Nhận xét</span>
           <textarea
             nz-input
             rows="3"
@@ -195,7 +197,7 @@ import { QuyenTaiService } from './quyen-tai.service';
         </nz-radio-group>
         @if (!dongYGvhd) {
           <div class="dong">
-            <span>Lý do (bắt buộc – D05)</span>
+            <span>Lý do không đồng ý</span>
             <textarea
               nz-input
               rows="3"
@@ -206,7 +208,7 @@ import { QuyenTaiService } from './quyen-tai.service';
           </div>
         }
         <div class="dong">
-          <span>Điểm GVHD (0–10, tùy chọn)</span>
+          <span>Điểm GVHD · thang 10</span>
           <nz-input-number
             [(ngModel)]="diemGvhd"
             [nzMin]="0"

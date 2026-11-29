@@ -36,7 +36,15 @@ public sealed class XacThucService(
             throw TamKhoaException(conLai);
         }
 
-        var taiKhoan = await db.TaiKhoan.SingleOrDefaultAsync(t => t.TenDangNhap == request.TenDangNhap, ct);
+        var tenInput = request.TenDangNhap.Trim();
+        var tenKhongSv = tenInput.StartsWith("sv.", StringComparison.OrdinalIgnoreCase) && tenInput.Length > 3
+            ? tenInput[3..]
+            : tenInput;
+        var tenCoSv = "sv." + tenKhongSv;
+        var taiKhoan = await db.TaiKhoan.SingleOrDefaultAsync(t => t.TenDangNhap == request.TenDangNhap, ct)
+            ?? await db.TaiKhoan.FirstOrDefaultAsync(
+                t => t.TenDangNhap == tenKhongSv || t.TenDangNhap == tenCoSv || t.Email == tenInput,
+                ct);
 
         // Luôn chạy phép kiểm băm (kể cả khi không có tài khoản) để thời gian phản hồi không lộ tài khoản tồn tại.
         var ketQua = taiKhoan is { ConHoatDong: true, MatKhauHash: not null }
@@ -160,6 +168,51 @@ public sealed class XacThucService(
             vaiTro,
             BangQuyen.ChoVaiTro(phamVi.Select(p => p.MaVaiTro)).Order(StringComparer.Ordinal).ToList(),
             coSoDuocPhep.Select(c => new CoSoResponse(c.Id, c.MaCoSo, c.TenCoSo)).ToList());
+    }
+
+    public async Task DoiMatKhauAsync(long taiKhoanId, DoiMatKhauRequest request, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.MatKhauHienTai))
+        {
+            throw new DomainException("UPM_AUTH_MAT_KHAU_HIEN_TAI_TRONG", "Vui lòng nhập mật khẩu hiện tại.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.MatKhauMoi) || request.MatKhauMoi.Trim().Length < 6)
+        {
+            throw new DomainException("UPM_AUTH_MAT_KHAU_MOI_NGAN", "Mật khẩu mới phải có tối thiểu 6 ký tự.");
+        }
+
+        var taiKhoan = await db.TaiKhoan.SingleOrDefaultAsync(t => t.Id == taiKhoanId && t.ConHoatDong, ct)
+            ?? throw new DomainException("UPM_TAI_KHOAN_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+        if (taiKhoan.MatKhauHash is null || KiemBam(taiKhoan, taiKhoan.MatKhauHash, request.MatKhauHienTai) == PasswordVerificationResult.Failed)
+        {
+            throw new DomainException("UPM_AUTH_MAT_KHAU_HIEN_TAI_SAI", "Mật khẩu hiện tại không đúng.");
+        }
+
+        if (request.MatKhauHienTai == request.MatKhauMoi)
+        {
+            throw new DomainException("UPM_AUTH_MAT_KHAU_TRUNG_CU", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+
+        taiKhoan.MatKhauHash = hasher.HashPassword(taiKhoan, request.MatKhauMoi);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<NguoiDungResponse> CapNhatHoSoAsync(long taiKhoanId, CapNhatHoSoCaNhanRequest request, CancellationToken ct = default)
+    {
+        var taiKhoan = await db.TaiKhoan.SingleOrDefaultAsync(t => t.Id == taiKhoanId && t.ConHoatDong, ct)
+            ?? throw new DomainException("UPM_TAI_KHOAN_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        if (email is not null && (!email.Contains('@') || email.Length > 150))
+        {
+            throw new DomainException("UPM_AUTH_EMAIL_KHONG_HOP_LE", "Địa chỉ email không hợp lệ.");
+        }
+
+        taiKhoan.Email = email;
+        await db.SaveChangesAsync(ct);
+        return await ThongTinAsync(taiKhoanId, ct);
     }
 
     private async Task<PhienDangNhap> CapPhienAsync(TaiKhoan taiKhoan, Guid hoToken, CancellationToken ct, RefreshToken? tokenCu = null)

@@ -169,6 +169,10 @@ public sealed class HoSoCuaToiController(IDotDATNService service) : ControllerBa
     [HttpGet("xet-giao", Name = "hoSoCuaToiXetGiao")]
     public Task<IReadOnlyList<HoSoCuaToiXetGiaoItem>> XetGiao(CancellationToken ct) => service.LayKetQuaCuaToiAsync(ct);
 
+    /// <summary>Bảng điểm các môn học và tự kiểm tra điều kiện nhận làm ĐATN (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) của sinh viên đang đăng nhập.</summary>
+    [HttpGet("bang-diem", Name = "hoSoCuaToiBangDiem")]
+    public Task<BangDiemVaDieuKienCuaToiItem> BangDiem(CancellationToken ct) => service.LayBangDiemVaDieuKienCuaToiAsync(ct);
+
     /// <summary>Dòng thời gian hồ sơ của tôi (13.8): trạng thái, đơn từ, nộp quyển. Hồ sơ khác: 422.</summary>
     [HttpGet("{svTrongDotId:long}/dong-thoi-gian", Name = "hoSoCuaToiDongThoiGian")]
     public Task<HoSoCuaToiDongThoiGianItem> DongThoiGian(long svTrongDotId, CancellationToken ct) =>

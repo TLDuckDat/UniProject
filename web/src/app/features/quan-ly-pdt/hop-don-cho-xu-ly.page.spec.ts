@@ -58,7 +58,7 @@ describe('HopDonChoXuLyPage', () => {
       return of(undefined);
     });
     expect(fixture.componentInstance.ds().map((d) => d.id)).toEqual([1]);
-    expect(fixture.nativeElement.textContent).toContain('Tạm dừng (C03)');
+    expect(fixture.nativeElement.textContent).toContain('Tạm dừng');
   });
 
   it('đồng ý gửi dongY=true và không kèm lý do', () => {

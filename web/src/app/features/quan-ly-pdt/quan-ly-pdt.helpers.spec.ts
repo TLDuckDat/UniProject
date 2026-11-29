@@ -10,8 +10,10 @@ import {
 
 describe('quản lý PĐT – nhãn và so sánh hạn', () => {
   it('đặt tên tiếng Việt cho loại đơn, trạng thái, loại quyết định và loại bản quyển', () => {
-    expect(tenLoaiDon('TamDung')).toBe('Tạm dừng (C03)');
-    expect(tenLoaiDon('GiaHan')).toBe('GiaHan');
+    expect(tenLoaiDon('TamDung')).toBe('Tạm dừng');
+    expect(tenLoaiDon('GiaHan')).toBe('Gia hạn mốc');
+    expect(tenLoaiDon('XinDung')).toBe('Xin dừng ĐATN');
+    expect(tenLoaiDon('DoiGVHD')).toBe('Đổi GVHD');
     expect(tenTrangThaiLiemChinh('DangXuLy')).toBe('Đang xử lý');
     expect(tenTrangThaiLiemChinh('DaKetLuan')).toBe('Đã kết luận');
     expect(tenLoaiQuyetDinh('ThanhLapHD')).toBe('Thành lập HĐ');

@@ -47,10 +47,10 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
             <nz-alert class="mb" nzType="warning" nzShowIcon [nzMessage]="kt.lyDo" />
           }
           @if (kt.hanToiDa) {
-            <p class="phu">Thời gian học tối đa (G04): {{ kt.hanToiDa | date: 'dd/MM/yyyy' }}</p>
+            <p class="phu">Thời gian học tối đa: {{ kt.hanToiDa | date: 'dd/MM/yyyy' }}</p>
           }
           @if (kt.dotMo.length > 0) {
-            <p>Chọn đợt đăng ký làm lại (cùng cơ sở với hồ sơ cũ):</p>
+            <p>Chọn đợt đăng ký làm lại:</p>
             <nz-select
               class="chon-dot"
               nzPlaceHolder="Chọn đợt"
@@ -60,7 +60,7 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
               @for (d of kt.dotMo; track d.id) {
                 <nz-option
                   [nzValue]="d.id"
-                  [nzLabel]="d.tenDot + ' (' + d.maDot + ' · ' + d.namHoc + ' HK' + d.hocKy + ')'"
+                  [nzLabel]="d.tenDot + ' · ' + d.maDot + ' · ' + d.namHoc + ' HK' + d.hocKy"
                 />
               }
             </nz-select>

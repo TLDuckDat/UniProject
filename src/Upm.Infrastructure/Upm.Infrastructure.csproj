@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets/Fonts/*.ttf" LogicalName="Upm.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/Data/utc2-cntt-seed.json" LogicalName="Upm.Data.utc2-cntt-seed.json" />
     <None Include="Assets/Fonts/OFL.txt" />
   </ItemGroup>
   <ItemGroup>

@@ -4,10 +4,10 @@ import { Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 
 /** Form đăng nhập – Typed Reactive Form, mọi control non-nullable. */
 type DangNhapForm = FormGroup<{
@@ -23,8 +23,8 @@ type DangNhapForm = FormGroup<{
     NzButtonModule,
     NzCardModule,
     NzFormModule,
-    NzIconModule,
     NzInputModule,
+    SvgIconComponent,
   ],
   templateUrl: './login.page.html',
   styleUrl: './login.page.scss',

@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<AuditFieldsInterceptor>();
         services.AddScoped<AuditLogInterceptor>();
         services.AddScoped<DevDataSeeder>();
+        services.AddScoped<Utc2CnttDataSeeder>();
         services.AddScoped<Upm.Infrastructure.Persistence.Seed.Demo.DemoDataSeeder>();
 
         // Xác thực & phân quyền

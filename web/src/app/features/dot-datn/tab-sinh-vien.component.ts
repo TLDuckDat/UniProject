@@ -15,7 +15,6 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -45,6 +44,7 @@ import {
   nhanKetQua,
   nhanTrangThaiJob,
 } from '../../shared/components/snapshot-xet-giao/xet-giao-nhan';
+import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { trangThaiStyle } from '../../shared/components/trang-thai-tag/trang-thai-style';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
 import { HoSoKhongXetComponent } from './ho-so-khong-xet.component';
@@ -61,7 +61,6 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
     NzButtonModule,
     NzCheckboxModule,
     NzDrawerModule,
-    NzIconModule,
     NzInputModule,
     NzInputNumberModule,
     NzPopconfirmModule,
@@ -73,13 +72,16 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
     NzTooltipModule,
     HoSoKhongXetComponent,
     KetQuaXetGiaoDrawer,
+    SvgIconComponent,
     TrangThaiTagComponent,
   ],
   template: `
     @if (dot().trangThai !== 'Dong') {
       <div class="thanh-cong-cu">
         @if (coQuyenDot()) {
-          <button nz-button (click)="moThem()"><nz-icon nzType="plus" /> Thêm sinh viên</button>
+          <button nz-button (click)="moThem()">
+            <app-svg-icon name="them-moi" /> Thêm sinh viên
+          </button>
         }
         @if (coQuyenXet()) {
           <button
@@ -90,7 +92,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
             [disabled]="dangChay()"
             (nzOnConfirm)="chayXet()"
           >
-            <nz-icon nzType="play-circle" /> Chạy xét điều kiện giao
+            <app-svg-icon name="chay-xet" /> Chạy xét điều kiện giao
           </button>
         }
       </div>
@@ -209,7 +211,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
             <td>
               {{ h.hoTen }}
               @if (h.lanLamLai > 0) {
-                <nz-tag nz-tooltip nzTooltipTitle="Hồ sơ làm lại (A21) – tính là học lại"
+                <nz-tag nz-tooltip nzTooltipTitle="Hồ sơ làm lại – tính là học lại"
                   >Làm lại {{ h.lanLamLai }}</nz-tag
                 >
               }
@@ -292,9 +294,8 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
           <button nz-button (click)="timUngVien()" [nzLoading]="dangTimUngVien()">Tìm</button>
         </div>
         <p class="goi-y">
-          SV đang nghỉ học tạm thời / bảo lưu không được đưa vào đợt (A11). SV học 2 CTĐT có 2 hồ sơ
-          độc lập (A18). SV có hồ sơ không đạt ở đợt trước được tự động liên kết hồ sơ làm lại
-          (A21).
+          SV đang nghỉ học tạm thời hoặc bảo lưu không được đưa vào đợt. SV học 2 CTĐT có 2 hồ sơ
+          độc lập. SV có hồ sơ không đạt ở đợt trước được tự động liên kết hồ sơ làm lại.
         </p>
         <nz-table
           #ungVienBang
@@ -334,7 +335,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
                     <nz-tag nzColor="red">{{ u.lyDoKhongThem }}</nz-tag>
                   }
                   @if (u.hoSoTruocId) {
-                    <nz-tag nzColor="purple">Làm lại (A21)</nz-tag>
+                    <nz-tag nzColor="purple">Làm lại</nz-tag>
                   }
                 </td>
               </tr>

@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -18,6 +19,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 const TEN_TRANG_THAI_LICH: Record<string, string> = {
@@ -51,75 +53,79 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
     }
 
-    <h3>Lịch bảo vệ của tôi (sinh viên)</h3>
-    <table class="bang">
-      <thead>
-        <tr>
-          <th>Ngày</th>
-          <th>Ca</th>
-          <th>Phòng</th>
-          <th>Hội đồng</th>
-          <th>Trạng thái</th>
-          <th>Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (l of lichSv(); track l.id) {
+    @if (hienLichSv()) {
+      <h3>Lịch bảo vệ của tôi</h3>
+      <table class="bang">
+        <thead>
           <tr>
-            <td>{{ l.ngayBaoVe | date: 'dd/MM/yyyy' }}</td>
-            <td>{{ l.ca }}</td>
-            <td>{{ l.tenPhong }}</td>
-            <td>{{ l.maHD }}</td>
-            <td>{{ tenTrangThai(l.trangThai) }}</td>
-            <td>
-              @if (l.coMinhChungChoDuyet) {
-                <nz-tag nzColor="orange">Đang chờ PĐT duyệt minh chứng</nz-tag>
-              } @else if (l.trangThai === 'DuKien') {
-                <button nz-button nzType="link" nzSize="small" (click)="moNopMinhChung(l)">
-                  Nộp minh chứng vắng
-                </button>
-              }
-            </td>
+            <th>Ngày</th>
+            <th>Ca</th>
+            <th>Phòng</th>
+            <th>Hội đồng</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="trong">Bạn chưa có lịch bảo vệ.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (l of lichSv(); track l.id) {
+            <tr>
+              <td>{{ l.ngayBaoVe | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ l.ca }}</td>
+              <td>{{ l.tenPhong }}</td>
+              <td>{{ l.maHD }}</td>
+              <td>{{ tenTrangThai(l.trangThai) }}</td>
+              <td>
+                @if (l.coMinhChungChoDuyet) {
+                  <nz-tag nzColor="orange">Đang chờ PĐT duyệt minh chứng</nz-tag>
+                } @else if (l.trangThai === 'DuKien') {
+                  <button nz-button nzType="link" nzSize="small" (click)="moNopMinhChung(l)">
+                    Nộp minh chứng vắng
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="trong">Bạn chưa có lịch bảo vệ.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
 
-    <h3>Lịch các Hội đồng tôi tham gia (thành viên)</h3>
-    <table class="bang">
-      <thead>
-        <tr>
-          <th>Ngày</th>
-          <th>Ca</th>
-          <th>MSSV</th>
-          <th>Họ tên</th>
-          <th>Phòng</th>
-          <th>Hội đồng</th>
-          <th>Trạng thái</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (l of lichHd(); track l.id) {
+    @if (hienLichHd()) {
+      <h3>Lịch các Hội đồng tôi tham gia</h3>
+      <table class="bang">
+        <thead>
           <tr>
-            <td>{{ l.ngayBaoVe | date: 'dd/MM/yyyy' }}</td>
-            <td>{{ l.ca }}</td>
-            <td>{{ l.maSV }}</td>
-            <td>{{ l.hoTen }}</td>
-            <td>{{ l.tenPhong }}</td>
-            <td>{{ l.maHD }}</td>
-            <td>{{ tenTrangThai(l.trangThai) }}</td>
+            <th>Ngày</th>
+            <th>Ca</th>
+            <th>MSSV</th>
+            <th>Họ tên</th>
+            <th>Phòng</th>
+            <th>Hội đồng</th>
+            <th>Trạng thái</th>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="7" class="trong">Không có Hội đồng nào đang tham gia.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (l of lichHd(); track l.id) {
+            <tr>
+              <td>{{ l.ngayBaoVe | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ l.ca }}</td>
+              <td>{{ l.maSV }}</td>
+              <td>{{ l.hoTen }}</td>
+              <td>{{ l.tenPhong }}</td>
+              <td>{{ l.maHD }}</td>
+              <td>{{ tenTrangThai(l.trangThai) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="trong">Không có Hội đồng nào đang tham gia.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
 
     <nz-drawer
       [nzVisible]="drawerNop()"
@@ -174,12 +180,25 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
 })
 export class LichCuaToiPage implements OnInit {
   private readonly lichApi = inject(LichBaoVeService);
+  private readonly auth = inject(AuthService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gioiHanTep = inject(GioiHanTepService);
 
   readonly lichSv = signal<LichBaoVeItem[]>([]);
   readonly lichHd = signal<LichBaoVeItem[]>([]);
+  readonly hienLichSv = computed(
+    () =>
+      this.auth.coVaiTro('SinhVien') ||
+      this.lichSv().length > 0 ||
+      (!this.auth.coVaiTro('GiangVien') && this.lichHd().length === 0),
+  );
+  readonly hienLichHd = computed(
+    () =>
+      this.auth.coVaiTro('GiangVien') ||
+      this.lichHd().length > 0 ||
+      (!this.auth.coVaiTro('SinhVien') && this.lichSv().length === 0),
+  );
   readonly loi = signal<string | null>(null);
   readonly dangLuu = signal(false);
   readonly drawerNop = signal(false);

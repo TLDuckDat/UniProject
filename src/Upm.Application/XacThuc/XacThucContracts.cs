@@ -13,6 +13,10 @@ public sealed class TamKhoaDangNhapException(string code, string message, TimeSp
 
 public sealed record DangNhapRequest(string TenDangNhap, string MatKhau);
 
+public sealed record DoiMatKhauRequest(string MatKhauHienTai, string MatKhauMoi);
+
+public sealed record CapNhatHoSoCaNhanRequest(string? Email);
+
 /// <summary>Access token trả trong body; refresh token chỉ đi qua cookie HttpOnly (không có trong DTO).</summary>
 public sealed record TokenResponse(string AccessToken, DateTimeOffset HetHanLuc, NguoiDungResponse NguoiDung);
 
@@ -53,4 +57,8 @@ public interface IXacThucService
     Task DangXuatAsync(string? refreshToken, CancellationToken ct = default);
 
     Task<NguoiDungResponse> ThongTinAsync(long taiKhoanId, CancellationToken ct = default);
+
+    Task DoiMatKhauAsync(long taiKhoanId, DoiMatKhauRequest request, CancellationToken ct = default);
+
+    Task<NguoiDungResponse> CapNhatHoSoAsync(long taiKhoanId, CapNhatHoSoCaNhanRequest request, CancellationToken ct = default);
 }

@@ -52,6 +52,14 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
   DaChot: 'Đã chốt',
 };
 
+const TEN_TRANG_THAI_LICH: Record<string, string> = {
+  DuKien: 'Dự kiến',
+  DaBaoVe: 'Đã bảo vệ',
+  VangCoLyDo: 'Vắng có lý do',
+  VangKhongLyDo: 'Vắng không lý do',
+  BaoVeBu: 'Bảo vệ bù',
+};
+
 /**
  * Chấm điểm bảo vệ (Phần 12.8): thành viên có mặt nhập và nộp phiếu; Thư ký nhập hộ (E11) và lập biên bản;
  * Chủ tịch xác nhận chênh lệch (E10); PĐT chốt điểm và sửa điểm sau chốt (F06). Mọi kiểm tra là của server.
@@ -87,9 +95,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
 
     <h1>Chấm điểm bảo vệ</h1>
     <div class="xuat">
-      <button *coQuyen="quyen.DotQuanLy" nz-button (click)="xuatExcel()">
-        Xuất bảng điểm đợt (Excel)
-      </button>
+      <button *coQuyen="quyen.DotQuanLy" nz-button (click)="xuatExcel()">Xuất bảng điểm đợt</button>
     </div>
 
     @if (loi(); as l) {
@@ -106,7 +112,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
         @for (h of dsHd(); track h.id) {
           <nz-option
             [nzValue]="h.id"
-            [nzLabel]="h.maHD + ' – ' + h.tenHD + ' (' + tenTrangThaiHd(h.trangThai) + ')'"
+            [nzLabel]="h.maHD + ' – ' + h.tenHD + ' · ' + tenTrangThaiHd(h.trangThai)"
           />
         }
       </nz-select>
@@ -156,7 +162,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
                   nzSize="small"
                   (click)="moSua(s.svTrongDotId, s.maSV)"
                 >
-                  Sửa điểm (PĐT)
+                  Sửa điểm
                 </button>
               </td>
             </tr>
@@ -188,7 +194,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
               <td>{{ l.ngayBaoVe | date: 'dd/MM/yyyy' }}</td>
               <td>{{ l.ca }}</td>
               <td>{{ l.tenPhong }}</td>
-              <td>{{ l.trangThai }}</td>
+              <td>{{ tenTrangThaiLich(l.trangThai) }}</td>
               <td>
                 {{ tinhTrang()[l.id]?.soDaNop ?? '–' }} /
                 {{ tinhTrang()[l.id]?.soThanhVienCoMat ?? '–' }}
@@ -204,7 +210,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
                     nzSize="small"
                     (click)="thaoTac().moNhapHo(l, thanhVienCoMat())"
                   >
-                    Nhập hộ (Thư ký)
+                    Nhập hộ
                   </button>
                 }
                 <button nz-button nzType="link" nzSize="small" (click)="thaoTac().moBienBan(l)">
@@ -225,7 +231,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
 
     <nz-drawer
       [nzVisible]="drawerSua()"
-      nzTitle="Sửa điểm sau chốt (F06)"
+      nzTitle="Sửa điểm sau chốt"
       [nzWidth]="440"
       (nzOnClose)="drawerSua.set(false)"
     >
@@ -236,7 +242,7 @@ const TEN_TRANG_THAI_HD: Record<string, string> = {
           <label>Ngày ký <input type="date" formControlName="ngayKy" /></label>
           <label>Lý do sửa <textarea rows="3" formControlName="lyDo"></textarea></label>
           <label
-            >Điểm bảo vệ mới (để trống nếu không đổi)
+            >Điểm bảo vệ mới · để trống nếu không đổi
             <nz-input-number
               formControlName="diemBaoVe"
               [nzMin]="0"
@@ -381,6 +387,10 @@ export class ChamDiemPage implements OnInit {
 
   tenTrangThaiHd(ma: string): string {
     return TEN_TRANG_THAI_HD[ma] ?? ma;
+  }
+
+  tenTrangThaiLich(ma: string): string {
+    return TEN_TRANG_THAI_LICH[ma] ?? ma;
   }
 
   chonHd(hdId: number | null): void {
