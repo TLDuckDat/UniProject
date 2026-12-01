@@ -4,7 +4,7 @@
 export interface DotDatnRequest {
   coSoId: number;
   hocKy: number;
-  maDot: string;
+  maDot?: string | null;
   namHoc: string;
   ngayBatDau: string;
   ngayNopQuyenHan: string;

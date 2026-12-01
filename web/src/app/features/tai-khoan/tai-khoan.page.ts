@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
+  FormsModule,
   NonNullableFormBuilder,
   ReactiveFormsModule,
   Validators,
@@ -23,11 +24,14 @@ import { NzDescriptionsModule } from 'ng-zorro-antd/descriptions';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 import type { NguoiDungResponse } from '../../api/models/nguoi-dung-response';
 import { AuthService } from '../../core/auth/auth.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
+import { HuongDanService } from '../../shared/huong-dan/huong-dan.service';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 interface DoiMatKhauControls {
@@ -46,6 +50,7 @@ interface DoiMatKhauControls {
   selector: 'app-tai-khoan-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     NzAlertModule,
     NzButtonModule,
@@ -53,7 +58,9 @@ interface DoiMatKhauControls {
     NzDescriptionsModule,
     NzFormModule,
     NzInputModule,
+    NzSwitchModule,
     NzTableModule,
+    HuongDanNoteComponent,
     SvgIconComponent,
   ],
   template: `
@@ -68,6 +75,7 @@ interface DoiMatKhauControls {
       </section>
 
       <div class="luoi-tk">
+        <app-huong-dan-note muc="tai-khoan" style="grid-column: 1 / -1" />
         <nz-card nzTitle="Thông tin cá nhân">
           <nz-descriptions nzBordered [nzColumn]="1" nzSize="middle">
             <nz-descriptions-item nzTitle="Tên đăng nhập">
@@ -198,6 +206,30 @@ interface DoiMatKhauControls {
         </nz-card>
       </div>
 
+      <nz-card nzTitle="Tùy chọn giao diện & Hướng dẫn sử dụng" class="mt">
+        <div class="hd-setting-row">
+          <div>
+            <strong>Hiển thị ghi chú hướng dẫn trên từng màn hình</strong>
+            <p class="hd-setting-desc">
+              Khi bật, hệ thống hiển thị hộp gợi ý quy trình phù hợp với vai trò hiện tại của bạn
+              trên đầu các trang nghiệp vụ. Thiết lập được lưu riêng cho tài khoản của bạn trên
+              trình duyệt này.
+            </p>
+          </div>
+          <div class="hd-setting-actions">
+            <nz-switch
+              [ngModel]="huongDan.hienHuongDan()"
+              (ngModelChange)="huongDan.datHienHuongDan($event)"
+              nzCheckedChildren="Đang bật"
+              nzUnCheckedChildren="Đang tắt"
+            />
+            <button nz-button nzType="default" type="button" (click)="huongDan.moSoTay()">
+              Mở Sổ tay hướng dẫn
+            </button>
+          </div>
+        </div>
+      </nz-card>
+
       <nz-card nzTitle="Vai trò và phạm vi dữ liệu" class="mt">
         <nz-table [nzData]="nd.vaiTro" [nzShowPagination]="false" nzSize="small" #bang>
           <thead>
@@ -262,10 +294,30 @@ interface DoiMatKhauControls {
       padding: 0;
       color: var(--upm-muted);
     }
+    .hd-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hd-setting-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--upm-muted);
+      max-width: 680px;
+    }
+    .hd-setting-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
   `,
 })
 export class TaiKhoanPage {
   protected readonly auth = inject(AuthService);
+  protected readonly huongDan = inject(HuongDanService);
   private readonly http = inject(HttpClient, { optional: true });
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly message = inject(NzMessageService, { optional: true });

@@ -85,10 +85,15 @@ const TRANG_THAI: TrangThaiQuyetDinh[] = ['Nhap', 'BanHanh'];
         <form [formGroup]="formTao" (ngSubmit)="tao()">
           <div class="luoi">
             <label>
-              Số quyết định
-              <input nz-input formControlName="soQuyetDinh" maxlength="50" />
+              Số quyết định (tự tăng nếu để trống)
+              <input
+                nz-input
+                formControlName="soQuyetDinh"
+                maxlength="50"
+                placeholder="Tự động tăng nếu để trống (VD: QD001)"
+              />
               @if (formTao.controls.soQuyetDinh.touched && formTao.controls.soQuyetDinh.invalid) {
-                <span class="loi-truong">Nhập số quyết định (tối đa 50 ký tự).</span>
+                <span class="loi-truong">Số quyết định tối đa 50 ký tự.</span>
               }
             </label>
             <label>
@@ -267,7 +272,7 @@ export class QuyetDinhDanhSachPage implements OnInit {
   readonly formTao = new FormGroup({
     soQuyetDinh: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(50)],
+      validators: [Validators.maxLength(50)],
     }),
     ngayKy: new FormControl<Date | null>(null, Validators.required),
     loaiQD: new FormControl<LoaiQuyetDinh | null>(null, Validators.required),

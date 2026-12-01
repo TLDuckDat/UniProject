@@ -7811,13 +7811,13 @@
       },
       "DanhMucRequest": {
         "required": [
-          "ma",
           "ten"
         ],
         "type": "object",
         "properties": {
           "ma": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ten": {
             "type": "string"
@@ -8691,7 +8691,6 @@
         "required": [
           "coSoId",
           "hocKy",
-          "maDot",
           "namHoc",
           "ngayBatDau",
           "ngayNopQuyenHan",
@@ -8705,7 +8704,8 @@
             "format": "int64"
           },
           "maDot": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "tenDot": {
             "type": "string"
@@ -8954,13 +8954,13 @@
       },
       "GhiNhanQuyetDinhHoiDongRequest": {
         "required": [
-          "ngayKy",
-          "soQuyetDinh"
+          "ngayKy"
         ],
         "type": "object",
         "properties": {
           "soQuyetDinh": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ngayKy": {
             "type": "string",
@@ -9771,7 +9771,6 @@
         "required": [
           "hinhThuc",
           "khoaId",
-          "maHD",
           "tenHD",
           "thanhViens"
         ],
@@ -9782,7 +9781,8 @@
             "format": "int64"
           },
           "maHD": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "tenHD": {
             "type": "string"
@@ -11515,13 +11515,13 @@
       },
       "QuyetDinhDieuChinhRequest": {
         "required": [
-          "ngayKy",
-          "soQuyetDinh"
+          "ngayKy"
         ],
         "type": "object",
         "properties": {
           "soQuyetDinh": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ngayKy": {
             "type": "string",
@@ -11660,13 +11660,13 @@
       "QuyetDinhGiaoRequest": {
         "required": [
           "ngayKy",
-          "soQuyetDinh",
           "svTrongDotIds"
         ],
         "type": "object",
         "properties": {
           "soQuyetDinh": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ngayKy": {
             "type": "string",
@@ -11787,8 +11787,7 @@
         "required": [
           "coSoId",
           "loaiQD",
-          "ngayKy",
-          "soQuyetDinh"
+          "ngayKy"
         ],
         "type": "object",
         "properties": {
@@ -11797,7 +11796,8 @@
             "format": "int64"
           },
           "soQuyetDinh": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ngayKy": {
             "type": "string",
@@ -11991,7 +11991,6 @@
           "haHangKhiKyLuat",
           "heSoThoiGianToiDa",
           "hieuLucTu",
-          "maRuleSet",
           "maxTCChuaTichLuy",
           "maxTVHoiDong",
           "minTVHoiDong",
@@ -12002,7 +12001,8 @@
         "type": "object",
         "properties": {
           "maRuleSet": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "tenRuleSet": {
             "type": "string"
@@ -12218,13 +12218,13 @@
       "SuaDiemSauChotRequest": {
         "required": [
           "lyDo",
-          "ngayKy",
-          "soQuyetDinh"
+          "ngayKy"
         ],
         "type": "object",
         "properties": {
           "soQuyetDinh": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "ngayKy": {
             "type": "string",

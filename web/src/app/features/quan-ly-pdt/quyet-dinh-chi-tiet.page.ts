@@ -312,8 +312,13 @@ const LOAI: LoaiQuyetDinh[] = ['GiaoDATN', 'DieuChinh', 'ThanhLapHD', 'SuaDiem',
             <form [formGroup]="formDieuChinh" (ngSubmit)="taoDieuChinh()">
               <div class="luoi">
                 <label>
-                  Số quyết định điều chỉnh
-                  <input nz-input formControlName="soQuyetDinh" maxlength="50" />
+                  Số quyết định điều chỉnh (tự tăng nếu để trống)
+                  <input
+                    nz-input
+                    formControlName="soQuyetDinh"
+                    maxlength="50"
+                    placeholder="Tự động tăng nếu để trống (VD: QD001)"
+                  />
                 </label>
                 <label>
                   Ngày ký
@@ -435,7 +440,7 @@ export class QuyetDinhChiTietPage implements OnInit {
   readonly formDieuChinh = new FormGroup({
     soQuyetDinh: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(50)],
+      validators: [Validators.maxLength(50)],
     }),
     ngayKy: new FormControl<Date | null>(null, Validators.required),
     nguoiKy: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),

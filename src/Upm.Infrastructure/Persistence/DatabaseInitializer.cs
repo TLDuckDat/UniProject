@@ -52,5 +52,19 @@ public static class DatabaseInitializer
                 logger.LogWarning("Seed:Demo chỉ áp dụng ở môi trường Development; bỏ qua.");
             }
         }
+
+        // Bộ demo trên dữ liệu thật UTC2 CNTT (docs/DEMO-CNTT.md): chỉ Development và chỉ khi Seed:DemoCntt = true.
+        if (configuration.GetValue<bool>("Seed:DemoCntt"))
+        {
+            if (scope.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+            {
+                await scope.ServiceProvider.GetRequiredService<Seed.Demo.DemoCnttSeeder>().SeedAsync(ct);
+                await scope.ServiceProvider.GetRequiredService<Seed.Demo.DemoCnttBoSungSeeder>().SeedAsync(ct);
+            }
+            else
+            {
+                logger.LogWarning("Seed:DemoCntt chỉ áp dụng ở môi trường Development; bỏ qua.");
+            }
+        }
     }
 }

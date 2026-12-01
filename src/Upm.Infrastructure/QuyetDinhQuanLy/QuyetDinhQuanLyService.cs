@@ -218,6 +218,12 @@ public sealed class QuyetDinhQuanLyService(UpmDbContext db, IQuyenHienTai quyen,
     private async Task<string> KiemSoQuyetDinhAsync(long coSoId, string? so, long? boQua, CancellationToken ct)
     {
         var soQd = (so ?? string.Empty).Trim();
+        if (soQd.Length == 0 && boQua is null)
+        {
+            return await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == coSoId).Select(x => x.SoQuyetDinh),
+                "QD", 3, ct);
+        }
         if (soQd.Length is 0 or > 50) throw Loi("UPM_QD_SO_KHONG_HOP_LE", "Số quyết định từ 1 đến 50 ký tự.");
         var trung = db.QuyetDinh.Where(x => x.CoSoId == coSoId && x.SoQuyetDinh == soQd);
         if (boQua is { } bq) trung = trung.Where(x => x.Id != bq);

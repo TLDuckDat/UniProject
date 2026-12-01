@@ -19,6 +19,18 @@ export interface RouteQuyenData {
   hoacVaiTro?: string[];
 }
 
+/** Đường dẫn không nên giữ làm returnUrl sau đăng nhập (tránh rơi lại trang lỗi/đăng nhập). */
+export function nenLuuReturnUrl(url: string | undefined): url is string {
+  return (
+    !!url &&
+    url !== '/' &&
+    !url.startsWith('/403') &&
+    !url.startsWith('/dang-nhap') &&
+    url.startsWith('/') &&
+    !url.startsWith('//')
+  );
+}
+
 /** Bắt buộc đăng nhập; chưa đăng nhập → /dang-nhap?returnUrl=… */
 export const authGuard: CanActivateFn = (
   _route: ActivatedRouteSnapshot,
@@ -29,7 +41,7 @@ export const authGuard: CanActivateFn = (
     return true;
   }
   return inject(Router).createUrlTree(['/dang-nhap'], {
-    queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
+    queryParams: nenLuuReturnUrl(state.url) ? { returnUrl: state.url } : {},
   });
 };
 

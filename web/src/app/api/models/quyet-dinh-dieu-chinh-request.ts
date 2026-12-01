@@ -5,5 +5,5 @@ export interface QuyetDinhDieuChinhRequest {
   ghiChu?: string | null;
   ngayKy: string;
   nguoiKy?: string | null;
-  soQuyetDinh: string;
+  soQuyetDinh?: string | null;
 }

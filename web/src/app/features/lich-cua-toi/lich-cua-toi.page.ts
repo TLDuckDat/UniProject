@@ -20,6 +20,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import type { LichBaoVeItem } from '../../api/models/lich-bao-ve-item';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 const TEN_TRANG_THAI_LICH: Record<string, string> = {
@@ -45,9 +46,12 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     NzButtonModule,
     NzDrawerModule,
     NzTagModule,
+    HuongDanNoteComponent,
   ],
   template: `
     <h1>Lịch của tôi</h1>
+
+    <app-huong-dan-note muc="lich-cua-toi" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />

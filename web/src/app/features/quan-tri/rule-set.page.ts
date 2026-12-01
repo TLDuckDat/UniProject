@@ -224,8 +224,13 @@ interface PlagiarismControls {
       <ng-container *nzDrawerContent>
         <form nz-form [formGroup]="form" (ngSubmit)="luu()">
           <nz-form-item
-            ><nz-form-label nzRequired>Mã</nz-form-label
-            ><nz-form-control><input nz-input formControlName="maRuleSet" /></nz-form-control
+            ><nz-form-label>Mã (tự tăng nếu để trống)</nz-form-label
+            ><nz-form-control
+              ><input
+                nz-input
+                formControlName="maRuleSet"
+                placeholder="Tự động tăng nếu để trống (VD: RS001)"
+            /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Tên</nz-form-label
@@ -399,7 +404,7 @@ export class RuleSetPage {
   readonly left = () => this.ruleSets().find((x) => x.id === this.leftId()) ?? null;
   readonly right = () => this.ruleSets().find((x) => x.id === this.rightId()) ?? null;
   readonly form: FormGroup<RuleSetControls> = this.fb.group({
-    maRuleSet: this.fb.control('', Validators.required),
+    maRuleSet: this.fb.control(''),
     tenRuleSet: this.fb.control('', Validators.required),
     canCuPhapLy: this.fb.control(''),
     maxTCChuaTichLuy: this.fb.control(10),

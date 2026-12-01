@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+
+import { ResizeManagerService } from './shared/services/resize-manager.service';
 
 /** Gốc ứng dụng: chỉ chứa router-outlet; khung trang (menu, header) nằm ở MainLayout. */
 @Component({
@@ -8,4 +10,8 @@ import { RouterOutlet } from '@angular/router';
   imports: [RouterOutlet],
   template: '<router-outlet />',
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(ResizeManagerService);
+  }
+}

@@ -35,6 +35,7 @@ import {
 } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { luuTepVeMay } from '../../shared/tep/tai-tep';
 import { nhanTrangThaiDot } from '../dot-datn/dot-datn-nhan';
 
@@ -103,11 +104,14 @@ const QUAN_LY_LICH = [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQua
     NzSpinModule,
     NzTagModule,
     CoQuyenDirective,
+    HuongDanNoteComponent,
     PhieuBienBanDrawers,
     SvgIconComponent,
   ],
   template: `
     <h1>Hội đồng &amp; bảo vệ</h1>
+
+    <app-huong-dan-note muc="hoi-dong-cua-toi" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" class="khoi" />

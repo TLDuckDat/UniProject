@@ -1,8 +1,8 @@
 namespace Upm.Application.HoiDongBaoVe;
 
-/// <summary>Sửa điểm sau chốt (F06): PĐT, bắt buộc số quyết định và lý do. Chỉ sửa thành phần điểm, không đổi kết quả đạt/không đạt.</summary>
+/// <summary>Sửa điểm sau chốt (F06): PĐT, bắt buộc ngày ký và lý do (số QĐ tự tăng nếu để trống). Chỉ sửa thành phần điểm, không đổi kết quả đạt/không đạt.</summary>
 public sealed record SuaDiemSauChotRequest(
-    string SoQuyetDinh,
+    string? SoQuyetDinh,
     DateOnly NgayKy,
     string LyDo,
     decimal? DiemGVHD,

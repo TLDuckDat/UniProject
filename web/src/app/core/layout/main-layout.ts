@@ -24,6 +24,8 @@ import { CoSoResponse } from '../../api/models';
 import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-ung-vien-item';
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
+import { HuongDanDrawerComponent } from '../../shared/huong-dan/huong-dan-drawer.component';
+import { HuongDanService } from '../../shared/huong-dan/huong-dan.service';
 import { AuthService } from '../auth/auth.service';
 import { Quyen } from '../auth/quyen';
 import { SKIP_ERROR_MESSAGE } from '../http/problem-details.interceptor';
@@ -54,6 +56,7 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
     NzTagModule,
     NzTooltipModule,
     DoiVaiDialog,
+    HuongDanDrawerComponent,
     SvgIconComponent,
   ],
   host: { '(document:keydown)': 'phimTat($event)' },
@@ -62,6 +65,7 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
 })
 export class MainLayout {
   protected readonly auth = inject(AuthService);
+  protected readonly huongDan = inject(HuongDanService);
   private readonly router = inject(Router);
   private readonly message = inject(NzMessageService);
   private readonly chuyenVaiTroApi = inject(ChuyenVaiTroService);

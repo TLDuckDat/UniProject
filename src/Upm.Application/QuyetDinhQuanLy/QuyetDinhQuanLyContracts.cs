@@ -3,10 +3,10 @@ using Upm.Domain.Enums;
 
 namespace Upm.Application.QuyetDinhQuanLy;
 
-/// <summary>PĐT tạo quyết định NHÁP (chưa khóa dữ liệu; gắn số và bản scan rồi mới ban hành, P2.1c).</summary>
+/// <summary>PĐT tạo quyết định NHÁP (chưa khóa dữ liệu; gắn số và bản scan rồi mới ban hành, P2.1c). Để trống số QĐ sẽ tự tăng (VD: QD001).</summary>
 public sealed record QuyetDinhTaoRequest(
     long CoSoId,
-    string SoQuyetDinh,
+    string? SoQuyetDinh,
     DateOnly NgayKy,
     LoaiQuyetDinh LoaiQD,
     string? NguoiKy,
@@ -24,8 +24,8 @@ public sealed record QuyetDinhCapNhatRequest(
 /// <summary>Gắn bản scan (tệp đã tải lên qua API tệp đính kèm). Khi còn là nháp thì được thay thế.</summary>
 public sealed record QuyetDinhGanFileRequest(long FileId);
 
-/// <summary>Quyết định điều chỉnh cho một quyết định đã ban hành: nháp mới, liên kết tới quyết định gốc.</summary>
-public sealed record QuyetDinhDieuChinhRequest(string SoQuyetDinh, DateOnly NgayKy, string? NguoiKy, string? GhiChu);
+/// <summary>Quyết định điều chỉnh cho một quyết định đã ban hành: nháp mới, liên kết tới quyết định gốc. Để trống số QĐ sẽ tự tăng.</summary>
+public sealed record QuyetDinhDieuChinhRequest(string? SoQuyetDinh, DateOnly NgayKy, string? NguoiKy, string? GhiChu);
 
 public sealed record QuyetDinhItem(
     long Id,

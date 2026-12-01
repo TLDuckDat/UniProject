@@ -17,6 +17,7 @@ import type { DotTomTat } from '../../api/models/dot-tom-tat';
 import { DeTaiService } from '../../api/services/de-tai.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Quyen } from '../../core/auth/quyen';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { TabBmQuyenComponent } from './tab-bm-quyen.component';
 import { TabGvQuyenComponent } from './tab-gv-quyen.component';
 import { TabSvQuyenComponent } from './tab-sv-quyen.component';
@@ -31,6 +32,7 @@ import { TabSvQuyenComponent } from './tab-sv-quyen.component';
     NzAlertModule,
     NzSelectModule,
     NzTabsModule,
+    HuongDanNoteComponent,
     TabSvQuyenComponent,
     TabGvQuyenComponent,
     TabBmQuyenComponent,
@@ -45,6 +47,8 @@ import { TabSvQuyenComponent } from './tab-sv-quyen.component';
         </p>
       </div>
     </section>
+
+    <app-huong-dan-note muc="quyen" />
 
     @if (dots().length === 0) {
       <nz-alert nzType="info" nzShowIcon nzMessage="Chưa có đợt ĐATN nào cho tài khoản này." />

@@ -56,6 +56,13 @@ interface LuaChonPhanCong {
   vuotQuota: boolean;
 }
 
+const MAC_DINH_LUA_CHON: LuaChonPhanCong = {
+  gvhd: null,
+  gvdd: null,
+  dongHd: [],
+  vuotQuota: false,
+};
+
 /**
  * Tab Trưởng BM: duyệt đề tài (B01–B02, B04), bảng tải GV x/quota màu cảnh báo (B03),
  * phân công GVHD/GVĐD/đồng HD (B05–B07, B11) với gợi ý tự động chỉ để xem,
@@ -224,19 +231,20 @@ interface LuaChonPhanCong {
             <td>{{ h.tenDeTai ?? '— chưa có —' }}</td>
             <td>
               @if (h.gvhd) {
-                {{ h.gvhd.maGV }}
+                <span>{{ h.gvhd.maGV }} – {{ h.gvhd.hoTen }}</span>
               } @else {
                 <nz-select
                   class="o-chon"
                   nzShowSearch
-                  nzPlaceHolder="GVHD"
+                  [nzDropdownMatchSelectWidth]="false"
+                  nzPlaceHolder="Chọn GVHD"
                   [ngModel]="luaChon(h.svTrongDotId).gvhd"
                   (ngModelChange)="capNhat(h.svTrongDotId, 'gvhd', $event)"
                 >
                   @for (g of tai(); track g.giangVienId) {
                     <nz-option
                       [nzValue]="g.giangVienId"
-                      [nzLabel]="g.maGV + ' (' + g.dangCo + '/' + g.quota + ')'"
+                      [nzLabel]="g.maGV + ' – ' + g.hoTen + ' (' + g.dangCo + '/' + g.quota + ')'"
                     />
                   }
                 </nz-select>
@@ -244,21 +252,23 @@ interface LuaChonPhanCong {
             </td>
             <td>
               @if (h.gvdd) {
-                {{ h.gvdd.maGV }}
+                <span>{{ h.gvdd.maGV }} – {{ h.gvdd.hoTen }}</span>
               } @else if (h.gvhd) {
                 —
               } @else {
                 <nz-select
                   class="o-chon"
                   nzAllowClear
-                  nzPlaceHolder="GVĐD"
+                  nzShowSearch
+                  [nzDropdownMatchSelectWidth]="false"
+                  nzPlaceHolder="Chọn GVĐD"
                   [ngModel]="luaChon(h.svTrongDotId).gvdd"
                   (ngModelChange)="capNhat(h.svTrongDotId, 'gvdd', $event)"
                 >
                   @for (g of tai(); track g.giangVienId) {
                     <nz-option
                       [nzValue]="g.giangVienId"
-                      [nzLabel]="g.maGV + ' (' + g.dangCo + '/' + g.quota + ')'"
+                      [nzLabel]="g.maGV + ' – ' + g.hoTen + ' (' + g.dangCo + '/' + g.quota + ')'"
                     />
                   }
                 </nz-select>
@@ -271,12 +281,17 @@ interface LuaChonPhanCong {
                 <nz-select
                   class="o-chon"
                   nzMode="multiple"
-                  nzPlaceHolder="Đồng HD"
+                  nzShowSearch
+                  [nzDropdownMatchSelectWidth]="false"
+                  nzPlaceHolder="Chọn Đồng HD"
                   [ngModel]="luaChon(h.svTrongDotId).dongHd"
                   (ngModelChange)="capNhat(h.svTrongDotId, 'dongHd', $event)"
                 >
                   @for (g of tai(); track g.giangVienId) {
-                    <nz-option [nzValue]="g.giangVienId" [nzLabel]="g.maGV" />
+                    <nz-option
+                      [nzValue]="g.giangVienId"
+                      [nzLabel]="g.maGV + ' – ' + g.hoTen + ' (' + g.dangCo + '/' + g.quota + ')'"
+                    />
                   }
                 </nz-select>
               }
@@ -391,9 +406,13 @@ interface LuaChonPhanCong {
           @if (xuLyDongY()) {
             <form nz-form nzLayout="vertical" [formGroup]="formXuLy">
               <nz-form-item>
-                <nz-form-label nzRequired>Số quyết định điều chỉnh</nz-form-label>
+                <nz-form-label>Số quyết định điều chỉnh</nz-form-label>
                 <nz-form-control
-                  ><input nz-input formControlName="soQuyetDinh" maxlength="50"
+                  ><input
+                    nz-input
+                    formControlName="soQuyetDinh"
+                    maxlength="50"
+                    placeholder="Tự động tăng nếu để trống (VD: QD001)"
                 /></nz-form-control>
               </nz-form-item>
               <nz-form-item>
@@ -409,12 +428,13 @@ interface LuaChonPhanCong {
                     <nz-select
                       formControlName="giangVienMoiId"
                       nzShowSearch
+                      [nzDropdownMatchSelectWidth]="false"
                       nzPlaceHolder="Chọn GVHD mới"
                     >
                       @for (g of tai(); track g.giangVienId) {
                         <nz-option
                           [nzValue]="g.giangVienId"
-                          [nzLabel]="g.maGV + ' (' + g.dangCo + '/' + g.quota + ')'"
+                          [nzLabel]="g.maGV + ' – ' + g.hoTen + ' (' + g.dangCo + '/' + g.quota + ')'"
                         />
                       }
                     </nz-select>
@@ -536,7 +556,8 @@ interface LuaChonPhanCong {
       margin: 6px 0;
     }
     .o-chon {
-      min-width: 160px;
+      min-width: 220px;
+      width: 100%;
     }
     .hanh-dong {
       white-space: nowrap;
@@ -606,7 +627,7 @@ export class TabBmComponent {
   protected readonly lyDoTuChoi = signal('');
   protected readonly dangXuLy = signal(false);
   protected readonly formXuLy = this.fb.group({
-    soQuyetDinh: ['', [Validators.required, Validators.maxLength(50)]],
+    soQuyetDinh: ['', [Validators.maxLength(50)]],
     ngayKy: ['', Validators.required],
     giangVienMoiId: new FormControl<number | null>(null),
     tenDeTaiMoi: ['', Validators.maxLength(500)],
@@ -617,7 +638,7 @@ export class TabBmComponent {
     if (!d) return false;
     if (!this.xuLyDongY()) return this.lyDoTuChoi().trim().length > 0;
     const v = this.formXuLy.getRawValue();
-    if (!v.soQuyetDinh.trim() || !v.ngayKy) return false;
+    if (!v.ngayKy) return false;
     return d.loaiDon === 'DoiGVHD' ? v.giangVienMoiId != null : v.tenDeTaiMoi.trim().length > 0;
   }
 
@@ -641,7 +662,7 @@ export class TabBmComponent {
   }
 
   protected luaChon(id: number): LuaChonPhanCong {
-    return this.luaChonMap()[id] ?? { gvhd: null, gvdd: null, dongHd: [], vuotQuota: false };
+    return this.luaChonMap()[id] ?? MAC_DINH_LUA_CHON;
   }
 
   protected capNhat(id: number, khoa: keyof LuaChonPhanCong, gia: unknown): void {
@@ -696,8 +717,8 @@ export class TabBmComponent {
       });
   }
 
-  protected tenDanhSach(ds: { maGV: string }[]): string {
-    return ds.map((x) => x.maGV).join(', ');
+  protected tenDanhSach(ds: { maGV: string; hoTen?: string }[]): string {
+    return ds.map((x) => (x.hoTen ? `${x.maGV} – ${x.hoTen}` : x.maGV)).join(', ');
   }
 
   protected moLichSu(h: PhanCongHoSoItem): void {

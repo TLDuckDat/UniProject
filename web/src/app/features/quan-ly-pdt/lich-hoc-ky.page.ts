@@ -28,6 +28,7 @@ import type { LichHocKyItem } from '../../api/models/lich-hoc-ky-item';
 import type { LichHocKyRequest } from '../../api/models/lich-hoc-ky-request';
 import { LichHocKyService } from '../../api/services/lich-hoc-ky.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 /** Nhãn học kỳ: 3 là học kỳ hè (O10: có tính là «học kỳ liền kề» hay không đang chờ BA). */
@@ -58,6 +59,7 @@ const NAM_HOC = /^(\d{4})-(\d{4})$/;
     NzPopconfirmModule,
     NzSelectModule,
     NzTableModule,
+    HuongDanNoteComponent,
   ],
   template: `
     <section class="page-head">
@@ -79,6 +81,7 @@ const NAM_HOC = /^(\d{4})-(\d{4})$/;
         Thêm học kỳ
       </button>
     </section>
+    <app-huong-dan-note muc="lich-hoc-ky" />
     <nz-alert
       nzType="info"
       nzShowIcon

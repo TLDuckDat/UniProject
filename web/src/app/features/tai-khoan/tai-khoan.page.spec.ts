@@ -35,6 +35,9 @@ describe('TaiKhoanPage', () => {
 
     const auth = {
       nguoiDung,
+      quyen: () => new Set(nguoiDung().quyen),
+      coQuyen: (...q: string[]) => q.some((x) => nguoiDung().quyen.includes(x)),
+      coVaiTro: (...v: string[]) => v.some((x) => nguoiDung().vaiTro.some((r) => r.maVaiTro === x)),
       capNhatNguoiDung: vi.fn((nd) => nguoiDung.set(nd)),
     };
 
@@ -118,5 +121,24 @@ describe('TaiKhoanPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Đã đổi mật khẩu thành công.',
     );
+  });
+
+  it('cho phép bật/tắt hiển thị hướng dẫn sử dụng theo tài khoản', () => {
+    localStorage.clear();
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Tùy chọn giao diện & Hướng dẫn sử dụng');
+    expect(el.querySelector('app-huong-dan-note .hd-wrap')).not.toBeNull();
+
+    const comp = fixture.componentInstance as unknown as {
+      huongDan: { hienHuongDan(): boolean; datHienHuongDan(bat: boolean): void };
+    };
+    comp.huongDan.datHienHuongDan(false);
+    fixture.detectChanges();
+
+    expect(comp.huongDan.hienHuongDan()).toBe(false);
+    expect(localStorage.getItem('upm.huongDan.gv001')).toBe('0');
+    expect(el.querySelector('app-huong-dan-note .hd-wrap')).toBeNull();
   });
 });

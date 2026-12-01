@@ -145,9 +145,13 @@ export class AuthService {
   /** Phiên không còn hợp lệ: xóa trạng thái và về trang đăng nhập (giữ đường dẫn để quay lại). */
   hetPhien(giuDuongDan = true): void {
     this.xoaPhien();
-    const returnUrl = giuDuongDan ? this.router.url : undefined;
+    const url = giuDuongDan ? this.router.url : undefined;
+    const returnUrl =
+      url && url !== '/' && !url.startsWith('/403') && !url.startsWith('/dang-nhap')
+        ? url
+        : undefined;
     void this.router.navigate(['/dang-nhap'], {
-      queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
+      queryParams: returnUrl ? { returnUrl } : {},
     });
   }
 
@@ -164,12 +168,28 @@ export class AuthService {
 
   /** Kết thúc đóng vai (máy chủ ghi AuditLog) rồi làm mới phiên bằng cookie của Quản trị. */
   quayVeQuanTri(): Observable<void> {
+    const dv = this._dongVai();
+    const t = this.tokenQuanTri;
     luuDongVai(null);
     return this.chuyenVaiTroApi
       .chuyenVaiTroKetThuc(undefined, new HttpContext().set(SKIP_ERROR_MESSAGE, true))
       .pipe(
         catchError(() => of(undefined)),
-        switchMap(() => this.lamMoiToken()),
+        switchMap(() =>
+          this.lamMoiToken().pipe(
+            catchError((err: unknown) => {
+              if (dv && t && t.hetHan - Date.now() > DU_PHONG_HET_HAN_MS) {
+                this._dongVai.set(null);
+                this.tokenQuanTri = null;
+                this.accessToken = t.token;
+                this.hetHanLuc = new Date(t.hetHan).toISOString();
+                this._nguoiDung.set(dv.quanTri);
+                return of(t.token);
+              }
+              return throwError(() => err);
+            }),
+          ),
+        ),
         map(() => undefined),
       );
   }

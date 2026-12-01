@@ -97,8 +97,13 @@ interface FormControls {
       <ng-container *nzDrawerContent>
         <form nz-form [formGroup]="form" (ngSubmit)="luu()">
           <nz-form-item
-            ><nz-form-label nzRequired>Mã / tên phòng</nz-form-label
-            ><nz-form-control><input nz-input formControlName="ma" /></nz-form-control
+            ><nz-form-label>Mã / tên phòng (tự tăng nếu để trống)</nz-form-label
+            ><nz-form-control
+              ><input
+                nz-input
+                formControlName="ma"
+                placeholder="Tự động tăng nếu để trống (VD: GV015, K001...)"
+            /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Tên</nz-form-label
@@ -279,7 +284,7 @@ export class DanhMucPage {
     { key: 'email', label: 'Email' },
   ]);
   readonly form: FormGroup<FormControls> = this.fb.group({
-    ma: this.fb.control('', Validators.required),
+    ma: this.fb.control(''),
     ten: this.fb.control('', Validators.required),
     parentId: new FormControl<number | null>(null),
     coSoId: new FormControl<number | null>(null),

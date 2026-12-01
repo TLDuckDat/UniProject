@@ -60,11 +60,15 @@ public sealed class DotDATNService(
 
     public async Task<DotDATNItem> TaoDotAsync(DotDATNRequest request, CancellationToken ct = default)
     {
-        KiemTraDot(request);
+        KiemTraDot(request, choPhepMaTrong: true);
         var permissions = await quyen.LayAsync(ct);
         if (!permissions.CoSoDuocPhep.Contains(request.CoSoId))
             throw Loi("UPM_DOT_SCOPE_DENIED", "Bạn không có quyền quản lý đợt tại cơ sở này.");
-        var maDot = request.MaDot.Trim();
+        var maDot = string.IsNullOrWhiteSpace(request.MaDot)
+            ? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.DotDATN.AsNoTracking().Select(x => x.MaDot),
+                "DOT", 3, ct)
+            : request.MaDot.Trim();
         if (await db.DotDATN.AnyAsync(x => x.MaDot == maDot, ct))
             throw Loi("UPM_DOT_MA_TRUNG", $"Mã đợt {maDot} đã tồn tại.");
         await KiemTraLichHocKyLienKeAsync(request.CoSoId, request.NamHoc.Trim(), request.HocKy, ct);
@@ -97,7 +101,7 @@ public sealed class DotDATNService(
             throw Loi("UPM_DOT_DA_DONG", "Đợt đã đóng nên không thể sửa.");
         if (dot.CoSoId != request.CoSoId)
             throw Loi("UPM_DOT_KHONG_DOI_CO_SO", "Không thể chuyển đợt sang cơ sở khác.");
-        var maDot = request.MaDot.Trim();
+        var maDot = (request.MaDot ?? string.Empty).Trim();
         if (await db.DotDATN.AnyAsync(x => x.MaDot == maDot && x.Id != id, ct))
             throw Loi("UPM_DOT_MA_TRUNG", $"Mã đợt {maDot} đã tồn tại.");
         var soHoSo = await db.SVTrongDot.CountAsync(x => x.DotId == id, ct);
@@ -839,8 +843,12 @@ public sealed class DotDATNService(
         await KiemTraQuyenAsync(Quyen.QuyetDinhGhiNhan, ct);
         var dot = await LayDotBatBuocAsync(dotId, ct);
         if (dot.TrangThai == TrangThaiDot.Dong) throw Loi("UPM_DOT_DA_DONG", "Đợt đã đóng.");
-        var soQD = request.SoQuyetDinh?.Trim() ?? string.Empty;
-        if (soQD.Length is 0 or > 50)
+        var soQD = string.IsNullOrWhiteSpace(request.SoQuyetDinh)
+            ? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == dot.CoSoId).Select(x => x.SoQuyetDinh),
+                "QD", 3, ct)
+            : request.SoQuyetDinh.Trim();
+        if (soQD.Length > 50)
             throw Loi("UPM_QUYET_DINH_SO_KHONG_HOP_LE", "Số quyết định phải có từ 1 đến 50 ký tự.");
         if (request.NguoiKy?.Trim().Length > 100)
             throw Loi("UPM_QUYET_DINH_NGUOI_KY_QUA_DAI", "Người ký không được vượt quá 100 ký tự.");
@@ -1034,11 +1042,12 @@ public sealed class DotDATNService(
         }
     }
 
-    private static void KiemTraDot(DotDATNRequest r)
+    private static void KiemTraDot(DotDATNRequest r, bool choPhepMaTrong = false)
     {
         ArgumentNullException.ThrowIfNull(r);
         var namHoc = r.NamHoc?.Trim() ?? string.Empty;
-        if (r.CoSoId <= 0 || string.IsNullOrWhiteSpace(r.MaDot) || r.MaDot.Trim().Length > 20
+        var maDot = r.MaDot?.Trim() ?? string.Empty;
+        if (r.CoSoId <= 0 || (!choPhepMaTrong && string.IsNullOrWhiteSpace(maDot)) || maDot.Length > 20
             || string.IsNullOrWhiteSpace(r.TenDot) || r.TenDot.Trim().Length > 150 || namHoc.Length != 9
             || namHoc[4] != '-' || !int.TryParse(namHoc.AsSpan(0, 4), out var fromYear)
             || !int.TryParse(namHoc.AsSpan(5, 4), out var toYear) || toYear != fromYear + 1

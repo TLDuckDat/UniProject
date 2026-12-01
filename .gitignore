@@ -2,6 +2,9 @@
 *.md
 !README.md
 docs/
+!docs/
+docs/**
+!docs/SO-DO-HOAT-DONG-VA-DEMO.md
 *.pdf
 *.docx
 *.xlsx

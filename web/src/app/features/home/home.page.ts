@@ -32,6 +32,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { taoMenu } from '../../core/layout/menu';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 type PingState = { status: 'loading' } | { status: 'ok'; data: PingResponse } | { status: 'error' };
 
@@ -54,7 +55,14 @@ export interface TheViecVaiTro {
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NzButtonModule, NzTagModule, SvgIconComponent, TrangThaiTagComponent],
+  imports: [
+    RouterLink,
+    NzButtonModule,
+    NzTagModule,
+    HuongDanNoteComponent,
+    SvgIconComponent,
+    TrangThaiTagComponent,
+  ],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
@@ -308,13 +316,36 @@ export class HomePage {
     }
 
     if (laQuanTri) {
-      ds.push({
-        nhom: 'Quản trị hệ thống',
-        nhan: 'Tài khoản, Phân quyền & Đóng vai (Impersonation)',
-        moTa: 'Quản lý người dùng, gán vai trò theo phạm vi Khoa/Bộ môn và đóng vai kiểm thử',
-        duongDan: '/quan-tri',
-        icon: 'quan-tri',
-      });
+      ds.push(
+        {
+          nhom: 'Quản trị hệ thống',
+          nhan: 'Danh mục Cơ sở · Khoa · Bộ môn · Giảng viên',
+          moTa: 'Quản trị cấu trúc đơn vị, giảng viên, chương trình đào tạo và học phần toàn trường',
+          duongDan: '/quan-tri',
+          icon: 'quan-tri',
+        },
+        {
+          nhom: 'Quản trị hệ thống',
+          nhan: 'RuleSet & Tham số xét điều kiện / bảo vệ',
+          moTa: 'Thiết lập quy chế, ngưỡng GPA, số thành viên hội đồng, đạo văn và gán theo khóa học',
+          duongDan: '/quan-tri/rule-set',
+          icon: 'dot-datn',
+        },
+        {
+          nhom: 'Quản trị hệ thống',
+          nhan: 'Quản lý Tài khoản & Import đồng bộ QĐT',
+          moTa: 'Tạo tài khoản nội bộ, gán vai trò theo phạm vi và nhập CSV sinh viên / bảng điểm',
+          duongDan: '/quan-tri/tai-khoan',
+          icon: 'tai-khoan',
+        },
+        {
+          nhom: 'Quản trị hệ thống',
+          nhan: 'Đổi vai (Impersonation) kiểm thử nghiệp vụ',
+          moTa: 'Tạm đóng vai Phòng ĐT, Bộ môn, Giảng viên, Giáo vụ, Thư viện hoặc Sinh viên (Ctrl+K)',
+          duongDan: '/quan-tri/chuyen-vai-tro',
+          icon: 'doi-vai',
+        },
+      );
     }
 
     return ds;

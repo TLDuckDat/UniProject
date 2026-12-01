@@ -104,9 +104,14 @@ interface QuyetDinhControls {
       />
       <form nz-form nzLayout="vertical" class="form" [formGroup]="form" (ngSubmit)="ghiNhan()">
         <nz-form-item>
-          <nz-form-label nzRequired>Số quyết định</nz-form-label>
-          <nz-form-control nzErrorTip="Bắt buộc, tối đa 50 ký tự">
-            <input nz-input formControlName="soQuyetDinh" maxlength="50" />
+          <nz-form-label>Số quyết định (tự tăng nếu để trống)</nz-form-label>
+          <nz-form-control nzErrorTip="Tối đa 50 ký tự">
+            <input
+              nz-input
+              formControlName="soQuyetDinh"
+              maxlength="50"
+              placeholder="Tự động tăng nếu để trống (VD: QD001)"
+            />
           </nz-form-control>
         </nz-form-item>
         <nz-form-item>
@@ -225,7 +230,7 @@ export class TabQuyetDinhComponent implements OnInit {
   protected readonly dangLuu = signal(false);
 
   protected readonly form: FormGroup<QuyetDinhControls> = inject(NonNullableFormBuilder).group({
-    soQuyetDinh: ['', [Validators.required, Validators.maxLength(50)]],
+    soQuyetDinh: ['', [Validators.maxLength(50)]],
     ngayKy: ['', Validators.required],
     nguoiKy: ['', Validators.maxLength(100)],
   });

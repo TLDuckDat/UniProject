@@ -68,4 +68,29 @@ describe('LoginPage', () => {
 
     expect(navigate).toHaveBeenCalledWith('/');
   });
+
+  it('bỏ qua returnUrl là /403 hoặc /dang-nhap → chuyển về trang chủ', async () => {
+    fixture.componentRef.setInput('returnUrl', '/403');
+    nhap('admin', '123@UTC2');
+    await submit();
+    expect(navigate).toHaveBeenCalledWith('/');
+
+    navigate.mockClear();
+    fixture.componentRef.setInput('returnUrl', '/dang-nhap');
+    nhap('admin', '123@UTC2');
+    await submit();
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('nếu returnUrl sau khi đăng nhập lại rơi vào /403 thì tự quay về trang chủ', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/403');
+    fixture.componentRef.setInput('returnUrl', '/dot-datn');
+    nhap('admin', '123@UTC2');
+
+    await submit();
+
+    expect(navigate).toHaveBeenNthCalledWith(1, '/dot-datn');
+    expect(navigate).toHaveBeenNthCalledWith(2, '/');
+  });
 });

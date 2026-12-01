@@ -8,7 +8,7 @@ public sealed record RuleSetItem(long Id, string MaRuleSet, string TenRuleSet, s
     decimal TrongSoQT, decimal HeSoThoiGianToiDa, int MinTVHoiDong, int MaxTVHoiDong,
     decimal NguongHaHangHocLaiPct, bool HaHangKhiKyLuat, DateOnly HieuLucTu, DateOnly? HieuLucDen, bool DaSuDung,
     bool DaVoHieu = false);
-public sealed record RuleSetRequest(string MaRuleSet, string TenRuleSet, string? CanCuPhapLy,
+public sealed record RuleSetRequest(string? MaRuleSet, string TenRuleSet, string? CanCuPhapLy,
     int MaxTCChuaTichLuy, decimal GpaBaoVeMin, decimal GpaTotNghiepMin, decimal DiemDatDATN,
     decimal TrongSoQT, decimal HeSoThoiGianToiDa, int MinTVHoiDong, int MaxTVHoiDong,
     decimal NguongHaHangHocLaiPct, bool HaHangKhiKyLuat, DateOnly HieuLucTu, DateOnly? HieuLucDen);

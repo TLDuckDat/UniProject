@@ -1,0 +1,445 @@
+{
+ "nguon": "Trang bìa và trang phụ bìa 55 báo cáo ĐATN (thư mục BÁO CÁO ĐỒ ÁN); GVHD theo trang phụ bìa. Kế hoạch: dept.utc2.edu.vn/bomoncntt (đợt 03/2026 và 10/2026).",
+ "duAn": [
+  {
+   "maSV": "6051071100",
+   "hoTen": "Lê Quang Sơn",
+   "khoaHoc": 60,
+   "lop": "CQ.60.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng website thương mại điện tử tích hợp Chatbot AI và Recommendation System"
+  },
+  {
+   "maSV": "6051071146",
+   "hoTen": "Lê Hùng Vỹ",
+   "khoaHoc": 60,
+   "lop": "CQ.60.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Nghiên cứu thuật toán K-Nearest Neighbor kết hợp Haversine và heuristic xây dựng ứng dụng tối ưu hóa giao vận"
+  },
+  {
+   "maSV": "6251071044",
+   "hoTen": "Võ Minh Kha",
+   "khoaHoc": 62,
+   "lop": "CQ.62.CNTT",
+   "maGVHD": "GV010",
+   "tenDeTai": "Xây dựng hệ thống luyện tập và đánh giá kiến thức bằng hình thức trắc nghiệm"
+  },
+  {
+   "maSV": "6251071050",
+   "hoTen": "Phan Vỹ Kiệt",
+   "khoaHoc": 62,
+   "lop": "CQ.62.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Phát triển game chiến thuật Turn-Based RPG, áp dụng AI Utility Scoring, quản lý dữ liệu bằng Custom Tool trong Unity"
+  },
+  {
+   "maSV": "6251071073",
+   "hoTen": "Lê Hồng Phúc",
+   "khoaHoc": 62,
+   "lop": "CQ.62.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Xây dựng hệ thống quản lý dự án thông minh ứng dụng Agentic Retrieval-Augmented Generation"
+  },
+  {
+   "maSV": "6251071106",
+   "hoTen": "Phạm Đình Minh Trí",
+   "khoaHoc": 62,
+   "lop": "CQ.62.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng ứng dụng ghi chú tích hợp Gamification"
+  },
+  {
+   "maSV": "6351071001",
+   "hoTen": "Phan Đức An",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Xây dựng hệ thống nhận diện và phân loại biển báo giao thông Việt Nam sử dụng Deep Learning"
+  },
+  {
+   "maSV": "6351071002",
+   "hoTen": "Trần Phương Anh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Xây dựng hệ thống phân tích chiến thuật bóng đá dựa trên chuỗi khung hình tuần tự"
+  },
+  {
+   "maSV": "6351071003",
+   "hoTen": "Nguyễn Quốc Anh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Ứng dụng kết hợp AI Navigation và Object Pooling để phát triển game Top-down Shooter 3D bằng Unity"
+  },
+  {
+   "maSV": "6351071004",
+   "hoTen": "Ôn Gia Bảo",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV004",
+   "tenDeTai": "Nghiên cứu mô hình GNN kết hợp hệ luật và ứng dụng xây dựng hệ thống hỗ trợ giải toán tích phân"
+  },
+  {
+   "maSV": "6351071005",
+   "hoTen": "Trần Quân Bảo",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng website quản lý bất động sản tích hợp bản đồ số và tham quan thực tế ảo"
+  },
+  {
+   "maSV": "6351071006",
+   "hoTen": "Đinh Quốc Bảo",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Xây dựng hệ thống nhận diện thực thể có tên trong bản án hình sự ma túy"
+  },
+  {
+   "maSV": "6351071008",
+   "hoTen": "Phạm Lục Chương",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV004",
+   "tenDeTai": "Xây dựng hệ thống hỗ trợ đánh giá CV và gợi ý việc làm cho ứng viên dựa trên kiến trúc Microservices và trí tuệ nhân tạo"
+  },
+  {
+   "maSV": "6351071010",
+   "hoTen": "Nguyễn Trần Thanh Danh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV012",
+   "tenDeTai": "Xây dựng hệ thống điểm danh bằng nhận diện khuôn mặt sử dụng Deep Metric Learning"
+  },
+  {
+   "maSV": "6351071011",
+   "hoTen": "Hà Văn Dũng",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV013",
+   "tenDeTai": "Nghiên cứu phương pháp kết hợp thuật toán AHP vào mô hình tổng trọng số và ứng dụng xây dựng hệ thống đánh giá đa tiêu chí đối với CV thuộc lĩnh vực CNTT"
+  },
+  {
+   "maSV": "6351071012",
+   "hoTen": "Bùi Hoàn Duy",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV014",
+   "tenDeTai": "Xây dựng hệ thống tra cứu luật giao thông vận tải sử dụng fine-tuned model và RAG"
+  },
+  {
+   "maSV": "6351071016",
+   "hoTen": "Nguyễn Thành Đạt",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Ứng dụng kiến trúc Multi AI-Agent trong tự động hóa kiểm thử bảo mật API theo chuẩn OWASP"
+  },
+  {
+   "maSV": "6351071017",
+   "hoTen": "Hồ Thành Đạt",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV004",
+   "tenDeTai": "Xây dựng hệ thống quản lý quỹ bằng hợp đồng thông minh trên mạng lưới Polygon"
+  },
+  {
+   "maSV": "6351071020",
+   "hoTen": "Nguyễn Văn Đúng",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Nghiên cứu và triển khai mô hình AI hỗ trợ chẩn đoán hình ảnh và tư vấn bệnh lý trong nha khoa"
+  },
+  {
+   "maSV": "6351071021",
+   "hoTen": "Đỗ Văn Thành Được",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Phát triển hệ thống quản lý báo giá đặc biệt và đơn hàng B2B giữa doanh nghiệp và nhà phân phối"
+  },
+  {
+   "maSV": "6351071022",
+   "hoTen": "Mai Thanh Hiển",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Nghiên cứu phục hồi và chuyển đổi ảnh số hóa theo phong cách tranh Van Gogh"
+  },
+  {
+   "maSV": "6351071023",
+   "hoTen": "Trần Minh Hiếu",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng hệ thống tự động đánh giá mức độ phù hợp giữa ứng viên - công việc dựa trên mạng nơ-ron và đồ thị tri thức"
+  },
+  {
+   "maSV": "6351071025",
+   "hoTen": "Lê Minh Hoàng",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng nền tảng MLOps hỗ trợ quy trình huấn luyện mô hình thị giác máy tính"
+  },
+  {
+   "maSV": "6351071027",
+   "hoTen": "Nguyễn Trần Khánh Hoàng",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng hệ thống bán lẻ thực phẩm dinh dưỡng thể thao kết hợp chatbot AI gợi ý"
+  },
+  {
+   "maSV": "6351071030",
+   "hoTen": "Nguyễn Nguyên Huy",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Xây dựng hệ thống MLOps xử lý luồng dữ liệu và cảnh báo gian lận tài chính"
+  },
+  {
+   "maSV": "6351071031",
+   "hoTen": "Đinh Văn Huynh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Nghiên cứu và thử nghiệm Graph-RAG trong phát triển hệ thống hỏi đáp thông tin khóa học hướng đến mục tiêu nghề nghiệp IT"
+  },
+  {
+   "maSV": "6351071032",
+   "hoTen": "Nguyễn Phi Khanh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Phát triển hệ thống nhận diện biển báo giao thông ở Việt Nam sử dụng mô hình học sâu"
+  },
+  {
+   "maSV": "6351071034",
+   "hoTen": "Nguyễn Đức Khoa",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV013",
+   "tenDeTai": "Nghiên cứu tích hợp Graph RAG AI Agent vào hệ thống quản trị cơ sở thể thao"
+  },
+  {
+   "maSV": "6351071035",
+   "hoTen": "Lê Đình Khôi",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Nghiên cứu kỹ thuật Graph RAG để phát triển hệ thống trợ lý ảo quản trị tri thức cá nhân liên kết Google Drive"
+  },
+  {
+   "maSV": "6351071037",
+   "hoTen": "Nguyễn Tuấn Kiệt",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Hệ thống kiểm thử tự động Web tích hợp AI và workflow automation với grounding live dom hạn chế lỗi selector hallucination"
+  },
+  {
+   "maSV": "6351071040",
+   "hoTen": "Huỳnh Thị Trúc Lam",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Ứng dụng PP-OCRv5_mobile_rec vào nhận dạng và trích xuất thông tin từ ảnh biểu mẫu hành chính công"
+  },
+  {
+   "maSV": "6351071043",
+   "hoTen": "Nguyễn Thành Luân",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Ứng dụng kỹ thuật RAG trong phát triển hệ thống trợ lý học tập thông minh cho học phần Cấu trúc dữ liệu và giải thuật"
+  },
+  {
+   "maSV": "6351071044",
+   "hoTen": "Nguyễn Trần Công Lý",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Nghiên cứu RAPTOR và ứng dụng phát triển hệ thống học tập trực tuyến cho lĩnh vực công nghệ thông tin"
+  },
+  {
+   "maSV": "6351071047",
+   "hoTen": "Trần Nhựt Nam",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng hệ thống cảnh báo đuối nước tự động ở trẻ em dựa trên thị giác máy tính"
+  },
+  {
+   "maSV": "6351071049",
+   "hoTen": "Trần Khôi Nguyên",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Ứng dụng kỹ thuật RAG để phát triển hệ thống hỏi đáp pháp luật"
+  },
+  {
+   "maSV": "6351071050",
+   "hoTen": "Lý Thanh Nguyên",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng hệ thống điểm danh sinh viên dựa trên xác thực đa phương thức tích hợp chatbot truy vấn dữ liệu"
+  },
+  {
+   "maSV": "6351071053",
+   "hoTen": "Đinh Kim Yến Nhi",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV004",
+   "tenDeTai": "Nghiên cứu và triển khai giải pháp kiểm thử tự động tích hợp quy trình CI/CD cho ứng dụng Web sử dụng Playwright và GitHub Actions"
+  },
+  {
+   "maSV": "6351071055",
+   "hoTen": "Phạm Thị Ngọc Oanh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Nghiên cứu và triển khai chuỗi mô hình ASR-GEC-LLM cho ứng dụng xử lý tiếng nói và hỏi đáp ngoại tuyến trên thiết bị di động"
+  },
+  {
+   "maSV": "6351071056",
+   "hoTen": "Võ Thành Hoàng Phúc",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV012",
+   "tenDeTai": "Xây dựng hệ thống phát hiện tấn công mạng sử dụng Graph Neural Network"
+  },
+  {
+   "maSV": "6351071057",
+   "hoTen": "Lê Hoàng Phúc",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV012",
+   "tenDeTai": "Ứng dụng LSTM phát hiện tấn công mạng cho doanh nghiệp Việt Nam"
+  },
+  {
+   "maSV": "6351071058",
+   "hoTen": "Phạm Thành Phúc",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Nghiên cứu và ứng dụng mô hình ngôn ngữ lớn trong phân tích báo cáo tài chính"
+  },
+  {
+   "maSV": "6351071061",
+   "hoTen": "Lương Đức Quý",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Phát triển hệ thống nhận diện độ tin cậy thông tin bệnh ung thư trên mạng xã hội"
+  },
+  {
+   "maSV": "6351071062",
+   "hoTen": "Võ Công Sinh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Thiết kế và xây dựng hệ thống quản lý thiết bị di động hướng sự kiện trên nền tảng đám mây"
+  },
+  {
+   "maSV": "6351071064",
+   "hoTen": "Dương Võ Anh Tài",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng hệ thống đấu giá trực tuyến thời gian thực sử dụng WebSocket"
+  },
+  {
+   "maSV": "6351071065",
+   "hoTen": "Nguyễn Nhật Thanh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Nghiên cứu, triển khai các giải pháp kiểm thử tự động sử dụng Playwright và Playwright MCP"
+  },
+  {
+   "maSV": "6351071066",
+   "hoTen": "Đặng Thị Kim Thảo",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV003",
+   "tenDeTai": "Xây dựng hệ thống hỗ trợ phát hiện và giám sát hư hỏng mặt đường"
+  },
+  {
+   "maSV": "6351071068",
+   "hoTen": "Phạm Văn Thuận",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng hệ thống tự động phát hiện và chuẩn hóa teencode tiếng Việt sử dụng kiến trúc Transformer"
+  },
+  {
+   "maSV": "6351071069",
+   "hoTen": "Nguyễn Bình Tiến",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Nghiên cứu và xây dựng hệ thống hỗ trợ chẩn đoán viêm phổi đa phương thức"
+  },
+  {
+   "maSV": "6351071070",
+   "hoTen": "Nguyễn Trung Tín",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Nghiên cứu phát triển ứng dụng hỗ trợ người khiếm thị di chuyển trong nhà dựa trên nhận diện vật thể và layout 3D"
+  },
+  {
+   "maSV": "6351071071",
+   "hoTen": "Nguyễn Hữu Toàn",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Nghiên cứu và đánh giá phương pháp lai giữa trích rút và diễn giải cho bài toán tóm tắt văn bản tiếng Việt"
+  },
+  {
+   "maSV": "6351071073",
+   "hoTen": "Trần Quang Trường",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Xây dựng mô hình hệ thống phòng cháy chữa cháy thông minh ứng dụng YOLOv8 và phép biến đổi Homography"
+  },
+  {
+   "maSV": "6351071078",
+   "hoTen": "Nguyễn Long Vinh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Phát triển ứng dụng chấm công và quản lý ngày công nhân viên bằng khuôn mặt"
+  },
+  {
+   "maSV": "6351071079",
+   "hoTen": "Đặng Quang Vinh",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV005",
+   "tenDeTai": "Phát triển hệ thống giám sát, check-in tự động trong nhà ga sân bay"
+  },
+  {
+   "maSV": "6351071081",
+   "hoTen": "Nguyễn Đình Vương",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV002",
+   "tenDeTai": "Nghiên cứu thuật toán Wave Function Collapse trong tạo sinh phòng ngẫu nhiên ứng dụng trong game Dungeon Crawler"
+  },
+  {
+   "maSV": "6351071082",
+   "hoTen": "Hà Hoàng Vỹ",
+   "khoaHoc": 63,
+   "lop": "CQ.63.CNTT",
+   "maGVHD": "GV001",
+   "tenDeTai": "Ứng dụng kỹ thuật RAG và thuật toán IRT để xây dựng hệ thống sinh đề tự động kết hợp đánh giá năng lực thích ứng"
+  }
+ ]
+}

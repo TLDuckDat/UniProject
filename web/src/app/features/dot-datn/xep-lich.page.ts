@@ -39,6 +39,7 @@ import { DotDatnService } from '../../api/services/dot-datn.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { PhongBaoVeService } from '../../api/services/phong-bao-ve.service';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from './hoi-dong.page';
 import { LichBaoVeTaiService } from './lich-bao-ve-tai.service';
 
@@ -142,6 +143,7 @@ export function giayHhmmss(gio: string): string {
     NzDrawerModule,
     NzInputNumberModule,
     NzSelectModule,
+    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -190,6 +192,8 @@ export function giayHhmmss(gio: string): string {
         </button>
       </div>
     </section>
+
+    <app-huong-dan-note muc="xep-lich" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />
@@ -274,10 +278,11 @@ export function giayHhmmss(gio: string): string {
             [ngModel]="hdPdf()"
             (ngModelChange)="hdPdf.set($event)"
             nzPlaceHolder="Hội đồng để xuất PDF"
-            style="min-width: 240px"
+            [nzDropdownMatchSelectWidth]="false"
+            style="min-width: 280px"
           >
             @for (h of dsHd(); track h.id) {
-              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" />
+              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD + ' – ' + h.tenHD" />
             }
           </nz-select>
           <button nz-button [disabled]="hdPdf() === null" (click)="xuatPdf()">
@@ -317,11 +322,12 @@ export function giayHhmmss(gio: string): string {
           <nz-select
             [(ngModel)]="goiY.hoiDongIds"
             nzMode="multiple"
+            [nzDropdownMatchSelectWidth]="false"
             nzPlaceHolder="Hội đồng"
             style="width: 100%"
           >
             @for (h of dsHd(); track h.id) {
-              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD" />
+              <nz-option [nzValue]="h.id" [nzLabel]="h.maHD + ' – ' + h.tenHD" />
             }
           </nz-select>
           <nz-select

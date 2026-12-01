@@ -5,6 +5,6 @@ export interface QuyetDinhGiaoRequest {
   fileScanId?: number | null;
   ngayKy: string;
   nguoiKy?: string | null;
-  soQuyetDinh: string;
+  soQuyetDinh?: string | null;
   svTrongDotIds: Array<number>;
 }

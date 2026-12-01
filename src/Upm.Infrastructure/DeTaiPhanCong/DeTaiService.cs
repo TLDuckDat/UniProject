@@ -567,11 +567,17 @@ public sealed class DeTaiService(
             return;
         }
 
-        var soQd = request.SoQuyetDinh?.Trim() ?? string.Empty;
-        if (soQd.Length is 0 or > 50) throw Loi("UPM_QUYET_DINH_SO_KHONG_HOP_LE", "Số quyết định phải có từ 1 đến 50 ký tự.");
         var ngayKy = request.NgayKy ?? throw Loi("UPM_QUYET_DINH_NGAY_KY_BAT_BUOC", "Cần ngày ký quyết định điều chỉnh.");
         var hoSo = await db.SVTrongDot.Include(x => x.Dot).Include(x => x.SinhVien).Include(x => x.DeTai)
             .SingleAsync(x => x.Id == don.SVTrongDotId, ct);
+        var soQd = request.SoQuyetDinh?.Trim() ?? string.Empty;
+        if (soQd.Length == 0)
+        {
+            soQd = await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == hoSo.CoSoId).Select(x => x.SoQuyetDinh),
+                "QD", 3, ct);
+        }
+        if (soQd.Length is 0 or > 50) throw Loi("UPM_QUYET_DINH_SO_KHONG_HOP_LE", "Số quyết định phải có từ 1 đến 50 ký tự.");
         if (await db.QuyetDinh.AnyAsync(x => x.CoSoId == hoSo.CoSoId && x.SoQuyetDinh == soQd, ct))
             throw Loi("UPM_QUYET_DINH_TRUNG_SO", $"Số quyết định {soQd} đã được ghi nhận.");
 

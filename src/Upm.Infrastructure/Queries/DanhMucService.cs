@@ -50,7 +50,7 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
     public async Task<DanhMucItem> TaoAsync(string loai, DanhMucRequest request, CancellationToken ct = default)
     {
         var r = request;
-        KiemTraRequest(ChuanHoa(loai), r);
+        KiemTraRequest(ChuanHoa(loai), r, choPhepMaTrong: true);
         var entity = await TaoEntityAsync(ChuanHoa(loai), r, ct);
         await db.SaveChangesAsync(ct);
         return await LayAsync(loai, entity, ct);
@@ -63,13 +63,13 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
         KiemTraRequest(key, r);
         switch (key)
         {
-            case "coso": { var x = await Tim(await scope.LocAsync(db.CoSo, ct: ct), id, ct); x.MaCoSo = r.Ma; x.TenCoSo = r.Ten; x.ConHoatDong = r.ConHoatDong ?? x.ConHoatDong; break; }
-            case "khoa": { var x = await Tim(await scope.LocAsync(db.Khoa, ct: ct), id, ct); x.MaKhoa = r.Ma; x.TenKhoa = r.Ten; x.CoSoId = BatBuoc(r.ParentId, "CoSoId"); x.KhoiNganh = EnumVal<KhoiNganh>(r.Loai); break; }
-            case "bo-mon": { var x = await Tim(await scope.LocAsync(db.BoMon, ct: ct), id, ct); x.MaBM = r.Ma; x.TenBM = r.Ten; x.KhoaId = BatBuoc(r.ParentId, "KhoaId"); break; }
-            case "giang-vien": { var x = await Tim(await scope.LocAsync(db.GiangVien, ct: ct), id, ct); x.MaGV = r.Ma; x.HoTen = r.Ten; x.BoMonId = BatBuoc(r.ParentId, "BoMonId"); x.CoSoId = BatBuoc(r.CoSoId, "CoSoId"); x.Email = r.Email; x.LoaiGV = EnumVal<LoaiGiangVien>(r.Loai); x.QuotaToiDa = r.SoLuong ?? x.QuotaToiDa; x.ConHoatDong = r.ConHoatDong ?? x.ConHoatDong; break; }
+            case "coso": { var x = await Tim(await scope.LocAsync(db.CoSo, ct: ct), id, ct); x.MaCoSo = r.Ma!; x.TenCoSo = r.Ten; x.ConHoatDong = r.ConHoatDong ?? x.ConHoatDong; break; }
+            case "khoa": { var x = await Tim(await scope.LocAsync(db.Khoa, ct: ct), id, ct); x.MaKhoa = r.Ma!; x.TenKhoa = r.Ten; x.CoSoId = BatBuoc(r.ParentId, "CoSoId"); x.KhoiNganh = EnumVal<KhoiNganh>(r.Loai); break; }
+            case "bo-mon": { var x = await Tim(await scope.LocAsync(db.BoMon, ct: ct), id, ct); x.MaBM = r.Ma!; x.TenBM = r.Ten; x.KhoaId = BatBuoc(r.ParentId, "KhoaId"); break; }
+            case "giang-vien": { var x = await Tim(await scope.LocAsync(db.GiangVien, ct: ct), id, ct); x.MaGV = r.Ma!; x.HoTen = r.Ten; x.BoMonId = BatBuoc(r.ParentId, "BoMonId"); x.CoSoId = BatBuoc(r.CoSoId, "CoSoId"); x.Email = r.Email; x.LoaiGV = EnumVal<LoaiGiangVien>(r.Loai); x.QuotaToiDa = r.SoLuong ?? x.QuotaToiDa; x.ConHoatDong = r.ConHoatDong ?? x.ConHoatDong; break; }
             case "phong-bao-ve": { var x = await Tim(await scope.LocAsync(db.PhongBaoVe, ct: ct), id, ct); x.TenPhong = r.Ten; x.CoSoId = BatBuoc(r.CoSoId ?? r.ParentId, "CoSoId"); x.SucChua = r.SoLuong ?? x.SucChua; x.ConSuDung = r.ConHoatDong ?? x.ConSuDung; break; }
             case "chuong-trinh-dao-tao": { var x = await Tim(await scope.LocAsync(db.ChuongTrinhDaoTao, ct: ct), id, ct); Gan(x, r); break; }
-            case "hoc-phan": { var x = await Tim(await HocPhanCoPhamVi(ct), id, ct); x.MaHP = r.Ma; x.TenHP = r.Ten; x.SoTC = r.SoTinChi ?? x.SoTC; x.LoaiHP = EnumVal<LoaiHocPhan>(r.Loai); x.TinhDiem = r.TinhDiem ?? x.TinhDiem; break; }
+            case "hoc-phan": { var x = await Tim(await HocPhanCoPhamVi(ct), id, ct); x.MaHP = r.Ma!; x.TenHP = r.Ten; x.SoTC = r.SoTinChi ?? x.SoTC; x.LoaiHP = EnumVal<LoaiHocPhan>(r.Loai); x.TinhDiem = r.TinhDiem ?? x.TinhDiem; break; }
             case "ctdt-hoc-phan": { var x = await Tim(await scope.LocAsync(db.CTDTHocPhan, ct: ct), id, ct); x.CTDTId = BatBuoc(r.ParentId, "CTDTId"); x.HocPhanId = BatBuoc(r.HocPhanId, "HocPhanId"); x.HocKyKeHoach = r.HocKyKeHoach ?? x.HocKyKeHoach; x.LaHPThayTheDATN = r.LaHPThayTheDATN ?? x.LaHPThayTheDATN; break; }
             default: throw LoiLoai(loai);
         }
@@ -98,17 +98,22 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
     {
         switch (key)
         {
-            case "coso": { var x = new CoSo { MaCoSo = r.Ma, TenCoSo = r.Ten, ConHoatDong = r.ConHoatDong ?? true }; db.CoSo.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
-            case "khoa": { var x = new Khoa { MaKhoa = r.Ma, TenKhoa = r.Ten, CoSoId = BatBuoc(r.ParentId, "CoSoId"), KhoiNganh = EnumVal<KhoiNganh>(r.Loai) }; db.Khoa.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
-            case "bo-mon": { var x = new BoMon { MaBM = r.Ma, TenBM = r.Ten, KhoaId = BatBuoc(r.ParentId, "KhoaId") }; db.BoMon.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
-            case "giang-vien": { var x = new GiangVien { MaGV = r.Ma, HoTen = r.Ten, BoMonId = BatBuoc(r.ParentId, "BoMonId"), CoSoId = BatBuoc(r.CoSoId, "CoSoId"), Email = r.Email, LoaiGV = EnumVal<LoaiGiangVien>(r.Loai), QuotaToiDa = r.SoLuong ?? 5, ConHoatDong = r.ConHoatDong ?? true }; db.GiangVien.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "coso": { var ma = await MaHoacTuTangAsync(r.Ma, db.CoSo.AsNoTracking().Select(x => x.MaCoSo), "CS", ct); var x = new CoSo { MaCoSo = ma, TenCoSo = r.Ten, ConHoatDong = r.ConHoatDong ?? true }; db.CoSo.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "khoa": { var ma = await MaHoacTuTangAsync(r.Ma, db.Khoa.AsNoTracking().Select(x => x.MaKhoa), "K", ct); var x = new Khoa { MaKhoa = ma, TenKhoa = r.Ten, CoSoId = BatBuoc(r.ParentId, "CoSoId"), KhoiNganh = EnumVal<KhoiNganh>(r.Loai) }; db.Khoa.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "bo-mon": { var ma = await MaHoacTuTangAsync(r.Ma, db.BoMon.AsNoTracking().Select(x => x.MaBM), "BM", ct); var x = new BoMon { MaBM = ma, TenBM = r.Ten, KhoaId = BatBuoc(r.ParentId, "KhoaId") }; db.BoMon.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "giang-vien": { var ma = await MaHoacTuTangAsync(r.Ma, db.GiangVien.AsNoTracking().Select(x => x.MaGV), "GV", ct); var x = new GiangVien { MaGV = ma, HoTen = r.Ten, BoMonId = BatBuoc(r.ParentId, "BoMonId"), CoSoId = BatBuoc(r.CoSoId, "CoSoId"), Email = r.Email, LoaiGV = EnumVal<LoaiGiangVien>(r.Loai), QuotaToiDa = r.SoLuong ?? 5, ConHoatDong = r.ConHoatDong ?? true }; db.GiangVien.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
             case "phong-bao-ve": { var x = new PhongBaoVe { TenPhong = r.Ten, CoSoId = BatBuoc(r.CoSoId ?? r.ParentId, "CoSoId"), SucChua = r.SoLuong ?? 1, ConSuDung = r.ConHoatDong ?? true }; db.PhongBaoVe.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
-            case "chuong-trinh-dao-tao": { var x = new ChuongTrinhDaoTao(); Gan(x, r); db.ChuongTrinhDaoTao.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
-            case "hoc-phan": { var x = new HocPhan { MaHP = r.Ma, TenHP = r.Ten, SoTC = r.SoTinChi ?? 0, LoaiHP = EnumVal<LoaiHocPhan>(r.Loai), TinhDiem = r.TinhDiem ?? true }; db.HocPhan.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "chuong-trinh-dao-tao": { var ma = await MaHoacTuTangAsync(r.Ma, db.ChuongTrinhDaoTao.AsNoTracking().Select(x => x.MaCTDT), "CTDT", ct); var x = new ChuongTrinhDaoTao(); Gan(x, r with { Ma = ma }); db.ChuongTrinhDaoTao.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
+            case "hoc-phan": { var ma = await MaHoacTuTangAsync(r.Ma, db.HocPhan.AsNoTracking().Select(x => x.MaHP), "HP", ct); var x = new HocPhan { MaHP = ma, TenHP = r.Ten, SoTC = r.SoTinChi ?? 0, LoaiHP = EnumVal<LoaiHocPhan>(r.Loai), TinhDiem = r.TinhDiem ?? true }; db.HocPhan.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
             case "ctdt-hoc-phan": { var x = new CTDTHocPhan { CTDTId = BatBuoc(r.ParentId, "CTDTId"), HocPhanId = BatBuoc(r.HocPhanId, "HocPhanId"), HocKyKeHoach = r.HocKyKeHoach ?? 1, LaHPThayTheDATN = r.LaHPThayTheDATN ?? false }; db.CTDTHocPhan.Add(x); await db.SaveChangesAsync(ct); return x.Id; }
             default: throw LoiLoai(key);
         }
     }
+
+    private static Task<string> MaHoacTuTangAsync(string? maRaw, IQueryable<string> nguon, string prefix, CancellationToken ct)
+        => string.IsNullOrWhiteSpace(maRaw)
+            ? Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(nguon, prefix, 3, ct)
+            : Task.FromResult(maRaw.Trim());
 
     private async Task<PagedResult<DanhMucItem>> DanhSachHocPhan(DanhMucQuery q, PageRequest p, CancellationToken ct)
     {
@@ -164,7 +169,7 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
 
     private static void Gan(ChuongTrinhDaoTao x, DanhMucRequest r)
     {
-        x.MaCTDT = r.Ma; x.TenCTDT = r.Ten; x.KhoaId = BatBuoc(r.ParentId, "KhoaId"); x.Nganh = r.Nganh ?? "";
+        x.MaCTDT = (r.Ma ?? string.Empty).Trim(); x.TenCTDT = r.Ten; x.KhoaId = BatBuoc(r.ParentId, "KhoaId"); x.Nganh = r.Nganh ?? "";
         x.He = EnumVal<HeDaoTao>(r.He); x.ChuongTrinh = EnumVal<LoaiChuongTrinh>(r.ChuongTrinh);
         x.TongTCYeuCau = r.TongTCYeuCau ?? 0; x.TCDATN = r.TCDATN ?? 0; x.TCTTTN = r.TCTTTN ?? 0;
         x.CoHocPhanThayThe = r.CoHocPhanThayThe ?? false;
@@ -183,9 +188,9 @@ public sealed class DanhMucService(UpmDbContext db, IScopeFilter scope) : IDanhM
         Enum.TryParse<TEnum>(value, true, out var parsed) ? parsed : throw new DomainException("UPM_DANH_MUC_ENUM_KHONG_HOP_LE", $"Giá trị danh mục không hợp lệ: {value ?? "(trống)"}.");
 
     private static long BatBuoc(long? id, string field) => id is > 0 ? id.Value : throw new DomainException("UPM_DANH_MUC_THIEU_KHOA_NGOAI", $"Thiếu {field} hợp lệ.");
-    private static void KiemTraRequest(string loai, DanhMucRequest request)
+    private static void KiemTraRequest(string loai, DanhMucRequest request, bool choPhepMaTrong = false)
     {
-        if (string.IsNullOrWhiteSpace(request.Ten) || (loai is not "phong-bao-ve" && string.IsNullOrWhiteSpace(request.Ma)))
+        if (string.IsNullOrWhiteSpace(request.Ten) || (!choPhepMaTrong && loai is not "phong-bao-ve" and not "ctdt-hoc-phan" && string.IsNullOrWhiteSpace(request.Ma)))
             throw new DomainException("UPM_DANH_MUC_THIEU_THONG_TIN", "Mã và tên danh mục là bắt buộc.");
         if (loai == "giang-vien" && request.SoLuong is < 5 or > 10)
             throw new DomainException("UPM_DANH_MUC_QUOTA_GV_KHONG_HOP_LE", "Quota giảng viên phải từ 5 đến 10 sinh viên mỗi đợt.");

@@ -11,7 +11,7 @@ public sealed record HoiDongSuaRequest(string MaHD, string TenHD);
 
 public sealed record HoiDongTaoRequest(
     long KhoaId,
-    string MaHD,
+    string? MaHD,
     string TenHD,
     HinhThucBaoVe HinhThuc,
     string? LinkGhiHinh,
@@ -26,9 +26,9 @@ public sealed record HoiDongTrucTuyenRequest(
     string? LinkGhiHinh,
     IReadOnlyList<TrucTuyenThanhVienRequest> ThanhViens);
 
-/// <summary>QĐ thành lập Hội đồng do Phòng ĐT ghi nhận (Hội đồng → DaDuyet).</summary>
+/// <summary>QĐ thành lập Hội đồng do Phòng ĐT ghi nhận (Hội đồng → DaDuyet). Để trống số QĐ sẽ tự động tăng (VD: QD001).</summary>
 public sealed record GhiNhanQuyetDinhHoiDongRequest(
-    string SoQuyetDinh,
+    string? SoQuyetDinh,
     DateOnly NgayKy,
     long? FileScanId,
     string? NguoiKy = null);

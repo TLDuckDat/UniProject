@@ -17,6 +17,7 @@ import type { DotTomTat } from '../../api/models/dot-tom-tat';
 import { DeTaiService } from '../../api/services/de-tai.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Quyen } from '../../core/auth/quyen';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { TabBmTienDoComponent } from './tab-bm-tien-do.component';
 import { TabGvTienDoComponent } from './tab-gv-tien-do.component';
 import { TabSvTienDoComponent } from './tab-sv-tien-do.component';
@@ -32,6 +33,7 @@ import { TabMocTienDoComponent } from './tab-moc-tien-do.component';
     NzAlertModule,
     NzSelectModule,
     NzTabsModule,
+    HuongDanNoteComponent,
     TabSvTienDoComponent,
     TabGvTienDoComponent,
     TabBmTienDoComponent,
@@ -44,6 +46,8 @@ import { TabMocTienDoComponent } from './tab-moc-tien-do.component';
         <p>Mốc tuần 3–4 (đề cương), tuần 8–9 (60–70%), tuần 12–13 (duyệt 100% và nộp quyển).</p>
       </div>
     </section>
+
+    <app-huong-dan-note muc="tien-do" />
 
     @if (dots().length === 0) {
       <nz-alert nzType="info" nzShowIcon nzMessage="Chưa có đợt ĐATN nào cho tài khoản này." />

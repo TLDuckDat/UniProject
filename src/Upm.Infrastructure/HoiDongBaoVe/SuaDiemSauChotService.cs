@@ -18,12 +18,17 @@ public sealed class SuaDiemSauChotService(UpmDbContext db, IScopeFilter scope) :
     public async Task<DiemDATNItem> SuaAsync(long dotId, long svTrongDotId, SuaDiemSauChotRequest r, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(r);
-        if (string.IsNullOrWhiteSpace(r.SoQuyetDinh)) throw Loi("UPM_F06_THIEU_SO_QD", "Sửa điểm sau chốt cần số quyết định.");
         if (string.IsNullOrWhiteSpace(r.LyDo)) throw Loi("UPM_F06_THIEU_LY_DO", "Sửa điểm sau chốt cần lý do.");
 
         var dotQuery = await scope.LocAsync(db.DotDATN.AsNoTracking(), ct: ct);
         var dot = await dotQuery.SingleOrDefaultAsync(x => x.Id == dotId, ct)
             ?? throw Loi("UPM_DOT_NOT_FOUND", "Không tìm thấy đợt trong phạm vi được phép.");
+        var soQd = string.IsNullOrWhiteSpace(r.SoQuyetDinh)
+            ? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == dot.CoSoId).Select(x => x.SoQuyetDinh),
+                "QD", 3, ct)
+            : r.SoQuyetDinh.Trim();
+        if (soQd.Length > 50) throw Loi("UPM_F06_THIEU_SO_QD", "Số quyết định không được vượt quá 50 ký tự.");
         var coDot = await db.SVTrongDot.AsNoTracking().AnyAsync(x => x.Id == svTrongDotId && x.DotId == dot.Id, ct);
         if (!coDot) throw Loi("UPM_LICH_SV_KHONG_THUOC_DOT", "Sinh viên không thuộc đợt.");
 
@@ -43,7 +48,7 @@ public sealed class SuaDiemSauChotService(UpmDbContext db, IScopeFilter scope) :
         var qd = new QuyetDinh
         {
             CoSoId = dot.CoSoId,
-            SoQuyetDinh = r.SoQuyetDinh.Trim(),
+            SoQuyetDinh = soQd,
             NgayKy = r.NgayKy,
             LoaiQD = LoaiQuyetDinh.SuaDiem,
             DaKhoaDuLieu = true,

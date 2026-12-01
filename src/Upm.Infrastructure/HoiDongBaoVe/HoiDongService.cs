@@ -68,9 +68,11 @@ public sealed class HoiDongService(
         var dot = await LayDotAsync(dotId, ct);
         if (dot.TrangThai == TrangThaiDot.Dong) throw Loi("UPM_DOT_DA_DONG", "Đợt đã đóng, không đề xuất Hội đồng.");
 
-        var maHD = Cat(r.MaHD);
+        var maHD = Cat(r.MaHD) ?? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+            db.HoiDong.AsNoTracking().Where(x => x.DotId == dot.Id).Select(x => x.MaHD),
+            "HD", 3, ct);
         var tenHD = Cat(r.TenHD);
-        if (maHD is null || maHD.Length > 20) throw Loi("UPM_HOI_DONG_MA_KHONG_HOP_LE", "Mã Hội đồng phải có từ 1 đến 20 ký tự.");
+        if (maHD.Length > 20) throw Loi("UPM_HOI_DONG_MA_KHONG_HOP_LE", "Mã Hội đồng phải có từ 1 đến 20 ký tự.");
         if (tenHD is null || tenHD.Length > 200) throw Loi("UPM_HOI_DONG_TEN_KHONG_HOP_LE", "Tên Hội đồng phải có từ 1 đến 200 ký tự.");
         if (r.ThanhViens is null || r.ThanhViens.Count == 0) throw Loi("UPM_E01_THANH_PHAN_HOI_DONG", "Hội đồng chưa có thành viên.");
         var linkGhiHinh = r.HinhThuc == HinhThucBaoVe.TrucTuyen ? Cat(r.LinkGhiHinh) : null;
@@ -121,9 +123,9 @@ public sealed class HoiDongService(
         var hd = await LayHoiDongAsync(hoiDongId, ct);
         if (hd.TrangThai != TrangThaiHoiDong.Nhap)
             throw Loi("UPM_HOI_DONG_DA_CO_QUYET_DINH", "Hội đồng đã có quyết định thành lập: không sửa đề xuất.");
-        var maHD = Cat(r.MaHD);
+        var maHD = Cat(r.MaHD) ?? hd.MaHD;
         var tenHD = Cat(r.TenHD);
-        if (maHD is null || maHD.Length > 20) throw Loi("UPM_HOI_DONG_MA_KHONG_HOP_LE", "Mã Hội đồng phải có từ 1 đến 20 ký tự.");
+        if (maHD.Length > 20) throw Loi("UPM_HOI_DONG_MA_KHONG_HOP_LE", "Mã Hội đồng phải có từ 1 đến 20 ký tự.");
         if (tenHD is null || tenHD.Length > 200) throw Loi("UPM_HOI_DONG_TEN_KHONG_HOP_LE", "Tên Hội đồng phải có từ 1 đến 200 ký tự.");
         if (await db.HoiDong.AnyAsync(x => x.DotId == hd.DotId && x.MaHD == maHD && x.Id != hd.Id, ct))
             throw Loi("UPM_HOI_DONG_TRUNG_MA", $"Đợt đã có Hội đồng mã {maHD}.");
@@ -172,8 +174,10 @@ public sealed class HoiDongService(
         if (hd.TrangThai != TrangThaiHoiDong.Nhap)
             throw Loi("UPM_HOI_DONG_DA_CO_QUYET_DINH", "Hội đồng đã có quyết định thành lập. Muốn đổi thành viên, dùng thay thành viên kèm QĐ thay thế.");
 
-        var soQD = Cat(r.SoQuyetDinh);
-        if (soQD is null || soQD.Length > 50) throw Loi("UPM_QUYET_DINH_SO_KHONG_HOP_LE", "Số quyết định phải có từ 1 đến 50 ký tự.");
+        var soQD = Cat(r.SoQuyetDinh) ?? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+            db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == hd.CoSoId).Select(x => x.SoQuyetDinh),
+            "QD", 3, ct);
+        if (soQD.Length > 50) throw Loi("UPM_QUYET_DINH_SO_KHONG_HOP_LE", "Số quyết định phải có từ 1 đến 50 ký tự.");
         if (await db.QuyetDinh.AnyAsync(x => x.CoSoId == hd.CoSoId && x.SoQuyetDinh == soQD, ct))
             throw Loi("UPM_QUYET_DINH_TRUNG_SO", $"Số quyết định {soQD} đã được ghi nhận tại cơ sở này.");
         if (Cat(r.NguoiKy)?.Length > 100) throw Loi("UPM_QUYET_DINH_NGUOI_KY_QUA_DAI", "Người ký không được vượt quá 100 ký tự.");
@@ -227,8 +231,12 @@ public sealed class HoiDongService(
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (coQuyetDinh)
         {
-            var soQD = Cat(r.SoQuyetDinh);
-            if (soQD is null || soQD.Length > 50 || r.NgayKy is null)
+            if (r.NgayKy is null)
+                throw Loi("UPM_E04_CAN_QUYET_DINH_THAY_THE", "Hội đồng đã có quyết định: cần số và ngày ký QĐ thay thế.");
+            var soQD = Cat(r.SoQuyetDinh) ?? await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.QuyetDinh.AsNoTracking().Where(x => x.CoSoId == hd.CoSoId).Select(x => x.SoQuyetDinh),
+                "QD", 3, ct);
+            if (soQD.Length > 50)
                 throw Loi("UPM_E04_CAN_QUYET_DINH_THAY_THE", "Hội đồng đã có quyết định: cần số và ngày ký QĐ thay thế.");
             if (await db.QuyetDinh.AnyAsync(x => x.CoSoId == hd.CoSoId && x.SoQuyetDinh == soQD, ct))
                 throw Loi("UPM_QUYET_DINH_TRUNG_SO", $"Số quyết định {soQD} đã được ghi nhận tại cơ sở này.");

@@ -7,7 +7,7 @@ export interface HoiDongTaoRequest {
   hinhThuc: HinhThucBaoVe;
   khoaId: number;
   linkGhiHinh?: string | null;
-  maHD: string;
+  maHD?: string | null;
   tenHD: string;
   thanhViens: Array<ThanhVienHoiDongRequest>;
 }

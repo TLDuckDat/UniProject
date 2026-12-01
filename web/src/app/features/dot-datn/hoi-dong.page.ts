@@ -53,6 +53,7 @@ import { DanhMucService } from '../../api/services/danh-muc.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { TepDinhKemService } from '../../api/services/tep-dinh-kem.service';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 const NHAN_CHUC_DANH: Record<ChucDanhHoiDong, string> = {
   ChuTich: 'Chủ tịch',
@@ -117,6 +118,7 @@ type ThanhVienForm = FormGroup<{
     NzTableModule,
     NzTagModule,
     NzSwitchModule,
+    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -133,6 +135,8 @@ type ThanhVienForm = FormGroup<{
         Đề xuất Hội đồng
       </button>
     </section>
+
+    <app-huong-dan-note muc="hoi-dong" />
 
     <nz-table #tb [nzData]="dsHd()" [nzShowPagination]="false" nzSize="middle">
       <thead>
@@ -291,7 +295,7 @@ type ThanhVienForm = FormGroup<{
     <nz-drawer
       [nzVisible]="drawerTao()"
       nzTitle="Đề xuất Hội đồng bảo vệ"
-      [nzWidth]="560"
+      [nzWidth]="640"
       (nzOnClose)="drawerTao.set(false)"
     >
       <ng-container *nzDrawerContent>
@@ -300,8 +304,13 @@ type ThanhVienForm = FormGroup<{
             <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
           }
           <nz-form-item
-            ><nz-form-label nzRequired>Mã HĐ</nz-form-label
-            ><nz-form-control><input nz-input formControlName="maHD" /></nz-form-control
+            ><nz-form-label>Mã HĐ (tự tăng nếu để trống)</nz-form-label
+            ><nz-form-control
+              ><input
+                nz-input
+                formControlName="maHD"
+                maxlength="20"
+                placeholder="Tự động tăng nếu để trống (VD: HD001)" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Tên HĐ</nz-form-label
@@ -310,7 +319,11 @@ type ThanhVienForm = FormGroup<{
           <nz-form-item>
             <nz-form-label nzRequired>Khoa</nz-form-label>
             <nz-form-control>
-              <nz-select formControlName="khoaId" nzPlaceHolder="Chọn khoa">
+              <nz-select
+                formControlName="khoaId"
+                [nzDropdownMatchSelectWidth]="false"
+                nzPlaceHolder="Chọn khoa"
+              >
                 @for (k of dsKhoa(); track k.id) {
                   <nz-option [nzValue]="k.id" [nzLabel]="k.ten" />
                 }
@@ -320,7 +333,7 @@ type ThanhVienForm = FormGroup<{
           <nz-form-item>
             <nz-form-label nzRequired>Hình thức</nz-form-label>
             <nz-form-control>
-              <nz-select formControlName="hinhThuc">
+              <nz-select formControlName="hinhThuc" [nzDropdownMatchSelectWidth]="false">
                 <nz-option nzValue="TrucTiep" nzLabel="Trực tiếp" />
                 <nz-option nzValue="TrucTuyen" nzLabel="Trực tuyến" />
               </nz-select>
@@ -336,17 +349,23 @@ type ThanhVienForm = FormGroup<{
           @for (tv of thanhViens.controls; track $index; let i = $index) {
             <div class="tv-row" [formGroup]="tv">
               <nz-select
+                class="tv-gv"
                 formControlName="giangVienId"
-                nzPlaceHolder="Giảng viên"
+                nzPlaceHolder="Chọn giảng viên"
                 nzShowSearch
                 nzServerSearch
+                [nzDropdownMatchSelectWidth]="false"
                 (nzOnSearch)="gvTim$.next($event)"
               >
                 @for (g of dsGv(); track g.id) {
                   <nz-option [nzValue]="g.id" [nzLabel]="g.ma + ' – ' + g.ten" />
                 }
               </nz-select>
-              <nz-select formControlName="chucDanh">
+              <nz-select
+                class="tv-role"
+                formControlName="chucDanh"
+                [nzDropdownMatchSelectWidth]="false"
+              >
                 <nz-option nzValue="ChuTich" nzLabel="Chủ tịch" />
                 <nz-option nzValue="ThuKy" nzLabel="Thư ký" />
                 <nz-option nzValue="UyVien" nzLabel="Ủy viên" />
@@ -376,7 +395,7 @@ type ThanhVienForm = FormGroup<{
     <nz-drawer
       [nzVisible]="drawerQd()"
       nzTitle="Ghi nhận QĐ thành lập"
-      [nzWidth]="480"
+      [nzWidth]="520"
       (nzOnClose)="drawerQd.set(false)"
     >
       <ng-container *nzDrawerContent>
@@ -385,8 +404,13 @@ type ThanhVienForm = FormGroup<{
             <nz-alert nzType="error" nzShowIcon [nzMessage]="loi" />
           }
           <nz-form-item
-            ><nz-form-label nzRequired>Số QĐ</nz-form-label
-            ><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control
+            ><nz-form-label>Số QĐ (tự tăng nếu để trống)</nz-form-label
+            ><nz-form-control
+              ><input
+                nz-input
+                formControlName="soQuyetDinh"
+                maxlength="50"
+                placeholder="Tự động tăng nếu để trống (VD: QD001)" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Ngày ký</nz-form-label
@@ -435,7 +459,7 @@ type ThanhVienForm = FormGroup<{
           <nz-form-item>
             <nz-form-label nzRequired>Thành viên bị thay</nz-form-label>
             <nz-form-control>
-              <nz-select formControlName="thanhVienId">
+              <nz-select formControlName="thanhVienId" [nzDropdownMatchSelectWidth]="false">
                 @for (t of thanhVienHieuLuc(); track t.id) {
                   <nz-option
                     [nzValue]="t.id"
@@ -452,6 +476,8 @@ type ThanhVienForm = FormGroup<{
                 formControlName="giangVienMoiId"
                 nzShowSearch
                 nzServerSearch
+                [nzDropdownMatchSelectWidth]="false"
+                nzPlaceHolder="Chọn giảng viên thay thế"
                 (nzOnSearch)="gvTim$.next($event)"
               >
                 @for (g of dsGv(); track g.id) {
@@ -465,10 +491,17 @@ type ThanhVienForm = FormGroup<{
             ><nz-form-control><input nz-input formControlName="lyDo" /></nz-form-control
           ></nz-form-item>
           @if (hdChon()?.quyetDinhId) {
-            <p class="hint">Hội đồng đã có QĐ: cần QĐ thay thế.</p>
+            <p class="hint">
+              Hội đồng đã có QĐ: cần ngày ký QĐ thay thế (số QĐ tự tăng nếu để trống).
+            </p>
             <nz-form-item
-              ><nz-form-label nzRequired>Số QĐ thay thế</nz-form-label
-              ><nz-form-control><input nz-input formControlName="soQuyetDinh" /></nz-form-control
+              ><nz-form-label>Số QĐ thay thế (tự tăng nếu để trống)</nz-form-label
+              ><nz-form-control
+                ><input
+                  nz-input
+                  formControlName="soQuyetDinh"
+                  maxlength="50"
+                  placeholder="Tự động tăng nếu để trống (VD: QD001)" /></nz-form-control
             ></nz-form-item>
             <nz-form-item
               ><nz-form-label nzRequired>Ngày ký</nz-form-label
@@ -551,8 +584,17 @@ type ThanhVienForm = FormGroup<{
       }
       .tv-row {
         display: flex;
-        gap: 6px;
-        margin-bottom: 6px;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .tv-gv {
+        flex: 1 1 260px;
+        min-width: 240px;
+      }
+      .tv-role {
+        flex: 0 0 128px;
+        width: 128px;
       }
       .hint {
         color: rgba(0, 0, 0, 0.45);
@@ -597,7 +639,7 @@ export class HoiDongPage implements OnInit {
   );
 
   readonly formTao = this.fb.group({
-    maHD: this.fb.control('', [Validators.required, Validators.maxLength(20)]),
+    maHD: this.fb.control('', [Validators.maxLength(20)]),
     tenHD: this.fb.control('', [Validators.required, Validators.maxLength(200)]),
     khoaId: this.fb.control(0, [Validators.min(1)]),
     hinhThuc: this.fb.control<HinhThucBaoVe>('TrucTiep'),
@@ -611,7 +653,7 @@ export class HoiDongPage implements OnInit {
   });
 
   readonly formQd = this.fb.group({
-    soQuyetDinh: this.fb.control('', [Validators.required]),
+    soQuyetDinh: this.fb.control('', [Validators.maxLength(50)]),
     ngayKy: this.fb.control('', [Validators.required]),
     nguoiKy: this.fb.control(''),
   });

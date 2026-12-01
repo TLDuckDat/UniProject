@@ -49,6 +49,8 @@ public static class DependencyInjection
         services.AddScoped<DevDataSeeder>();
         services.AddScoped<Utc2CnttDataSeeder>();
         services.AddScoped<Upm.Infrastructure.Persistence.Seed.Demo.DemoDataSeeder>();
+        services.AddScoped<Upm.Infrastructure.Persistence.Seed.Demo.DemoCnttSeeder>();
+        services.AddScoped<Upm.Infrastructure.Persistence.Seed.Demo.DemoCnttBoSungSeeder>();
 
         // Xác thực & phân quyền
         services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName)

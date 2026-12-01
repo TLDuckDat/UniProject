@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
+
 /**
  * Thanh điều hướng cho khu Quản lý PĐT (`/quan-ly-pdt`): giúp người dùng chuyển nhanh giữa
  * Hộp đơn chờ xử lý, Hồ sơ liêm chính và Quyết định mà không cần gõ URL thủ công.
@@ -9,7 +11,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 @Component({
   selector: 'app-quan-ly-pdt-layout',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzButtonModule],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzButtonModule, HuongDanNoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav aria-label="Quản lý Phòng Đào tạo">
@@ -23,6 +25,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
         >Quyết định</a
       >
     </nav>
+    <app-huong-dan-note muc="quan-ly-pdt" />
     <router-outlet />
   `,
   styles: `

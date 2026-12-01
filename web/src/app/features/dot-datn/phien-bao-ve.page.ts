@@ -29,6 +29,7 @@ import type { MoPhienKetQua } from '../../api/models/mo-phien-ket-qua';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { TepDinhKemService } from '../../api/services/tep-dinh-kem.service';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from './hoi-dong.page';
 
 const TEN_TRANG_THAI_HD: Record<string, string> = {
@@ -65,6 +66,7 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     NzSelectModule,
     NzSwitchModule,
     NzTagModule,
+    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -76,6 +78,8 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     </nz-breadcrumb>
 
     <h1>Phiên bảo vệ</h1>
+
+    <app-huong-dan-note muc="phien-bao-ve" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />

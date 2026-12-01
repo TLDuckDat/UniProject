@@ -25,6 +25,7 @@ import type { XepLoaiTotNghiep } from '../../api/models/xep-loai-tot-nghiep';
 import { XetTotNghiepService } from '../../api/services/xet-tot-nghiep.service';
 import { Quyen } from '../../core/auth/quyen';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { luuTepVeMay } from './bang-diem-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
 import { XetTotNghiepExcelService } from './xet-tot-nghiep-excel.service';
@@ -96,6 +97,7 @@ export function maLoiNghiepVu(e: unknown): string | null {
     NzTableModule,
     NzTagModule,
     CoQuyenDirective,
+    HuongDanNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -108,6 +110,8 @@ export function maLoiNghiepVu(e: unknown): string | null {
     </nz-breadcrumb>
 
     <h1>Xét tốt nghiệp</h1>
+
+    <app-huong-dan-note muc="xet-tot-nghiep" />
 
     <nz-alert
       nzType="info"

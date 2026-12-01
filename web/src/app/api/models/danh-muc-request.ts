@@ -12,7 +12,7 @@ export interface DanhMucRequest {
   hocPhanId?: number | null;
   laHPThayTheDATN?: boolean | null;
   loai?: string | null;
-  ma: string;
+  ma?: string | null;
   nganh?: string | null;
   parentId?: number | null;
   soLuong?: number | null;

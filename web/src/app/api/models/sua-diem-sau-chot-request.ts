@@ -7,5 +7,5 @@ export interface SuaDiemSauChotRequest {
   diemGVHD?: number | null;
   lyDo: string;
   ngayKy: string;
-  soQuyetDinh: string;
+  soQuyetDinh?: string | null;
 }

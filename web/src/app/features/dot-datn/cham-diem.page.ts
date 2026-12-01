@@ -42,6 +42,7 @@ import { SuaDiemService } from '../../api/services/sua-diem.service';
 import { Quyen } from '../../core/auth/quyen';
 import { PhieuBienBanDrawers } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { BangDiemExcelService, luuTepVeMay } from './bang-diem-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
 
@@ -82,6 +83,7 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     NzSelectModule,
     NzTagModule,
     CoQuyenDirective,
+    HuongDanNoteComponent,
     PhieuBienBanDrawers,
   ],
   template: `
@@ -94,6 +96,7 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     </nz-breadcrumb>
 
     <h1>Chấm điểm bảo vệ</h1>
+    <app-huong-dan-note muc="cham-diem" />
     <div class="xuat">
       <button *coQuyen="quyen.DotQuanLy" nz-button (click)="xuatExcel()">Xuất bảng điểm đợt</button>
     </div>
@@ -236,9 +239,17 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
       (nzOnClose)="drawerSua.set(false)"
     >
       <ng-container *nzDrawerContent>
-        <p class="hint">Bắt buộc số quyết định và lý do. Không được làm đổi đạt/không đạt.</p>
+        <p class="hint">
+          Bắt buộc ngày ký và lý do (số quyết định tự tăng nếu để trống). Không được làm đổi
+          đạt/không đạt.
+        </p>
         <form [formGroup]="formSua" class="cot">
-          <label>Số quyết định <input formControlName="soQuyetDinh" /></label>
+          <label
+            >Số quyết định
+            <input
+              formControlName="soQuyetDinh"
+              placeholder="Tự động tăng nếu để trống (VD: QD001)"
+          /></label>
           <label>Ngày ký <input type="date" formControlName="ngayKy" /></label>
           <label>Lý do sửa <textarea rows="3" formControlName="lyDo"></textarea></label>
           <label
@@ -369,7 +380,7 @@ export class ChamDiemPage implements OnInit {
   );
 
   readonly formSua = new FormGroup({
-    soQuyetDinh: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    soQuyetDinh: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(50)] }),
     ngayKy: new FormControl(new Date().toISOString().slice(0, 10), {
       nonNullable: true,
       validators: [Validators.required],
@@ -477,7 +488,7 @@ export class ChamDiemPage implements OnInit {
   luuSua(): void {
     const sv = this.svSua();
     if (!sv || this.formSua.invalid) {
-      this.loi.set('Nhập số quyết định, ngày ký và lý do.');
+      this.loi.set('Nhập ngày ký và lý do.');
       return;
     }
     const v = this.formSua.getRawValue();

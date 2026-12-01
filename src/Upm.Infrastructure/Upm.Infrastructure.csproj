@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -15,6 +15,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets/Fonts/*.ttf" LogicalName="Upm.Fonts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/Data/utc2-cntt-seed.json" LogicalName="Upm.Data.utc2-cntt-seed.json" />
+    <EmbeddedResource Include="Assets/Data/utc2-datn-demo.json" LogicalName="Upm.Data.utc2-datn-demo.json" />
     <None Include="Assets/Fonts/OFL.txt" />
   </ItemGroup>
   <ItemGroup>

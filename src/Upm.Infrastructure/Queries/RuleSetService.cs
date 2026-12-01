@@ -28,6 +28,12 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
     public async Task<RuleSetItem> TaoAsync(RuleSetRequest request, CancellationToken ct = default)
     {
         var r = request;
+        if (string.IsNullOrWhiteSpace(r.MaRuleSet))
+        {
+            var maTuTang = await Upm.Infrastructure.Common.MaTuTangHelper.SinhMaTiepTheoAsync(
+                db.RuleSet.AsNoTracking().Select(x => x.MaRuleSet), "RS", 3, ct);
+            r = r with { MaRuleSet = maTuTang };
+        }
         KiemTra(r);
         var x = Tao(r);
         db.RuleSet.Add(x);
@@ -171,7 +177,7 @@ public sealed class RuleSetService(UpmDbContext db, IScopeFilter scope) : IRuleS
     private static RuleSet Tao(RuleSetRequest r) { var x = new RuleSet(); Salin(x, r); return x; }
     private static void Salin(RuleSet x, RuleSetRequest r)
     {
-        x.MaRuleSet = r.MaRuleSet.Trim(); x.TenRuleSet = r.TenRuleSet.Trim(); x.CanCuPhapLy = r.CanCuPhapLy;
+        x.MaRuleSet = (r.MaRuleSet ?? string.Empty).Trim(); x.TenRuleSet = r.TenRuleSet.Trim(); x.CanCuPhapLy = r.CanCuPhapLy;
         x.MaxTCChuaTichLuy = r.MaxTCChuaTichLuy; x.GpaBaoVeMin = r.GpaBaoVeMin; x.GpaTotNghiepMin = r.GpaTotNghiepMin;
         x.DiemDatDATN = r.DiemDatDATN; x.TrongSoQT = r.TrongSoQT; x.HeSoThoiGianToiDa = r.HeSoThoiGianToiDa;
         x.MinTVHoiDong = r.MinTVHoiDong; x.MaxTVHoiDong = r.MaxTVHoiDong; x.NguongHaHangHocLaiPct = r.NguongHaHangHocLaiPct;

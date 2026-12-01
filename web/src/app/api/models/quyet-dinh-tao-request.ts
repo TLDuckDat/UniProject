@@ -9,5 +9,5 @@ export interface QuyetDinhTaoRequest {
   loaiQD: LoaiQuyetDinh;
   ngayKy: string;
   nguoiKy?: string | null;
-  soQuyetDinh: string;
+  soQuyetDinh?: string | null;
 }

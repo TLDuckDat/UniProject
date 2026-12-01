@@ -18,6 +18,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 
 import type { BanCuoiChoTiepNhanItem } from '../../api/models/ban-cuoi-cho-tiep-nhan-item';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 /**
@@ -34,6 +35,7 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
     NzPopconfirmModule,
     NzTableModule,
     NzTagModule,
+    HuongDanNoteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -46,6 +48,8 @@ import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
     <p class="ghi-chu">
       Bản cuối đã nộp, chưa lưu trữ. Chỉ tiếp nhận khi GVHD đã đồng ý cho bản cuối.
     </p>
+
+    <app-huong-dan-note muc="thu-vien" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />

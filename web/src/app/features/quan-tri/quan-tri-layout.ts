@@ -4,11 +4,19 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 
 import { Quyen } from '../../core/auth/quyen';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 @Component({
   selector: 'app-quan-tri-layout',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzButtonModule, CoQuyenDirective],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    NzButtonModule,
+    CoQuyenDirective,
+    HuongDanNoteComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav aria-label="Quản trị">
@@ -41,6 +49,7 @@ import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
         >Chuyển vai trò</a
       >
     </nav>
+    <app-huong-dan-note muc="quan-tri" />
     <router-outlet />
   `,
   styles: `

@@ -25,6 +25,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Quyen } from '../../core/auth/quyen';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { nhanTrangThaiDot } from './dot-datn-nhan';
 
 interface DotControls {
@@ -54,6 +55,7 @@ interface DotControls {
     NzSelectModule,
     NzTableModule,
     NzTagModule,
+    HuongDanNoteComponent,
     SvgIconComponent,
   ],
   template: `
@@ -66,6 +68,8 @@ interface DotControls {
         <app-svg-icon name="them-moi" /> Mở đợt mới
       </button>
     </section>
+
+    <app-huong-dan-note muc="dot-datn-danh-sach" />
 
     <input
       nz-input
@@ -146,9 +150,14 @@ interface DotControls {
       <ng-container *nzDrawerContent>
         <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="luu()">
           <nz-form-item>
-            <nz-form-label nzRequired>Mã đợt</nz-form-label>
+            <nz-form-label>Mã đợt (tự tăng nếu để trống)</nz-form-label>
             <nz-form-control nzErrorTip="Tối đa 20 ký tự">
-              <input nz-input formControlName="maDot" maxlength="20" />
+              <input
+                nz-input
+                formControlName="maDot"
+                maxlength="20"
+                placeholder="Tự động tăng nếu để trống (VD: DOT001)"
+              />
             </nz-form-control>
           </nz-form-item>
           <nz-form-item>
@@ -250,7 +259,7 @@ export class DanhSachDotPage {
   protected readonly dangLuu = signal(false);
 
   protected readonly form: FormGroup<DotControls> = inject(NonNullableFormBuilder).group({
-    maDot: ['', [Validators.required, Validators.maxLength(20)]],
+    maDot: ['', [Validators.maxLength(20)]],
     tenDot: ['', [Validators.required, Validators.maxLength(150)]],
     namHoc: ['', [Validators.required, Validators.pattern(/^\d{4}-\d{4}$/)]],
     hocKy: [1, Validators.required],

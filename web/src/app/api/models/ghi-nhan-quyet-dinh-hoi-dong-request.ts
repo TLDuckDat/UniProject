@@ -5,5 +5,5 @@ export interface GhiNhanQuyetDinhHoiDongRequest {
   fileScanId?: number | null;
   ngayKy: string;
   nguoiKy?: string | null;
-  soQuyetDinh: string;
+  soQuyetDinh?: string | null;
 }

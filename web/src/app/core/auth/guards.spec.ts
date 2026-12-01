@@ -39,10 +39,16 @@ describe('guards', () => {
   const url = (v: unknown) => TestBed.inject(Router).serializeUrl(v as UrlTree);
   const route = (data: Record<string, unknown>) => ({ data }) as unknown as ActivatedRouteSnapshot;
 
-  it('authGuard: chưa đăng nhập → /dang-nhap kèm returnUrl', () => {
+  it('authGuard: chưa đăng nhập → /dang-nhap kèm returnUrl, bỏ qua /, /403, /dang-nhap', () => {
     const kq = chay(() => authGuard(route({}), { url: '/de-tai' } as RouterStateSnapshot));
+    const kqHome = chay(() => authGuard(route({}), { url: '/' } as RouterStateSnapshot));
+    const kq403 = chay(() => authGuard(route({}), { url: '/403' } as RouterStateSnapshot));
+    const kqLogin = chay(() => authGuard(route({}), { url: '/dang-nhap' } as RouterStateSnapshot));
 
     expect(url(kq)).toBe('/dang-nhap?returnUrl=%2Fde-tai');
+    expect(url(kqHome)).toBe('/dang-nhap');
+    expect(url(kq403)).toBe('/dang-nhap');
+    expect(url(kqLogin)).toBe('/dang-nhap');
   });
 
   it('authGuard: đã đăng nhập → cho qua', () => {
@@ -72,6 +78,15 @@ describe('guards', () => {
     const kq = chay(() => roleGuard(route({ quyen: ['Dot.QuanLy'] }), {} as RouterStateSnapshot));
 
     expect(url(kq)).toBe('/403');
+  });
+
+  it('roleGuard: vaiTro chặn Quản trị vào route chỉ dành cho Giảng viên / Sinh viên', () => {
+    vaiTro = ['QuanTri'];
+    const data = { vaiTro: ['GiangVien', 'SinhVien'] };
+
+    expect(url(chay(() => roleGuard(route(data), {} as RouterStateSnapshot)))).toBe('/403');
+    vaiTro = ['GiangVien'];
+    expect(chay(() => roleGuard(route(data), {} as RouterStateSnapshot))).toBe(true);
   });
 
   it('roleGuard: có MỘT trong các quyền → cho qua', () => {

@@ -5,6 +5,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
@@ -32,6 +33,7 @@ type DangNhapForm = FormGroup<{
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService, { optional: true });
 
   /** Query param ?returnUrl=… (withComponentInputBinding). */
   readonly returnUrl = input<string>();
@@ -59,7 +61,7 @@ export class LoginPage {
     const { tenDangNhap, matKhau } = this.form.getRawValue();
     this.dangGui.set(true);
     this.auth.dangNhap(tenDangNhap.trim(), matKhau).subscribe({
-      next: () => void this.router.navigateByUrl(this.duongDanSau()),
+      next: () => void this.dieuHuongSauDangNhap(),
       // Lỗi (sai mật khẩu, 429…) đã được interceptor hiển thị bằng nz-message.
       error: () => {
         this.dangGui.set(false);
@@ -68,9 +70,27 @@ export class LoginPage {
     });
   }
 
-  /** Chỉ cho quay lại đường dẫn nội bộ (chặn open redirect). */
+  private async dieuHuongSauDangNhap(): Promise<void> {
+    const dich = this.duongDanSau();
+    await this.router.navigateByUrl(dich);
+    if (this.router.url.startsWith('/403')) {
+      this.message?.info('Trang trước đó thuộc quyền vai trò khác, đã chuyển về Trang chủ.');
+      await this.router.navigateByUrl('/');
+    }
+  }
+
+  /** Chỉ cho quay lại đường dẫn nội bộ hợp lệ (chặn open redirect & không đưa vào /403). */
   private duongDanSau(): string {
     const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
+    if (
+      !url ||
+      !url.startsWith('/') ||
+      url.startsWith('//') ||
+      url.startsWith('/403') ||
+      url.startsWith('/dang-nhap')
+    ) {
+      return '/';
+    }
+    return url;
   }
 }

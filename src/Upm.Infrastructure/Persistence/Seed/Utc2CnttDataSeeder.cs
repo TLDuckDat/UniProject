@@ -133,6 +133,13 @@ public sealed class Utc2CnttDataSeeder(
                 db.HocPhan.Add(hp);
                 hocPhanTheoMa[hp.MaHP] = hp;
             }
+            else
+            {
+                hp.TenHP = hpDto.TenHP;
+                hp.SoTC = hpDto.SoTC;
+                hp.LoaiHP = Enum.Parse<LoaiHocPhan>(hpDto.LoaiHP, ignoreCase: true);
+                hp.TinhDiem = hpDto.TinhDiem;
+            }
         }
         await db.SaveChangesAsync(ct);
 

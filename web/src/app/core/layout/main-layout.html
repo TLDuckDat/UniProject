@@ -79,6 +79,18 @@
         </button>
       }
 
+      <button
+        nz-button
+        nzType="default"
+        type="button"
+        class="btn-huong-dan"
+        nz-tooltip
+        nzTooltipTitle="Mở Sổ tay hướng dẫn sử dụng theo vai trò"
+        (click)="huongDan.moSoTay()"
+      >
+        <app-svg-icon name="huong-dan" [size]="14" />
+        <span>Hướng dẫn</span>
+      </button>
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">
         <span class="avatar"><app-svg-icon name="tai-khoan" /></span>
         <span class="user-name">{{ tenHienThi() }}</span>
@@ -126,6 +138,7 @@
     }
 
     <app-doi-vai-dialog [(mo)]="moDoiVai" (daChuyen)="sauKhiDoiVai($event)" (daQuayVe)="quayVe()" />
+    <app-huong-dan-drawer />
 
     <nz-content class="content">
       <router-outlet />

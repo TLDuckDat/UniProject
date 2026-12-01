@@ -84,8 +84,11 @@ export const routes: Routes = [
       {
         path: 'lich-cua-toi',
         title: 'Lịch của tôi – UPM',
-        canActivate: [authGuard],
-        data: menu('Lịch của tôi', 'lich-cua-toi', 36),
+        canActivate: [roleGuard],
+        data: {
+          ...menu('Lịch của tôi', 'lich-cua-toi', 36),
+          vaiTro: ['GiangVien', 'SinhVien'],
+        },
         loadComponent: () =>
           import('./features/lich-cua-toi/lich-cua-toi.page').then((m) => m.LichCuaToiPage),
       },

@@ -27,7 +27,7 @@ public sealed record DanhMucItem(
     long? HocPhanId = null);
 
 public sealed record DanhMucRequest(
-    string Ma,
+    string? Ma,
     string Ten,
     long? ParentId = null,
     long? CoSoId = null,

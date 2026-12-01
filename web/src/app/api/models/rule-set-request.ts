@@ -10,7 +10,7 @@ export interface RuleSetRequest {
   heSoThoiGianToiDa: number;
   hieuLucDen?: string | null;
   hieuLucTu: string;
-  maRuleSet: string;
+  maRuleSet?: string | null;
   maxTCChuaTichLuy: number;
   maxTVHoiDong: number;
   minTVHoiDong: number;

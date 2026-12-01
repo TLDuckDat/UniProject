@@ -7,7 +7,7 @@ namespace Upm.Application.Workflow;
 
 public sealed record DotDATNRequest(
     long CoSoId,
-    string MaDot,
+    string? MaDot,
     string TenDot,
     string NamHoc,
     byte HocKy,
@@ -236,7 +236,7 @@ public sealed record DonKhieuNaiKetQua(long DonTuId);
 public sealed record XuLyKhieuNaiRequest(bool ChapNhan, string? LyDo);
 
 public sealed record QuyetDinhGiaoRequest(
-    string SoQuyetDinh,
+    string? SoQuyetDinh,
     DateOnly NgayKy,
     long? FileScanId,
     IReadOnlyList<long> SVTrongDotIds,

@@ -38,6 +38,7 @@ import {
   nhanTrangThaiJob,
 } from '../../shared/components/snapshot-xet-giao/xet-giao-nhan';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 export type KhoaK = 'k1' | 'k2' | 'k3' | 'k4' | 'k5' | 'k6';
 export type NhomKetQua = 'DUOC_BAO_VE' | 'HOAN_BAO_VE' | 'PHAI_LAM_LAI';
@@ -107,6 +108,7 @@ const PAGE_SIZE = 20;
     NzTabsModule,
     NzTagModule,
     BangServerComponent,
+    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -129,6 +131,8 @@ const PAGE_SIZE = 20;
         Chạy xét bảo vệ
       </button>
     </section>
+
+    <app-huong-dan-note muc="xet-bao-ve" />
 
     @if (job(); as j) {
       <div class="job" role="status" aria-live="polite">

@@ -52,4 +52,33 @@ describe('taoMenu', () => {
   it('không quyền nào vẫn thấy mục không yêu cầu quyền', () => {
     expect(taoMenu(routes, () => false).map((m) => m.nhan)).toEqual(['Trang chủ']);
   });
+
+  it('vaiTro: ẩn mục chỉ dành cho vai trò khác (ví dụ Lịch của tôi ẩn với Quản trị)', () => {
+    const coRangBuocVaiTro: Routes = [
+      ...routes,
+      {
+        path: 'lich-cua-toi',
+        data: {
+          menu: { nhan: 'Lịch của tôi', icon: 'lich-cua-toi', thuTu: 36 },
+          vaiTro: ['GiangVien', 'SinhVien'],
+        },
+      },
+    ];
+
+    expect(
+      taoMenu(
+        coRangBuocVaiTro,
+        () => true,
+        (...v) => v.includes('QuanTri'),
+      ).some((m) => m.duongDan === '/lich-cua-toi'),
+    ).toBe(false);
+
+    expect(
+      taoMenu(
+        coRangBuocVaiTro,
+        () => false,
+        (...v) => v.includes('GiangVien'),
+      ).some((m) => m.duongDan === '/lich-cua-toi'),
+    ).toBe(true);
+  });
 });

@@ -171,3 +171,127 @@ a:hover {
   scrollbar-color: #d9c4b8 transparent;
   scrollbar-width: thin;
 }
+
+/* =====================================================================
+ * Kéo tăng/giảm kích thước toàn cục (ResizeManagerService) + Dropdown rộng đủ chữ
+ * ===================================================================== */
+body.upm-resizing,
+body.upm-resizing * {
+  user-select: none !important;
+}
+
+aside.cho,
+[data-resizable-pane] {
+  position: relative;
+}
+
+.upm-resize-edge {
+  position: absolute;
+  z-index: 30;
+  pointer-events: auto;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.upm-resize-edge--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.upm-resize-edge--right {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.upm-resize-edge--sider {
+  z-index: 40;
+}
+
+.upm-resize-edge--bottom {
+  right: 14px;
+  bottom: 0;
+  left: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.upm-resize-edge:hover,
+.upm-resize-edge.upm-resize-active {
+  background: rgb(232 115 90 / 45%);
+}
+
+.upm-resize-corner {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 35;
+  width: 14px;
+  height: 14px;
+  pointer-events: auto;
+  cursor: nwse-resize;
+  opacity: 0.45;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--upm-sunset-strong, #d95a3f) 45%,
+    var(--upm-sunset-strong, #d95a3f) 55%,
+    transparent 55%,
+    transparent 70%,
+    var(--upm-sunset-strong, #d95a3f) 70%,
+    var(--upm-sunset-strong, #d95a3f) 80%,
+    transparent 80%
+  );
+  border-radius: 0 0 6px;
+}
+
+.upm-resize-corner:hover,
+.upm-resize-corner.upm-resize-active {
+  opacity: 0.95;
+}
+
+.upm-resizable-th:not([style*='sticky']) {
+  position: relative;
+}
+
+.upm-col-resizer {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  z-index: 5;
+  width: 8px;
+  pointer-events: auto;
+  cursor: col-resize;
+  border-right: 2px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.upm-resizable-th:hover > .upm-col-resizer {
+  border-right-color: rgb(217 90 63 / 35%);
+}
+
+.upm-col-resizer:hover,
+.upm-col-resizer.upm-resize-active {
+  border-right-color: var(--upm-sunset-strong, #d95a3f);
+}
+
+.ant-table-content,
+.ant-table-body {
+  overflow-x: auto !important;
+}
+
+/* Đảm bảo dropdown Select không cắt chữ giảng viên / hội đồng thành "..." */
+.ant-select-dropdown {
+  min-width: max-content !important;
+  max-width: min(560px, 92vw);
+}
+
+.ant-select-item-option-content {
+  white-space: nowrap;
+}

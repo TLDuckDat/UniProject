@@ -270,6 +270,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
           <nz-input-number
             [ngModel]="locKhoa()"
             (ngModelChange)="locKhoa.set($event)"
+            (keydown.enter)="timUngVien()"
             [nzMin]="1"
             [nzMax]="99"
             nzPlaceHolder="Khóa (vd 65)"
@@ -282,6 +283,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
             aria-label="Ngành"
             [ngModel]="locNganh()"
             (ngModelChange)="locNganh.set($event)"
+            (keydown.enter)="timUngVien()"
           />
           <input
             nz-input
@@ -290,6 +292,7 @@ import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
             aria-label="Từ khóa"
             [ngModel]="locQ()"
             (ngModelChange)="locQ.set($event)"
+            (keydown.enter)="timUngVien()"
           />
           <button nz-button (click)="timUngVien()" [nzLoading]="dangTimUngVien()">Tìm</button>
         </div>
@@ -530,6 +533,7 @@ export class TabSinhVienComponent implements OnInit {
     this.daChon.set(new Set());
     this.ungVien.set([]);
     this.themMo.set(true);
+    this.timUngVien();
   }
 
   protected khoa(u: SinhVienUngVienItem): string {

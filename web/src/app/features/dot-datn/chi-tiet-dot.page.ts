@@ -31,6 +31,7 @@ import { DotDatnService } from '../../api/services/dot-datn.service';
 import { Quyen } from '../../core/auth/quyen';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { nhanTrangThaiDot } from './dot-datn-nhan';
 import { KetQuaXetGiaoDrawer } from './ket-qua-xet-giao.drawer';
 import { TabKhieuNaiComponent } from './tab-khieu-nai.component';
@@ -57,6 +58,7 @@ import { XetTotNghiepExcelService } from './xet-tot-nghiep-excel.service';
     NzPopconfirmModule,
     NzTabsModule,
     NzTagModule,
+    HuongDanNoteComponent,
     KetQuaXetGiaoDrawer,
     SvgIconComponent,
     TabKhieuNaiComponent,
@@ -151,6 +153,8 @@ import { XetTotNghiepExcelService } from './xet-tot-nghiep-excel.service';
           </button>
         }
       </section>
+
+      <app-huong-dan-note muc="dot-datn-chi-tiet" />
 
       <nz-descriptions
         nzBordered

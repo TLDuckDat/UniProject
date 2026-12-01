@@ -14,7 +14,7 @@
       "tenHP": "Tiếng Anh A1",
       "soTC": 4,
       "loaiHP": "Thuong",
-      "tinhDiem": true,
+      "tinhDiem": false,
       "hocKyKeHoach": 1,
       "ganCTDT": false
     },
@@ -23,7 +23,7 @@
       "tenHP": "Tiếng Anh A2",
       "soTC": 4,
       "loaiHP": "Thuong",
-      "tinhDiem": true,
+      "tinhDiem": false,
       "hocKyKeHoach": 1,
       "ganCTDT": true
     },
@@ -587,14 +587,14 @@
     {
       "maGV": "GV006",
       "tenDangNhap": "tqhbang",
-      "hoTen": "ThS. Trần Quang Hải Bằng",
+      "hoTen": "TS. Trần Quang Hải Bằng",
       "hocHam": null,
-      "hocVi": "ThS",
+      "hocVi": "TS",
       "loaiGV": "CoHuu",
       "quota": 8,
       "email": "tqhbang@utc2.edu.vn",
       "laTruongBM": false,
-      "chucVu": "Giảng viên (NCS tại Hoa Kỳ)"
+      "chucVu": "Giảng viên bộ môn"
     },
     {
       "maGV": "GV007",

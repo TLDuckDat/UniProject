@@ -24,6 +24,7 @@ import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { PhucKhaoService } from '../../api/services/phuc-khao.service';
 import { SnapshotXetGiaoComponent } from '../../shared/components/snapshot-xet-giao/snapshot-xet-giao.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
+import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 import { tenLoaiDon } from '../quan-ly-pdt/quan-ly-pdt.helpers';
@@ -51,6 +52,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     NzTagModule,
     NzTimelineModule,
     DangKyLamLaiComponent,
+    HuongDanNoteComponent,
     SnapshotXetGiaoComponent,
     TrangThaiTagComponent,
   ],
@@ -64,6 +66,8 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
         </p>
       </div>
     </section>
+
+    <app-huong-dan-note muc="ho-so-sv" />
 
     <nz-spin [nzSpinning]="dangTai()">
       @if (bangDiem(); as bd) {
@@ -82,9 +86,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
           <div class="thong-ke-luoi">
             <div class="o-thong-ke">
               <span class="nhan-tk">Tín chỉ tích lũy / đã học</span>
-              <strong class="gia-tri-tk"
-                >{{ bd.tongTCDaTichLuy }} / {{ bd.tongTCDaHoc }} TC</strong
-              >
+              <strong class="gia-tri-tk">{{ bd.tongTCDaTichLuy }} / {{ bd.tongTCDaHoc }} TC</strong>
               <span class="phu-tk">CTĐT yêu cầu: {{ bd.tongTCYeuCau }} TC</span>
             </div>
             <div class="o-thong-ke">
@@ -93,7 +95,9 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
                 {{ bd.tcNoMonDaHoc }} TC
               </strong>
               <span class="phu-tk">
-                {{ bd.tcNoMonDaHoc === 0 ? 'Không nợ môn nào đã học' : 'Các học phần điểm F (< 4,0)' }}
+                {{
+                  bd.tcNoMonDaHoc === 0 ? 'Không nợ môn nào đã học' : 'Các học phần điểm F (< 4,0)'
+                }}
               </span>
             </div>
             <div class="o-thong-ke">
