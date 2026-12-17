@@ -42,7 +42,6 @@ import { SuaDiemService } from '../../api/services/sua-diem.service';
 import { Quyen } from '../../core/auth/quyen';
 import { PhieuBienBanDrawers } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { BangDiemExcelService, luuTepVeMay } from './bang-diem-excel.service';
 import { thongBaoLoi } from './hoi-dong.page';
 
@@ -83,7 +82,6 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     NzSelectModule,
     NzTagModule,
     CoQuyenDirective,
-    HuongDanNoteComponent,
     PhieuBienBanDrawers,
   ],
   template: `
@@ -96,7 +94,6 @@ const TEN_TRANG_THAI_LICH: Record<string, string> = {
     </nz-breadcrumb>
 
     <h1>Chấm điểm bảo vệ</h1>
-    <app-huong-dan-note muc="cham-diem" />
     <div class="xuat">
       <button *coQuyen="quyen.DotQuanLy" nz-button (click)="xuatExcel()">Xuất bảng điểm đợt</button>
     </div>

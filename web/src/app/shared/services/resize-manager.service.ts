@@ -52,7 +52,10 @@ export class ResizeManagerService {
         return;
       }
       const drawer = wrapper.closest<HTMLElement>('.ant-drawer');
-      if (drawer?.classList.contains('ant-drawer-top') || drawer?.classList.contains('ant-drawer-bottom')) {
+      if (
+        drawer?.classList.contains('ant-drawer-top') ||
+        drawer?.classList.contains('ant-drawer-bottom')
+      ) {
         return;
       }
       wrapper.dataset['upmResizable'] = '1';
@@ -70,21 +73,29 @@ export class ResizeManagerService {
         wrapper.style.width = defaultWidth;
       });
 
-      this.bindDrag(handle, (dx) => {
-        const base = wrapper.getBoundingClientRect().width;
-        const delta = isLeft ? dx : -dx;
-        return {
-          move: (moveDx) => {
-            const w = this.clamp(base + (isLeft ? moveDx : -moveDx), 320, Math.max(420, window.innerWidth - 24));
-            wrapper.style.transition = 'none';
-            wrapper.style.width = `${Math.round(w)}px`;
-          },
-          end: () => {
-            wrapper.style.transition = '';
-            void delta;
-          },
-        };
-      }, 'ew-resize');
+      this.bindDrag(
+        handle,
+        (dx) => {
+          const base = wrapper.getBoundingClientRect().width;
+          const delta = isLeft ? dx : -dx;
+          return {
+            move: (moveDx) => {
+              const w = this.clamp(
+                base + (isLeft ? moveDx : -moveDx),
+                320,
+                Math.max(420, window.innerWidth - 24),
+              );
+              wrapper.style.transition = 'none';
+              wrapper.style.width = `${Math.round(w)}px`;
+            },
+            end: () => {
+              wrapper.style.transition = '';
+              void delta;
+            },
+          };
+        },
+        'ew-resize',
+      );
     });
   }
 
@@ -132,49 +143,65 @@ export class ResizeManagerService {
       bottomHandle.addEventListener('dblclick', resetAll);
       cornerHandle.addEventListener('dblclick', resetAll);
 
-      this.bindDrag(rightHandle, () => {
-        const startW = modal.getBoundingClientRect().width;
-        return {
-          move: (dx) => {
-            const w = this.clamp(startW + dx * 1.4, 340, Math.max(400, window.innerWidth - 32));
-            modal.style.maxWidth = '96vw';
-            modal.style.width = `${Math.round(w)}px`;
-          },
-        };
-      }, 'ew-resize');
+      this.bindDrag(
+        rightHandle,
+        () => {
+          const startW = modal.getBoundingClientRect().width;
+          return {
+            move: (dx) => {
+              const w = this.clamp(startW + dx * 1.4, 340, Math.max(400, window.innerWidth - 32));
+              modal.style.maxWidth = '96vw';
+              modal.style.width = `${Math.round(w)}px`;
+            },
+          };
+        },
+        'ew-resize',
+      );
 
-      this.bindDrag(bottomHandle, () => {
-        const startH = body ? body.getBoundingClientRect().height : content.getBoundingClientRect().height;
-        return {
-          move: (_dx, dy) => {
-            if (!body) {
-              return;
-            }
-            const h = this.clamp(startH + dy, 120, Math.max(240, window.innerHeight - 160));
-            body.style.height = `${Math.round(h)}px`;
-            body.style.maxHeight = '80vh';
-            body.style.overflowY = 'auto';
-          },
-        };
-      }, 'ns-resize');
-
-      this.bindDrag(cornerHandle, () => {
-        const startW = modal.getBoundingClientRect().width;
-        const startH = body ? body.getBoundingClientRect().height : content.getBoundingClientRect().height;
-        return {
-          move: (dx, dy) => {
-            const w = this.clamp(startW + dx * 1.4, 340, Math.max(400, window.innerWidth - 32));
-            modal.style.maxWidth = '96vw';
-            modal.style.width = `${Math.round(w)}px`;
-            if (body) {
+      this.bindDrag(
+        bottomHandle,
+        () => {
+          const startH = body
+            ? body.getBoundingClientRect().height
+            : content.getBoundingClientRect().height;
+          return {
+            move: (_dx, dy) => {
+              if (!body) {
+                return;
+              }
               const h = this.clamp(startH + dy, 120, Math.max(240, window.innerHeight - 160));
               body.style.height = `${Math.round(h)}px`;
               body.style.maxHeight = '80vh';
               body.style.overflowY = 'auto';
-            }
-          },
-        };
-      }, 'nwse-resize');
+            },
+          };
+        },
+        'ns-resize',
+      );
+
+      this.bindDrag(
+        cornerHandle,
+        () => {
+          const startW = modal.getBoundingClientRect().width;
+          const startH = body
+            ? body.getBoundingClientRect().height
+            : content.getBoundingClientRect().height;
+          return {
+            move: (dx, dy) => {
+              const w = this.clamp(startW + dx * 1.4, 340, Math.max(400, window.innerWidth - 32));
+              modal.style.maxWidth = '96vw';
+              modal.style.width = `${Math.round(w)}px`;
+              if (body) {
+                const h = this.clamp(startH + dy, 120, Math.max(240, window.innerHeight - 160));
+                body.style.height = `${Math.round(h)}px`;
+                body.style.maxHeight = '80vh';
+                body.style.overflowY = 'auto';
+              }
+            },
+          };
+        },
+        'nwse-resize',
+      );
     });
   }
 
@@ -199,26 +226,30 @@ export class ResizeManagerService {
         sider.style.flex = '';
       });
 
-      this.bindDrag(handle, () => {
-        const startW = sider.getBoundingClientRect().width;
-        return {
-          move: (dx) => {
-            if (sider.classList.contains('ant-layout-sider-collapsed')) {
-              return;
-            }
-            const w = this.clamp(startW + dx, 180, 420);
-            const px = `${Math.round(w)}px`;
-            sider.style.transition = 'none';
-            sider.style.width = px;
-            sider.style.minWidth = px;
-            sider.style.maxWidth = px;
-            sider.style.flex = `0 0 ${px}`;
-          },
-          end: () => {
-            sider.style.transition = '';
-          },
-        };
-      }, 'ew-resize');
+      this.bindDrag(
+        handle,
+        () => {
+          const startW = sider.getBoundingClientRect().width;
+          return {
+            move: (dx) => {
+              if (sider.classList.contains('ant-layout-sider-collapsed')) {
+                return;
+              }
+              const w = this.clamp(startW + dx, 180, 420);
+              const px = `${Math.round(w)}px`;
+              sider.style.transition = 'none';
+              sider.style.width = px;
+              sider.style.minWidth = px;
+              sider.style.maxWidth = px;
+              sider.style.flex = `0 0 ${px}`;
+            },
+            end: () => {
+              sider.style.transition = '';
+            },
+          };
+        },
+        'ew-resize',
+      );
     });
   }
 
@@ -246,22 +277,26 @@ export class ResizeManagerService {
       };
       handle.addEventListener('dblclick', resetPane);
 
-      this.bindDrag(handle, () => {
-        const startW = pane.getBoundingClientRect().width;
-        const usesGrid = gridParent && getComputedStyle(gridParent).display === 'grid';
-        return {
-          move: (dx) => {
-            const w = this.clamp(startW + dx, 200, Math.min(640, window.innerWidth * 0.6));
-            const px = `${Math.round(w)}px`;
-            if (usesGrid && gridParent) {
-              gridParent.style.gridTemplateColumns = `${px} minmax(0, 1fr)`;
-            } else {
-              pane.style.width = px;
-              pane.style.minWidth = px;
-            }
-          },
-        };
-      }, 'ew-resize');
+      this.bindDrag(
+        handle,
+        () => {
+          const startW = pane.getBoundingClientRect().width;
+          const usesGrid = gridParent && getComputedStyle(gridParent).display === 'grid';
+          return {
+            move: (dx) => {
+              const w = this.clamp(startW + dx, 200, Math.min(640, window.innerWidth * 0.6));
+              const px = `${Math.round(w)}px`;
+              if (usesGrid && gridParent) {
+                gridParent.style.gridTemplateColumns = `${px} minmax(0, 1fr)`;
+              } else {
+                pane.style.width = px;
+                pane.style.minWidth = px;
+              }
+            },
+          };
+        },
+        'ew-resize',
+      );
     });
   }
 
@@ -297,26 +332,32 @@ export class ResizeManagerService {
         });
       });
 
-      this.bindDrag(handle, () => {
-        const table = th.closest('table');
-        const allHeaders = table ? Array.from(table.querySelectorAll<HTMLElement>('thead tr:first-child th')) : [th];
-        if (table && table.style.tableLayout !== 'fixed') {
-          allHeaders.forEach((cell) => {
-            const w = cell.getBoundingClientRect().width;
-            if (w > 0) {
-              cell.style.width = `${Math.round(w)}px`;
-            }
-          });
-          table.style.tableLayout = 'fixed';
-        }
-        const startW = th.getBoundingClientRect().width;
-        return {
-          move: (dx) => {
-            const w = this.clamp(startW + dx, 56, 900);
-            th.style.width = `${Math.round(w)}px`;
-          },
-        };
-      }, 'col-resize');
+      this.bindDrag(
+        handle,
+        () => {
+          const table = th.closest('table');
+          const allHeaders = table
+            ? Array.from(table.querySelectorAll<HTMLElement>('thead tr:first-child th'))
+            : [th];
+          if (table && table.style.tableLayout !== 'fixed') {
+            allHeaders.forEach((cell) => {
+              const w = cell.getBoundingClientRect().width;
+              if (w > 0) {
+                cell.style.width = `${Math.round(w)}px`;
+              }
+            });
+            table.style.tableLayout = 'fixed';
+          }
+          const startW = th.getBoundingClientRect().width;
+          return {
+            move: (dx) => {
+              const w = this.clamp(startW + dx, 56, 900);
+              th.style.width = `${Math.round(w)}px`;
+            },
+          };
+        },
+        'col-resize',
+      );
     });
   }
 
@@ -330,7 +371,10 @@ export class ResizeManagerService {
 
   private bindDrag(
     handle: HTMLElement,
-    onStart: (dx: number, dy: number) => {
+    onStart: (
+      dx: number,
+      dy: number,
+    ) => {
       move: (dx: number, dy: number) => void;
       end?: () => void;
     },

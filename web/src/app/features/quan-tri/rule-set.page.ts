@@ -76,144 +76,179 @@ interface PlagiarismControls {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page-head">
-      <h1>RuleSet</h1>
+      <h1>RuleSet &amp; tham số quy chế</h1>
       <button nz-button nzType="primary" (click)="moForm()">Tạo phiên bản</button>
     </section>
-    <div class="compare-select">
-      <label
-        >Phiên bản A
-        <nz-select [ngModel]="leftId()" (ngModelChange)="chonTrai($event)">
-          @for (r of ruleSets(); track r.id) {
-            <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
-          }</nz-select
-      ></label>
-      <label
-        >Phiên bản B
-        <nz-select [ngModel]="rightId()" (ngModelChange)="chonPhai($event)">
-          @for (r of ruleSets(); track r.id) {
-            <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
-          }</nz-select
-      ></label>
-    </div>
-    <div class="compare-grid">
-      @for (item of [left(), right()]; track $index) {
-        @if (item) {
-          <nz-card [nzTitle]="nhanRuleSet(item)">
-            <p>{{ lamSachChuoi(item.canCuPhapLy) || 'Chưa khai căn cứ pháp lý' }}</p>
-            <dl>
-              <dt>Trọng số điểm</dt>
-              <dd>Quá trình {{ item.trongSoQT }} · Hội đồng {{ 1 - item.trongSoQT }}</dd>
-              <dt>TC chưa tích lũy tối đa</dt>
-              <dd>{{ item.maxTCChuaTichLuy }}</dd>
-              <dt>GPA bảo vệ / tốt nghiệp</dt>
-              <dd>{{ item.gpaBaoVeMin }} / {{ item.gpaTotNghiepMin }}</dd>
-              <dt>Điểm ĐATN tối thiểu</dt>
-              <dd>{{ item.diemDatDATN }}</dd>
-              <dt>Số thành viên hội đồng</dt>
-              <dd>{{ item.minTVHoiDong }}–{{ item.maxTVHoiDong }}</dd>
-              <dt>Hiệu lực</dt>
-              <dd>{{ item.hieuLucTu }} – {{ item.hieuLucDen || 'không giới hạn' }}</dd>
-              <dt>Khóa học được gán</dt>
-              <dd>{{ cohortLabel(item.id) }}</dd>
-            </dl>
-            <div class="actions">
-              <button nz-button (click)="moForm(item)" [disabled]="item.daSuDung">Sửa</button>
-              <button nz-button nzType="primary" nzGhost (click)="nhanBan(item)">Nhân bản</button>
-            </div>
-          </nz-card>
+
+    <nav class="upm-subtabs" role="tablist" aria-label="Các mục cấu hình quy chế">
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabCon() === 'so-sanh'"
+        [attr.aria-selected]="tabCon() === 'so-sanh'"
+        (click)="tabCon.set('so-sanh')"
+      >
+        <span>1. Phiên bản &amp; So sánh RuleSet</span>
+        <span class="upm-tab-badge upm-tab-badge--calm">{{ ruleSets().length }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabCon() === 'tham-so'"
+        [attr.aria-selected]="tabCon() === 'tham-so'"
+        (click)="tabCon.set('tham-so')"
+      >
+        <span>2. Gán khóa học, Tham số Bộ môn &amp; Đạo văn</span>
+      </button>
+    </nav>
+
+    <div role="tabpanel" [hidden]="tabCon() !== 'so-sanh'">
+      <div class="compare-select">
+        <label
+          >Phiên bản A
+          <nz-select [ngModel]="leftId()" (ngModelChange)="chonTrai($event)">
+            @for (r of ruleSets(); track r.id) {
+              <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
+            }</nz-select
+        ></label>
+        <label
+          >Phiên bản B
+          <nz-select [ngModel]="rightId()" (ngModelChange)="chonPhai($event)">
+            @for (r of ruleSets(); track r.id) {
+              <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
+            }</nz-select
+        ></label>
+      </div>
+      <div class="compare-grid">
+        @for (item of [left(), right()]; track $index) {
+          @if (item) {
+            <nz-card [nzTitle]="nhanRuleSet(item)">
+              <p>{{ lamSachChuoi(item.canCuPhapLy) || 'Chưa khai căn cứ pháp lý' }}</p>
+              <dl>
+                <dt>Trọng số điểm</dt>
+                <dd>Quá trình {{ item.trongSoQT }} · Hội đồng {{ 1 - item.trongSoQT }}</dd>
+                <dt>TC chưa tích lũy tối đa</dt>
+                <dd>{{ item.maxTCChuaTichLuy }}</dd>
+                <dt>GPA bảo vệ / tốt nghiệp</dt>
+                <dd>{{ item.gpaBaoVeMin }} / {{ item.gpaTotNghiepMin }}</dd>
+                <dt>Điểm ĐATN tối thiểu</dt>
+                <dd>{{ item.diemDatDATN }}</dd>
+                <dt>Số thành viên hội đồng</dt>
+                <dd>{{ item.minTVHoiDong }}–{{ item.maxTVHoiDong }}</dd>
+                <dt>Hiệu lực</dt>
+                <dd>{{ item.hieuLucTu }} – {{ item.hieuLucDen || 'không giới hạn' }}</dd>
+                <dt>Khóa học được gán</dt>
+                <dd>{{ cohortLabel(item.id) }}</dd>
+              </dl>
+              <div class="actions">
+                <button nz-button (click)="moForm(item)" [disabled]="item.daSuDung">Sửa</button>
+                <button nz-button nzType="primary" nzGhost (click)="nhanBan(item)">Nhân bản</button>
+              </div>
+            </nz-card>
+          }
         }
-      }
+      </div>
     </div>
-    <div class="config-grid">
-      <nz-card nzTitle="Gán khóa học">
-        <p>Mỗi dòng nhập một khoảng khóa học, ví dụ: <code>64-65</code>, <code>67-*</code>.</p>
-        <form [formGroup]="cohortForm" (ngSubmit)="luuKhoaHoc()">
-          <textarea
-            nz-input
-            rows="5"
-            formControlName="ranges"
-            aria-label="Các khoảng khóa học"
-          ></textarea>
-          <button
-            nz-button
-            nzType="primary"
-            [disabled]="!leftId() || !!left()?.daSuDung || !!left()?.daVoHieu"
-          >
-            Lưu khoảng khóa học
-          </button>
-        </form>
-      </nz-card>
-      <nz-card nzTitle="Tham số bộ môn">
-        <p>Thiết lập quy định riêng cho từng bộ môn theo phiên bản quy chế.</p>
-        <form nz-form [formGroup]="departmentForm" (ngSubmit)="luuThamSoBoMon()">
-          <nz-form-item
-            ><nz-form-label>ID bộ môn</nz-form-label
-            ><nz-form-control
-              ><input nz-input type="number" formControlName="boMonId" /></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Quy chế</nz-form-label
-            ><nz-form-control
-              ><nz-select formControlName="ruleSetId">
-                @for (r of ruleSets(); track r.id) {
-                  <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
-                }</nz-select></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Số ngày sửa gấp tối đa</nz-form-label
-            ><nz-form-control
-              ><input nz-input type="number" formControlName="soNgaySuaGapToiDa" /></nz-form-control
-          ></nz-form-item>
-          <label><input type="checkbox" formControlName="tachDiemKhac" /> Tách điểm khác</label
-          ><br />
-          <label
-            ><input type="checkbox" formControlName="dungHanKhiNghiTamThoi" /> Dừng hạn khi nghỉ tạm
-            thời</label
-          ><br />
-          <button nz-button type="button" (click)="taiThamSoBoMon()">Tải cài đặt hiện có</button>
-          <button nz-button nzType="primary" [disabled]="!!left()?.daSuDung">
-            Lưu tham số bộ môn
-          </button>
-        </form>
-      </nz-card>
-      <nz-card nzTitle="Tham số đạo văn theo Khoa và Chương trình">
-        <form nz-form [formGroup]="plagiarismForm" (ngSubmit)="luuThamSoDaoVan()">
-          <nz-form-item
-            ><nz-form-label>ID khoa</nz-form-label
-            ><nz-form-control
-              ><input nz-input type="number" formControlName="khoaId" /></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>ID quy chế</nz-form-label
-            ><nz-form-control
-              ><input nz-input type="number" formControlName="ruleSetId" /></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Chương trình</nz-form-label
-            ><nz-form-control
-              ><nz-select formControlName="chuongTrinh"
-                ><nz-option nzValue="DaiTra" nzLabel="Đại trà" /><nz-option
-                  nzValue="CLC"
-                  nzLabel="CLC" /><nz-option
-                  nzValue="TienTien"
-                  nzLabel="Tiên tiến" /></nz-select></nz-form-control
-          ></nz-form-item>
-          <nz-form-item
-            ><nz-form-label>Ngưỡng tỷ lệ trùng (%)</nz-form-label
-            ><nz-form-control
-              ><input
-                nz-input
-                type="number"
-                step="0.1"
-                formControlName="nguongPhanTram" /></nz-form-control
-          ></nz-form-item>
-          <label><input type="checkbox" formControlName="bat" /> Bật kiểm tra đạo văn</label><br />
-          <button nz-button type="button" (click)="taiThamSoDaoVan()">Tải cài đặt hiện có</button>
-          <button nz-button nzType="primary" [disabled]="!!left()?.daSuDung">
-            Lưu tham số đạo văn
-          </button>
-        </form>
-      </nz-card>
+
+    <div role="tabpanel" [hidden]="tabCon() !== 'tham-so'">
+      <div class="config-grid">
+        <nz-card nzTitle="Gán khóa học">
+          <p>Mỗi dòng nhập một khoảng khóa học, ví dụ: <code>64-65</code>, <code>67-*</code>.</p>
+          <form [formGroup]="cohortForm" (ngSubmit)="luuKhoaHoc()">
+            <textarea
+              nz-input
+              rows="5"
+              formControlName="ranges"
+              aria-label="Các khoảng khóa học"
+            ></textarea>
+            <button
+              nz-button
+              nzType="primary"
+              [disabled]="!leftId() || !!left()?.daSuDung || !!left()?.daVoHieu"
+            >
+              Lưu khoảng khóa học
+            </button>
+          </form>
+        </nz-card>
+        <nz-card nzTitle="Tham số bộ môn">
+          <p>Thiết lập quy định riêng cho từng bộ môn theo phiên bản quy chế.</p>
+          <form nz-form [formGroup]="departmentForm" (ngSubmit)="luuThamSoBoMon()">
+            <nz-form-item
+              ><nz-form-label>ID bộ môn</nz-form-label
+              ><nz-form-control
+                ><input nz-input type="number" formControlName="boMonId" /></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>Quy chế</nz-form-label
+              ><nz-form-control
+                ><nz-select formControlName="ruleSetId">
+                  @for (r of ruleSets(); track r.id) {
+                    <nz-option [nzValue]="r.id" [nzLabel]="nhanRuleSet(r)" />
+                  }</nz-select></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>Số ngày sửa gấp tối đa</nz-form-label
+              ><nz-form-control
+                ><input
+                  nz-input
+                  type="number"
+                  formControlName="soNgaySuaGapToiDa" /></nz-form-control
+            ></nz-form-item>
+            <label><input type="checkbox" formControlName="tachDiemKhac" /> Tách điểm khác</label
+            ><br />
+            <label
+              ><input type="checkbox" formControlName="dungHanKhiNghiTamThoi" /> Dừng hạn khi nghỉ
+              tạm thời</label
+            ><br />
+            <button nz-button type="button" (click)="taiThamSoBoMon()">Tải cài đặt hiện có</button>
+            <button nz-button nzType="primary" [disabled]="!!left()?.daSuDung">
+              Lưu tham số bộ môn
+            </button>
+          </form>
+        </nz-card>
+        <nz-card nzTitle="Tham số đạo văn theo Khoa và Chương trình">
+          <form nz-form [formGroup]="plagiarismForm" (ngSubmit)="luuThamSoDaoVan()">
+            <nz-form-item
+              ><nz-form-label>ID khoa</nz-form-label
+              ><nz-form-control
+                ><input nz-input type="number" formControlName="khoaId" /></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>ID quy chế</nz-form-label
+              ><nz-form-control
+                ><input nz-input type="number" formControlName="ruleSetId" /></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>Chương trình</nz-form-label
+              ><nz-form-control
+                ><nz-select formControlName="chuongTrinh"
+                  ><nz-option nzValue="DaiTra" nzLabel="Đại trà" /><nz-option
+                    nzValue="CLC"
+                    nzLabel="CLC" /><nz-option
+                    nzValue="TienTien"
+                    nzLabel="Tiên tiến" /></nz-select></nz-form-control
+            ></nz-form-item>
+            <nz-form-item
+              ><nz-form-label>Ngưỡng tỷ lệ trùng (%)</nz-form-label
+              ><nz-form-control
+                ><input
+                  nz-input
+                  type="number"
+                  step="0.1"
+                  formControlName="nguongPhanTram" /></nz-form-control
+            ></nz-form-item>
+            <label><input type="checkbox" formControlName="bat" /> Bật kiểm tra đạo văn</label
+            ><br />
+            <button nz-button type="button" (click)="taiThamSoDaoVan()">Tải cài đặt hiện có</button>
+            <button nz-button nzType="primary" [disabled]="!!left()?.daSuDung">
+              Lưu tham số đạo văn
+            </button>
+          </form>
+        </nz-card>
+      </div>
     </div>
     <nz-drawer
       [nzVisible]="drawer()"
@@ -229,8 +264,7 @@ interface PlagiarismControls {
               ><input
                 nz-input
                 formControlName="maRuleSet"
-                placeholder="Tự động tăng nếu để trống (VD: RS001)"
-            /></nz-form-control
+                placeholder="Tự động tăng nếu để trống (VD: RS001)" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Tên</nz-form-label
@@ -396,6 +430,7 @@ export class RuleSetPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly message = inject(NzMessageService);
   readonly ruleSets = signal<RuleSetItem[]>([]);
+  readonly tabCon = signal<'so-sanh' | 'tham-so'>('so-sanh');
   readonly leftId = signal<number | null>(null);
   readonly rightId = signal<number | null>(null);
   readonly cohorts = signal<Record<number, RuleSetCohort[]>>({});

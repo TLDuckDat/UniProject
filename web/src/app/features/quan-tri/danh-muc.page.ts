@@ -102,8 +102,7 @@ interface FormControls {
               ><input
                 nz-input
                 formControlName="ma"
-                placeholder="Tự động tăng nếu để trống (VD: GV015, K001...)"
-            /></nz-form-control
+                placeholder="Tự động tăng nếu để trống (VD: GV015, K001...)" /></nz-form-control
           ></nz-form-item>
           <nz-form-item
             ><nz-form-label nzRequired>Tên</nz-form-label

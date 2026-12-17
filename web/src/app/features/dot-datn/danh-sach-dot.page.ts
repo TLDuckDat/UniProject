@@ -25,7 +25,6 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Quyen } from '../../core/auth/quyen';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { nhanTrangThaiDot } from './dot-datn-nhan';
 
 interface DotControls {
@@ -55,7 +54,6 @@ interface DotControls {
     NzSelectModule,
     NzTableModule,
     NzTagModule,
-    HuongDanNoteComponent,
     SvgIconComponent,
   ],
   template: `
@@ -68,8 +66,6 @@ interface DotControls {
         <app-svg-icon name="them-moi" /> Mở đợt mới
       </button>
     </section>
-
-    <app-huong-dan-note muc="dot-datn-danh-sach" />
 
     <input
       nz-input

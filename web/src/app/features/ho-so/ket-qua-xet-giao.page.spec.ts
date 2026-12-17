@@ -157,7 +157,10 @@ const dongThoiGian: HoSoCuaToiDongThoiGianItem = {
 describe('KetQuaXetGiaoPage', () => {
   beforeAll(() => registerLocaleData(localeVi));
 
-  function setup(items: HoSoCuaToiXetGiaoItem[], bangDiem: BangDiemVaDieuKienCuaToiItem | null = bangDiemMau) {
+  function setup(
+    items: HoSoCuaToiXetGiaoItem[],
+    bangDiem: BangDiemVaDieuKienCuaToiItem | null = bangDiemMau,
+  ) {
     const api = {
       hoSoCuaToiXetGiao: vi.fn(() => of(items)),
       hoSoCuaToiBangDiem: vi.fn(() => of(bangDiem as BangDiemVaDieuKienCuaToiItem)),
@@ -234,5 +237,31 @@ describe('KetQuaXetGiaoPage', () => {
     expect(text).toContain('Công nghệ Java');
     expect(text).toContain('7.97');
     expect(text).toContain('3.17');
+  });
+
+  it('chuyển đổi qua lại giữa 3 tab Hồ sơ đợt ĐATN, Tự kiểm tra điều kiện và Bảng điểm', async () => {
+    const { fixture } = setup([hoSo]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...el.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(panels[0].hidden).toBe(false);
+    expect(panels[1].hidden).toBe(true);
+    expect(panels[2].hidden).toBe(true);
+
+    tabs[1].click();
+    await fixture.whenStable();
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(panels[0].hidden).toBe(true);
+    expect(panels[1].hidden).toBe(false);
+
+    tabs[2].click();
+    await fixture.whenStable();
+    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
+    expect(panels[1].hidden).toBe(true);
+    expect(panels[2].hidden).toBe(false);
   });
 });

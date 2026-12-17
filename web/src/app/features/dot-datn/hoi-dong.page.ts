@@ -53,7 +53,6 @@ import { DanhMucService } from '../../api/services/danh-muc.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { TepDinhKemService } from '../../api/services/tep-dinh-kem.service';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 const NHAN_CHUC_DANH: Record<ChucDanhHoiDong, string> = {
   ChuTich: 'Chủ tịch',
@@ -118,7 +117,6 @@ type ThanhVienForm = FormGroup<{
     NzTableModule,
     NzTagModule,
     NzSwitchModule,
-    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -135,8 +133,6 @@ type ThanhVienForm = FormGroup<{
         Đề xuất Hội đồng
       </button>
     </section>
-
-    <app-huong-dan-note muc="hoi-dong" />
 
     <nz-table #tb [nzData]="dsHd()" [nzShowPagination]="false" nzSize="middle">
       <thead>

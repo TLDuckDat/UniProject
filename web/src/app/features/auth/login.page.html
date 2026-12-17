@@ -1,57 +1,156 @@
-<div class="wrap">
-  <nz-card class="card">
-    <div class="brand">
-      <span class="brand-icon"><app-svg-icon name="logo-upm" /></span>
-      <h1>Hệ thống quản lý Đồ án tốt nghiệp</h1>
-      <p>Quản lý toàn trình đồ án và khóa luận tốt nghiệp</p>
+<div class="login-shell">
+  <!-- Cột trái: Nhận diện Học thuật & Quy trình toàn trình -->
+  <aside class="showcase" aria-label="Giới thiệu hệ thống UPM">
+    <div class="showcase-grid" aria-hidden="true"></div>
+
+    <header class="showcase-brand">
+      <img class="showcase-crest" src="/icons/utc2-crest.svg" alt="" aria-hidden="true" />
+      <div>
+        <div class="showcase-org">TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI</div>
+        <div class="showcase-branch">PHÂN HIỆU TẠI TP. HỒ CHÍ MINH</div>
+        <div class="showcase-sub">Tiền thân: Trường Đại học Giao thông Vận tải - Cơ sở II</div>
+      </div>
+    </header>
+
+    <div class="showcase-body">
+      <h2>Quản lý toàn trình Đồ án &amp; Khóa luận tốt nghiệp</h2>
+      <p>
+        Nền tảng điều phối tập trung, minh bạch hóa toàn bộ vòng đời hồ sơ ĐATN từ xét điều kiện
+        nhận đề tài đến lưu trữ thư viện số.
+      </p>
+
+      <ol class="workflow-rail" aria-label="Quy trình 4 giai đoạn chính">
+        <li>
+          <span class="rail-step">01</span>
+          <div>
+            <strong>Xét giao &amp; Đề xuất đề tài</strong>
+            <span
+              >Tự động đối chiếu quy chế tín chỉ/GPA, đăng ký nguyện vọng và phân công GVHD</span
+            >
+          </div>
+        </li>
+        <li>
+          <span class="rail-step">02</span>
+          <div>
+            <strong>Theo dõi Tiến độ 3 mốc</strong>
+            <span>Phiếu giao nhiệm vụ PDF, nộp báo cáo định kỳ và giám sát cảnh báo sớm</span>
+          </div>
+        </li>
+        <li>
+          <span class="rail-step">03</span>
+          <div>
+            <strong>Đọc duyệt Quyển &amp; Bảo vệ Hội đồng</strong>
+            <span
+              >Phản biện độc lập, kiểm soát liêm chính học thuật, xếp lịch và chấm phiếu số</span
+            >
+          </div>
+        </li>
+        <li>
+          <span class="rail-step">04</span>
+          <div>
+            <strong>Xác nhận Bản cuối &amp; Lưu trữ Thư viện</strong>
+            <span>Xác thực mã băm SHA-256 và hoàn tất hồ sơ xét tốt nghiệp</span>
+          </div>
+        </li>
+      </ol>
     </div>
 
-    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="dangNhap()">
-      <nz-form-item>
-        <nz-form-label nzFor="tenDangNhap" nzRequired>Tên đăng nhập</nz-form-label>
-        <nz-form-control nzErrorTip="Vui lòng nhập tên đăng nhập.">
-          <nz-input-group [nzPrefix]="iconTaiKhoan">
-            <input
-              nz-input
-              id="tenDangNhap"
-              formControlName="tenDangNhap"
-              autocomplete="username"
-              placeholder="vd. 6551071021, ttdung, pdt"
-            />
-          </nz-input-group>
-          <ng-template #iconTaiKhoan><app-svg-icon name="tai-khoan" /></ng-template>
-        </nz-form-control>
-      </nz-form-item>
+    <footer class="showcase-foot">
+      <span>Dành cho Sinh viên · Giảng viên · Bộ môn · Khoa · Phòng Đào tạo · Thư viện</span>
+    </footer>
+  </aside>
 
-      <nz-form-item>
-        <nz-form-label nzFor="matKhau" nzRequired>Mật khẩu</nz-form-label>
-        <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu.">
-          <nz-input-group [nzPrefix]="iconMatKhau" [nzSuffix]="anHien">
-            <input
-              nz-input
-              id="matKhau"
-              formControlName="matKhau"
-              autocomplete="current-password"
-              [type]="hienMatKhau() ? 'text' : 'password'"
-            />
-          </nz-input-group>
-          <ng-template #iconMatKhau><app-svg-icon name="mat-khau" /></ng-template>
-          <ng-template #anHien>
-            <button
-              type="button"
-              class="toggle"
-              [attr.aria-label]="hienMatKhau() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-              (click)="hienMatKhau.set(!hienMatKhau())"
-            >
-              <app-svg-icon [name]="hienMatKhau() ? 'an-mat-khau' : 'hien-mat-khau'" />
-            </button>
-          </ng-template>
-        </nz-form-control>
-      </nz-form-item>
+  <!-- Cột phải: Biểu mẫu Đăng nhập chuẩn Accessible Authentication (WCAG 2.2 AA) -->
+  <main class="auth-pane">
+    <div class="auth-box">
+      <div class="mobile-brand">
+        <img class="mobile-crest" src="/icons/utc2-crest.svg" alt="" aria-hidden="true" />
+        <div class="mobile-brand-lines">
+          <span class="mobile-brand-org">TRƯỜNG ĐH GIAO THÔNG VẬN TẢI</span>
+          <span class="mobile-brand-branch">PHÂN HIỆU TẠI TP. HỒ CHÍ MINH</span>
+        </div>
+      </div>
 
-      <button nz-button nzType="primary" nzBlock type="submit" [nzLoading]="dangGui()">
-        Đăng nhập
-      </button>
-    </form>
-  </nz-card>
+      <div class="auth-header">
+        <h1>Hệ thống quản lý Đồ án tốt nghiệp</h1>
+        <p>Đăng nhập bằng tài khoản sinh viên (MSSV), giảng viên hoặc cán bộ quản lý.</p>
+      </div>
+
+      <form
+        nz-form
+        nzLayout="vertical"
+        class="auth-form"
+        [formGroup]="form"
+        (ngSubmit)="dangNhap()"
+      >
+        <nz-form-item>
+          <nz-form-label nzFor="tenDangNhap" nzRequired>Tên đăng nhập</nz-form-label>
+          <nz-form-control nzErrorTip="Vui lòng nhập mã số sinh viên hoặc tên tài khoản.">
+            <nz-input-group nzSize="large" [nzPrefix]="iconTaiKhoan">
+              <input
+                nz-input
+                id="tenDangNhap"
+                formControlName="tenDangNhap"
+                autocomplete="username"
+                placeholder="Nhập MSSV hoặc mã cán bộ (vd: 6351071001, ttdung, pdt)"
+              />
+            </nz-input-group>
+            <ng-template #iconTaiKhoan>
+              <app-svg-icon name="tai-khoan" [size]="16" />
+            </ng-template>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label nzFor="matKhau" nzRequired>Mật khẩu</nz-form-label>
+          <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu.">
+            <nz-input-group nzSize="large" [nzPrefix]="iconMatKhau" [nzSuffix]="anHien">
+              <input
+                nz-input
+                id="matKhau"
+                formControlName="matKhau"
+                autocomplete="current-password"
+                placeholder="Nhập mật khẩu của bạn"
+                [type]="hienMatKhau() ? 'text' : 'password'"
+              />
+            </nz-input-group>
+            <ng-template #iconMatKhau>
+              <app-svg-icon name="mat-khau" [size]="16" />
+            </ng-template>
+            <ng-template #anHien>
+              <button
+                type="button"
+                class="toggle"
+                [attr.aria-label]="hienMatKhau() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                [attr.aria-pressed]="hienMatKhau()"
+                (click)="hienMatKhau.set(!hienMatKhau())"
+              >
+                <app-svg-icon
+                  [name]="hienMatKhau() ? 'an-mat-khau' : 'hien-mat-khau'"
+                  [size]="16"
+                />
+              </button>
+            </ng-template>
+          </nz-form-control>
+        </nz-form-item>
+
+        <button
+          nz-button
+          nzType="primary"
+          nzSize="large"
+          nzBlock
+          class="submit-btn"
+          type="submit"
+          [nzLoading]="dangGui()"
+        >
+          Đăng nhập
+        </button>
+      </form>
+
+      <div class="auth-help">
+        <span>Cần cấp lại mật khẩu?</span>
+        <span>Liên hệ Giáo vụ Khoa hoặc Quản trị hệ thống Phòng Đào tạo.</span>
+      </div>
+    </div>
+  </main>
 </div>

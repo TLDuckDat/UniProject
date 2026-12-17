@@ -6,9 +6,7 @@
     "cache": {
       "enabled": false
     },
-    "schematicCollections": [
-      "angular-eslint"
-    ],
+    "schematicCollections": ["angular-eslint"],
     "analytics": false
   },
   "newProjectRoot": "projects",

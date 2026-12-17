@@ -149,7 +149,10 @@ public sealed record HoSoCuaToiXetGiaoItem(
     bool DaCoQuyetDinhGiao,
     bool CoTheKhieuNai,
     XetGiaoSnapshotItem? KetQuaMoiNhat,
-    IReadOnlyList<KhieuNaiItem> KhieuNai);
+    IReadOnlyList<KhieuNaiItem> KhieuNai,
+    string? TenDeTai = null,
+    string? TenGVHD = null,
+    string? TenGVDD = null);
 
 /// <summary>Một sự kiện trên dòng thời gian hồ sơ của sinh viên (13.8). Loai: "TrangThai" | "DonTu" | "Quyen".
 /// Ma: trạng thái đến (TrangThai), loại đơn (DonTu) hoặc loại bản (Quyen). TrangThai chỉ có với đơn từ.

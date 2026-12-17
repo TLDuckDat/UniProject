@@ -123,22 +123,22 @@ describe('TaiKhoanPage', () => {
     );
   });
 
-  it('cho phép bật/tắt hiển thị hướng dẫn sử dụng theo tài khoản', () => {
-    localStorage.clear();
+  it('chuyển qua lại giữa 2 tab Thông tin & Đổi mật khẩu và Vai trò & Phạm vi dữ liệu', () => {
     const { fixture } = setup();
     const el = fixture.nativeElement as HTMLElement;
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...el.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
-    expect(el.textContent).toContain('Tùy chọn giao diện & Hướng dẫn sử dụng');
-    expect(el.querySelector('app-huong-dan-note .hd-wrap')).not.toBeNull();
+    expect(tabs).toHaveLength(2);
+    expect(panels[0].hidden).toBe(false);
+    expect(panels[1].hidden).toBe(true);
 
-    const comp = fixture.componentInstance as unknown as {
-      huongDan: { hienHuongDan(): boolean; datHienHuongDan(bat: boolean): void };
-    };
-    comp.huongDan.datHienHuongDan(false);
+    tabs[1].click();
     fixture.detectChanges();
 
-    expect(comp.huongDan.hienHuongDan()).toBe(false);
-    expect(localStorage.getItem('upm.huongDan.gv001')).toBe('0');
-    expect(el.querySelector('app-huong-dan-note .hd-wrap')).toBeNull();
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(panels[0].hidden).toBe(true);
+    expect(panels[1].hidden).toBe(false);
+    expect(el.textContent).toContain('Khoa Công nghệ thông tin');
   });
 });

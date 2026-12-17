@@ -1,45 +1,122 @@
 /*
- * Style toàn cục – theme «Hoàng hôn & bầu trời» (tham khảo hddat-portfolio, chế độ ngày).
- * Màu chủ đạo NG-ZORRO đặt trong app.config.ts (provideNzConfig → theme), dùng ng-zorro-antd.variable.min.css.
- * Ở đây chỉ khai báo token dùng chung (--upm-*) và phần NG-ZORRO không dùng biến (menu tối, nền layout).
- *
- * Tương phản (WCAG AA ≥ 4,5:1 với chữ trắng/nền trắng): sunset-strong #c4532f ≈ 5,1:1; sky-strong #3d7ab8 ≈ 4,6:1.
- * Màu nhạt (#e8735a, #f0a63a, #a9cdea) chỉ dùng cho dải chuyển màu, viền, nền – không làm nền chữ trắng.
+ * ==========================================================================
+ * UPM DESIGN SYSTEM — Powered by UI/UX Pro Max (Swiss Modernism 2.0 + Enterprise App Shell)
+ * ==========================================================================
+ * Principles:
+ * 1. High-contrast neutral surfaces (#F8FAFC canvas, #FFFFFF elevated cards, crisp 1px #E2E8F0 borders)
+ * 2. Zero heavy decorative gradients on workspace surfaces — hierarchy via typography, spacing & borders
+ * 3. Vietnamese-optimized typography: Plus Jakarta Sans (Display/Headings) + Be Vietnam Pro (UI/Body) + JetBrains Mono (Codes/IDs)
+ * 4. WCAG 2.2 AA compliant contrast (>= 4.5:1 text, visible focus rings, >= 36-40px comfortable web targets, prefers-reduced-motion)
  */
+
 :root {
-  /* Hoàng hôn */
-  --upm-sunset: #e8735a;
-  --upm-sunset-strong: #c4532f;
-  --upm-amber: #f0a63a;
-  --upm-rose: #c85a8a;
-  --upm-sunset-soft: rgb(232 115 90 / 18%);
-  --upm-sunset-wash: #fff1ea;
+  /* === UTC2 Official Brand Palette (dangkyhoc.utc2.edu.vn) === */
+  --utc2-gold: #f5d033;
+  --utc2-gold-hover: #eab308;
+  --utc2-gold-cream: #fcf9e3;
+  --utc2-gold-soft: #fef9c3;
+  --utc2-gold-border: #dfc02e;
+  --utc2-navy: #163a70;
+  --utc2-navy-hover: #102a52;
+  --utc2-navy-deep: #13294b;
+  --utc2-crimson: #c81e1e;
+  --utc2-user-blue: #2364aa;
 
-  /* Bầu trời */
-  --upm-sky: #a9cdea;
-  --upm-sky-strong: #3d7ab8;
-  --upm-sky-wash: #eef5fb;
+  /* === Semantic Color Tokens (UI/UX Pro Max × UTC2 Identity) === */
+  --color-primary: #163a70;
+  --color-primary-hover: #102a52;
+  --color-primary-active: #0c2040;
+  --color-on-primary: #ffffff;
+  --color-primary-subtle: #fcf9e3;
+  --color-primary-border: #e5d47a;
 
-  /* Tím hoàng hôn (thanh bên) */
-  --upm-plum: #3f2862;
-  --upm-plum-deep: #2a1d45;
+  --color-secondary: #13294b;
+  --color-accent: #f5d033;
+  --color-accent-subtle: #fcf9e3;
+  --color-accent-border: #e5c838;
+  --color-accent-ink: #111827;
 
-  /* Nền, chữ, viền */
-  --upm-bg: #fbf6f1;
-  --upm-surface: #ffffff;
-  --upm-ink: #3a2a3c;
-  --upm-muted: rgb(58 42 60 / 66%);
-  --upm-border: #eadfd6;
-  --upm-shadow: 0 6px 20px rgb(120 80 70 / 10%);
+  --color-success: #15803d;
+  --color-success-hover: #166534;
+  --color-success-subtle: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-success-ink: #166534;
 
-  --upm-gradient-sunset: linear-gradient(
-    135deg,
-    var(--upm-amber),
-    var(--upm-sunset) 55%,
-    var(--upm-rose)
-  );
-  --upm-gradient-sky: linear-gradient(180deg, #a9cdea 0%, #d6e6f0 24%, #fbeee0 55%, #fff6ea 100%);
-  --upm-gradient-dusk: linear-gradient(180deg, var(--upm-plum-deep) 0%, var(--upm-plum) 100%);
+  --color-destructive: #c81e1e;
+  --color-destructive-subtle: #fef2f2;
+  --color-destructive-border: #fecaca;
+
+  --color-background: #f7f8fa;
+  --color-card: #ffffff;
+  --color-muted: #f1f4f8;
+  --color-foreground: #111827;
+  --color-secondary-foreground: #1e293b;
+  --color-muted-foreground: #5b6778;
+  --color-border: #dfe3e8;
+  --color-border-strong: #c8cfd8;
+  --color-ring: #163a70;
+
+  /* === Typography Scale === */
+  --font-heading:
+    'Plus Jakarta Sans', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* === 4/8px Mathematical Spacing Rhythm (Density 8/10) === */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  /* === Radii & Subtle Elevation === */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 4%);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 7%), 0 1px 2px -1px rgb(15 23 42 / 5%);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 8%), 0 2px 4px -2px rgb(15 23 42 / 4%);
+
+  /* === Backwards-compatible aliases across existing feature components === */
+  --upm-primary: var(--color-primary);
+  --upm-primary-strong: var(--color-primary-hover);
+  --upm-primary-soft: rgb(29 78 216 / 10%);
+  --upm-primary-wash: var(--color-primary-subtle);
+  --upm-confirm: var(--color-success);
+  --upm-confirm-strong: var(--color-success-hover);
+  --upm-confirm-wash: var(--color-success-subtle);
+  --upm-confirm-border: var(--color-success-border);
+  --upm-attention: var(--color-accent-ink);
+  --upm-attention-wash: var(--color-accent-subtle);
+  --upm-attention-border: var(--color-accent-border);
+  --upm-sunset: var(--color-primary);
+  --upm-sunset-strong: var(--color-primary);
+  --upm-sunset-soft: rgb(29 78 216 / 10%);
+  --upm-sunset-wash: var(--color-muted);
+  --upm-sky: #bae6fd;
+  --upm-sky-strong: #0369a1;
+  --upm-sky-wash: #f0f9ff;
+  --upm-bg: var(--color-background);
+  --upm-surface: var(--color-card);
+  --upm-ink: var(--color-foreground);
+  --upm-muted: var(--color-muted-foreground);
+  --upm-border: var(--color-border);
+  --upm-shadow: var(--shadow-xs);
+  --upm-gradient-sunset: linear-gradient(135deg, #163a70 0%, #2364aa 100%);
+  --upm-gradient-dusk: #13294b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html,
@@ -49,132 +126,959 @@ body {
 }
 
 body {
-  font-family:
-    'Segoe UI',
-    -apple-system,
-    BlinkMacSystemFont,
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    'Noto Sans',
-    sans-serif;
-  color: var(--upm-ink);
-  background: var(--upm-bg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-foreground);
+  background: var(--color-background);
   -webkit-font-smoothing: antialiased;
-}
-
-/* Nền vùng nội dung ấm thay xám mặc định. */
-.ant-layout {
-  background: var(--upm-bg);
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
 h2,
 h3,
-h4 {
-  color: var(--upm-ink);
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  color: var(--color-foreground);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-/* Tiêu đề trang dùng chung (.page-head) */
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+.ant-table,
+.so,
+code,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ant-layout {
+  background: var(--color-background);
+}
+
+/* ==========================================================================
+ * PAGE HEADER (.page-head) — Crisp Swiss Hierarchy
+ * ========================================================================== */
 .page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 12px;
-  margin-bottom: 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
 }
+
 .page-head h1,
 .page-head h2 {
-  margin: 0 0 4px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  margin: 0 0 3px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-foreground);
 }
 
-/* Thẻ, bảng: góc mềm, bóng nhẹ, tiêu đề bảng màu kem */
-.ant-card {
-  border-radius: 12px;
-  border-color: var(--upm-border);
-  box-shadow: var(--upm-shadow);
+.page-head p {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 13.5px;
+  max-width: 72ch;
 }
-.ant-table-wrapper .ant-table {
-  border-radius: 10px;
+
+/* ==========================================================================
+ * NG-ZORRO COMPONENT MODERNIZATION (Shadcn / Linear / Modern SaaS Aesthetic)
+ * ========================================================================== */
+
+/* 1. Buttons — Fix Ghost button bug & enforce crisp tactile feel */
+.ant-btn {
+  font-family: var(--font-body);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  font-size: 13.5px;
+  height: 36px;
+  padding: 4px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
-.ant-table-thead > tr > th {
-  background: var(--upm-sunset-wash) !important;
-  color: var(--upm-ink);
+
+.ant-btn-sm {
+  height: 30px;
+  padding: 2px 10px;
+  font-size: 12.5px;
+  border-radius: var(--radius-sm);
+}
+
+.ant-btn-lg {
+  height: 42px;
+  padding: 6px 18px;
+  font-size: 14.5px;
   font-weight: 600;
 }
+
+.ant-btn-link {
+  box-shadow: none;
+  height: auto;
+  padding: 2px 6px;
+}
+
+.ant-btn-default:not([disabled]):not(.ant-btn-dangerous) {
+  background: #ffffff;
+  border-color: var(--color-border-strong);
+  color: var(--color-secondary-foreground);
+}
+
+.ant-btn-default:not([disabled]):not(.ant-btn-dangerous):hover {
+  background: var(--color-muted);
+  border-color: #94a3b8;
+  color: var(--color-foreground);
+}
+
+/* CRITICAL FIX: Exclude .ant-btn-background-ghost so ghost buttons NEVER become solid blue blocks! */
+.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(29 78 216 / 22%);
+}
+
+.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+.ant-btn-primary.ant-btn-background-ghost:not([disabled]) {
+  background: var(--utc2-gold-cream) !important;
+  border-color: var(--utc2-gold-border) !important;
+  color: var(--utc2-navy) !important;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.ant-btn-primary.ant-btn-background-ghost:not([disabled]):hover {
+  background: var(--utc2-gold) !important;
+  border-color: #1e293b !important;
+  color: #111827 !important;
+}
+
+/* Emerald Confirmation CTA (.upm-btn-confirm) */
+.upm-btn-confirm:not([disabled]) {
+  background: var(--color-success) !important;
+  border-color: var(--color-success) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(21 128 61 / 20%);
+}
+
+.upm-btn-confirm:not([disabled]):hover {
+  background: var(--color-success-hover) !important;
+  border-color: var(--color-success-hover) !important;
+  color: #ffffff !important;
+}
+
+/* 2. Inputs, Selects & Form Controls */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-picker {
+  border-radius: var(--radius-md);
+  border-color: var(--color-border-strong);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  border-radius: var(--radius-md) !important;
+  border-color: var(--color-border-strong) !important;
+}
+
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-affix-wrapper:focus,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused:not(.ant-select-disabled).ant-select:not(.ant-select-customize-input)
+  .ant-select-selector {
+  border-color: var(--color-ring) !important;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 14%) !important;
+}
+
+.ant-form-item-label > label {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-secondary-foreground);
+}
+
+/* 3. Cards, Modals & Drawers */
+.ant-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+  background: var(--color-card);
+}
+
+.ant-card-head {
+  background: var(--utc2-gold-cream);
+  border-bottom: 1px solid #e4dec0;
+  font-weight: 700;
+  color: var(--utc2-navy-deep);
+}
+
+.ant-modal-content {
+  border-radius: var(--radius-xl);
+  box-shadow: 0 20px 45px -10px rgb(15 23 42 / 22%);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.ant-modal-header {
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 22px;
+}
+
+.ant-modal-title,
+.ant-drawer-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-foreground);
+}
+
+.ant-drawer-header {
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 22px;
+}
+
+/* 4. Data Tables — UTC2 Academic Portal Grid (dangkyhoc.utc2.edu.vn/XemBangDiem style) */
+.ant-table-wrapper .ant-table {
+  border-radius: var(--radius-md);
+  border: 1px solid #d8dde3;
+  background: var(--color-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.ant-table-thead > tr > th {
+  background: var(--utc2-gold-cream) !important;
+  color: #111827 !important;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 11px 14px !important;
+  border-bottom: 1.5px solid #d8d1ae !important;
+  border-right: 1px solid #ebe6c9;
+}
+
+.ant-table-thead > tr > th:last-child {
+  border-right: none;
+}
+
+.ant-table-tbody > tr > td {
+  padding: 11px 14px !important;
+  border-bottom: 1px solid #e8ecf0;
+  border-right: 1px solid #f1f4f8;
+  color: var(--color-foreground);
+  font-size: 13.5px;
+  vertical-align: middle;
+}
+
+.ant-table-tbody > tr > td:last-child {
+  border-right: none;
+}
+
+.ant-table-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+
 .ant-table-tbody > tr.ant-table-row:hover > td {
-  background: #fff8f3 !important;
+  background: #fffdf0 !important;
 }
 
-/* Nút chính: dải hoàng hôn đậm (giữ tương phản chữ trắng). */
-.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous) {
-  background: linear-gradient(135deg, #d4683f, var(--upm-sunset-strong));
-  border-color: var(--upm-sunset-strong);
-  box-shadow: 0 2px 8px rgb(196 83 47 / 25%);
-}
-.ant-btn-primary:not([disabled]):not(.ant-btn-dangerous):hover {
-  background: linear-gradient(135deg, #e07a52, #cf5d36);
-}
-
-/* Liên kết: xanh bầu trời đậm cho khác biệt với hành động chính. */
-a {
-  color: var(--upm-sky-strong);
-}
-a:hover {
-  color: #2f6aa5;
+/* 5. Modern Soft Pill Tags & UTC2 Active Underline Tabs */
+.ant-tag {
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 1px 8px;
 }
 
-/* Thanh bên: tím hoàng hôn thay xanh đen mặc định của menu tối (NG-ZORRO không dùng biến cho phần này). */
-.ant-layout-sider,
-.ant-layout-sider-trigger {
-  background: var(--upm-gradient-dusk) !important;
+.ant-tabs-top > .ant-tabs-nav {
+  margin-bottom: 16px;
 }
-.ant-menu.ant-menu-dark,
-.ant-menu-dark .ant-menu-sub,
-.ant-menu.ant-menu-dark .ant-menu-sub {
-  background: transparent !important;
+
+.ant-tabs-tab {
+  font-weight: 600;
+  font-size: 14px;
+  color: #334155;
+  padding: 10px 6px;
 }
-.ant-menu-dark .ant-menu-item,
-.ant-menu-dark .ant-menu-item > a,
-.ant-menu-dark .ant-menu-item .anticon {
-  color: rgb(255 236 225 / 78%);
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #111827 !important;
+  font-weight: 700;
 }
-.ant-menu-dark .ant-menu-item:hover,
-.ant-menu-dark .ant-menu-item:hover > a {
-  color: #fff;
+
+.ant-tabs-ink-bar {
+  background: #1e293b !important;
+  height: 2.5px !important;
+  border-radius: 2px;
 }
-.ant-menu-dark.ant-menu-inline .ant-menu-item {
-  width: calc(100% - 16px);
-  margin-inline: 8px;
+
+.ant-alert {
+  border-radius: var(--radius-md);
+}
+
+/* ==========================================================================
+ * SHARED UPM WORKFLOW PATTERNS
+ * ========================================================================== */
+
+/* Action Center Banner — UTC2 Golden Section Header Strip (like "Học kỳ 2 Năm học..." bar) */
+.upm-action-banner {
+  border: 1px solid #dfc02e;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 14px 16px 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-xs);
+  position: relative;
+  overflow: hidden;
+}
+
+.upm-action-banner::before {
+  display: none;
+}
+
+.upm-action-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -14px -16px 14px;
+  padding: 10px 16px;
+  background: var(--utc2-gold);
+  border-bottom: 1px solid #d8b824;
+  color: #111827;
+}
+
+.upm-action-banner-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 14px;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Shared Action Center Rows */
+.ds-xac-nhan-nhanh {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.dong-xac-nhan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-foreground);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.dong-xac-nhan:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+  color: var(--color-foreground);
+}
+
+.dong-xac-nhan-trai {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dong-xac-nhan-so {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
   border-radius: 8px;
-}
-.ant-menu-dark .ant-menu-item-selected,
-.ant-menu-dark.ant-menu-inline .ant-menu-item-selected {
-  background: var(--upm-gradient-sunset) !important;
-  box-shadow: 0 4px 14px rgb(232 115 90 / 35%);
-}
-.ant-menu-dark .ant-menu-item-selected,
-.ant-menu-dark .ant-menu-item-selected > a,
-.ant-menu-dark .ant-menu-item-selected .anticon {
-  color: #fff !important;
+  background: var(--utc2-gold);
+  border: 1.5px solid #1e293b;
+  color: #111827;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 15px;
 }
 
-/* Tiêu điểm bàn phím rõ ràng (xanh bầu trời). */
+.dong-xac-nhan-ten {
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.dong-xac-nhan-phu {
+  font-size: 12.5px;
+  color: var(--color-muted-foreground);
+}
+
+.nut-cta-nhanh {
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Balanced 12-Column Responsive Bento Grid */
+.luoi-viec {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.luoi-viec > .the-viec {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.luoi-viec[data-count='1'] > .the-viec {
+  grid-column: span 12;
+}
+
+.luoi-viec[data-count='2'] > .the-viec,
+.luoi-viec[data-count='4'] > .the-viec,
+.luoi-viec[data-count='5'] > .the-viec:nth-child(n + 4),
+.luoi-viec[data-count='8'] > .the-viec:nth-child(n + 7) {
+  grid-column: span 6;
+}
+
+@media (min-width: 1600px) {
+  .luoi-viec[data-count='4'] > .the-viec,
+  .luoi-viec[data-count='8'] > .the-viec,
+  .luoi-viec[data-count='8'] > .the-viec:nth-child(n + 7) {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 1024px) {
+  .luoi-viec > .the-viec,
+  .luoi-viec[data-count='4'] > .the-viec,
+  .luoi-viec[data-count='5'] > .the-viec:nth-child(n + 4),
+  .luoi-viec[data-count='8'] > .the-viec:nth-child(n + 7) {
+    grid-column: span 6;
+  }
+  .luoi-viec[data-count='1'] > .the-viec,
+  .luoi-viec[data-count='3'] > .the-viec:last-child,
+  .luoi-viec[data-count='5'] > .the-viec:last-child {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 640px) {
+  .luoi-viec > .the-viec {
+    grid-column: span 12 !important;
+  }
+}
+
+.the-viec--can-xu-ly {
+  border-color: #d8b824 !important;
+  box-shadow: inset 0 3px 0 0 var(--utc2-gold);
+}
+
+.the-viec:hover {
+  border-color: #1e293b;
+  background: #fffef7;
+  box-shadow: var(--shadow-md);
+  color: var(--color-foreground);
+}
+
+.the-viec-dau,
+.the-viec-nhom-icon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.the-viec-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--utc2-navy);
+  background: var(--utc2-gold-soft);
+  border: 1px solid #ebd04c;
+}
+
+.nhom-vai-tro {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+
+.the-viec-ten {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.the-viec-mota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted-foreground);
+  line-height: 1.5;
+}
+
+.khu-loi-tat {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.nhan-loi-tat {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+
+.loi-tat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.o {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-secondary-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.o:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* Tab Label + Counter Pill */
+.upm-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.upm-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--utc2-gold);
+  color: #111827;
+  border: 1px solid #1e293b;
+  font-variant-numeric: tabular-nums;
+}
+
+.upm-tab-badge--calm {
+  background: var(--utc2-gold-cream);
+  color: var(--color-secondary-foreground);
+  border-color: #d8d1ae;
+}
+
+.upm-tab-badge--ok {
+  background: var(--color-success-subtle);
+  color: var(--color-success-ink);
+  border-color: var(--color-success-border);
+}
+
+.upm-tab-badge--err {
+  background: var(--color-destructive-subtle);
+  color: var(--color-destructive);
+  border-color: var(--color-destructive-border);
+}
+
+/* Shared UTC2 Sub-Tab Bar (.upm-subtabs) — Eliminates long vertical scrolling across pages */
+.upm-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--utc2-gold-cream);
+  border: 1px solid #dfd390;
+}
+
+.upm-subtab {
+  appearance: none;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #1e293b;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.25;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.upm-subtab:hover {
+  background: #ffffff;
+  border-color: #d8d1ae;
+  color: #111827;
+}
+
+.upm-subtab.is-active,
+.upm-subtab[aria-selected='true'] {
+  background: var(--utc2-gold);
+  border-color: #1e293b;
+  color: #111827;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(17 24 39 / 10%);
+}
+
+.upm-subtab.is-active .upm-tab-badge--calm,
+.upm-subtab[aria-selected='true'] .upm-tab-badge--calm {
+  background: #ffffff;
+  border-color: #1e293b;
+  color: #111827;
+}
+
+@media (max-width: 640px) {
+  .upm-subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .upm-subtab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+/* ==========================================================================
+ * APP SHELL SIDEBAR — UTC2 Official Light Portal + Golden Active Pill
+ * (Mirrors https://dangkyhoc.utc2.edu.vn/XemBangDiem/XemBangDiem)
+ * ========================================================================== */
+.ant-layout-sider,
+.ant-layout-sider-light,
+.ant-layout-sider-trigger {
+  background: #ffffff !important;
+  border-right: 1px solid var(--color-border);
+}
+
+.ant-menu.ant-menu-light,
+.ant-menu-light .ant-menu-sub,
+.ant-menu.ant-menu-light .ant-menu-sub {
+  background: transparent !important;
+  border-inline-end: none !important;
+  border-right: none !important;
+}
+
+.ant-menu-light .ant-menu-item,
+.ant-menu-light .ant-menu-item > a,
+.ant-menu-light .ant-menu-item .anticon {
+  color: #1e293b;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.ant-menu-light .ant-menu-item .app-svg-icon {
+  color: var(--utc2-navy);
+}
+
+.ant-menu-light .ant-menu-item:hover,
+.ant-menu-light .ant-menu-item:hover > a {
+  color: #111827 !important;
+  background: var(--utc2-gold-cream) !important;
+}
+
+.ant-menu-light.ant-menu-inline .ant-menu-item {
+  width: calc(100% - 16px);
+  margin: 4px 8px;
+  padding-inline: 12px 14px !important;
+  height: 41px;
+  line-height: 38px;
+  border-radius: 6px 20px 20px 6px;
+  border: 1.5px solid transparent;
+}
+
+.ant-menu-light.ant-menu-inline-collapsed .ant-menu-item {
+  width: calc(100% - 16px);
+  margin: 4px 8px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+}
+
+/* Signature UTC2 Gold Pill with Dark Outline (exact match to "Xem Bảng Điểm") */
+.ant-menu-light .ant-menu-item-selected,
+.ant-menu-light.ant-menu-inline .ant-menu-item-selected {
+  background: var(--utc2-gold) !important;
+  border-color: #1e293b !important;
+  box-shadow: 0 1px 3px rgb(17 24 39 / 12%);
+}
+
+.ant-menu-light .ant-menu-item-selected::after {
+  display: none !important;
+}
+
+.ant-menu-light .ant-menu-item-selected,
+.ant-menu-light .ant-menu-item-selected > a,
+.ant-menu-light .ant-menu-item-selected .anticon,
+.ant-menu-light .ant-menu-item-selected .app-svg-icon {
+  color: #111827 !important;
+  font-weight: 700 !important;
+}
+
+.ant-menu-light .ant-menu-item-selected .menu-badge {
+  background: var(--utc2-navy) !important;
+  color: #ffffff !important;
+  border-color: var(--utc2-navy) !important;
+}
+
+.mobile-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgb(15 23 42 / 45%);
+  backdrop-filter: blur(2px);
+}
+
+.app-sider--mobile {
+  position: fixed !important;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 12px;
+  color: var(--utc2-navy-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 8px;
+  background: #ffffff;
+}
+
+.logo-crest {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.logo-chu {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.22;
+  min-width: 0;
+}
+
+.logo-truong {
+  font-family: var(--font-heading);
+  font-size: 10.8px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #162b4d;
+  text-transform: uppercase;
+}
+
+.logo-phan-hieu {
+  font-family: var(--font-heading);
+  font-size: 10.6px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--utc2-crimson);
+  text-transform: uppercase;
+}
+
+.logo-phu {
+  font-size: 10.5px;
+  font-style: italic;
+  color: #5b6778;
+}
+
+.dong-vai {
+  position: sticky;
+  top: 64px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 28px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--utc2-gold-border);
+  border-left: 4px solid var(--utc2-navy);
+  border-radius: 10px;
+  background: var(--utc2-gold-cream);
+}
+
+.dong-vai-icon,
+.dong-vai-vai-tro {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.dong-vai-chu {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.dong-vai-phu {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--color-muted-foreground);
+}
+
+.dong-vai-nut {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+@media (max-width: 1024px) {
+  .dong-vai {
+    margin: 12px 18px 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .dong-vai {
+    top: 56px;
+    margin: 10px 12px 0;
+  }
+}
+
+/* ==========================================================================
+ * RESPONSIVE POLISH FOR ALL DEVICES (Mobile 375px · Tablet 768px · Desktop · Ultrawide)
+ * ========================================================================== */
+@media (max-width: 768px) {
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .ant-drawer-content-wrapper {
+    max-width: 100vw !important;
+  }
+  .ant-modal {
+    max-width: calc(100vw - 24px) !important;
+    margin: 12px auto !important;
+  }
+  .ant-tabs-nav-wrap {
+    overflow-x: auto;
+  }
+}
 :focus-visible {
-  outline-color: var(--upm-sky-strong);
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
-/* Thanh cuộn mảnh, ấm. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 * {
-  scrollbar-color: #d9c4b8 transparent;
+  scrollbar-color: #cbd5e1 transparent;
   scrollbar-width: thin;
 }
 
-/* =====================================================================
- * Kéo tăng/giảm kích thước toàn cục (ResizeManagerService) + Dropdown rộng đủ chữ
- * ===================================================================== */
+/* ==========================================================================
+ * RESIZE MANAGER & SELECT DROPDOWNS
+ * ========================================================================== */
 body.upm-resizing,
 body.upm-resizing * {
   user-select: none !important;
@@ -223,7 +1127,7 @@ aside.cho,
 
 .upm-resize-edge:hover,
 .upm-resize-edge.upm-resize-active {
-  background: rgb(232 115 90 / 45%);
+  background: rgb(37 99 235 / 40%);
 }
 
 .upm-resize-corner {
@@ -239,12 +1143,12 @@ aside.cho,
   background: linear-gradient(
     135deg,
     transparent 45%,
-    var(--upm-sunset-strong, #d95a3f) 45%,
-    var(--upm-sunset-strong, #d95a3f) 55%,
+    var(--color-primary) 45%,
+    var(--color-primary) 55%,
     transparent 55%,
     transparent 70%,
-    var(--upm-sunset-strong, #d95a3f) 70%,
-    var(--upm-sunset-strong, #d95a3f) 80%,
+    var(--color-primary) 70%,
+    var(--color-primary) 80%,
     transparent 80%
   );
   border-radius: 0 0 6px;
@@ -273,12 +1177,12 @@ aside.cho,
 }
 
 .upm-resizable-th:hover > .upm-col-resizer {
-  border-right-color: rgb(217 90 63 / 35%);
+  border-right-color: rgb(29 78 216 / 35%);
 }
 
 .upm-col-resizer:hover,
 .upm-col-resizer.upm-resize-active {
-  border-right-color: var(--upm-sunset-strong, #d95a3f);
+  border-right-color: var(--color-primary);
 }
 
 .ant-table-content,
@@ -286,10 +1190,11 @@ aside.cho,
   overflow-x: auto !important;
 }
 
-/* Đảm bảo dropdown Select không cắt chữ giảng viên / hội đồng thành "..." */
 .ant-select-dropdown {
   min-width: max-content !important;
   max-width: min(560px, 92vw);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
 
 .ant-select-item-option-content {

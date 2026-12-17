@@ -1,38 +1,20 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Params, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { PingResponse } from '../../api/models';
-import type { BanCuoiChoTiepNhanItem } from '../../api/models/ban-cuoi-cho-tiep-nhan-item';
-import type { DeTaiItem } from '../../api/models/de-tai-item';
-import type { DotTomTat } from '../../api/models/dot-tom-tat';
-import type { GvddTreHanItem } from '../../api/models/gvdd-tre-han-item';
 import type { HoSoCuaToiXetGiaoItem } from '../../api/models/ho-so-cua-toi-xet-giao-item';
-import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
-import type { QuyenCanDocItem } from '../../api/models/quyen-can-doc-item';
+import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-dot';
 import { SystemService } from '../../api/services';
-import { DeTaiService } from '../../api/services/de-tai.service';
-import { DonTuTongQuatService } from '../../api/services/don-tu-tong-quat.service';
-import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
-import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
-import { TienDoService } from '../../api/services/tien-do.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { DotLamViecService } from '../../core/layout/dot-lam-viec.service';
 import { taoMenu } from '../../core/layout/menu';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 
 type PingState = { status: 'loading' } | { status: 'ok'; data: PingResponse } | { status: 'error' };
 
@@ -41,56 +23,55 @@ export interface TheViecVaiTro {
   nhan: string;
   moTa: string;
   duongDan: string;
+  queryParams?: Params;
   icon: string;
   soLuong?: number;
   mauTag?: string;
   nhanTag?: string;
+  canXacNhan?: boolean;
+  nhanNut?: string;
+}
+
+export interface BuocHanhTrinhSv {
+  so: number;
+  nhan: string;
+  duongDan: string;
+  trangThai: 'done' | 'current' | 'upcoming';
+}
+
+export interface GoiYBuocSv {
+  tieuDe: string;
+  moTa: string;
+  nhanNut: string;
+  duongDan: string;
 }
 
 /**
- * Trang chủ: lời chào theo người dùng và vai trò, bảng việc cần xử lý / truy cập nhanh chuyên biệt theo từng vai trò,
- * lối tắt tới các khu chức năng (lấy từ menu đã lọc theo quyền – đúng cả khi Quản trị đang đóng vai),
- * và một dòng trạng thái máy chủ (GET /api/v1/ping).
+ * Trang chủ: lời chào theo người dùng và vai trò, Trung tâm «Việc cần xác nhận ngay» đưa thẳng tới đúng Tab/bộ lọc,
+ * Thanh hành trình 6 bước ĐATN cho Sinh viên, bảng nghiệp vụ theo vai trò và lối tắt khu chức năng.
  */
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    NzButtonModule,
-    NzTagModule,
-    HuongDanNoteComponent,
-    SvgIconComponent,
-    TrangThaiTagComponent,
-  ],
+  imports: [RouterLink, NzButtonModule, NzTagModule, SvgIconComponent, TrangThaiTagComponent],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
 export class HomePage {
   private readonly system = inject(SystemService);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
-
-  private readonly deTaiApi = inject(DeTaiService, { optional: true });
-  private readonly tienDoApi = inject(TienDoService, { optional: true });
-  private readonly quyenApi = inject(QuyenDocDuyetService, { optional: true });
-  private readonly hoSoApi = inject(HoSoCuaToiService, { optional: true });
-  private readonly donTuApi = inject(DonTuTongQuatService, { optional: true });
+  protected readonly dotLamViec = inject(DotLamViecService);
+  protected readonly viecCho = inject(ViecChoXuLyService);
 
   private readonly reloadCount = signal(0);
 
-  protected readonly dotHienHanh = signal<DotTomTat | null>(null);
-  protected readonly gvDeTai = signal<DeTaiItem[]>([]);
-  protected readonly gvTienDo = signal<HoSoTienDoItem[]>([]);
-  protected readonly gvQuyenCanDoc = signal<QuyenCanDocItem[]>([]);
-  protected readonly gvBanCuoiCho = signal<BanCuoiChoTiepNhanItem[]>([]);
-  protected readonly bmDeTaiChoDuyet = signal<number>(0);
-  protected readonly bmChuaCoGvhd = signal<number>(0);
-  protected readonly bmGvddTreHan = signal<GvddTreHanItem[]>([]);
-  protected readonly svHoSo = signal<HoSoCuaToiXetGiaoItem[]>([]);
-  protected readonly thuVienBanCuoi = signal<BanCuoiChoTiepNhanItem[]>([]);
-  protected readonly soDonChoXuLy = signal<number>(0);
+  constructor() {
+    this.dotLamViec.damBaoTai();
+  }
+
+  protected readonly dotHienHanh = computed(() => this.dotLamViec.dotDangChon());
+  protected readonly svHoSo = computed(() => this.viecCho.svHoSo());
 
   protected readonly ten = computed(() => {
     const nd = this.auth.nguoiDung();
@@ -131,72 +112,102 @@ export class HomePage {
       ds.push(
         {
           nhom: 'Sinh viên',
-          nhan: 'Bảng điểm & Tự kiểm tra điều kiện ĐATN',
-          moTa: 'Tra cứu điểm các môn học theo từng học kỳ, GPA tích lũy và xét điều kiện làm / bảo vệ ĐATN',
-          duongDan: '/ho-so',
-          icon: 'ho-so',
+          nhan: 'Đề tài & Đăng ký nguyện vọng GVHD',
+          moTa: 'Chọn nguyện vọng trực tiếp trên bảng đề tài mở hoặc tự đề xuất đề tài mới với giảng viên',
+          duongDan: '/de-tai',
+          queryParams: { tab: 'sv' },
+          icon: 'de-tai',
           mauTag: 'blue',
-          nhanTag: 'Xem điểm & Xét điều kiện',
+          nhanTag: 'Đề xuất & Nguyện vọng',
         },
         {
           nhom: 'Sinh viên',
-          nhan: 'Đề tài & Đăng ký nguyện vọng GVHD',
-          moTa: 'Xem danh sách đề tài ĐATN trong đợt hoặc tự đề xuất đề tài mới với giảng viên hướng dẫn',
-          duongDan: '/de-tai',
-          icon: 'de-tai',
+          nhan: 'Tự kiểm tra điều kiện ĐATN (G1–G3, K1–K6)',
+          moTa: 'Đối chiếu tín chỉ tích lũy, GPA và các điều kiện nhận đề tài / bảo vệ theo quy chế khóa học',
+          duongDan: '/ho-so',
+          queryParams: { tab: 'dieu-kien' },
+          icon: 'chay-xet',
+          mauTag: 'gold',
+          nhanTag: 'Xét điều kiện',
+        },
+        {
+          nhom: 'Sinh viên',
+          nhan: 'Bảng điểm học phần theo học kỳ',
+          moTa: 'Tra cứu chi tiết điểm hệ 10, điểm chữ, hệ 4 và kết quả từng môn học toàn khóa',
+          duongDan: '/ho-so',
+          queryParams: { tab: 'bang-diem' },
+          icon: 'ho-so',
+          mauTag: 'geekblue',
+          nhanTag: 'Xem bảng điểm',
         },
       );
     }
 
     if (laGv) {
-      const svDeXuatCho = this.gvDeTai().filter(
-        (d) => d.nguonDeXuat === 'SV' && d.trangThaiDuyet === 'Nhap',
-      ).length;
-      const dangQuanLy = this.gvDeTai().filter((d) => d.trangThaiDuyet === 'DaDuyet').length;
-      const svHuongDan = this.gvTienDo().length;
-      const quyenDoc = this.gvQuyenCanDoc().length;
-      const banCuoi = this.gvBanCuoiCho().length;
+      const svDeXuatCho = this.viecCho.gvSvDeXuatCho();
+      const svDangKyCho = this.viecCho.gvSvDangKyCho();
+      const dangQuanLy = this.viecCho
+        .gvDeTai()
+        .filter((d) => d.trangThaiDuyet === 'DaDuyet').length;
+      const svHuongDan = this.viecCho.gvTienDo().length;
+      const tienDoCho = this.viecCho.gvTienDoCanXuLy();
+      const quyenDoc = this.viecCho.gvQuyenCanDoc().length;
+      const banCuoi = this.viecCho.gvBanCuoiCho().length;
 
       ds.push(
         {
           nhom: 'Giảng viên',
           nhan: 'Sinh viên đề xuất đề tài',
-          moTa: 'Xem đề tài do SV tự đề xuất, xác nhận nhận hướng dẫn hoặc từ chối',
+          moTa: 'Xem đề tài do SV tự đề xuất, bấm Nhận hướng dẫn hoặc Từ chối để chuyển Bộ môn duyệt',
           duongDan: '/de-tai',
+          queryParams: { tab: 'gv', loc: 'SV_DE_XUAT' },
           icon: 'sv-de-xuat',
           soLuong: svDeXuatCho,
           mauTag: svDeXuatCho > 0 ? 'orange' : 'default',
-          nhanTag: svDeXuatCho > 0 ? `${svDeXuatCho} chờ xác nhận` : 'Đã xử lý hết',
+          nhanTag: svDeXuatCho > 0 ? `${svDeXuatCho} chờ xác nhận` : 'Không có đề xuất chờ',
+          canXacNhan: svDeXuatCho > 0,
+          nhanNut: 'Xác nhận đề xuất',
         },
         {
           nhom: 'Giảng viên',
           nhan: 'Đề tài đang quản lý',
           moTa: 'Đề xuất đề tài mới và duyệt sinh viên đăng ký nguyện vọng vào đề tài đã duyệt',
           duongDan: '/de-tai',
+          queryParams: svDangKyCho > 0 ? { tab: 'gv', loc: 'CHO_DUYET_SV' } : { tab: 'gv' },
           icon: 'de-tai-quan-ly',
-          soLuong: dangQuanLy,
-          mauTag: 'blue',
-          nhanTag: `${dangQuanLy} đề tài đã duyệt`,
+          soLuong: svDangKyCho > 0 ? svDangKyCho : dangQuanLy,
+          mauTag: svDangKyCho > 0 ? 'orange' : 'blue',
+          nhanTag:
+            svDangKyCho > 0 ? `${svDangKyCho} SV chờ duyệt NV` : `${dangQuanLy} đề tài đã duyệt`,
+          canXacNhan: svDangKyCho > 0,
+          nhanNut: 'Duyệt nguyện vọng SV',
         },
         {
           nhom: 'Giảng viên hướng dẫn',
           nhan: 'Sinh viên đang hướng dẫn & Phiếu giao NV',
           moTa: 'Lập phiếu giao nhiệm vụ PDF, chấm nhận xét 3 mốc tiến độ và duyệt đơn gia hạn',
           duongDan: '/tien-do',
+          queryParams: { tab: 'gv' },
           icon: 'phieu-giao-nv',
-          soLuong: svHuongDan,
-          mauTag: 'cyan',
-          nhanTag: `${svHuongDan} sinh viên`,
+          soLuong: tienDoCho > 0 ? tienDoCho : svHuongDan,
+          mauTag: tienDoCho > 0 ? 'orange' : 'cyan',
+          nhanTag:
+            tienDoCho > 0 ? `${tienDoCho} cần lập phiếu / duyệt đơn` : `${svHuongDan} sinh viên`,
+          canXacNhan: tienDoCho > 0,
+          nhanNut: 'Xử lý tiến độ',
         },
         {
           nhom: 'GVHD & GV đọc duyệt',
           nhan: 'Đọc duyệt quyển & Xác nhận bản cuối',
           moTa: 'Ghi ý kiến GVHD, chấm điểm đọc duyệt GVĐD và xác nhận bản cuối trước khi lưu trữ',
           duongDan: '/quyen',
+          queryParams: { tab: 'gv' },
           icon: 'doc-duyet-quyen',
           soLuong: quyenDoc + banCuoi,
-          mauTag: quyenDoc + banCuoi > 0 ? 'gold' : 'default',
+          mauTag: quyenDoc + banCuoi > 0 ? 'orange' : 'default',
           nhanTag: `${quyenDoc} quyển · ${banCuoi} bản cuối`,
+          canXacNhan: quyenDoc + banCuoi > 0,
+          nhanNut: 'Đọc & xác nhận ngay',
         },
         {
           nhom: 'Hội đồng bảo vệ',
@@ -209,26 +220,36 @@ export class HomePage {
     }
 
     if (laTbm) {
-      const choDuyet = this.bmDeTaiChoDuyet();
-      const chuaGvhd = this.bmChuaCoGvhd();
-      const treHan = this.bmGvddTreHan().length;
+      const choDuyet = this.viecCho.bmDeTaiChoDuyet();
+      const chuaGvhd = this.viecCho.bmChuaCoGvhd();
+      const donCho = this.viecCho.bmDonDieuChinhCho();
+      const treHan = this.viecCho.bmGvddTreHan().length;
+      const tongBmDeTai = choDuyet + chuaGvhd + donCho;
 
       ds.push(
         {
           nhom: 'Trưởng Bộ môn',
           nhan: 'Duyệt đề tài & Phân công GVHD / GVĐD',
-          moTa: 'Duyệt đề tài mới, theo dõi tải giảng viên và gán GVHD/GVĐD cho sinh viên',
+          moTa: 'Duyệt đề tài mới, gợi ý & xác nhận phân công hàng loạt và xử lý đơn đổi GVHD / đề tài',
           duongDan: '/de-tai',
+          queryParams: {
+            tab: 'bm',
+            phan:
+              choDuyet > 0 ? 'duyet' : chuaGvhd > 0 ? 'phan-cong' : donCho > 0 ? 'don' : 'duyet',
+          },
           icon: 'phan-cong-bm',
-          soLuong: choDuyet + chuaGvhd,
-          mauTag: choDuyet + chuaGvhd > 0 ? 'orange' : 'green',
-          nhanTag: `${choDuyet} đề tài chờ · ${chuaGvhd} SV chưa có GVHD`,
+          soLuong: tongBmDeTai,
+          mauTag: tongBmDeTai > 0 ? 'orange' : 'green',
+          nhanTag: `${choDuyet} đề tài chờ · ${chuaGvhd} SV chưa GVHD`,
+          canXacNhan: tongBmDeTai > 0,
+          nhanNut: choDuyet > 0 ? 'Duyệt đề tài ngay' : 'Phân công ngay',
         },
         {
           nhom: 'Trưởng Bộ môn',
           nhan: 'Giám sát tiến độ Bộ môn & Đơn xin dừng',
           moTa: 'Theo dõi sinh viên trễ mốc tiến độ trong bộ môn và xử lý đơn xin dừng ĐATN',
           duongDan: '/tien-do',
+          queryParams: { tab: 'bm' },
           icon: 'giam-sat-bm',
         },
         {
@@ -236,16 +257,19 @@ export class HomePage {
           nhan: 'GVĐD quá hạn & Kiểm tra đạo văn / Bản bảo vệ',
           moTa: 'Thay GVĐD quá hạn, nhập đạo văn thủ công và đánh dấu bản bảo vệ',
           duongDan: '/quyen',
+          queryParams: { tab: 'bm' },
           icon: 'kiem-tra-dao-van',
           soLuong: treHan,
           mauTag: treHan > 0 ? 'red' : 'default',
           nhanTag: treHan > 0 ? `${treHan} GVĐD trễ hạn` : 'Không có trễ hạn',
+          canXacNhan: treHan > 0,
+          nhanNut: 'Thay GVĐD trễ hạn',
         },
       );
     }
 
     if (laPdt) {
-      const donCho = this.soDonChoXuLy();
+      const donCho = this.viecCho.soDonChoXuLy();
       ds.push(
         {
           nhom: 'Phòng Đào tạo',
@@ -263,6 +287,8 @@ export class HomePage {
           soLuong: donCho,
           mauTag: donCho > 0 ? 'orange' : 'default',
           nhanTag: donCho > 0 ? `${donCho} đơn chờ xử lý` : 'Không có đơn tồn',
+          canXacNhan: donCho > 0,
+          nhanNut: 'Duyệt đơn ngay',
         },
         {
           nhom: 'Phòng Đào tạo',
@@ -301,17 +327,19 @@ export class HomePage {
     }
 
     if (laThuVien) {
-      const choTiepNhan = this.thuVienBanCuoi().length;
-      const duDk = this.thuVienBanCuoi().filter((x) => x.gvhdDongY).length;
+      const choTiepNhan = this.viecCho.thuVienBanCuoi().length;
+      const duDk = this.viecCho.thuVienBanCuoi().filter((x) => x.gvhdDongY).length;
       ds.push({
         nhom: 'Thư viện',
         nhan: 'Hàng đợi tiếp nhận & Lưu trữ bản cuối',
         moTa: 'Kiểm tra bản cuối đã được GVHD xác nhận và bấm Tiếp nhận để hoàn tất hồ sơ SV',
         duongDan: '/thu-vien',
         icon: 'thu-vien',
-        soLuong: choTiepNhan,
+        soLuong: duDk,
         mauTag: duDk > 0 ? 'green' : 'default',
         nhanTag: `${duDk} đủ ĐK tiếp nhận / ${choTiepNhan} hồ sơ`,
+        canXacNhan: duDk > 0,
+        nhanNut: 'Tiếp nhận ngay',
       });
     }
 
@@ -351,13 +379,17 @@ export class HomePage {
     return ds;
   });
 
+  /** Danh sách việc đang có mục tồn đọng chờ xác nhận ngay. */
+  protected readonly viecCanXacNhanNgay = computed(() =>
+    this.theCongViec().filter((v) => v.canXacNhan && (v.soLuong ?? 0) > 0),
+  );
+
   /** Trạng thái gọi GET /api/v1/ping; gọi lại mỗi khi `reloadCount` thay đổi. */
   protected readonly ping = toSignal(
     toObservable(this.reloadCount).pipe(
       switchMap(() =>
         this.system.ping().pipe(
           map((data): PingState => ({ status: 'ok', data })),
-          // Interceptor đã hiển thị nz-message; ở đây chỉ chuyển sang trạng thái lỗi.
           catchError(() => of<PingState>({ status: 'error' })),
           startWith<PingState>({ status: 'loading' }),
         ),
@@ -366,132 +398,134 @@ export class HomePage {
     { initialValue: { status: 'loading' } as PingState },
   );
 
-  constructor() {
-    effect(() => {
-      this.auth.nguoiDung();
-      this.auth.quyen();
-      untracked(() => {
-        this.napDuLieuVaiTro();
-      });
-    });
-  }
-
   protected reload(): void {
     this.reloadCount.update((n) => n + 1);
-    this.napDuLieuVaiTro();
+    this.viecCho.lamMoi();
   }
 
-  private napDuLieuVaiTro(): void {
-    const laGv = this.auth.coVaiTro('GiangVien', 'GVHD', 'GVDD', 'ThanhVienHoiDong');
-    const laTbm = this.auth.coQuyen('PhanCong.QuanLy');
-    const laSv = this.auth.coQuyen('HoSo.CuaToi');
-    const laThuVien = this.auth.coQuyen('ThuVien.TiepNhan');
-    const laPdt = this.auth.coQuyen('Dot.QuanLy');
+  /** Xác định thanh hành trình 6 bước ĐATN cho một hồ sơ Sinh viên. */
+  protected cacBuocHanhTrinh(h: HoSoCuaToiXetGiaoItem): BuocHanhTrinhSv[] {
+    const buocHienTai = this.soBuocHienTaiSv(h.trangThai, !!h.tenDeTai, h.daCoQuyetDinhGiao);
+    const dinhNghia: { so: number; nhan: string; duongDan: string }[] = [
+      { so: 1, nhan: 'Xét điều kiện', duongDan: '/ho-so' },
+      { so: 2, nhan: 'Đề tài & GVHD', duongDan: '/de-tai' },
+      { so: 3, nhan: 'Tiến độ 3 mốc', duongDan: '/tien-do' },
+      { so: 4, nhan: 'Nộp & duyệt quyển', duongDan: '/quyen' },
+      { so: 5, nhan: 'Bảo vệ ĐATN', duongDan: '/lich-cua-toi' },
+      { so: 6, nhan: 'Bản cuối & Thư viện', duongDan: '/quyen' },
+    ];
+    return dinhNghia.map((b) => ({
+      ...b,
+      trangThai:
+        h.trangThai === 'HOAN_TAT' || b.so < buocHienTai
+          ? 'done'
+          : b.so === buocHienTai
+            ? 'current'
+            : 'upcoming',
+    }));
+  }
 
-    if (laSv && this.hoSoApi) {
-      this.hoSoApi
-        .hoSoCuaToiXetGiao()
-        .pipe(
-          catchError(() => of([])),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((ds) => this.svHoSo.set(ds));
+  /** Gợi ý 1 nút hành động tiếp theo rõ ràng nhất cho Sinh viên theo trạng thái hồ sơ hiện tại. */
+  protected buocTiepTheoSv(h: HoSoCuaToiXetGiaoItem): GoiYBuocSv {
+    switch (h.trangThai) {
+      case 'CHO_XET':
+        if (!h.tenDeTai) {
+          return {
+            tieuDe: 'Bước hiện tại: Chọn nguyện vọng hoặc Tự đề xuất đề tài',
+            moTa: 'Bạn chưa có đề tài chính thức trong đợt này. Hãy chọn tối đa 5 nguyện vọng hoặc tự đề xuất đề tài với giảng viên.',
+            nhanNut: 'Chọn nguyện vọng / Đề xuất đề tài',
+            duongDan: '/de-tai',
+          };
+        }
+        return {
+          tieuDe: 'Đã có đề tài – Chờ quyết định giao & ngày bắt đầu đợt',
+          moTa: 'Kiểm tra kết quả xét điều kiện giao và theo dõi thông tin phân công giảng viên.',
+          nhanNut: 'Xem đề tài & kết quả xét',
+          duongDan: '/de-tai',
+        };
+      case 'DA_GIAO':
+        return {
+          tieuDe: 'Đã có quyết định giao ĐATN – Chờ ngày bắt đầu thực hiện',
+          moTa: 'Kiểm tra thông tin đề tài, giảng viên hướng dẫn và chuẩn bị đề cương cho mốc 1.',
+          nhanNut: 'Xem đề tài & GVHD',
+          duongDan: '/de-tai',
+        };
+      case 'DANG_THUC_HIEN':
+        return {
+          tieuDe: 'Bước hiện tại: Thực hiện ĐATN & Báo cáo tiến độ 3 mốc',
+          moTa: 'Tải phiếu giao nhiệm vụ và nộp báo cáo đúng hạn các mốc tuần 3–4, 8–9, 12–13; đủ điều kiện thì nộp quyển PDF.',
+          nhanNut: 'Nộp báo cáo tiến độ 3 mốc',
+          duongDan: '/tien-do',
+        };
+      case 'DA_NOP_QUYEN':
+        return {
+          tieuDe: 'Bước hiện tại: Đang chờ GVHD & GVĐD đọc duyệt quyển',
+          moTa: 'Theo dõi kết quả đọc duyệt quyển và chuẩn bị nếu có yêu cầu chỉnh sửa.',
+          nhanNut: 'Theo dõi trạng thái quyển',
+          duongDan: '/quyen',
+        };
+      case 'YEU_CAU_CHINH_SUA':
+        return {
+          tieuDe: 'Cần thực hiện ngay: Nộp lại bản quyển chỉnh sửa theo yêu cầu GVĐD',
+          moTa: 'Giảng viên đọc duyệt đã yêu cầu sửa gấp. Vui lòng tải bản PDF đã chỉnh sửa lên trước hạn.',
+          nhanNut: 'Nộp bản chỉnh sửa ngay',
+          duongDan: '/quyen',
+        };
+      case 'DUOC_BAO_VE':
+        return {
+          tieuDe: 'Bước hiện tại: Đủ điều kiện bảo vệ – Xem lịch & phòng bảo vệ',
+          moTa: 'Kiểm tra ngày, ca, phòng và hội đồng bảo vệ ĐATN của bạn.',
+          nhanNut: 'Xem lịch bảo vệ của tôi',
+          duongDan: '/lich-cua-toi',
+        };
+      case 'DAT':
+      case 'CHO_BAN_CUOI':
+        return {
+          tieuDe: 'Bước cuối: Nộp PDF bản cuối để GVHD xác nhận & Thư viện lưu trữ',
+          moTa: 'Hồ sơ đã bảo vệ đạt. Hãy nộp bản cuối hoàn chỉnh để hoàn tất quy trình tốt nghiệp.',
+          nhanNut: 'Nộp / theo dõi bản cuối',
+          duongDan: '/quyen',
+        };
+      case 'HOAN_TAT':
+        return {
+          tieuDe: 'Hoàn tất toàn bộ quy trình ĐATN',
+          moTa: 'Bản cuối đã được Thư viện tiếp nhận lưu trữ. Bạn có thể xem lại toàn bộ dòng thời gian hồ sơ.',
+          nhanNut: 'Xem hồ sơ & bảng điểm',
+          duongDan: '/ho-so',
+        };
+      default:
+        return {
+          tieuDe: 'Kiểm tra chi tiết hồ sơ & điều kiện học tập',
+          moTa: 'Xem chi tiết lý do xét duyệt, khiếu nại hoặc đăng ký đợt tiếp theo nếu cần.',
+          nhanNut: 'Mở hồ sơ ĐATN của tôi',
+          duongDan: '/ho-so',
+        };
     }
+  }
 
-    if (laThuVien && this.quyenApi) {
-      this.quyenApi
-        .quyenBanCuoiChoTiepNhan()
-        .pipe(
-          catchError(() => of([])),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((ds) => this.thuVienBanCuoi.set(ds));
-    }
-
-    if (laPdt && this.donTuApi) {
-      this.donTuApi
-        .donTuTongQuatChoXuLy()
-        .pipe(
-          catchError(() => of([])),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((ds) => this.soDonChoXuLy.set(ds.length));
-    }
-
-    if ((laGv || laTbm) && this.deTaiApi) {
-      this.deTaiApi
-        .deTaiDanhSachDot()
-        .pipe(
-          catchError(() => of([] as DotTomTat[])),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe((dots: DotTomTat[]) => {
-          const dot = dots.find((d) => d.trangThai !== 'Dong') ?? dots[0] ?? null;
-          this.dotHienHanh.set(dot);
-          if (!dot) return;
-
-          if (laGv) {
-            this.deTaiApi
-              ?.deTaiCuaToi({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) => this.gvDeTai.set(ds));
-
-            this.tienDoApi
-              ?.tienDoGvDanhSach({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) => this.gvTienDo.set(ds));
-
-            this.quyenApi
-              ?.quyenCanDoc({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) => this.gvQuyenCanDoc.set(ds));
-
-            this.quyenApi
-              ?.quyenBanCuoiChoGvhd({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) => this.gvBanCuoiCho.set(ds));
-          }
-
-          if (laTbm) {
-            this.deTaiApi
-              ?.deTaiDanhSach({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) =>
-                this.bmDeTaiChoDuyet.set(ds.filter((d) => d.trangThaiDuyet === 'ChoDuyet').length),
-              );
-
-            this.deTaiApi
-              ?.deTaiPhanCongDot({ dotId: dot.id })
-              .pipe(
-                catchError(() => of({ hoSo: [], tai: [] })),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((res) => this.bmChuaCoGvhd.set(res.hoSo.filter((h) => !h.gvhd).length));
-
-            this.quyenApi
-              ?.quyenGvddTreHan({ dotId: dot.id })
-              .pipe(
-                catchError(() => of([])),
-                takeUntilDestroyed(this.destroyRef),
-              )
-              .subscribe((ds) => this.bmGvddTreHan.set(ds));
-          }
-        });
+  private soBuocHienTaiSv(tt: TrangThaiSvTrongDot, coDeTai: boolean, daCoQd: boolean): number {
+    switch (tt) {
+      case 'CHO_XET':
+      case 'KHONG_DU_DK':
+      case 'KHONG_DU_DK_CHUYEN_THAY_THE':
+        return coDeTai || daCoQd ? 2 : 2;
+      case 'DA_GIAO':
+      case 'DANG_THUC_HIEN':
+      case 'TAM_DUNG':
+        return 3;
+      case 'DA_NOP_QUYEN':
+      case 'YEU_CAU_CHINH_SUA':
+      case 'HOAN_BAO_VE':
+        return 4;
+      case 'DUOC_BAO_VE':
+      case 'DA_BAO_VE':
+        return 5;
+      case 'DAT':
+      case 'CHO_BAN_CUOI':
+      case 'HOAN_TAT':
+        return 6;
+      default:
+        return 1;
     }
   }
 }

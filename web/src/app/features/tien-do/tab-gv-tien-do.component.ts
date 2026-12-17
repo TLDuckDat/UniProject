@@ -24,7 +24,7 @@ import type { BaoCaoTienDoItem } from '../../api/models/bao-cao-tien-do-item';
 import type { DonTienDoItem } from '../../api/models/don-tien-do-item';
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
 import { TienDoService } from '../../api/services/tien-do.service';
-import { TienDoTaiService } from './tien-do-tai.service';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
 import {
   ngayVn,
   nhanLoaiDonTienDo,
@@ -32,8 +32,9 @@ import {
   nhanTrangThaiMoc,
   tenMoc,
 } from './tien-do-nhan';
+import { TienDoTaiService } from './tien-do-tai.service';
 
-/** Tab GVHD: danh sách SV hướng dẫn với trạng thái 3 mốc (màu), lập phiếu giao nhiệm vụ, nhận xét báo cáo, duyệt đơn gia hạn. */
+/** Tab GVHD: khay «Đơn gia hạn chờ duyệt» đưa lên đầu trang, nút Lập phiếu giao & Nhận xét rõ nét. */
 @Component({
   selector: 'app-tab-gv-tien-do',
   standalone: true,
@@ -50,12 +51,37 @@ import {
     NzTagModule,
   ],
   template: `
+    @if (donGiaHan().length > 0) {
+      <section class="upm-action-banner" aria-label="Đơn gia hạn chờ duyệt">
+        <div class="upm-action-banner-head">
+          <div class="upm-action-banner-title">
+            <span>Đơn xin gia hạn mốc tiến độ chờ GVHD duyệt</span>
+            <nz-tag nzColor="orange">{{ donGiaHan().length }} đơn chờ</nz-tag>
+          </div>
+        </div>
+        <div class="ds-don">
+          @for (d of donGiaHan(); track d.donTuId) {
+            <div class="don">
+              <div>
+                <strong>{{ d.maSV }} – {{ d.hoTen }}</strong>
+                <div class="phu">{{ d.noiDung }}</div>
+              </div>
+              <button nz-button nzType="primary" nzSize="small" (click)="moDuyetDon(d)">
+                Duyệt gia hạn
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <nz-table
       #bang
       nzSize="middle"
       [nzData]="ds()"
       [nzLoading]="dangTai()"
-      [nzShowPagination]="false"
+      [nzPageSize]="20"
+      [nzHideOnSinglePage]="true"
     >
       <thead>
         <tr>
@@ -64,7 +90,7 @@ import {
           <th>Mốc 1 · tuần 3–4</th>
           <th>Mốc 2 · tuần 8–9</th>
           <th>Mốc 3 · tuần 12–13</th>
-          <th>Ghi chú</th>
+          <th>Cảnh báo</th>
           <th>Thao tác</th>
         </tr>
       </thead>
@@ -78,7 +104,7 @@ import {
               @if (h.coPhieu) {
                 <nz-tag nzColor="green">Đã lập</nz-tag>
               } @else {
-                <nz-tag nzColor="default">Chưa lập</nz-tag>
+                <nz-tag nzColor="orange">Chưa lập phiếu</nz-tag>
               }
             </td>
             @for (m of h.cacMoc; track m.mocTienDoId) {
@@ -98,13 +124,20 @@ import {
               }
             </td>
             <td class="hanh-dong">
-              <button nz-button nzType="link" (click)="moPhieuGiao(h)">
+              <button
+                nz-button
+                nzSize="small"
+                [nzType]="h.coPhieu ? 'default' : 'primary'"
+                (click)="moPhieuGiao(h)"
+              >
                 {{ h.coPhieu ? 'Sửa phiếu giao' : 'Lập phiếu giao' }}
               </button>
               @if (h.coPhieu) {
-                <button nz-button nzType="link" (click)="taiPhieuPdf(h)">Tải PDF</button>
+                <button nz-button nzSize="small" (click)="taiPhieuPdf(h)">Tải PDF</button>
               }
-              <button nz-button nzType="link" (click)="moChiTiet(h)">Nhận xét</button>
+              <button nz-button nzSize="small" nzType="primary" nzGhost (click)="moChiTiet(h)">
+                Nhận xét mốc
+              </button>
             </td>
           </tr>
         } @empty {
@@ -117,40 +150,43 @@ import {
       </tbody>
     </nz-table>
 
-    <h4>Đơn gia hạn chờ duyệt</h4>
-    @for (d of donGiaHan(); track d.donTuId) {
-      <div class="don">
-        <strong>{{ d.maSV }} – {{ d.hoTen }}</strong
-        >: {{ d.noiDung }}
-        <div>
-          <button nz-button nzType="primary" nzSize="small" (click)="moDuyetDon(d)">
-            Duyệt gia hạn
-          </button>
-        </div>
-      </div>
-    } @empty {
-      <p class="phu">Không có đơn gia hạn chờ duyệt.</p>
-    }
-
     <nz-drawer
       [nzVisible]="chiTiet() !== null"
       [nzWidth]="560"
-      [nzTitle]="'Nhận xét – ' + (chiTiet()?.maSV ?? '')"
+      [nzTitle]="'Nhận xét tiến độ – ' + (chiTiet()?.maSV ?? '') + ' · ' + (chiTiet()?.hoTen ?? '')"
       (nzOnClose)="chiTiet.set(null)"
     >
       <ng-container *nzDrawerContent>
         @for (m of chiTiet()?.cacMoc ?? []; track m.mocTienDoId) {
           <div class="moc">
-            <strong>{{ moc(m.maMoc) }}</strong>
-            <nz-tag [nzColor]="nhan(m.trangThai).color">{{ nhan(m.trangThai).label }}</nz-tag>
+            <div class="moc-dau">
+              <div>
+                <strong>{{ moc(m.maMoc) }}</strong>
+                <nz-tag class="ml-6" [nzColor]="nhan(m.trangThai).color">{{
+                  nhan(m.trangThai).label
+                }}</nz-tag>
+              </div>
+              @if (m.baoCaoMoiNhat; as b) {
+                <button nz-button nzType="primary" nzSize="small" (click)="moNhanXet(b)">
+                  Nhận xét / chấm điểm
+                </button>
+              }
+            </div>
             @if (m.baoCaoMoiNhat; as b) {
-              <div class="phu">
-                Nộp {{ ngay(b.ngayNop) }} · {{ b.tyLeHoanThanhPct }}%
+              <div class="phu mt-6">
+                Nộp {{ ngay(b.ngayNop) }} · Hoàn thành {{ b.tyLeHoanThanhPct }}%
                 @if (b.tenFile) {
                   · {{ b.tenFile }}
                 }
+                @if (b.diemTienDo !== null && b.diemTienDo !== undefined) {
+                  · Điểm: <strong>{{ b.diemTienDo }}</strong>
+                }
               </div>
-              <button nz-button nzSize="small" (click)="moNhanXet(b)">Nhận xét / chấm điểm</button>
+              @if (b.gvhdNhanXet) {
+                <div class="phu mt-6"><strong>Nhận xét đã ghi:</strong> {{ b.gvhdNhanXet }}</div>
+              }
+            } @else {
+              <div class="phu mt-6">Sinh viên chưa nộp báo cáo ở mốc này.</div>
             }
           </div>
         }
@@ -254,7 +290,7 @@ import {
     <nz-modal
       [nzVisible]="duyetDang() !== null"
       nzTitle="Duyệt đơn gia hạn"
-      nzOkText="Gia hạn"
+      nzOkText="Đồng ý gia hạn"
       [nzOkLoading]="dangLuu()"
       (nzOnCancel)="duyetDang.set(null)"
       (nzOnOk)="duyetGiaHan(true)"
@@ -270,34 +306,57 @@ import {
           aria-label="Hạn mới"
         />
         <div class="mt">
-          <button nz-button nzDanger (click)="duyetGiaHan(false)">Từ chối</button>
+          <button nz-button nzDanger (click)="duyetGiaHan(false)">Từ chối đơn gia hạn</button>
         </div>
       </ng-container>
     </nz-modal>
   `,
   styles: `
-    .phu {
-      color: rgba(0, 0, 0, 0.55);
-      font-size: 12px;
-    }
-    .moc {
-      border: 1px solid #f0f0f0;
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 10px;
+    .ds-don {
+      display: grid;
+      gap: 8px;
     }
     .don {
-      border: 1px solid #f0f0f0;
-      border-radius: 6px;
-      padding: 8px 12px;
-      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .phu {
+      color: var(--upm-muted);
+      font-size: 12.5px;
+    }
+    .moc {
+      border: 1px solid var(--upm-border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .moc-dau {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ml-6 {
+      margin-left: 6px;
+    }
+    .mt-6 {
+      margin-top: 6px;
     }
     .mt {
       margin-top: 12px;
       display: block;
     }
-    .hanh-dong button {
-      padding: 0 6px;
+    .hanh-dong {
+      white-space: nowrap;
+    }
+    .hanh-dong button + button {
+      margin-left: 6px;
     }
     .dong-form {
       display: grid;
@@ -308,15 +367,13 @@ import {
       display: flex;
       gap: 8px;
     }
-    h4 {
-      margin: 24px 0 8px;
-    }
   `,
 })
 export class TabGvTienDoComponent {
   readonly dotId = input.required<number>();
 
   private readonly api = inject(TienDoService);
+  private readonly viecCho = inject(ViecChoXuLyService);
   private readonly taiFile = inject(TienDoTaiService, { optional: true });
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -397,6 +454,7 @@ export class TabGvTienDoComponent {
           this.phieuDang.set(null);
           this.message.success('Đã lưu phiếu giao nhiệm vụ.');
           this.tai();
+          this.viecCho.lamMoi();
         },
         error: () => this.dangLuu.set(false),
       });
@@ -471,6 +529,7 @@ export class TabGvTienDoComponent {
           this.duyetDang.set(null);
           this.message.success('Đã xử lý đơn.');
           this.tai();
+          this.viecCho.lamMoi();
         },
         error: () => this.dangLuu.set(false),
       });

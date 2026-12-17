@@ -2,14 +2,16 @@ import { HttpContext } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
@@ -19,18 +21,21 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
+import { filter } from 'rxjs';
 
 import { CoSoResponse } from '../../api/models';
 import type { ChuyenVaiTroUngVienItem } from '../../api/models/chuyen-vai-tro-ung-vien-item';
 import { ChuyenVaiTroService } from '../../api/services/chuyen-vai-tro.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
-import { HuongDanDrawerComponent } from '../../shared/huong-dan/huong-dan-drawer.component';
-import { HuongDanService } from '../../shared/huong-dan/huong-dan.service';
 import { AuthService } from '../auth/auth.service';
 import { Quyen } from '../auth/quyen';
 import { SKIP_ERROR_MESSAGE } from '../http/problem-details.interceptor';
 import { DoiVaiDialog } from './doi-vai-dialog';
+import { DotLamViecService } from './dot-lam-viec.service';
 import { taoMenu } from './menu';
+import { ViecChoXuLyService } from './viec-cho-xu-ly.service';
+
+const MOBILE_BREAKPOINT_PX = 992;
 
 /** Tên ngắn hiển thị của cơ sở. */
 export function tenNganCoSo(coSo: CoSoResponse | null): string {
@@ -56,22 +61,31 @@ export function tenNganCoSo(coSo: CoSoResponse | null): string {
     NzTagModule,
     NzTooltipModule,
     DoiVaiDialog,
-    HuongDanDrawerComponent,
     SvgIconComponent,
   ],
-  host: { '(document:keydown)': 'phimTat($event)' },
+  host: {
+    '(document:keydown)': 'phimTat($event)',
+    '(window:resize)': 'capNhatManHinhNho()',
+  },
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })
 export class MainLayout {
   protected readonly auth = inject(AuthService);
-  protected readonly huongDan = inject(HuongDanService);
+  protected readonly dotLamViec = inject(DotLamViecService);
+  protected readonly viecCho = inject(ViecChoXuLyService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly message = inject(NzMessageService);
   private readonly chuyenVaiTroApi = inject(ChuyenVaiTroService);
   private readonly routeChildren = inject(ActivatedRoute).routeConfig?.children;
 
-  protected readonly thuGon = signal(false);
+  protected readonly laManHinhNho = signal(
+    typeof window !== 'undefined' ? window.innerWidth < MOBILE_BREAKPOINT_PX : false,
+  );
+  protected readonly thuGon = signal(
+    typeof window !== 'undefined' ? window.innerWidth < MOBILE_BREAKPOINT_PX : false,
+  );
   protected readonly tenNganCoSo = tenNganCoSo;
 
   /** Menu tính lại khi quyền người dùng thay đổi (signal). */
@@ -85,7 +99,7 @@ export class MainLayout {
     );
   });
 
-  /** Tên vai trò (không trùng) của tài khoản đang dùng – hiện trên banner đóng vai. */
+  /** Tên vai trò (không trùng) của tài khoản đang dùng – hiện trên banner đóng vai & hộp user. */
   protected readonly vaiTroHienThi = computed(() =>
     [...new Set((this.auth.nguoiDung()?.vaiTro ?? []).map((v) => v.tenVaiTro))].join(', '),
   );
@@ -112,6 +126,37 @@ export class MainLayout {
           .subscribe({ next: (bat) => this.doiVaiDuocBat.set(bat), error: () => undefined }),
       );
     });
+
+    // Trên điện thoại / tablet: tự đóng ngăn menu khi người dùng chọn chuyển trang.
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        if (this.laManHinhNho()) {
+          this.thuGon.set(true);
+        }
+      });
+  }
+
+  protected capNhatManHinhNho(): void {
+    if (typeof window === 'undefined') return;
+    const nho = window.innerWidth < MOBILE_BREAKPOINT_PX;
+    if (nho !== this.laManHinhNho()) {
+      this.laManHinhNho.set(nho);
+      this.thuGon.set(nho);
+    }
+  }
+
+  protected dongMenuMobile(): void {
+    if (this.laManHinhNho()) {
+      this.thuGon.set(true);
+    }
+  }
+
+  protected soBadge(duongDan: string): number {
+    return this.viecCho.badgeMenu()[duongDan] ?? 0;
   }
 
   /** Ctrl+K (⌘K trên Mac) mở hộp «Đổi vai». */
@@ -138,10 +183,6 @@ export class MainLayout {
     });
   }
 
-  /**
-   * Sau khi đổi người dùng: chạy lại guard và tải lại trang đang xem với quyền mới. Không có quyền (guard đưa tới 403)
-   * → về Trang chủ, nơi menu đã theo vai trò mới.
-   */
   private taiLaiTrangHienTai(): void {
     const url = this.router.url;
     void this.router
@@ -159,7 +200,6 @@ export class MainLayout {
 
   protected chonCoSo(id: number): void {
     this.auth.chonCoSo(id);
-    // Tải lại trang hiện tại để dữ liệu lọc theo cơ sở mới.
     const url = this.router.url;
     void this.router
       .navigateByUrl('/', { skipLocationChange: true })

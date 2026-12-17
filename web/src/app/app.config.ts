@@ -36,16 +36,16 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(AuthService).khoiPhucPhien()),
     { provide: LOCALE_ID, useValue: 'vi' },
     provideNzI18n(vi_VN),
-    // Theme «Hoàng hôn & bầu trời» (styles.scss): NG-ZORRO tự sinh dải hover/active/nền nhạt từ các màu này
-    // (cần ng-zorro-antd.variable.min.css). Màu chính đậm để chữ trắng trên nút đạt tương phản ≥ 4,5:1.
+    // Theme chuẩn nhận diện Trường ĐH Giao thông Vận tải - Phân hiệu tại TP.HCM (UTC2):
+    // Xanh Navy học thuật (#163a70) kết hợp Vàng UTC2 (#f5d033) & Đỏ phân hiệu (#c81e1e).
     provideNzConfig({
       theme: {
-        primaryColor: '#c4532f',
-        infoColor: '#3d7ab8',
-        processingColor: '#3d7ab8',
-        successColor: '#2f8f5b',
-        warningColor: '#d98a1f',
-        errorColor: '#c43a3a',
+        primaryColor: '#163a70',
+        infoColor: '#2364aa',
+        processingColor: '#163a70',
+        successColor: '#15803d',
+        warningColor: '#d97706',
+        errorColor: '#c81e1e',
       },
     }),
     provideNzIcons(APP_ICONS),

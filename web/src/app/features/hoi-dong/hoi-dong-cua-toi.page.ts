@@ -35,7 +35,6 @@ import {
 } from '../../shared/components/phieu-bien-ban/phieu-bien-ban.drawers';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
 import { CoQuyenDirective } from '../../shared/directives/co-quyen.directive';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { luuTepVeMay } from '../../shared/tep/tai-tep';
 import { nhanTrangThaiDot } from '../dot-datn/dot-datn-nhan';
 
@@ -104,21 +103,52 @@ const QUAN_LY_LICH = [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQua
     NzSpinModule,
     NzTagModule,
     CoQuyenDirective,
-    HuongDanNoteComponent,
     PhieuBienBanDrawers,
     SvgIconComponent,
   ],
   template: `
     <h1>Hội đồng &amp; bảo vệ</h1>
 
-    <app-huong-dan-note muc="hoi-dong-cua-toi" />
-
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" class="khoi" />
     }
 
+    @if (coQuanLy() && coThanhVien()) {
+      <nav class="upm-subtabs" role="tablist" aria-label="Các mục Hội đồng và bảo vệ">
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabDangXem() === 'cua-toi'"
+          [attr.aria-selected]="tabDangXem() === 'cua-toi'"
+          (click)="tabCon.set('cua-toi')"
+        >
+          <span>1. Hội đồng tôi tham gia</span>
+          <span class="upm-tab-badge" [class.upm-tab-badge--calm]="dsHoiDong().length === 0">
+            {{ dsHoiDong().length }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabDangXem() === 'quan-ly'"
+          [attr.aria-selected]="tabDangXem() === 'quan-ly'"
+          (click)="tabCon.set('quan-ly')"
+        >
+          <span>2. Quản lý Hội đồng theo đợt</span>
+          <span class="upm-tab-badge upm-tab-badge--calm">{{ dsDot().length }}</span>
+        </button>
+      </nav>
+    }
+
     @if (coQuanLy()) {
-      <section class="khoi" aria-labelledby="tieu-de-quan-ly">
+      <section
+        class="khoi"
+        aria-labelledby="tieu-de-quan-ly"
+        [hidden]="coThanhVien() && tabDangXem() !== 'quan-ly'"
+      >
         <h2 id="tieu-de-quan-ly">Quản lý Hội đồng theo đợt</h2>
         <p class="phu">
           Đề xuất, xem Hội đồng, xếp lịch và mở phiên bảo vệ nằm trong từng đợt – chọn đợt để vào.
@@ -181,7 +211,11 @@ const QUAN_LY_LICH = [Quyen.DotQuanLy, Quyen.XetDieuKienChay, Quyen.LichBaoVeQua
     }
 
     @if (coThanhVien()) {
-      <section class="khoi" aria-labelledby="tieu-de-cua-toi">
+      <section
+        class="khoi"
+        aria-labelledby="tieu-de-cua-toi"
+        [hidden]="coQuanLy() && tabDangXem() !== 'cua-toi'"
+      >
         <h2 id="tieu-de-cua-toi">Hội đồng tôi tham gia</h2>
         <nz-spin [nzSpinning]="dangTai()">
           @for (h of dsHoiDong(); track h.hoiDong.id) {
@@ -456,6 +490,14 @@ export class HoiDongCuaToiPage {
   protected readonly coThanhVien = computed(
     () => this.auth.coVaiTro('GiangVien') || this.dsHoiDong().length > 0,
   );
+  protected readonly tabCon = signal<'cua-toi' | 'quan-ly' | null>(null);
+  protected readonly tabDangXem = computed<'cua-toi' | 'quan-ly'>(() => {
+    const chon = this.tabCon();
+    if (chon) return chon;
+    if (this.dsHoiDong().length > 0) return 'cua-toi';
+    if (this.coQuanLy()) return 'quan-ly';
+    return 'cua-toi';
+  });
 
   constructor() {
     this.taiHoiDong();

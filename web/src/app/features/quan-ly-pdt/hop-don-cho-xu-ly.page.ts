@@ -18,6 +18,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 
 import type { DonTuTongQuatItem } from '../../api/models/don-tu-tong-quat-item';
 import { DonTuTongQuatService } from '../../api/services/don-tu-tong-quat.service';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 import { coQuaHan, ngayHomNay, tenLoaiDon } from './quan-ly-pdt.helpers';
 
@@ -84,6 +85,7 @@ import { coQuaHan, ngayHomNay, tenLoaiDon } from './quan-ly-pdt.helpers';
                   nz-button
                   nzType="primary"
                   nzSize="small"
+                  class="upm-btn-confirm"
                   nz-popconfirm
                   nzPopconfirmTitle="Đồng ý đơn này?"
                   [nzLoading]="dangXuLyId() === don.id"
@@ -144,6 +146,7 @@ import { coQuaHan, ngayHomNay, tenLoaiDon } from './quan-ly-pdt.helpers';
 })
 export class HopDonChoXuLyPage implements OnInit {
   private readonly api = inject(DonTuTongQuatService);
+  private readonly viecCho = inject(ViecChoXuLyService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tenLoaiDon = tenLoaiDon;
@@ -195,6 +198,7 @@ export class HopDonChoXuLyPage implements OnInit {
         next: () => {
           this.dangXuLyId.set(null);
           this.tai();
+          this.viecCho?.lamMoi();
         },
         error: (e: unknown) => {
           this.loi.set(thongBaoLoi(e));
@@ -228,6 +232,7 @@ export class HopDonChoXuLyPage implements OnInit {
           this.dangXuLyId.set(null);
           this.tuChoiId.set(null);
           this.tai();
+          this.viecCho?.lamMoi();
         },
         error: (e: unknown) => {
           this.loi.set(thongBaoLoi(e));

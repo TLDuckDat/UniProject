@@ -14,6 +14,9 @@ export interface HoSoCuaToiXetGiaoItem {
   maDot: string;
   svTrongDotId: number;
   tenCTDT: string;
+  tenDeTai?: string | null;
   tenDot: string;
+  tenGVDD?: string | null;
+  tenGVHD?: string | null;
   trangThai: TrangThaiSvTrongDot;
 }

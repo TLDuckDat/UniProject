@@ -55,8 +55,11 @@ public sealed class DeTaiService(
 
     public async Task<IReadOnlyList<DeTaiItem>> DeTaiCuaToiAsync(long dotId, CancellationToken ct = default)
     {
-        var gv = GiangVienHienTai();
-        return await ProjectAsync(db.DeTai.AsNoTracking().Where(x => x.DotId == dotId && x.GVDeXuatId == gv), ct);
+        if (currentUser.GiangVienId is { } gv)
+            return await ProjectAsync(db.DeTai.AsNoTracking().Where(x => x.DotId == dotId && x.GVDeXuatId == gv), ct);
+        if (currentUser.SinhVienId is { } sv)
+            return await ProjectAsync(db.DeTai.AsNoTracking().Where(x => x.DotId == dotId && x.SVDeXuatId == sv), ct);
+        throw Loi("UPM_CHI_GV_HOAC_SV", "Chức năng này chỉ dành cho giảng viên hoặc sinh viên.");
     }
 
     /// <summary>Danh sách GV đang hoạt động của cơ sở đợt – để SV chọn GV đề nghị khi tự đề xuất (B04).</summary>
@@ -95,7 +98,16 @@ public sealed class DeTaiService(
         return await db.DotDATN.AsNoTracking()
             .Where(x => coSo.Contains(x.CoSoId) || (dotIds != null && dotIds.Contains(x.Id)))
             .OrderByDescending(x => x.NgayBatDau).ThenBy(x => x.MaDot)
-            .Select(x => new DotTomTat(x.Id, x.CoSoId, x.MaDot, x.TenDot, x.NamHoc, x.HocKy, x.TrangThai.ToString()))
+            .Select(x => new DotTomTat(
+                x.Id,
+                x.CoSoId,
+                x.MaDot,
+                x.TenDot,
+                x.NamHoc,
+                x.HocKy,
+                x.TrangThai.ToString(),
+                x.NgayBatDau,
+                sv != null ? db.SVTrongDot.Count(h => h.DotId == x.Id && h.SinhVienId == sv) : db.SVTrongDot.Count(h => h.DotId == x.Id)))
             .ToListAsync(ct);
     }
 
@@ -785,19 +797,20 @@ public sealed class DeTaiService(
             Convert.ToBase64String(x.RowVersion))).ToArray();
     }
 
-    /// <summary>Đề tài kèm số SV đã nhận (SVTrongDots) và mức hiển thị – một truy vấn.</summary>
-    private static async Task<IReadOnlyList<DeTaiItem>> ProjectAsync(IQueryable<DeTai> query, CancellationToken ct)
+    /// <summary>Đề tài kèm số SV đã nhận (SVTrongDots), số nguyện vọng chờ duyệt và mức hiển thị – một truy vấn.</summary>
+    private async Task<IReadOnlyList<DeTaiItem>> ProjectAsync(IQueryable<DeTai> query, CancellationToken ct)
     {
         var rows = await query.OrderBy(x => x.TenDeTai).Select(x => new
         {
             x.Id, x.DotId, MaDot = x.Dot.MaDot, x.BoMonId, MaBoMon = x.BoMon.MaBM, TenBoMon = x.BoMon.TenBM,
             x.TenDeTai, x.MoTa, x.LoaiDeTai, x.MaxSV, x.NguonDeXuat, x.GVDeXuatId, TenGVDeXuat = x.GVDeXuat!.HoTen,
-            x.SVDeXuatId, MaSVDeXuat = x.SVDeXuat!.MaSV, x.TrangThaiDuyet, x.CanhBaoTrung,
+            x.SVDeXuatId, MaSVDeXuat = x.SVDeXuat!.MaSV, HoTenSVDeXuat = x.SVDeXuat!.HoTen, x.TrangThaiDuyet, x.CanhBaoTrung,
             SoSVDaNhan = x.SVTrongDots.Count(),
+            SoSVChoDuyet = db.DangKyNguyenVong.Count(dk => dk.DeTaiId == x.Id && dk.TrangThai == TrangThaiNguyenVong.ChoDuyet),
         }).ToListAsync(ct);
         return rows.Select(x => new DeTaiItem(x.Id, x.DotId, x.MaDot, x.BoMonId, x.MaBoMon, x.TenBoMon, x.TenDeTai, x.MoTa,
             x.LoaiDeTai, x.MaxSV, x.NguonDeXuat, x.GVDeXuatId, x.TenGVDeXuat, x.SVDeXuatId, x.MaSVDeXuat, x.TrangThaiDuyet,
-            x.CanhBaoTrung, x.SoSVDaNhan, x.SoSVDaNhan >= x.MaxSV, [])).ToArray();
+            x.CanhBaoTrung, x.SoSVDaNhan, x.SoSVDaNhan >= x.MaxSV, [], x.HoTenSVDeXuat, x.SoSVChoDuyet)).ToArray();
     }
 
     private async Task<DeTaiItem> ItemAsync(long id, IReadOnlyList<DeTaiTrungItem>? trung, CancellationToken ct)

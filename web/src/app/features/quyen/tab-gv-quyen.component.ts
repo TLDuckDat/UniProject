@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   OnDestroy,
+  computed,
   effect,
   inject,
   input,
@@ -11,8 +12,8 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
@@ -23,18 +24,19 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzTableModule } from 'ng-zorro-antd/table';
-import { BanCuoiGvhdComponent } from './ban-cuoi-gvhd.component';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
 
 import type { HoSoTienDoItem } from '../../api/models/ho-so-tien-do-item';
 import type { QuyenCanDocItem } from '../../api/models/quyen-can-doc-item';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
 import { TienDoService } from '../../api/services/tien-do.service';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
+import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
+import { BanCuoiGvhdComponent } from './ban-cuoi-gvhd.component';
 import { mauHanDoc, nhanHanDoc, nhanKetQuaDocDuyet, nhanLoaiBan } from './quyen-nhan';
 import { QuyenTaiService } from './quyen-tai.service';
 
-/** Tab GV: GVHD ghi ý kiến (D05); GVĐD có hàng đợi quyển cần đọc với đếm ngược, xem PDF, kết luận 3 lựa chọn (D06, D08, D10). */
+/** Tab GV: hàng đợi quyển cần đọc (GVĐD), bản cuối chờ xác nhận (GVHD) và ghi ý kiến cho bảo vệ (GVHD). */
 @Component({
   selector: 'app-tab-gv-quyen',
   standalone: true,
@@ -56,66 +58,142 @@ import { QuyenTaiService } from './quyen-tai.service';
     TrangThaiTagComponent,
   ],
   template: `
-    <h4>Hàng đợi quyển cần đọc</h4>
-    <nz-table
-      nzSize="middle"
-      [nzData]="canDoc()"
-      [nzShowPagination]="false"
-      [nzLoading]="dangTai()"
-    >
-      <thead>
-        <tr>
-          <th>Sinh viên</th>
-          <th>Bản</th>
-          <th>Nộp</th>
-          <th>Hạn đọc</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (d of canDoc(); track d.phienBanQuyenId) {
-          <tr>
-            <td>{{ d.maSV }} – {{ d.hoTen }}</td>
-            <td>v{{ d.soPhienBan }} · {{ loai(d.loaiBan) }} · vòng {{ d.vongDoc }}</td>
-            <td>{{ d.ngayNop | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td>
-              <nz-tag [nzColor]="mau(d.conLaiNgay)">{{ han(d.conLaiNgay) }}</nz-tag>
-            </td>
-            <td><button nz-button nzType="link" (click)="moDoc(d)">Đọc và kết luận</button></td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5"><nz-empty nzNotFoundContent="Không có quyển cần đọc." /></td>
-          </tr>
-        }
-      </tbody>
-    </nz-table>
+    <nav class="upm-subtabs" role="tablist" aria-label="Các mục xử lý quyển của giảng viên">
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabHienTai() === 'doc-duyet'"
+        [attr.aria-selected]="tabHienTai() === 'doc-duyet'"
+        (click)="chonTab('doc-duyet')"
+      >
+        <span>1. Quyển cần đọc duyệt (GVĐD)</span>
+        <span class="upm-tab-badge" [class.upm-tab-badge--calm]="canDoc().length === 0">
+          {{ canDoc().length }}
+        </span>
+      </button>
 
-    <app-ban-cuoi-gvhd [dotId]="dotId()" />
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabHienTai() === 'ban-cuoi'"
+        [attr.aria-selected]="tabHienTai() === 'ban-cuoi'"
+        (click)="chonTab('ban-cuoi')"
+      >
+        <span>2. Bản cuối chờ xác nhận (GVHD)</span>
+        <span class="upm-tab-badge" [class.upm-tab-badge--calm]="soBanCuoi() === 0">
+          {{ soBanCuoi() }}
+        </span>
+      </button>
 
-    <h4>Sinh viên hướng dẫn – ý kiến cho bảo vệ</h4>
-    <nz-table nzSize="middle" [nzData]="huongDan()" [nzShowPagination]="false">
-      <thead>
-        <tr>
-          <th>Sinh viên</th>
-          <th>Trạng thái hồ sơ</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (h of huongDan(); track h.svTrongDotId) {
-          <tr>
-            <td>{{ h.maSV }} – {{ h.hoTen }}</td>
-            <td><app-trang-thai-tag [trangThai]="h.trangThaiHoSo" /></td>
-            <td><button nz-button nzType="link" (click)="moYKien(h)">Ghi ý kiến</button></td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="3"><nz-empty nzNotFoundContent="Bạn chưa hướng dẫn sinh viên nào." /></td>
-          </tr>
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabHienTai() === 'y-kien'"
+        [attr.aria-selected]="tabHienTai() === 'y-kien'"
+        (click)="chonTab('y-kien')"
+      >
+        <span>3. Ghi ý kiến &amp; điểm GVHD</span>
+        <span class="upm-tab-badge" [class.upm-tab-badge--calm]="soCanGhiYKien() === 0">
+          {{ soCanGhiYKien() > 0 ? soCanGhiYKien() + ' chờ' : huongDan().length }}
+        </span>
+      </button>
+    </nav>
+
+    <div role="tabpanel" [hidden]="tabHienTai() !== 'doc-duyet'">
+      <div class="muc-dau">
+        <h4>Hàng đợi quyển cần đọc duyệt (GVĐD)</h4>
+        @if (canDoc().length > 0) {
+          <nz-tag nzColor="orange">{{ canDoc().length }} quyển chờ kết luận</nz-tag>
         }
-      </tbody>
-    </nz-table>
+      </div>
+      <nz-table
+        nzSize="middle"
+        [nzData]="canDoc()"
+        [nzShowPagination]="false"
+        [nzLoading]="dangTai()"
+      >
+        <thead>
+          <tr>
+            <th>Sinh viên</th>
+            <th>Phiên bản</th>
+            <th>Thời điểm nộp</th>
+            <th>Hạn đọc</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of canDoc(); track d.phienBanQuyenId) {
+            <tr class="dong-can-doc">
+              <td>
+                <strong>{{ d.maSV }}</strong> – {{ d.hoTen }}
+              </td>
+              <td>v{{ d.soPhienBan }} · {{ loai(d.loaiBan) }} · vòng {{ d.vongDoc }}</td>
+              <td>{{ d.ngayNop | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <nz-tag [nzColor]="mau(d.conLaiNgay)">{{ han(d.conLaiNgay) }}</nz-tag>
+              </td>
+              <td>
+                <button nz-button nzType="primary" nzSize="small" (click)="moDoc(d)">
+                  Đọc và kết luận
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5"><nz-empty nzNotFoundContent="Không có quyển cần đọc." /></td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
+
+    <div role="tabpanel" [hidden]="tabHienTai() !== 'ban-cuoi'">
+      <app-ban-cuoi-gvhd [dotId]="dotId()" (soLuongThayDoi)="soBanCuoi.set($event)" />
+    </div>
+
+    <div role="tabpanel" [hidden]="tabHienTai() !== 'y-kien'">
+      <div class="muc-dau">
+        <h4>Sinh viên hướng dẫn – Ghi ý kiến &amp; điểm GVHD trước bảo vệ</h4>
+      </div>
+      <nz-table nzSize="middle" [nzData]="huongDan()" [nzShowPagination]="false">
+        <thead>
+          <tr>
+            <th>Sinh viên</th>
+            <th>Trạng thái hồ sơ</th>
+            <th>Thao tác GVHD</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of huongDan(); track h.svTrongDotId) {
+            <tr>
+              <td>
+                <strong>{{ h.maSV }}</strong> – {{ h.hoTen }}
+              </td>
+              <td><app-trang-thai-tag [trangThai]="h.trangThaiHoSo" /></td>
+              <td>
+                <button
+                  nz-button
+                  nzSize="small"
+                  [nzType]="h.trangThaiHoSo === 'DA_NOP_QUYEN' ? 'primary' : 'default'"
+                  (click)="moYKien(h)"
+                >
+                  Ghi ý kiến
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">
+                <nz-empty nzNotFoundContent="Bạn chưa hướng dẫn sinh viên nào." />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
 
     <nz-drawer
       [nzVisible]="docDang() !== null"
@@ -130,7 +208,7 @@ import { QuyenTaiService } from './quyen-tai.service';
           <nz-alert nzType="info" nzShowIcon nzMessage="Đang tải bản quyển…" />
         }
 
-        <h4>Kết luận</h4>
+        <h4>Kết luận đọc duyệt</h4>
         <nz-radio-group [(ngModel)]="ketQua" aria-label="Kết luận đọc duyệt">
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- NG-ZORRO dựng <input> bên trong label -->
           <label nz-radio nzValue="DongY">Đồng ý cho bảo vệ</label>
@@ -142,7 +220,7 @@ import { QuyenTaiService } from './quyen-tai.service';
 
         @if (ketQua === 'DongY') {
           <div class="dong">
-            <span>Điểm đọc duyệt</span>
+            <span>Điểm đọc duyệt (0–10)</span>
             <nz-input-number
               [(ngModel)]="diem"
               [nzMin]="0"
@@ -159,7 +237,7 @@ import { QuyenTaiService } from './quyen-tai.service';
           </div>
         }
         <div class="dong">
-          <span>Nhận xét</span>
+          <span>Nhận xét{{ ketQua === 'KhongDongY' ? ' (bắt buộc)' : '' }}</span>
           <textarea
             nz-input
             rows="3"
@@ -221,14 +299,29 @@ import { QuyenTaiService } from './quyen-tai.service';
     </nz-modal>
   `,
   styles: `
-    h4 {
-      margin: 20px 0 8px;
+    .muc-dau {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 10px;
+    }
+    .muc-dau h4 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .mt-20 {
+      margin-top: 22px;
+    }
+    .dong-can-doc td {
+      background: #fffdf5 !important;
     }
     .pdf {
       width: 100%;
       height: 60vh;
-      border: 1px solid #f0f0f0;
+      border: 1px solid var(--upm-border);
       border-radius: 6px;
+      margin-bottom: 12px;
     }
     .dong {
       margin: 12px 0;
@@ -245,6 +338,7 @@ export class TabGvQuyenComponent implements OnDestroy {
   private readonly api = inject(QuyenDocDuyetService);
   private readonly tienDo = inject(TienDoService);
   private readonly taiQuyen = inject(QuyenTaiService);
+  private readonly viecCho = inject(ViecChoXuLyService, { optional: true });
   private readonly sanitizer = inject(DomSanitizer);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
@@ -256,10 +350,23 @@ export class TabGvQuyenComponent implements OnDestroy {
 
   protected readonly canDoc = signal<QuyenCanDocItem[]>([]);
   protected readonly huongDan = signal<HoSoTienDoItem[]>([]);
+  protected readonly soBanCuoi = signal(0);
+  protected readonly tabThuCong = signal<'doc-duyet' | 'ban-cuoi' | 'y-kien' | null>(null);
+  protected readonly soCanGhiYKien = computed(
+    () => this.huongDan().filter((h) => h.trangThaiHoSo === 'DA_NOP_QUYEN').length,
+  );
+  /** Tự động mở đúng tab đang có việc chờ xử lý nếu giảng viên chưa bấm chọn thủ công. */
+  protected readonly tabHienTai = computed<'doc-duyet' | 'ban-cuoi' | 'y-kien'>(() => {
+    const chon = this.tabThuCong();
+    if (chon) return chon;
+    if (this.canDoc().length > 0) return 'doc-duyet';
+    if (this.soBanCuoi() > 0) return 'ban-cuoi';
+    if (this.soCanGhiYKien() > 0) return 'y-kien';
+    return 'doc-duyet';
+  });
   protected readonly dangTai = signal(false);
   protected readonly dangLuu = signal(false);
 
-  // Đọc duyệt (GVĐD)
   protected readonly docDang = signal<QuyenCanDocItem | null>(null);
   protected readonly pdfUrl = signal<SafeResourceUrl | null>(null);
   private blobUrl: string | null = null;
@@ -268,20 +375,23 @@ export class TabGvQuyenComponent implements OnDestroy {
   protected hanSua = '';
   protected nhanXet = '';
 
-  // Ý kiến (GVHD)
   protected readonly yKienDang = signal<HoSoTienDoItem | null>(null);
   protected dongYGvhd = true;
   protected lyDoGvhd = '';
   protected diemGvhd: number | null = null;
 
   constructor() {
-    // Đổi đợt (dotId) thì tải lại dữ liệu của đợt mới.
     effect(() => {
       this.dotId();
       untracked(() => {
+        this.tabThuCong.set(null);
         this.tai();
       });
     });
+  }
+
+  protected chonTab(tab: 'doc-duyet' | 'ban-cuoi' | 'y-kien'): void {
+    this.tabThuCong.set(tab);
   }
 
   ngOnDestroy(): void {
@@ -338,6 +448,7 @@ export class TabGvQuyenComponent implements OnDestroy {
           );
           this.dongDoc();
           this.tai();
+          this.viecCho?.lamMoi();
         },
         error: () => this.dangLuu.set(false),
       });
@@ -375,6 +486,7 @@ export class TabGvQuyenComponent implements OnDestroy {
           this.yKienDang.set(null);
           this.message.success('Đã ghi ý kiến hướng dẫn.');
           this.tai();
+          this.viecCho?.lamMoi();
         },
         error: () => this.dangLuu.set(false),
       });

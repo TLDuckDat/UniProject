@@ -21,6 +21,7 @@ import {
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
+import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
@@ -28,12 +29,12 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzEmptyModule } from 'ng-zorro-antd/empty';
 
 import type { BoMonTomTat } from '../../api/models/bo-mon-tom-tat';
 import type { DangKyNguyenVongItem } from '../../api/models/dang-ky-nguyen-vong-item';
 import type { DeTaiItem } from '../../api/models/de-tai-item';
 import { DeTaiService } from '../../api/services/de-tai.service';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
 import {
   LOAI_DE_TAI_LUA_CHON,
   nhanLoaiDeTai,
@@ -49,9 +50,14 @@ interface DeTaiControls {
   maxSV: FormControl<number>;
 }
 
-type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
+export type BoLocDeTaiGv =
+  'TAT_CA' | 'SV_DE_XUAT' | 'CHO_DUYET_SV' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
 
-/** Tab GV: đề tài của tôi, xác nhận đề xuất của SV (B04), đề xuất đề tài mới (B01, B02, B10), duyệt SV đăng ký. */
+/**
+ * Tab GV:
+ * - Khay ưu tiên đầu trang gom cả (1) đề xuất của SV chờ GV xác nhận lẫn (2) đề tài có SV đăng ký nguyện vọng chờ duyệt.
+ * - Các nút xác nhận/từ chối rõ nét, hiển thị số SV chờ duyệt trực tiếp trên dòng bảng.
+ */
 @Component({
   selector: 'app-tab-gv',
   standalone: true,
@@ -71,6 +77,95 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
     NzTagModule,
   ],
   template: `
+    <!-- Khay ưu tiên đầu trang: mọi mục cần Giảng viên bấm xác nhận nằm ngay đây -->
+    @if (svDeXuatChoXacNhan().length > 0 || deTaiCoSvChoDuyet().length > 0) {
+      <section class="upm-action-banner" aria-label="Các mục chờ giảng viên xác nhận">
+        <div class="upm-action-banner-head">
+          <div class="upm-action-banner-title">
+            <span>Cần Giảng viên xác nhận</span>
+            <nz-tag nzColor="orange">
+              {{ svDeXuatChoXacNhan().length + tongSvChoDuyetNv() }} yêu cầu chờ xử lý
+            </nz-tag>
+          </div>
+        </div>
+
+        @if (svDeXuatChoXacNhan().length > 0) {
+          <div class="nhom-uu-tien">
+            <div class="tieu-de-nhom">
+              1. Sinh viên tự đề xuất đề tài nhờ thầy/cô hướng dẫn ({{
+                svDeXuatChoXacNhan().length
+              }})
+            </div>
+            <div class="ds-de-xuat">
+              @for (d of svDeXuatChoXacNhan(); track d.id) {
+                <div class="the-de-xuat">
+                  <div class="thong-tin">
+                    <div class="dong-ten">
+                      <nz-tag nzColor="purple">
+                        SV: {{ d.maSVDeXuat }}{{ d.hoTenSVDeXuat ? ' – ' + d.hoTenSVDeXuat : '' }}
+                      </nz-tag>
+                      <strong>{{ d.tenDeTai }}</strong>
+                      @if (d.canhBaoTrung) {
+                        <nz-tag nzColor="gold">Cảnh báo trùng năm trước</nz-tag>
+                      }
+                    </div>
+                    <div class="phu">
+                      Bộ môn: {{ d.tenBoMon }} ({{ d.maBoMon }}) · Loại: {{ loai(d.loaiDeTai) }}
+                      @if (d.moTa) {
+                        · Mô tả: {{ d.moTa }}
+                      }
+                    </div>
+                  </div>
+                  <div class="nut-nhanh">
+                    <button
+                      nz-button
+                      nzSize="small"
+                      class="upm-btn-confirm"
+                      (click)="xacNhan(d, true)"
+                    >
+                      Nhận hướng dẫn
+                    </button>
+                    <button nz-button nzDanger nzSize="small" (click)="xacNhan(d, false)">
+                      Từ chối
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (deTaiCoSvChoDuyet().length > 0) {
+          <div class="nhom-uu-tien">
+            <div class="tieu-de-nhom">
+              {{ svDeXuatChoXacNhan().length > 0 ? '2.' : '1.' }} Đề tài có sinh viên đăng ký nguyện
+              vọng chờ thầy/cô duyệt ({{ tongSvChoDuyetNv() }} lượt đăng ký)
+            </div>
+            <div class="ds-de-xuat">
+              @for (d of deTaiCoSvChoDuyet(); track d.id) {
+                <div class="the-de-xuat">
+                  <div class="thong-tin">
+                    <div class="dong-ten">
+                      <nz-tag nzColor="orange">{{ d.soSVChoDuyet }} SV chờ duyệt</nz-tag>
+                      <strong>{{ d.tenDeTai }}</strong>
+                    </div>
+                    <div class="phu">
+                      Đã nhận: {{ d.soSVDaNhan }}/{{ d.maxSV }} SV · Bộ môn: {{ d.tenBoMon }}
+                    </div>
+                  </div>
+                  <div class="nut-nhanh">
+                    <button nz-button nzType="primary" nzSize="small" (click)="moDangKy(d)">
+                      Mở duyệt {{ d.soSVChoDuyet }} sinh viên
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <div class="thanh">
       <div class="bo-loc">
         <button
@@ -94,10 +189,20 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
         </button>
         <button
           nz-button
+          [nzType]="boLoc() === 'CHO_DUYET_SV' ? 'primary' : 'default'"
+          (click)="boLoc.set('CHO_DUYET_SV')"
+        >
+          Có SV chờ duyệt NV ({{ deTaiCoSvChoDuyet().length }})
+          @if (tongSvChoDuyetNv() > 0) {
+            <nz-tag class="tag-dem" nzColor="orange">{{ tongSvChoDuyetNv() }} SV</nz-tag>
+          }
+        </button>
+        <button
+          nz-button
           [nzType]="boLoc() === 'DANG_QUAN_LY' ? 'primary' : 'default'"
           (click)="boLoc.set('DANG_QUAN_LY')"
         >
-          Đề tài đang quản lý ({{ dangQuanLyDs().length }})
+          Đề tài đã duyệt ({{ dangQuanLyDs().length }})
         </button>
         <button
           nz-button
@@ -107,70 +212,30 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
           Chờ Bộ môn duyệt ({{ choBmDuyetDs().length }})
         </button>
       </div>
-      <button nz-button nzType="primary" (click)="moForm()">Đề xuất đề tài mới</button>
+      <button nz-button nzType="primary" (click)="moForm()">+ Đề xuất đề tài mới</button>
     </div>
-
-    @if (svDeXuatChoXacNhan().length > 0) {
-      <div class="khu-uu-tien">
-        <div class="tieu-de-khu">
-          <strong>Sinh viên tự đề xuất đề tài chờ giảng viên xác nhận</strong>
-          <span class="phu"
-            >· {{ svDeXuatChoXacNhan().length }} đề xuất – xác nhận nhận hướng dẫn để chuyển Bộ môn
-            duyệt</span
-          >
-        </div>
-        <div class="ds-de-xuat">
-          @for (d of svDeXuatChoXacNhan(); track d.id) {
-            <div class="the-de-xuat">
-              <div class="thong-tin">
-                <div class="dong-ten">
-                  <nz-tag nzColor="purple">SV: {{ d.maSVDeXuat }}</nz-tag>
-                  <strong>{{ d.tenDeTai }}</strong>
-                  @if (d.canhBaoTrung) {
-                    <nz-tag nzColor="gold">Trùng đề tài năm trước</nz-tag>
-                  }
-                </div>
-                <div class="phu">
-                  Bộ môn: {{ d.maBoMon }} · Loại: {{ loai(d.loaiDeTai) }}
-                  @if (d.moTa) {
-                    · Mô tả: {{ d.moTa }}
-                  }
-                </div>
-              </div>
-              <div class="nut-nhanh">
-                <button nz-button nzType="primary" nzSize="small" (click)="xacNhan(d, true)">
-                  Nhận hướng dẫn
-                </button>
-                <button nz-button nzDanger nzSize="small" (click)="xacNhan(d, false)">
-                  Từ chối
-                </button>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-    }
 
     <nz-table
       #bang
       nzSize="middle"
       [nzData]="danhSachLoc()"
       [nzLoading]="dangTai()"
-      [nzShowPagination]="false"
+      [nzPageSize]="15"
+      [nzHideOnSinglePage]="true"
     >
       <thead>
         <tr>
           <th>Đề tài</th>
           <th>Bộ môn</th>
           <th>Loại</th>
-          <th nzAlign="right">SV</th>
+          <th nzAlign="right">Số SV</th>
           <th>Trạng thái</th>
-          <th>Thao tác nhanh</th>
+          <th>Thao tác xác nhận</th>
         </tr>
       </thead>
       <tbody>
         @for (d of bang.data; track d.id) {
-          <tr>
+          <tr [class.dong-can-xu-ly]="d.trangThaiDuyet === 'Nhap' || (d.soSVChoDuyet ?? 0) > 0">
             <td>
               <div class="ten-de-tai">{{ d.tenDeTai }}</div>
               @if (d.moTa) {
@@ -181,7 +246,10 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
                   <nz-tag nzColor="gold">Trùng đề tài năm trước</nz-tag>
                 }
                 @if (d.nguonDeXuat === 'SV') {
-                  <nz-tag nzColor="purple">SV đề xuất: {{ d.maSVDeXuat }}</nz-tag>
+                  <nz-tag nzColor="purple">
+                    SV đề xuất: {{ d.maSVDeXuat
+                    }}{{ d.hoTenSVDeXuat ? ' – ' + d.hoTenSVDeXuat : '' }}
+                  </nz-tag>
                 } @else {
                   <nz-tag nzColor="blue">GV đề xuất</nz-tag>
                 }
@@ -195,19 +263,32 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
               </nz-tag>
             </td>
             <td>
-              <nz-tag [nzColor]="trangThai(d.trangThaiDuyet).color">{{
-                trangThai(d.trangThaiDuyet).label
-              }}</nz-tag>
+              <nz-tag [nzColor]="trangThai(d.trangThaiDuyet).color">
+                {{
+                  d.trangThaiDuyet === 'Nhap'
+                    ? 'Chờ GV xác nhận'
+                    : trangThai(d.trangThaiDuyet).label
+                }}
+              </nz-tag>
             </td>
             <td class="hanh-dong">
               @if (d.trangThaiDuyet === 'Nhap') {
-                <button nz-button nzType="link" (click)="xacNhan(d, true)">Nhận hướng dẫn</button>
-                <button nz-button nzType="link" nzDanger (click)="xacNhan(d, false)">
+                <button nz-button nzSize="small" class="upm-btn-confirm" (click)="xacNhan(d, true)">
+                  Nhận hướng dẫn
+                </button>
+                <button nz-button nzSize="small" nzDanger (click)="xacNhan(d, false)">
                   Từ chối
                 </button>
-              }
-              @if (d.trangThaiDuyet === 'DaDuyet') {
-                <button nz-button nzType="link" (click)="moDangKy(d)">Duyệt SV đăng ký</button>
+              } @else if (d.trangThaiDuyet === 'DaDuyet') {
+                @if ((d.soSVChoDuyet ?? 0) > 0) {
+                  <button nz-button nzType="primary" nzSize="small" (click)="moDangKy(d)">
+                    Duyệt SV đăng ký ({{ d.soSVChoDuyet }} chờ)
+                  </button>
+                } @else {
+                  <button nz-button nzSize="small" (click)="moDangKy(d)">DS SV đăng ký</button>
+                }
+              } @else {
+                <span class="phu">—</span>
               }
             </td>
           </tr>
@@ -303,12 +384,23 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
 
     <nz-drawer
       [nzVisible]="dangKyCua() !== null"
-      [nzWidth]="640"
-      [nzTitle]="'Sinh viên đăng ký – ' + (dangKyCua()?.tenDeTai ?? '')"
+      [nzWidth]="660"
+      [nzTitle]="'Duyệt sinh viên đăng ký – ' + (dangKyCua()?.tenDeTai ?? '')"
       (nzOnClose)="dangKyCua.set(null)"
     >
       <ng-container *nzDrawerContent>
-        <p>Đề tài đủ {{ dangKyCua()?.maxSV }} SV sẽ bị khóa khi duyệt đủ số lượng.</p>
+        <nz-alert
+          class="mb-12"
+          nzType="info"
+          nzShowIcon
+          [nzMessage]="
+            'Chỉ tiêu đề tài: ' +
+            (dangKyCua()?.soSVDaNhan ?? 0) +
+            '/' +
+            (dangKyCua()?.maxSV ?? 1) +
+            ' sinh viên. Khi duyệt đủ số lượng, đề tài tự động khóa nhận thêm.'
+          "
+        />
         <nz-table
           nzSize="small"
           [nzData]="dangKy()"
@@ -319,9 +411,9 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
             <tr>
               <th>Mã SV</th>
               <th>Họ tên</th>
-              <th nzAlign="right">Thứ tự</th>
+              <th nzAlign="right">Thứ tự NV</th>
               <th>Trạng thái</th>
-              <th></th>
+              <th>Quyết định</th>
             </tr>
           </thead>
           <tbody>
@@ -329,7 +421,7 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
               <tr>
                 <td>{{ k.maSV }}</td>
                 <td>{{ k.hoTen }}</td>
-                <td class="so">{{ k.thuTuNguyenVong }}</td>
+                <td class="so">NV{{ k.thuTuNguyenVong }}</td>
                 <td>
                   <nz-tag [nzColor]="nguyenVong(k.trangThai).color">{{
                     nguyenVong(k.trangThai).label
@@ -337,16 +429,27 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
                 </td>
                 <td class="hanh-dong">
                   @if (k.trangThai === 'ChoDuyet') {
-                    <button nz-button nzType="link" (click)="duyetSv(k, true)">Trúng</button>
-                    <button nz-button nzType="link" nzDanger (click)="duyetSv(k, false)">
-                      Trượt
+                    <button
+                      nz-button
+                      nzSize="small"
+                      class="upm-btn-confirm"
+                      (click)="duyetSv(k, true)"
+                    >
+                      Duyệt nhận SV
+                    </button>
+                    <button nz-button nzSize="small" nzDanger (click)="duyetSv(k, false)">
+                      Từ chối
                     </button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5"><nz-empty nzNotFoundContent="Chưa có sinh viên đăng ký." /></td>
+                <td colspan="5">
+                  <nz-empty
+                    nzNotFoundContent="Chưa có sinh viên nào đăng ký nguyện vọng vào đề tài này."
+                  />
+                </td>
               </tr>
             }
           </tbody>
@@ -355,6 +458,43 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
     </nz-drawer>
   `,
   styles: `
+    .nhom-uu-tien + .nhom-uu-tien {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #fcd34d;
+    }
+    .tieu-de-nhom {
+      font-size: 13px;
+      font-weight: 650;
+      color: #78350f;
+      margin-bottom: 8px;
+    }
+    .ds-de-xuat {
+      display: grid;
+      gap: 8px;
+    }
+    .the-de-xuat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .dong-ten {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .nut-nhanh {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .thanh {
       display: flex;
       justify-content: space-between;
@@ -372,51 +512,15 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
       margin-left: 6px;
       margin-right: 0;
     }
-    .khu-uu-tien {
-      border: 1px solid #ffd591;
-      background: #fff7e6;
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-    .tieu-de-khu {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: baseline;
-      margin-bottom: 10px;
-    }
-    .ds-de-xuat {
-      display: grid;
-      gap: 8px;
-    }
-    .the-de-xuat {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: #fff;
-      border: 1px solid #ffe7ba;
-      border-radius: 6px;
-      padding: 10px 12px;
-    }
-    .dong-ten {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .nut-nhanh {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-    }
     .ten-de-tai {
-      font-weight: 500;
+      font-weight: 600;
+    }
+    .dong-can-xu-ly td {
+      background: #fffdf5 !important;
     }
     .phu {
-      color: rgba(0, 0, 0, 0.55);
-      font-size: 12px;
+      color: var(--upm-muted);
+      font-size: 12.5px;
     }
     .nhan-phu {
       margin-top: 4px;
@@ -427,15 +531,24 @@ type BoLocDeTaiGv = 'TAT_CA' | 'SV_DE_XUAT' | 'DANG_QUAN_LY' | 'CHO_BM_DUYET';
     .mt {
       margin-top: 12px;
     }
-    .hanh-dong button {
-      padding: 0 6px;
+    .mb-12 {
+      display: block;
+      margin-bottom: 12px;
+    }
+    .hanh-dong {
+      white-space: nowrap;
+    }
+    .hanh-dong button + button {
+      margin-left: 6px;
     }
   `,
 })
 export class TabGvComponent {
   readonly dotId = input.required<number>();
+  readonly locMacDinh = input<BoLocDeTaiGv | null>(null);
 
   private readonly api = inject(DeTaiService);
+  private readonly viecCho = inject(ViecChoXuLyService);
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -461,6 +574,12 @@ export class TabGvComponent {
   protected readonly svDeXuatChoXacNhan = computed(() =>
     this.items().filter((d) => d.nguonDeXuat === 'SV' && d.trangThaiDuyet === 'Nhap'),
   );
+  protected readonly deTaiCoSvChoDuyet = computed(() =>
+    this.items().filter((d) => d.trangThaiDuyet === 'DaDuyet' && (d.soSVChoDuyet ?? 0) > 0),
+  );
+  protected readonly tongSvChoDuyetNv = computed(() =>
+    this.deTaiCoSvChoDuyet().reduce((acc, d) => acc + (d.soSVChoDuyet ?? 0), 0),
+  );
   protected readonly dangQuanLyDs = computed(() =>
     this.items().filter((d) => d.trangThaiDuyet === 'DaDuyet'),
   );
@@ -471,6 +590,8 @@ export class TabGvComponent {
     switch (this.boLoc()) {
       case 'SV_DE_XUAT':
         return this.svDeXuatDs();
+      case 'CHO_DUYET_SV':
+        return this.deTaiCoSvChoDuyet();
       case 'DANG_QUAN_LY':
         return this.dangQuanLyDs();
       case 'CHO_BM_DUYET':
@@ -489,6 +610,13 @@ export class TabGvComponent {
   });
 
   constructor() {
+    effect(() => {
+      const loc = this.locMacDinh();
+      if (loc) {
+        untracked(() => this.boLoc.set(loc));
+      }
+    });
+
     effect(() => {
       const dotId = this.dotId();
       untracked(() => {
@@ -529,6 +657,7 @@ export class TabGvComponent {
           this.message.success('Đã gửi đề tài cho Bộ môn duyệt.');
           this.canhBao.set(d.trungVoi);
           this.tai();
+          this.viecCho.lamMoi();
           if (d.trungVoi.length === 0) this.formMo.set(false);
         },
         error: () => this.dangLuu.set(false),
@@ -544,6 +673,7 @@ export class TabGvComponent {
           dongY ? 'Đã nhận hướng dẫn; chờ Bộ môn duyệt.' : 'Đã từ chối đề xuất của sinh viên.',
         );
         this.tai();
+        this.viecCho.lamMoi();
       });
   }
 
@@ -559,9 +689,10 @@ export class TabGvComponent {
       .deTaiGvDuyetDangKy({ id: deTai.id, body: { svTrongDotId: k.svTrongDotId, dongY } })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.message.success(dongY ? 'Đã duyệt trúng tuyển.' : 'Đã đánh dấu trượt.');
+        this.message.success(dongY ? 'Đã duyệt nhận sinh viên.' : 'Đã từ chối nguyện vọng.');
         this.taiDangKy(deTai.id);
         this.tai();
+        this.viecCho.lamMoi();
       });
   }
 

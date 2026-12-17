@@ -1,230 +1,300 @@
 .layout {
-  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
 }
 
-/* Logo: huy hiệu hoàng hôn + tên, trên nền tím của thanh bên */
-.logo {
+.main-shell {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  background: var(--color-background);
+}
+
+.menu-link {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.menu-link-trai {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+}
+
+.menu-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--utc2-gold);
+  border: 1px solid #1e293b;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.menu-dot {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--utc2-gold);
+  border: 1px solid #1e293b;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 64px;
-  padding: 0 20px;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.logo-dau {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--upm-gradient-sunset);
-  box-shadow: 0 4px 14px rgb(232 115 90 / 40%);
-  font-size: 18px;
-}
-
-.logo-chu {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.logo-ten {
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-}
-
-.logo-phu {
-  font-size: 11px;
-  color: rgb(255 236 225 / 70%);
-}
-
-/* Header trắng, đường viền dưới chuyển từ hoàng hôn sang bầu trời */
-.header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 16px;
-  background: var(--upm-surface);
-  box-shadow: 0 1px 8px rgb(120 80 70 / 8%);
-}
-
-.header::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--upm-amber), var(--upm-sunset) 40%, var(--upm-sky) 100%);
+  line-height: normal;
+  padding: 0 28px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
 }
 
 .trigger {
-  border: 0;
-  background: none;
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  background: #ffffff;
   cursor: pointer;
-  font-size: 18px;
-  padding: 6px 8px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
-  color: var(--upm-ink);
+  color: var(--utc2-navy);
+  display: inline-grid;
+  place-items: center;
 }
 
 .trigger:hover {
-  background: var(--upm-sunset-wash);
+  background: var(--utc2-gold-cream);
+  border-color: var(--utc2-gold-border);
+  color: #111827;
+}
+
+.header-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 10px;
+  border-radius: 8px;
+  background: var(--utc2-gold-cream);
+  border: 1px solid #dfd390;
+  min-width: 0;
+  flex: 0 1 440px;
+}
+
+.header-dot-nhan {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.header-dot-chon {
+  width: 100%;
+  min-width: 160px;
+}
+
+.viec-cho-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--utc2-gold);
+  border: 1.5px solid #1e293b;
+  color: #111827;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.viec-cho-pill:hover {
+  background: var(--utc2-gold-hover);
+  color: #111827;
+}
+
+.viec-cho-so-ngan {
+  display: none;
+}
+
+.viec-cho-cham {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--utc2-crimson);
 }
 
 .spacer {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .co-so {
-  min-width: 220px;
+  min-width: 180px;
 }
 
-.tag-co-so {
-  color: var(--upm-sky-strong);
-  background: var(--upm-sky-wash);
-  border-color: var(--upm-sky);
-}
-
+/* User Profile Pill — Mirrors "Huỳnh Đức Đạt ▾" on dangkyhoc.utc2.edu.vn */
 .user {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: 9px;
+  padding: 4px 10px 4px 5px;
   border-radius: 999px;
-  color: var(--upm-ink);
+  border: 1px solid var(--color-border);
+  background: #ffffff;
+  color: var(--utc2-user-blue);
+  cursor: pointer;
 }
 
 .user:hover {
-  background: var(--upm-sunset-wash);
+  background: var(--utc2-gold-cream);
+  border-color: var(--utc2-gold-border);
 }
 
 .avatar {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   color: #fff;
-  font-size: 14px;
-  background: var(--upm-gradient-sunset);
+  background: var(--utc2-user-blue);
 }
 
-.user-name {
-  max-width: 200px;
+.user-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  max-width: 180px;
+}
+
+.user-name,
+.user-role {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Banner đóng vai: nổi bật nhưng không gắt – nền bầu trời nhạt, viền hoàng hôn */
-.dong-vai {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 24px 0;
-  padding: 10px 14px;
-  border: 1px solid var(--upm-sunset);
-  border-left: 5px solid var(--upm-sunset-strong);
-  border-radius: 10px;
-  background: linear-gradient(90deg, var(--upm-sunset-wash), var(--upm-sky-wash));
-  box-shadow: var(--upm-shadow);
+.user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--utc2-user-blue);
 }
 
-.dong-vai-icon {
-  font-size: 20px;
-  color: var(--upm-sunset-strong);
-}
-
-.dong-vai-chu {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-
-.dong-vai-vai-tro {
-  color: var(--upm-sky-strong);
-  font-weight: 600;
-}
-
-.dong-vai-phu {
-  flex-basis: 100%;
-  font-size: 12px;
-  color: var(--upm-muted);
-}
-
-.dong-vai-nut {
-  flex: 0 0 auto;
-  border-color: var(--upm-sunset-strong);
-  color: var(--upm-sunset-strong);
+.user-role {
+  font-size: 11px;
+  color: var(--color-muted-foreground);
 }
 
 .content {
-  margin: 24px;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 20px 28px 28px;
+}
+
+.content-inner {
+  width: 100%;
+  min-width: 0;
 }
 
 .footer {
+  width: 100%;
   text-align: center;
-  color: var(--upm-muted);
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  padding: 12px 24px 20px;
   background: transparent;
 }
 
-@media (max-width: 640px) {
-  .dong-vai {
-    flex-wrap: wrap;
-    margin: 12px 12px 0;
-  }
-  .content {
-    margin: 16px 12px;
-  }
-}
-
-/* Nút «Đổi vai» & «Hướng dẫn» trên thanh tiêu đề */
-.btn-huong-dan {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 8px;
-}
-
 .doi-vai-mo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  flex: 0 0 auto;
+  height: 34px;
   border-radius: 8px;
 }
 
 .doi-vai-mo.dang-dong-vai {
-  border-color: var(--upm-sunset);
-  color: var(--upm-sunset-strong);
-  background: var(--upm-sunset-wash);
+  border-color: #1e293b;
+  color: #111827;
+  background: var(--utc2-gold);
+  font-weight: 700;
 }
 
 .doi-vai-mo-phim {
-  padding: 0 4px;
-  border: 1px solid var(--upm-border);
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
   border-radius: 4px;
-  font:
-    11px/16px ui-monospace,
-    SFMono-Regular,
-    Consolas,
-    monospace;
-  color: var(--upm-muted);
-  background: var(--upm-surface);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-muted-foreground);
+  background: var(--color-muted);
+}
+
+@media (max-width: 1024px) {
+  .header {
+    padding: 0 18px;
+  }
+  .header-dot-nhan,
+  .doi-vai-mo-phim,
+  .user-role {
+    display: none;
+  }
+  .content {
+    padding: 16px 18px 24px;
+  }
 }
 
 @media (max-width: 640px) {
+  .header {
+    padding: 0 12px;
+    gap: 6px;
+    height: 56px;
+  }
+  .header-dot {
+    flex: 1 1 auto;
+    padding: 2px 4px;
+  }
+  .header-dot-chon {
+    min-width: 110px;
+  }
+  .viec-cho-chu,
   .doi-vai-mo-chu,
-  .doi-vai-mo-phim {
+  .user-info {
     display: none;
+  }
+  .viec-cho-so-ngan {
+    display: inline;
+  }
+  .viec-cho-pill {
+    padding: 0 9px;
+  }
+  .user {
+    padding: 3px 6px 3px 3px;
+    gap: 4px;
+  }
+  .content {
+    padding: 14px 12px 20px;
   }
 }

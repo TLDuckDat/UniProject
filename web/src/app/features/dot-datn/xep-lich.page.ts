@@ -39,7 +39,6 @@ import { DotDatnService } from '../../api/services/dot-datn.service';
 import { HoiDongService } from '../../api/services/hoi-dong.service';
 import { LichBaoVeService } from '../../api/services/lich-bao-ve.service';
 import { PhongBaoVeService } from '../../api/services/phong-bao-ve.service';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { thongBaoLoi } from './hoi-dong.page';
 import { LichBaoVeTaiService } from './lich-bao-ve-tai.service';
 
@@ -143,7 +142,6 @@ export function giayHhmmss(gio: string): string {
     NzDrawerModule,
     NzInputNumberModule,
     NzSelectModule,
-    HuongDanNoteComponent,
   ],
   template: `
     <nz-breadcrumb>
@@ -192,8 +190,6 @@ export function giayHhmmss(gio: string): string {
         </button>
       </div>
     </section>
-
-    <app-huong-dan-note muc="xep-lich" />
 
     @if (loi(); as l) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="l" />

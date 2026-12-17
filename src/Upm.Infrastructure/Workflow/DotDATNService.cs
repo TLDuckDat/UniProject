@@ -377,8 +377,13 @@ public sealed class DotDATNService(
                 x.CTDT.TenCTDT,
                 x.TrangThai,
                 DaCoQD = x.QuyetDinhGiaoId != null,
+                TenDeTai = x.DeTai != null ? x.DeTai.TenDeTai : null,
             }).ToListAsync(ct);
         var ids = hoSos.Select(x => x.Id).ToArray();
+        var phanCongs = await db.PhanCong.AsNoTracking()
+            .Where(p => ids.Contains(p.SVTrongDotId) && p.NgayKetThuc == null)
+            .Select(p => new { p.SVTrongDotId, p.VaiTro, TenGV = p.GiangVien.MaGV + " – " + p.GiangVien.HoTen })
+            .ToListAsync(ct);
         var snapshots = (await XetGiaoBatchRunner.DocSnapshotsAsync(db, db.XetDieuKien
                 .Where(x => ids.Contains(x.SVTrongDotId) && (x.LoaiXet == LoaiXet.Giao || x.LoaiXet == LoaiXet.XetLai)), ct))
             .ToList();
@@ -391,8 +396,10 @@ public sealed class DotDATNService(
             var moiNhat = snapshots.LastOrDefault(s => snapshotHoSo[s.Id] == h.Id);
             var donCuaHoSo = khieuNai.Where(k => k.SVTrongDotId == h.Id).ToArray();
             var coTheKhieuNai = moiNhat is not null && !h.DaCoQD && donCuaHoSo.All(k => k.TrangThai != TrangThaiDonTu.ChoXuLy);
+            var gvhd = phanCongs.FirstOrDefault(p => p.SVTrongDotId == h.Id && p.VaiTro == VaiTroPhanCong.GVHD)?.TenGV;
+            var gvdd = phanCongs.FirstOrDefault(p => p.SVTrongDotId == h.Id && p.VaiTro == VaiTroPhanCong.GVDD)?.TenGV;
             return new HoSoCuaToiXetGiaoItem(h.Id, h.DotId, h.MaDot, h.TenDot, h.MaCTDT, h.TenCTDT, h.TrangThai, h.DaCoQD,
-                coTheKhieuNai, moiNhat, donCuaHoSo);
+                coTheKhieuNai, moiNhat, donCuaHoSo, h.TenDeTai, gvhd, gvdd);
         }).ToArray();
     }
 

@@ -11,6 +11,7 @@ export interface DeTaiItem {
   daDu: boolean;
   dotId: number;
   gvDeXuatId?: number | null;
+  hoTenSVDeXuat?: string | null;
   id: number;
   loaiDeTai: LoaiDeTai;
   maBoMon: string;
@@ -19,6 +20,7 @@ export interface DeTaiItem {
   maxSV: number;
   moTa?: string | null;
   nguonDeXuat: NguonDeXuat;
+  soSVChoDuyet?: number;
   soSVDaNhan: number;
   svDeXuatId?: number | null;
   tenBoMon: string;

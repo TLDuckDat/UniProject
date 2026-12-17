@@ -24,14 +24,11 @@ import { NzDescriptionsModule } from 'ng-zorro-antd/descriptions';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 import type { NguoiDungResponse } from '../../api/models/nguoi-dung-response';
 import { AuthService } from '../../core/auth/auth.service';
 import { SvgIconComponent } from '../../shared/components/svg-icon/svg-icon.component';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
-import { HuongDanService } from '../../shared/huong-dan/huong-dan.service';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 
 interface DoiMatKhauControls {
@@ -42,9 +39,9 @@ interface DoiMatKhauControls {
 
 /**
  * Trang Tài khoản của tôi:
- * 1) Thông tin cá nhân & cập nhật địa chỉ Email liên hệ.
- * 2) Bảo mật & Đổi mật khẩu.
- * 3) Vai trò và phạm vi dữ liệu.
+ * Chia 2 tab rõ ràng (không cần cuộn tìm bảng vai trò bên dưới):
+ * 1) Thông tin cá nhân & Đổi mật khẩu
+ * 2) Vai trò và phạm vi dữ liệu
  */
 @Component({
   selector: 'app-tai-khoan-page',
@@ -58,9 +55,7 @@ interface DoiMatKhauControls {
     NzDescriptionsModule,
     NzFormModule,
     NzInputModule,
-    NzSwitchModule,
     NzTableModule,
-    HuongDanNoteComponent,
     SvgIconComponent,
   ],
   template: `
@@ -69,189 +64,201 @@ interface DoiMatKhauControls {
         <div>
           <h2>Tài khoản của tôi</h2>
           <p class="phu">
-            Quản lý thông tin cá nhân, cập nhật email nhận thông báo và đổi mật khẩu bảo mật.
+            Quản lý thông tin cá nhân, cập nhật email nhận thông báo, đổi mật khẩu và xem phạm vi
+            vai trò.
           </p>
         </div>
       </section>
 
-      <div class="luoi-tk">
-        <app-huong-dan-note muc="tai-khoan" style="grid-column: 1 / -1" />
-        <nz-card nzTitle="Thông tin cá nhân">
-          <nz-descriptions nzBordered [nzColumn]="1" nzSize="middle">
-            <nz-descriptions-item nzTitle="Tên đăng nhập">
-              <strong>{{ nd.tenDangNhap }}</strong>
-            </nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Họ tên">{{ nd.hoTen || '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Email liên hệ">
-              @if (!dangSuaEmail()) {
-                <div class="dong-email">
-                  <span>{{ nd.email || 'Chưa cập nhật email' }}</span>
-                  <button nz-button nzType="link" nzSize="small" (click)="batDauSuaEmail(nd.email)">
-                    Cập nhật email
-                  </button>
-                </div>
-              } @else {
-                <div class="form-email">
-                  <input
-                    nz-input
-                    type="email"
-                    [formControl]="emailControl"
-                    placeholder="Nhập địa chỉ email của bạn"
-                    aria-label="Email liên hệ"
-                  />
-                  <div class="nut-email">
+      <nav class="upm-subtabs" role="tablist" aria-label="Các mục tài khoản của tôi">
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabCon() === 'ho-so'"
+          [attr.aria-selected]="tabCon() === 'ho-so'"
+          (click)="tabCon.set('ho-so')"
+        >
+          <span>1. Thông tin &amp; Đổi mật khẩu</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabCon() === 'vai-tro'"
+          [attr.aria-selected]="tabCon() === 'vai-tro'"
+          (click)="tabCon.set('vai-tro')"
+        >
+          <span>2. Vai trò &amp; Phạm vi dữ liệu</span>
+          <span class="upm-tab-badge upm-tab-badge--calm">{{ nd.vaiTro.length }}</span>
+        </button>
+      </nav>
+
+      <div role="tabpanel" [hidden]="tabCon() !== 'ho-so'">
+        <div class="luoi-tk">
+          <nz-card nzTitle="Thông tin cá nhân">
+            <nz-descriptions nzBordered [nzColumn]="1" nzSize="middle">
+              <nz-descriptions-item nzTitle="Tên đăng nhập">
+                <strong>{{ nd.tenDangNhap }}</strong>
+              </nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Họ tên">{{ nd.hoTen || '—' }}</nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Email liên hệ">
+                @if (!dangSuaEmail()) {
+                  <div class="dong-email">
+                    <span>{{ nd.email || 'Chưa cập nhật email' }}</span>
                     <button
                       nz-button
-                      nzType="primary"
+                      nzType="link"
                       nzSize="small"
-                      [nzLoading]="dangLuuEmail()"
-                      (click)="luuEmail()"
+                      (click)="batDauSuaEmail(nd.email)"
                     >
-                      Lưu
+                      Cập nhật email
                     </button>
-                    <button nz-button nzSize="small" (click)="dangSuaEmail.set(false)">Hủy</button>
                   </div>
-                </div>
-              }
-            </nz-descriptions-item>
-          </nz-descriptions>
-        </nz-card>
+                } @else {
+                  <div class="form-email">
+                    <input
+                      nz-input
+                      type="email"
+                      [formControl]="emailControl"
+                      placeholder="Nhập địa chỉ email của bạn"
+                      aria-label="Email liên hệ"
+                    />
+                    <div class="nut-email">
+                      <button
+                        nz-button
+                        nzType="primary"
+                        nzSize="small"
+                        [nzLoading]="dangLuuEmail()"
+                        (click)="luuEmail()"
+                      >
+                        Lưu
+                      </button>
+                      <button nz-button nzSize="small" (click)="dangSuaEmail.set(false)">
+                        Hủy
+                      </button>
+                    </div>
+                  </div>
+                }
+              </nz-descriptions-item>
+            </nz-descriptions>
+          </nz-card>
 
-        <nz-card nzTitle="Đổi mật khẩu">
-          @if (loiMatKhau(); as loi) {
-            <nz-alert class="mb" nzType="error" nzShowIcon [nzMessage]="loi" />
-          }
-          @if (thanhCongMatKhau()) {
-            <nz-alert
-              class="mb"
-              nzType="success"
-              nzShowIcon
-              nzMessage="Đã đổi mật khẩu thành công."
-            />
-          }
-          <form nz-form nzLayout="vertical" [formGroup]="formMatKhau" (ngSubmit)="doiMatKhau()">
-            <nz-form-item>
-              <nz-form-label nzRequired>Mật khẩu hiện tại</nz-form-label>
-              <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu hiện tại">
-                <nz-input-group [nzSuffix]="nutHienCu">
+          <nz-card nzTitle="Đổi mật khẩu">
+            @if (loiMatKhau(); as loi) {
+              <nz-alert class="mb" nzType="error" nzShowIcon [nzMessage]="loi" />
+            }
+            @if (thanhCongMatKhau()) {
+              <nz-alert
+                class="mb"
+                nzType="success"
+                nzShowIcon
+                nzMessage="Đã đổi mật khẩu thành công."
+              />
+            }
+            <form nz-form nzLayout="vertical" [formGroup]="formMatKhau" (ngSubmit)="doiMatKhau()">
+              <nz-form-item>
+                <nz-form-label nzRequired>Mật khẩu hiện tại</nz-form-label>
+                <nz-form-control nzErrorTip="Vui lòng nhập mật khẩu hiện tại">
+                  <nz-input-group [nzSuffix]="nutHienCu">
+                    <input
+                      nz-input
+                      formControlName="matKhauHienTai"
+                      [type]="hienCu() ? 'text' : 'password'"
+                      autocomplete="current-password"
+                      placeholder="Nhập mật khẩu đang dùng"
+                    />
+                  </nz-input-group>
+                  <ng-template #nutHienCu>
+                    <button
+                      type="button"
+                      class="toggle-mk"
+                      (click)="hienCu.set(!hienCu())"
+                      [attr.aria-label]="hienCu() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                    >
+                      <app-svg-icon [name]="hienCu() ? 'an-mat-khau' : 'hien-mat-khau'" />
+                    </button>
+                  </ng-template>
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item>
+                <nz-form-label nzRequired>Mật khẩu mới · tối thiểu 6 ký tự</nz-form-label>
+                <nz-form-control nzErrorTip="Mật khẩu mới cần tối thiểu 6 ký tự">
+                  <nz-input-group [nzSuffix]="nutHienMoi">
+                    <input
+                      nz-input
+                      formControlName="matKhauMoi"
+                      [type]="hienMoi() ? 'text' : 'password'"
+                      autocomplete="new-password"
+                      placeholder="Nhập mật khẩu mới"
+                    />
+                  </nz-input-group>
+                  <ng-template #nutHienMoi>
+                    <button
+                      type="button"
+                      class="toggle-mk"
+                      (click)="hienMoi.set(!hienMoi())"
+                      [attr.aria-label]="hienMoi() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                    >
+                      <app-svg-icon [name]="hienMoi() ? 'an-mat-khau' : 'hien-mat-khau'" />
+                    </button>
+                  </ng-template>
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item>
+                <nz-form-label nzRequired>Nhập lại mật khẩu mới</nz-form-label>
+                <nz-form-control nzErrorTip="Vui lòng nhập lại mật khẩu mới">
                   <input
                     nz-input
-                    formControlName="matKhauHienTai"
-                    [type]="hienCu() ? 'text' : 'password'"
-                    autocomplete="current-password"
-                    placeholder="Nhập mật khẩu đang dùng"
-                  />
-                </nz-input-group>
-                <ng-template #nutHienCu>
-                  <button
-                    type="button"
-                    class="toggle-mk"
-                    (click)="hienCu.set(!hienCu())"
-                    [attr.aria-label]="hienCu() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-                  >
-                    <app-svg-icon [name]="hienCu() ? 'an-mat-khau' : 'hien-mat-khau'" />
-                  </button>
-                </ng-template>
-              </nz-form-control>
-            </nz-form-item>
-
-            <nz-form-item>
-              <nz-form-label nzRequired>Mật khẩu mới · tối thiểu 6 ký tự</nz-form-label>
-              <nz-form-control nzErrorTip="Mật khẩu mới cần tối thiểu 6 ký tự">
-                <nz-input-group [nzSuffix]="nutHienMoi">
-                  <input
-                    nz-input
-                    formControlName="matKhauMoi"
+                    formControlName="xacNhanMatKhauMoi"
                     [type]="hienMoi() ? 'text' : 'password'"
                     autocomplete="new-password"
-                    placeholder="Nhập mật khẩu mới"
+                    placeholder="Xác nhận lại mật khẩu mới"
                   />
-                </nz-input-group>
-                <ng-template #nutHienMoi>
-                  <button
-                    type="button"
-                    class="toggle-mk"
-                    (click)="hienMoi.set(!hienMoi())"
-                    [attr.aria-label]="hienMoi() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-                  >
-                    <app-svg-icon [name]="hienMoi() ? 'an-mat-khau' : 'hien-mat-khau'" />
-                  </button>
-                </ng-template>
-              </nz-form-control>
-            </nz-form-item>
+                </nz-form-control>
+              </nz-form-item>
 
-            <nz-form-item>
-              <nz-form-label nzRequired>Nhập lại mật khẩu mới</nz-form-label>
-              <nz-form-control nzErrorTip="Vui lòng nhập lại mật khẩu mới">
-                <input
-                  nz-input
-                  formControlName="xacNhanMatKhauMoi"
-                  [type]="hienMoi() ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  placeholder="Xác nhận lại mật khẩu mới"
-                />
-              </nz-form-control>
-            </nz-form-item>
-
-            <button
-              nz-button
-              nzType="primary"
-              type="submit"
-              [disabled]="formMatKhau.invalid"
-              [nzLoading]="dangDoiMatKhau()"
-            >
-              Cập nhật mật khẩu
-            </button>
-          </form>
-        </nz-card>
+              <button
+                nz-button
+                nzType="primary"
+                type="submit"
+                [disabled]="formMatKhau.invalid"
+                [nzLoading]="dangDoiMatKhau()"
+              >
+                Cập nhật mật khẩu
+              </button>
+            </form>
+          </nz-card>
+        </div>
       </div>
 
-      <nz-card nzTitle="Tùy chọn giao diện & Hướng dẫn sử dụng" class="mt">
-        <div class="hd-setting-row">
-          <div>
-            <strong>Hiển thị ghi chú hướng dẫn trên từng màn hình</strong>
-            <p class="hd-setting-desc">
-              Khi bật, hệ thống hiển thị hộp gợi ý quy trình phù hợp với vai trò hiện tại của bạn
-              trên đầu các trang nghiệp vụ. Thiết lập được lưu riêng cho tài khoản của bạn trên
-              trình duyệt này.
-            </p>
-          </div>
-          <div class="hd-setting-actions">
-            <nz-switch
-              [ngModel]="huongDan.hienHuongDan()"
-              (ngModelChange)="huongDan.datHienHuongDan($event)"
-              nzCheckedChildren="Đang bật"
-              nzUnCheckedChildren="Đang tắt"
-            />
-            <button nz-button nzType="default" type="button" (click)="huongDan.moSoTay()">
-              Mở Sổ tay hướng dẫn
-            </button>
-          </div>
-        </div>
-      </nz-card>
-
-      <nz-card nzTitle="Vai trò và phạm vi dữ liệu" class="mt">
-        <nz-table [nzData]="nd.vaiTro" [nzShowPagination]="false" nzSize="small" #bang>
-          <thead>
-            <tr>
-              <th>Vai trò</th>
-              <th>Cơ sở</th>
-              <th>Khoa</th>
-              <th>Bộ môn</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (v of bang.data; track $index) {
+      <div role="tabpanel" [hidden]="tabCon() !== 'vai-tro'">
+        <nz-card nzTitle="Vai trò và phạm vi dữ liệu">
+          <nz-table [nzData]="nd.vaiTro" [nzShowPagination]="false" nzSize="small" #bang>
+            <thead>
               <tr>
-                <td>{{ v.tenVaiTro }}</td>
-                <td>{{ v.maCoSo ?? 'Toàn hệ thống' }}</td>
-                <td>{{ v.tenKhoa ?? (v.maCoSo ? 'Mọi khoa' : '—') }}</td>
-                <td>{{ v.tenBoMon ?? (v.tenKhoa ? 'Mọi bộ môn' : '—') }}</td>
+                <th>Vai trò</th>
+                <th>Cơ sở</th>
+                <th>Khoa</th>
+                <th>Bộ môn</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
-      </nz-card>
+            </thead>
+            <tbody>
+              @for (v of bang.data; track $index) {
+                <tr>
+                  <td>{{ v.tenVaiTro }}</td>
+                  <td>{{ v.maCoSo ?? 'Toàn hệ thống' }}</td>
+                  <td>{{ v.tenKhoa ?? (v.maCoSo ? 'Mọi khoa' : '—') }}</td>
+                  <td>{{ v.tenBoMon ?? (v.tenKhoa ? 'Mọi bộ môn' : '—') }}</td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </nz-card>
+      </div>
     }
   `,
   styles: `
@@ -264,9 +271,6 @@ interface DoiMatKhauControls {
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 16px;
       align-items: start;
-    }
-    .mt {
-      margin-top: 16px;
     }
     .mb {
       display: block;
@@ -294,35 +298,16 @@ interface DoiMatKhauControls {
       padding: 0;
       color: var(--upm-muted);
     }
-    .hd-setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .hd-setting-desc {
-      margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--upm-muted);
-      max-width: 680px;
-    }
-    .hd-setting-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
   `,
 })
 export class TaiKhoanPage {
   protected readonly auth = inject(AuthService);
-  protected readonly huongDan = inject(HuongDanService);
   private readonly http = inject(HttpClient, { optional: true });
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly message = inject(NzMessageService, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly tabCon = signal<'ho-so' | 'vai-tro'>('ho-so');
   protected readonly dangSuaEmail = signal(false);
   protected readonly dangLuuEmail = signal(false);
   protected readonly emailControl = new FormControl('', {

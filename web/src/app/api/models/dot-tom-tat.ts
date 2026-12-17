@@ -7,6 +7,8 @@ export interface DotTomTat {
   id: number;
   maDot: string;
   namHoc: string;
+  ngayBatDau?: string;
+  soHoSo?: number;
   tenDot: string;
   trangThai: string;
 }

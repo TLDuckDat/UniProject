@@ -1,41 +1,62 @@
 <nz-layout class="layout">
+  @if (laManHinhNho() && !thuGon()) {
+    <div class="mobile-scrim" aria-hidden="true" (click)="dongMenuMobile()"></div>
+  }
+
   <nz-sider
+    class="app-sider"
+    [class.app-sider--mobile]="laManHinhNho()"
+    [class.app-sider--mobile-open]="laManHinhNho() && !thuGon()"
+    nzTheme="light"
     nzCollapsible
-    nzWidth="232px"
-    nzBreakpoint="lg"
+    nzWidth="268px"
+    [nzCollapsedWidth]="laManHinhNho() ? 0 : 72"
     [nzCollapsed]="thuGon()"
     (nzCollapsedChange)="thuGon.set($event)"
     [nzTrigger]="null"
   >
-    <a class="logo" routerLink="/" aria-label="Hệ thống Quản lý ĐATN – Trang chủ">
-      <span class="logo-dau"><app-svg-icon name="logo-upm" /></span>
-      @if (!thuGon()) {
+    <a class="logo" routerLink="/" aria-label="Hệ thống Quản lý ĐATN UTC2 – Trang chủ">
+      <img class="logo-crest" src="/icons/utc2-crest.svg" alt="" aria-hidden="true" />
+      @if (!thuGon() || laManHinhNho()) {
         <span class="logo-chu">
-          <span class="logo-ten">Quản lý ĐATN</span>
-          <span class="logo-phu">Hệ thống tốt nghiệp</span>
+          <span class="logo-truong">Trường ĐH Giao thông Vận tải</span>
+          <span class="logo-phan-hieu">Phân hiệu tại TP. Hồ Chí Minh</span>
+          <span class="logo-phu">Cổng Quản lý Đồ án Tốt nghiệp</span>
         </span>
       }
     </a>
-    <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="thuGon()">
+    <ul nz-menu nzTheme="light" nzMode="inline" [nzInlineCollapsed]="!laManHinhNho() && thuGon()">
       @for (item of menu(); track item.duongDan) {
+        @let dem = soBadge(item.duongDan);
         <li
           nz-menu-item
           nzMatchRouter
           [nzMatchRouterExact]="item.duongDan === '/'"
           nz-tooltip
           nzTooltipPlacement="right"
-          [nzTooltipTitle]="thuGon() ? item.nhan : ''"
+          [nzTooltipTitle]="
+            !laManHinhNho() && thuGon()
+              ? item.nhan + (dem > 0 ? ' (' + dem + ' chờ xử lý)' : '')
+              : ''
+          "
         >
-          <a [routerLink]="item.duongDan">
-            <app-svg-icon [name]="item.icon" />
-            <span>{{ item.nhan }}</span>
+          <a class="menu-link" [routerLink]="item.duongDan" (click)="dongMenuMobile()">
+            <span class="menu-link-trai">
+              <app-svg-icon [name]="item.icon" />
+              <span>{{ item.nhan }}</span>
+            </span>
+            @if (dem > 0 && (!thuGon() || laManHinhNho())) {
+              <span class="menu-badge" [attr.aria-label]="dem + ' mục chờ xử lý'">{{ dem }}</span>
+            } @else if (dem > 0 && thuGon() && !laManHinhNho()) {
+              <span class="menu-dot" aria-hidden="true"></span>
+            }
           </a>
         </li>
       }
     </ul>
   </nz-sider>
 
-  <nz-layout>
+  <nz-layout class="main-shell">
     <nz-header class="header">
       <button
         type="button"
@@ -46,7 +67,46 @@
         <app-svg-icon [name]="thuGon() ? 'menu-mo-rong' : 'menu-thu-gon'" />
       </button>
 
+      @if (dotLamViec.dots().length > 0) {
+        <div
+          class="header-dot"
+          nz-tooltip
+          nzTooltipTitle="Đợt ĐATN đang làm việc trên toàn hệ thống"
+        >
+          <span class="header-dot-nhan">Đợt làm việc:</span>
+          <nz-select
+            class="header-dot-chon"
+            nzSize="small"
+            aria-label="Đợt ĐATN đang làm việc"
+            [ngModel]="dotLamViec.dotId()"
+            (ngModelChange)="dotLamViec.chonDot($event)"
+          >
+            @for (d of dotLamViec.dots(); track d.id) {
+              <nz-option
+                [nzValue]="d.id"
+                [nzLabel]="
+                  d.maDot + ' – ' + d.tenDot + (d.trangThai === 'Dong' ? ' (Đã đóng)' : '')
+                "
+              />
+            }
+          </nz-select>
+        </div>
+      }
+
       <span class="spacer"></span>
+
+      @if (viecCho.tongViecCanXuLy() > 0) {
+        <a
+          class="viec-cho-pill"
+          routerLink="/"
+          nz-tooltip
+          nzTooltipTitle="Xem tất cả các mục đang chờ bạn xác nhận / phê duyệt"
+        >
+          <span class="viec-cho-cham" aria-hidden="true"></span>
+          <span class="viec-cho-chu">{{ viecCho.tongViecCanXuLy() }} việc chờ xác nhận</span>
+          <span class="viec-cho-so-ngan">{{ viecCho.tongViecCanXuLy() }}</span>
+        </a>
+      }
 
       @let coSo = auth.coSoDangLamViec();
       @if (auth.coSoDuocPhep().length > 1) {
@@ -79,21 +139,14 @@
         </button>
       }
 
-      <button
-        nz-button
-        nzType="default"
-        type="button"
-        class="btn-huong-dan"
-        nz-tooltip
-        nzTooltipTitle="Mở Sổ tay hướng dẫn sử dụng theo vai trò"
-        (click)="huongDan.moSoTay()"
-      >
-        <app-svg-icon name="huong-dan" [size]="14" />
-        <span>Hướng dẫn</span>
-      </button>
       <a class="user" nz-dropdown [nzDropdownMenu]="userMenu" nzPlacement="bottomRight">
         <span class="avatar"><app-svg-icon name="tai-khoan" /></span>
-        <span class="user-name">{{ tenHienThi() }}</span>
+        <span class="user-info">
+          <span class="user-name">{{ tenHienThi() }}</span>
+          @if (vaiTroHienThi()) {
+            <span class="user-role">{{ vaiTroHienThi() }}</span>
+          }
+        </span>
         <app-svg-icon name="mui-ten-xuong" />
       </a>
       <nz-dropdown-menu #userMenu="nzDropdownMenu">
@@ -138,10 +191,11 @@
     }
 
     <app-doi-vai-dialog [(mo)]="moDoiVai" (daChuyen)="sauKhiDoiVai($event)" (daQuayVe)="quayVe()" />
-    <app-huong-dan-drawer />
 
     <nz-content class="content">
-      <router-outlet />
+      <div class="content-inner">
+        <router-outlet />
+      </div>
     </nz-content>
 
     <nz-footer class="footer">© ĐATN · Tiểu luận môn học – Huỳnh Đức Đạt</nz-footer>

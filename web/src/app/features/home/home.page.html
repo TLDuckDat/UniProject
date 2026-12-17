@@ -1,41 +1,116 @@
+<!-- Swiss Modernism 2.0 Workspace Header: Không dùng marketing gradient nặng nề, ưu tiên độ tương phản & tốc độ quét -->
 <section class="chao" aria-labelledby="chao-tieu-de">
   <div class="chao-noi-dung">
-    <p class="chao-phu">Hệ thống quản lý Đồ án tốt nghiệp</p>
-    <h1 id="chao-tieu-de">Xin chào, {{ ten() }}</h1>
-    <div class="chao-the">
+    <div class="chao-nhan-phu">
+      <span>Không gian làm việc ĐATN</span>
       @for (v of vaiTro(); track v) {
         <nz-tag class="the-vai-tro">{{ v }}</nz-tag>
       }
-      @if (dotHienHanh(); as dot) {
-        <nz-tag class="the-co-so">Đợt hiện hành: {{ dot.tenDot }} · {{ dot.maDot }}</nz-tag>
-      }
     </div>
+    <h1 id="chao-tieu-de">Xin chào, {{ ten() }}</h1>
   </div>
-  <div class="mat-troi" aria-hidden="true"></div>
+
+  <div class="chao-kpi">
+    @if (dotHienHanh(); as dot) {
+      <div class="kpi-box">
+        <span class="kpi-nhan">Đợt đang làm việc</span>
+        <strong class="kpi-gia-tri">{{ dot.maDot }}</strong>
+        <span class="kpi-phu">{{ dot.tenDot }}</span>
+      </div>
+    }
+    @if (viecCanXacNhanNgay().length > 0) {
+      <div class="kpi-box kpi-box--warn">
+        <span class="kpi-nhan">Cần xác nhận ngay</span>
+        <strong class="kpi-gia-tri">{{ viecCho.tongViecCanXuLy() }} mục</strong>
+        <span class="kpi-phu">{{ viecCanXacNhanNgay().length }} nhóm việc tồn đọng</span>
+      </div>
+    }
+  </div>
 </section>
 
-<app-huong-dan-note muc="trang-chu" />
+@if (viecCanXacNhanNgay().length > 0) {
+  <section class="upm-action-banner" aria-labelledby="muc-xac-nhan-ngay">
+    <div class="upm-action-banner-head">
+      <div class="upm-action-banner-title" id="muc-xac-nhan-ngay">
+        <span>Hộp việc chờ bạn xác nhận / phê duyệt</span>
+        <nz-tag nzColor="orange">{{ viecCanXacNhanNgay().length }} nhóm việc</nz-tag>
+      </div>
+      @if (dotHienHanh(); as dot) {
+        <span class="phu">Đợt {{ dot.maDot }}</span>
+      }
+    </div>
+    <div class="ds-xac-nhan-nhanh">
+      @for (v of viecCanXacNhanNgay(); track v.nhan) {
+        <a class="dong-xac-nhan" [routerLink]="v.duongDan" [queryParams]="v.queryParams">
+          <div class="dong-xac-nhan-trai">
+            <span class="dong-xac-nhan-so">{{ v.soLuong }}</span>
+            <div>
+              <div class="dong-xac-nhan-ten">{{ v.nhan }}</div>
+              <div class="dong-xac-nhan-phu">{{ v.nhom }} · {{ v.nhanTag }}</div>
+            </div>
+          </div>
+          <span class="nut-cta-nhanh">{{ v.nhanNut || 'Mở xử lý' }} →</span>
+        </a>
+      }
+    </div>
+  </section>
+}
 
 @if (svHoSo().length > 0) {
-  <h2 class="muc">Hồ sơ ĐATN của tôi</h2>
+  <h2 class="muc">Lộ trình thực hiện ĐATN của tôi</h2>
   <div class="ds-ho-so-sv">
     @for (h of svHoSo(); track h.svTrongDotId) {
+      @let goiY = buocTiepTheoSv(h);
       <div class="the-sv">
         <div class="the-sv-dau">
           <div>
-            <strong>{{ h.tenDot }}</strong>
+            <strong class="the-sv-ten-dot">{{ h.tenDot }}</strong>
             <span class="phu"> · {{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }}</span>
           </div>
           <app-trang-thai-tag [trangThai]="h.trangThai" />
         </div>
-        <div class="the-sv-nut">
-          <a nz-button nzSize="small" nzType="primary" routerLink="/ho-so"
-            >Kết quả xét giao & Đơn từ</a
-          >
-          <a nz-button nzSize="small" routerLink="/de-tai">Đề tài & Nguyện vọng</a>
-          <a nz-button nzSize="small" routerLink="/tien-do">Tiến độ 3 mốc & Phiếu giao</a>
-          <a nz-button nzSize="small" routerLink="/quyen">Nộp quyển & Bản cuối</a>
-          <a nz-button nzSize="small" routerLink="/lich-cua-toi">Lịch bảo vệ</a>
+
+        <div class="the-sv-de-tai">
+          @if (h.tenDeTai) {
+            <div class="de-tai-dong">
+              <span class="nhan-nho">Đề tài chính thức:</span>
+              <strong>{{ h.tenDeTai }}</strong>
+            </div>
+          } @else {
+            <div class="de-tai-dong chua-co">
+              <span class="nhan-nho">Đề tài:</span>
+              <span>Chưa được gán đề tài chính thức</span>
+            </div>
+          }
+          @if (h.tenGVHD || h.tenGVDD) {
+            <div class="de-tai-gv">
+              @if (h.tenGVHD) {
+                <span><strong>GVHD:</strong> {{ h.tenGVHD }}</span>
+              }
+              @if (h.tenGVDD) {
+                <span><strong>GVĐD:</strong> {{ h.tenGVDD }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        <ol class="hanh-trinh-sv" aria-label="Tiến trình 6 bước ĐATN">
+          @for (b of cacBuocHanhTrinh(h); track b.so) {
+            <li [class]="'buoc-sv buoc-sv--' + b.trangThai">
+              <a [routerLink]="b.duongDan" class="buoc-sv-link">
+                <span class="buoc-sv-so">{{ b.trangThai === 'done' ? '✓' : b.so }}</span>
+                <span class="buoc-sv-nhan">{{ b.nhan }}</span>
+              </a>
+            </li>
+          }
+        </ol>
+
+        <div class="buoc-tiep-theo">
+          <div class="buoc-tiep-theo-chu">
+            <strong>{{ goiY.tieuDe }}</strong>
+            <p>{{ goiY.moTa }}</p>
+          </div>
+          <a nz-button nzType="primary" [routerLink]="goiY.duongDan">{{ goiY.nhanNut }}</a>
         </div>
       </div>
     }
@@ -43,13 +118,18 @@
 }
 
 @if (theCongViec().length > 0) {
-  <h2 class="muc">Việc cần xử lý & Nghiệp vụ theo vai trò</h2>
-  <div class="luoi-viec">
+  <h2 class="muc">Phân hệ nghiệp vụ theo vai trò</h2>
+  <div class="luoi-viec" [attr.data-count]="theCongViec().length">
     @for (v of theCongViec(); track v.nhan) {
-      <a class="the-viec" [routerLink]="v.duongDan">
+      <a
+        class="the-viec"
+        [class.the-viec--can-xu-ly]="v.canXacNhan"
+        [routerLink]="v.duongDan"
+        [queryParams]="v.queryParams"
+      >
         <div class="the-viec-dau">
           <div class="the-viec-nhom-icon">
-            <span class="the-viec-icon"><app-svg-icon [name]="v.icon" /></span>
+            <span class="the-viec-icon"><app-svg-icon [name]="v.icon" [size]="16" /></span>
             <span class="nhom-vai-tro">{{ v.nhom }}</span>
           </div>
           @if (v.nhanTag) {
@@ -64,14 +144,15 @@
 }
 
 @if (loiTat().length > 0) {
-  <h2 class="muc">Truy cập nhanh</h2>
-  <nav class="loi-tat" aria-label="Truy cập nhanh">
-    @for (m of loiTat(); track m.duongDan) {
-      <a class="o" [routerLink]="m.duongDan">
-        <span class="o-icon"><app-svg-icon [name]="m.icon" /></span>
-        <span class="o-ten">{{ m.nhan }}</span>
-        <app-svg-icon name="mui-ten-phai" class="o-mui-ten" />
-      </a>
-    }
-  </nav>
+  <div class="khu-loi-tat">
+    <span class="nhan-loi-tat">Lối tắt điều hướng:</span>
+    <nav class="loi-tat" aria-label="Truy cập nhanh">
+      @for (m of loiTat(); track m.duongDan) {
+        <a class="o" [routerLink]="m.duongDan">
+          <app-svg-icon [name]="m.icon" [size]="15" />
+          <span class="o-ten">{{ m.nhan }}</span>
+        </a>
+      }
+    </nav>
+  </div>
 }

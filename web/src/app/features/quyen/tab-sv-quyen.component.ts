@@ -41,74 +41,104 @@ import type { TrangThaiSvTrongDot } from '../../api/models/trang-thai-sv-trong-d
     @if (!svTrongDotId()) {
       <nz-alert nzType="info" nzShowIcon nzMessage="Bạn chưa có hồ sơ ĐATN trong đợt này." />
     } @else {
-      <nz-alert class="mb" nzType="info" nzShowIcon [nzMessage]="huongDan()" />
+      <nav class="upm-subtabs" role="tablist" aria-label="Các mục nộp quyển của sinh viên">
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabCon() === 'nop'"
+          [attr.aria-selected]="tabCon() === 'nop'"
+          (click)="tabCon.set('nop')"
+        >
+          <span>1. Nộp quyển &amp; Bản cuối</span>
+        </button>
 
-      <div
-        class="vung-tha"
-        [class.dang-keo]="dangKeo()"
-        role="button"
-        tabindex="0"
-        (dragover)="keo($event)"
-        (dragleave)="dangKeo.set(false)"
-        (drop)="tha($event)"
-        (click)="chonFile.click()"
-        (keydown.enter)="chonFile.click()"
-      >
-        <div>Kéo file PDF vào đây, hoặc bấm để chọn</div>
-        <div class="phu">Tối đa 100 MB</div>
-        <input #chonFile type="file" accept=".pdf" hidden (change)="chon($event)" />
-      </div>
-      @if (fileDaChon(); as f) {
-        <div class="chon">
-          Đã chọn: <strong>{{ f.name }}</strong>
-          <button nz-button nzType="primary" [nzLoading]="dangNop()" (click)="nop()">Nộp</button>
+        <button
+          type="button"
+          role="tab"
+          class="upm-subtab"
+          [class.is-active]="tabCon() === 'lich-su'"
+          [attr.aria-selected]="tabCon() === 'lich-su'"
+          (click)="tabCon.set('lich-su')"
+        >
+          <span>2. Lịch sử phiên bản (SHA-256)</span>
+          <span class="upm-tab-badge" [class.upm-tab-badge--calm]="phienBan().length === 0">
+            {{ phienBan().length }}
+          </span>
+        </button>
+      </nav>
+
+      <div role="tabpanel" [hidden]="tabCon() !== 'nop'">
+        <nz-alert class="mb" nzType="info" nzShowIcon [nzMessage]="huongDan()" />
+
+        <div
+          class="vung-tha"
+          [class.dang-keo]="dangKeo()"
+          role="button"
+          tabindex="0"
+          (dragover)="keo($event)"
+          (dragleave)="dangKeo.set(false)"
+          (drop)="tha($event)"
+          (click)="chonFile.click()"
+          (keydown.enter)="chonFile.click()"
+        >
+          <div>Kéo file PDF vào đây, hoặc bấm để chọn</div>
+          <div class="phu">Tối đa 100 MB</div>
+          <input #chonFile type="file" accept=".pdf" hidden (change)="chon($event)" />
         </div>
-      }
+        @if (fileDaChon(); as f) {
+          <div class="chon">
+            Đã chọn: <strong>{{ f.name }}</strong>
+            <button nz-button nzType="primary" [nzLoading]="dangNop()" (click)="nop()">Nộp</button>
+          </div>
+        }
 
-      <app-ban-cuoi-sv
-        [svTrongDotId]="svTrongDotId()"
-        [trangThai]="trangThai()"
-        (daNop)="taiHoSo()"
-      />
+        <app-ban-cuoi-sv
+          [svTrongDotId]="svTrongDotId()"
+          [trangThai]="trangThai()"
+          (daNop)="taiHoSo()"
+        />
+      </div>
 
-      <h4>Lịch sử phiên bản</h4>
-      <nz-table nzSize="small" [nzData]="phienBan()" [nzShowPagination]="false">
-        <thead>
-          <tr>
-            <th>Phiên bản</th>
-            <th>Loại</th>
-            <th>Tên file</th>
-            <th>Ngày nộp</th>
-            <th>SHA-256</th>
-            <th>Ghi chú</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of phienBan(); track p.id) {
+      <div role="tabpanel" [hidden]="tabCon() !== 'lich-su'">
+        <nz-table nzSize="small" [nzData]="phienBan()" [nzShowPagination]="false">
+          <thead>
             <tr>
-              <td>v{{ p.soPhienBan }}</td>
-              <td>{{ loai(p.loaiBan) }}</td>
-              <td>{{ p.tenFile }}</td>
-              <td>{{ p.ngayNop | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>
-                <code [title]="p.hashSHA256">{{ rutGon(p.hashSHA256) }}</code>
-              </td>
-              <td>
-                @if (p.nopQuaHan) {
-                  <nz-tag nzColor="orange">Nộp sau hạn</nz-tag>
-                }
-                @if (p.laBanBaoVe) {
-                  <nz-tag nzColor="green">Bản bảo vệ</nz-tag>
-                }
-              </td>
+              <th>Phiên bản</th>
+              <th>Loại</th>
+              <th>Tên file</th>
+              <th>Ngày nộp</th>
+              <th>SHA-256</th>
+              <th>Ghi chú</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="6">Chưa nộp quyển.</td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
+          </thead>
+          <tbody>
+            @for (p of phienBan(); track p.id) {
+              <tr>
+                <td>v{{ p.soPhienBan }}</td>
+                <td>{{ loai(p.loaiBan) }}</td>
+                <td>{{ p.tenFile }}</td>
+                <td>{{ p.ngayNop | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <code [title]="p.hashSHA256">{{ rutGon(p.hashSHA256) }}</code>
+                </td>
+                <td>
+                  @if (p.nopQuaHan) {
+                    <nz-tag nzColor="orange">Nộp sau hạn</nz-tag>
+                  }
+                  @if (p.laBanBaoVe) {
+                    <nz-tag nzColor="green">Bản bảo vệ</nz-tag>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">Chưa nộp quyển.</td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
     }
   `,
   styles: `
@@ -156,6 +186,7 @@ export class TabSvQuyenComponent {
   protected readonly rutGon = hashRutGon;
 
   protected readonly svTrongDotId = signal<number | null>(null);
+  protected readonly tabCon = signal<'nop' | 'lich-su'>('nop');
   protected readonly trangThai = signal<TrangThaiSvTrongDot | null>(null);
   protected readonly phienBan = signal<PhienBanQuyenItem[]>([]);
   protected readonly fileDaChon = signal<File | null>(null);

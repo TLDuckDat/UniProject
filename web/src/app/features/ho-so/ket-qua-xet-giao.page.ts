@@ -1,8 +1,15 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -24,7 +31,6 @@ import { HoSoCuaToiService } from '../../api/services/ho-so-cua-toi.service';
 import { PhucKhaoService } from '../../api/services/phuc-khao.service';
 import { SnapshotXetGiaoComponent } from '../../shared/components/snapshot-xet-giao/snapshot-xet-giao.component';
 import { TrangThaiTagComponent } from '../../shared/components/trang-thai-tag/trang-thai-tag.component';
-import { HuongDanNoteComponent } from '../../shared/huong-dan/huong-dan-note.component';
 import { nhanTrangThaiDon } from '../dot-datn/dot-datn-nhan';
 import { thongBaoLoi } from '../dot-datn/hoi-dong.page';
 import { tenLoaiDon } from '../quan-ly-pdt/quan-ly-pdt.helpers';
@@ -32,7 +38,15 @@ import { nhanLoaiBan } from '../quyen/quyen-nhan';
 
 import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
 
-/** Sinh viên: Bảng điểm toàn khóa, tự kiểm tra điều kiện làm/bảo vệ ĐATN và kết quả xét giao trong từng đợt ĐATN. */
+export type TabHoSoSv = 'ho-so' | 'dieu-kien' | 'bang-diem';
+
+/**
+ * Sinh viên: Hồ sơ ĐATN của tôi.
+ * Chia 3 tab chuyển đổi trực quan ở đầu trang (thay vì bắt cuộn dài tìm phần ẩn bên dưới):
+ * 1) Hồ sơ đợt ĐATN & Kết quả xét giao
+ * 2) Tự kiểm tra điều kiện ĐATN (G1–G3 & K1–K6)
+ * 3) Bảng điểm học phần theo từng học kỳ (chuẩn giao diện XemBangDiem UTC2)
+ */
 @Component({
   selector: 'app-ket-qua-xet-giao-page',
   standalone: true,
@@ -52,355 +66,469 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     NzTagModule,
     NzTimelineModule,
     DangKyLamLaiComponent,
-    HuongDanNoteComponent,
     SnapshotXetGiaoComponent,
     TrangThaiTagComponent,
   ],
   template: `
     <section class="page-head">
       <div>
-        <h2>Hồ sơ học tập, bảng điểm & xét điều kiện ĐATN</h2>
+        <h2>Hồ sơ ĐATN, xét điều kiện &amp; bảng điểm</h2>
         <p>
-          Tra cứu bảng điểm các môn học theo từng học kỳ và tự kiểm tra điều kiện nhận làm ĐATN
-          (G1–G3), điều kiện bảo vệ ĐATN (K1–K6) theo quy chế áp dụng cho khóa của bạn.
+          Chuyển qua lại giữa các tab bên dưới để theo dõi hồ sơ trong đợt ĐATN, đối chiếu điều kiện
+          quy chế (G1–G3, K1–K6) và tra cứu bảng điểm từng học kỳ.
         </p>
       </div>
     </section>
 
-    <app-huong-dan-note muc="ho-so-sv" />
+    <nav class="upm-subtabs" role="tablist" aria-label="Các mục hồ sơ ĐATN của sinh viên">
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabDangXem() === 'ho-so'"
+        [attr.aria-selected]="tabDangXem() === 'ho-so'"
+        (click)="chonTab('ho-so')"
+      >
+        <span>1. Hồ sơ đợt ĐATN</span>
+        <span class="upm-tab-badge" [class.upm-tab-badge--calm]="hoSo().length === 0">
+          {{ hoSo().length }}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabDangXem() === 'dieu-kien'"
+        [attr.aria-selected]="tabDangXem() === 'dieu-kien'"
+        (click)="chonTab('dieu-kien')"
+      >
+        <span>2. Tự kiểm tra điều kiện (G1–G3, K1–K6)</span>
+        @if (bangDiem(); as bd) {
+          @if (bd.duDieuKienLamDATN) {
+            <span class="upm-tab-badge upm-tab-badge--ok">Đủ ĐK</span>
+          } @else {
+            <span class="upm-tab-badge upm-tab-badge--err">Chưa đủ ĐK</span>
+          }
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="upm-subtab"
+        [class.is-active]="tabDangXem() === 'bang-diem'"
+        [attr.aria-selected]="tabDangXem() === 'bang-diem'"
+        (click)="chonTab('bang-diem')"
+      >
+        <span>3. Bảng điểm học phần</span>
+        @if (bangDiem(); as bd) {
+          <span class="upm-tab-badge upm-tab-badge--calm">{{ bd.hocKys.length }} HK</span>
+        }
+      </button>
+    </nav>
 
     <nz-spin [nzSpinning]="dangTai()">
-      @if (bangDiem(); as bd) {
-        <nz-card class="ho-so" [nzTitle]="tieuDeSv" [nzExtra]="nhanQuyChe">
-          <ng-template #tieuDeSv>
-            <strong>{{ bd.hoTen }}</strong>
-            <span class="phu">
-              · MSSV: {{ bd.maSV }} · Khóa {{ bd.khoaHoc }} · {{ bd.maCTDT }} – {{ bd.tenCTDT }}
-            </span>
-          </ng-template>
-          <ng-template #nhanQuyChe>
-            <nz-tag nzColor="blue">Quy chế {{ bd.maRuleSet }}</nz-tag>
-            <nz-tag>{{ bd.hocKys.length }} học kỳ</nz-tag>
-          </ng-template>
-
-          <div class="thong-ke-luoi">
-            <div class="o-thong-ke">
-              <span class="nhan-tk">Tín chỉ tích lũy / đã học</span>
-              <strong class="gia-tri-tk">{{ bd.tongTCDaTichLuy }} / {{ bd.tongTCDaHoc }} TC</strong>
-              <span class="phu-tk">CTĐT yêu cầu: {{ bd.tongTCYeuCau }} TC</span>
-            </div>
-            <div class="o-thong-ke">
-              <span class="nhan-tk">Tín chỉ nợ môn đã học</span>
-              <strong class="gia-tri-tk" [class.canh-bao]="bd.tcNoMonDaHoc > 0">
-                {{ bd.tcNoMonDaHoc }} TC
-              </strong>
-              <span class="phu-tk">
-                {{
-                  bd.tcNoMonDaHoc === 0 ? 'Không nợ môn nào đã học' : 'Các học phần điểm F (< 4,0)'
-                }}
-              </span>
-            </div>
-            <div class="o-thong-ke">
-              <span class="nhan-tk">TC chưa tích lũy toàn CTĐT</span>
-              <strong class="gia-tri-tk" [class.canh-bao]="bd.tcChuaTichLuy > bd.maxTCChuaTichLuy">
-                {{ bd.tcChuaTichLuy }} TC
-              </strong>
-              <span class="phu-tk">Ngưỡng nhận ĐATN: ≤ {{ bd.maxTCChuaTichLuy }} TC</span>
-            </div>
-            <div class="o-thong-ke">
-              <span class="nhan-tk">Điểm TB tích lũy (GPA)</span>
-              <strong class="gia-tri-tk">
-                Hệ 10: {{ bd.gpaTichLuyHe10 | number: '1.2-2' }} · Hệ 4:
-                {{ bd.gpaTichLuyHe4 | number: '1.2-2' }}
-              </strong>
-              <span class="phu-tk">
-                Ngưỡng bảo vệ / tốt nghiệp: ≥ {{ bd.gpaBaoVeMin | number: '1.2-2' }} (hệ 4)
-              </span>
-            </div>
-          </div>
-
-          <div class="xet-dk-luoi">
-            <div class="khung-dk">
-              <div class="khung-dk-dau">
-                <h4>1. Điều kiện nhận làm ĐATN (G1–G3)</h4>
-                @if (bd.duDieuKienLamDATN) {
-                  <nz-tag nzColor="success">Đủ điều kiện làm ĐATN</nz-tag>
-                } @else {
-                  <nz-tag nzColor="error">Chưa đủ điều kiện làm ĐATN</nz-tag>
+      <!-- ===================== TAB 1: HỒ SƠ TRONG ĐỢT ĐATN ===================== -->
+      <div role="tabpanel" [hidden]="tabDangXem() !== 'ho-so'">
+        @for (h of hoSo(); track h.svTrongDotId) {
+          <nz-card class="ho-so" [nzTitle]="tieuDe" [nzExtra]="hanhDong">
+            <ng-template #tieuDe>
+              {{ h.tenDot }}
+              <span class="phu"> · {{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }}</span>
+            </ng-template>
+            <ng-template #hanhDong>
+              <div class="cum-nut-extra">
+                <app-trang-thai-tag [trangThai]="h.trangThai" />
+                @if (h.trangThai === 'PHAI_LAM_LAI' || h.trangThai === 'KHONG_DU_DK') {
+                  <button nz-button nzType="primary" nzSize="small" (click)="moLamLai(h)">
+                    Đăng ký làm lại
+                  </button>
+                }
+                @if (h.coTheKhieuNai) {
+                  <button nz-button nzType="primary" nzGhost nzSize="small" (click)="moKhieuNai(h)">
+                    Khiếu nại kết quả
+                  </button>
+                }
+                @if (h.trangThai === 'DANG_THUC_HIEN') {
+                  <button nz-button nzSize="small" (click)="moTamDung(h)">Xin tạm dừng</button>
+                }
+                @if (
+                  h.trangThai === 'DAT' ||
+                  h.trangThai === 'KHONG_DAT' ||
+                  h.trangThai === 'CHO_BAN_CUOI' ||
+                  h.trangThai === 'PHAI_LAM_LAI'
+                ) {
+                  <button nz-button nzSize="small" (click)="moPhucKhao(h)">Phúc khảo điểm</button>
                 }
               </div>
-              <p class="tom-tat-dk">{{ bd.lyDoLamDATN }}</p>
-              <ul class="ds-luat">
-                @for (dk of bd.dieuKienLamDATN; track dk.maLuat) {
+            </ng-template>
+
+            @if (h.tenDeTai || h.tenGVHD || h.tenGVDD) {
+              <div class="thong-tin-de-tai-ho-so">
+                @if (h.tenDeTai) {
+                  <div><strong>Đề tài:</strong> {{ h.tenDeTai }}</div>
+                }
+                @if (h.tenGVHD) {
+                  <div><strong>GV hướng dẫn:</strong> {{ h.tenGVHD }}</div>
+                }
+                @if (h.tenGVDD) {
+                  <div><strong>GV đọc duyệt:</strong> {{ h.tenGVDD }}</div>
+                }
+              </div>
+            }
+
+            <div class="loi-tat-sv">
+              <span class="nhan-lt">Thao tác theo bước:</span>
+              <a nz-button nzSize="small" nzType="primary" nzGhost routerLink="/de-tai"
+                >Đề tài &amp; nguyện vọng</a
+              >
+              <a nz-button nzSize="small" routerLink="/tien-do">Báo cáo tiến độ 3 mốc</a>
+              <a nz-button nzSize="small" routerLink="/quyen">Nộp quyển &amp; bản cuối</a>
+              <a nz-button nzSize="small" routerLink="/lich-cua-toi">Lịch bảo vệ của tôi</a>
+            </div>
+
+            @if (h.daCoQuyetDinhGiao) {
+              <nz-alert
+                class="mb"
+                nzType="success"
+                nzShowIcon
+                nzMessage="Đã có quyết định giao ĐATN."
+              />
+            }
+            <app-snapshot-xet-giao [snapshots]="h.ketQuaMoiNhat ? [h.ketQuaMoiNhat] : []" />
+
+            @if (h.khieuNai.length > 0) {
+              <h4>Khiếu nại đã gửi</h4>
+              <ul class="khieu-nai">
+                @for (k of h.khieuNai; track k.id) {
                   <li>
-                    <div class="dong-luat">
-                      <strong>{{ dk.tenDieuKien }}</strong>
-                      @if (dk.dat) {
-                        <nz-tag nzColor="success">Đạt</nz-tag>
-                      } @else {
-                        <nz-tag nzColor="error">Chưa đạt</nz-tag>
-                      }
-                    </div>
-                    <div class="ly-do-luat">{{ dk.lyDo }}</div>
+                    <nz-tag [nzColor]="trangThaiDon(k.trangThai).color">{{
+                      trangThaiDon(k.trangThai).label
+                    }}</nz-tag>
+                    {{ k.ngayGui | date: 'dd/MM/yyyy HH:mm' }} – {{ k.noiDung }}
+                    @if (k.ketQuaXuLy) {
+                      <div class="phan-hoi"><strong>Phòng Đào tạo:</strong> {{ k.ketQuaXuLy }}</div>
+                    }
                   </li>
                 }
               </ul>
+            }
 
-              @if (bd.hocPhanChuaTichLuy.length > 0) {
-                <div class="chua-tl-wrap">
+            <div class="dong-thoi-gian">
+              <button nz-button nzSize="small" (click)="chuyenDongThoiGian(h)">
+                {{
+                  dangMoDongThoiGian()[h.svTrongDotId] ? 'Ẩn dòng thời gian' : 'Xem dòng thời gian'
+                }}
+              </button>
+              @if (dangMoDongThoiGian()[h.svTrongDotId] && dongThoiGian()[h.svTrongDotId]; as tl) {
+                <h4>Dòng thời gian hồ sơ</h4>
+                <nz-timeline>
+                  @for (s of tl.suKien; track $index) {
+                    <nz-timeline-item>
+                      <div class="su-kien">
+                        @if (s.loai === 'TrangThai') {
+                          <app-trang-thai-tag [trangThai]="s.ma" />
+                        } @else {
+                          <strong>{{ nhanSuKien(s) }}</strong>
+                          @if (s.trangThai) {
+                            <nz-tag [nzColor]="trangThaiDon(s.trangThai).color">{{
+                              trangThaiDon(s.trangThai).label
+                            }}</nz-tag>
+                          }
+                        }
+                        <span class="phu">{{ s.thoiDiem | date: 'dd/MM/yyyy HH:mm' }}</span>
+                        @if (s.chiTiet) {
+                          <div class="phan-hoi">{{ s.chiTiet }}</div>
+                        }
+                      </div>
+                    </nz-timeline-item>
+                  } @empty {
+                    <nz-timeline-item>Chưa có sự kiện nào.</nz-timeline-item>
+                  }
+                </nz-timeline>
+              }
+            </div>
+          </nz-card>
+        } @empty {
+          @if (!dangTai()) {
+            <nz-card class="ho-so">
+              <nz-empty nzNotFoundContent="Bạn chưa có hồ sơ trong đợt ĐATN nào." />
+              @if (bangDiem()) {
+                <div class="goi-y-chuyen-tab">
                   <button
                     nz-button
-                    nzSize="small"
-                    (click)="hienHocPhanChuaTichLuy.set(!hienHocPhanChuaTichLuy())"
+                    nzType="primary"
+                    nzGhost
+                    type="button"
+                    (click)="chonTab('dieu-kien')"
                   >
-                    {{
-                      hienHocPhanChuaTichLuy()
-                        ? 'Ẩn danh sách học phần CTĐT chưa tích lũy'
-                        : 'Xem chi tiết học phần CTĐT chưa tích lũy (' +
-                          bd.hocPhanChuaTichLuy.length +
-                          ' HP)'
-                    }}
+                    Xem Tự kiểm tra điều kiện ĐATN →
                   </button>
-                  @if (hienHocPhanChuaTichLuy()) {
-                    <table class="bang-nho">
-                      <thead>
-                        <tr>
-                          <th>Mã HP</th>
-                          <th>Tên học phần</th>
-                          <th>Số TC</th>
-                          <th>Ghi chú</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (c of bd.hocPhanChuaTichLuy; track c.maHP) {
-                          <tr [class.loai-tru]="c.biLoaiTru">
-                            <td>{{ c.maHP }}</td>
-                            <td>{{ c.tenHP }}</td>
-                            <td>{{ c.soTC }}</td>
-                            <td>{{ c.lyDo }}</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  }
+                  <button nz-button type="button" (click)="chonTab('bang-diem')">
+                    Xem Bảng điểm học phần →
+                  </button>
                 </div>
               }
-            </div>
-
-            <div class="khung-dk">
-              <div class="khung-dk-dau">
-                <h4>2. Điều kiện bảo vệ ĐATN (K1–K6)</h4>
-                @if (bd.ketLuanBaoVe === 'DU_DK_BAO_VE') {
-                  <nz-tag nzColor="success">Đủ điều kiện bảo vệ</nz-tag>
-                } @else if (bd.duDieuKienBaoVeHocTap) {
-                  <nz-tag nzColor="processing">Đủ ĐK học tập · Chờ nộp quyển</nz-tag>
-                } @else {
-                  <nz-tag nzColor="warning">Chưa đủ điều kiện bảo vệ</nz-tag>
-                }
-              </div>
-              <p class="tom-tat-dk">{{ bd.lyDoBaoVe }}</p>
-              <ul class="ds-luat">
-                @for (dk of bd.dieuKienBaoVe; track dk.maLuat) {
-                  <li>
-                    <div class="dong-luat">
-                      <strong>{{ dk.tenDieuKien }}</strong>
-                      @if (dk.dat === true) {
-                        <nz-tag nzColor="success">Đạt</nz-tag>
-                      } @else if (dk.dat === false) {
-                        <nz-tag nzColor="error">Chưa đạt</nz-tag>
-                      } @else {
-                        <nz-tag nzColor="default">Chờ xét quyển</nz-tag>
-                      }
-                    </div>
-                    <div class="ly-do-luat">{{ dk.lyDo }}</div>
-                  </li>
-                }
-              </ul>
-            </div>
-          </div>
-        </nz-card>
-      }
-
-      <h3 class="tieu-de-phan">Hồ sơ trong đợt ĐATN</h3>
-      @for (h of hoSo(); track h.svTrongDotId) {
-        <nz-card class="ho-so" [nzTitle]="tieuDe" [nzExtra]="hanhDong">
-          <ng-template #tieuDe>
-            {{ h.tenDot }}
-            <span class="phu"> · {{ h.maDot }} · {{ h.maCTDT }} – {{ h.tenCTDT }}</span>
-          </ng-template>
-          <ng-template #hanhDong>
-            <div class="cum-nut-extra">
-              <app-trang-thai-tag [trangThai]="h.trangThai" />
-              @if (h.trangThai === 'PHAI_LAM_LAI' || h.trangThai === 'KHONG_DU_DK') {
-                <button nz-button nzSize="small" (click)="moLamLai(h)">Đăng ký làm lại</button>
-              }
-              @if (h.coTheKhieuNai) {
-                <button nz-button nzSize="small" (click)="moKhieuNai(h)">Khiếu nại kết quả</button>
-              }
-              @if (h.trangThai === 'DANG_THUC_HIEN') {
-                <button nz-button nzSize="small" (click)="moTamDung(h)">Xin tạm dừng</button>
-              }
-              @if (
-                h.trangThai === 'DAT' ||
-                h.trangThai === 'KHONG_DAT' ||
-                h.trangThai === 'CHO_BAN_CUOI' ||
-                h.trangThai === 'PHAI_LAM_LAI'
-              ) {
-                <button nz-button nzSize="small" (click)="moPhucKhao(h)">Phúc khảo điểm</button>
-              }
-            </div>
-          </ng-template>
-
-          <div class="loi-tat-sv">
-            <span class="nhan-lt">Truy cập nhanh:</span>
-            <a nz-button nzSize="small" routerLink="/de-tai">Đề tài & nguyện vọng</a>
-            <a nz-button nzSize="small" routerLink="/tien-do">Báo cáo tiến độ 3 mốc</a>
-            <a nz-button nzSize="small" routerLink="/quyen">Nộp quyển & bản cuối</a>
-            <a nz-button nzSize="small" routerLink="/lich-cua-toi">Lịch bảo vệ của tôi</a>
-          </div>
-
-          @if (h.daCoQuyetDinhGiao) {
-            <nz-alert
-              class="mb"
-              nzType="success"
-              nzShowIcon
-              nzMessage="Đã có quyết định giao ĐATN."
-            />
+            </nz-card>
           }
-          <app-snapshot-xet-giao [snapshots]="h.ketQuaMoiNhat ? [h.ketQuaMoiNhat] : []" />
-
-          @if (h.khieuNai.length > 0) {
-            <h4>Khiếu nại đã gửi</h4>
-            <ul class="khieu-nai">
-              @for (k of h.khieuNai; track k.id) {
-                <li>
-                  <nz-tag [nzColor]="trangThaiDon(k.trangThai).color">{{
-                    trangThaiDon(k.trangThai).label
-                  }}</nz-tag>
-                  {{ k.ngayGui | date: 'dd/MM/yyyy HH:mm' }} – {{ k.noiDung }}
-                  @if (k.ketQuaXuLy) {
-                    <div class="phan-hoi"><strong>Phòng Đào tạo:</strong> {{ k.ketQuaXuLy }}</div>
-                  }
-                </li>
-              }
-            </ul>
-          }
-
-          <div class="dong-thoi-gian">
-            <button nz-button nzSize="small" (click)="chuyenDongThoiGian(h)">
-              {{
-                dangMoDongThoiGian()[h.svTrongDotId] ? 'Ẩn dòng thời gian' : 'Xem dòng thời gian'
-              }}
-            </button>
-            @if (dangMoDongThoiGian()[h.svTrongDotId] && dongThoiGian()[h.svTrongDotId]; as tl) {
-              <h4>Dòng thời gian hồ sơ</h4>
-              <nz-timeline>
-                @for (s of tl.suKien; track $index) {
-                  <nz-timeline-item>
-                    <div class="su-kien">
-                      @if (s.loai === 'TrangThai') {
-                        <app-trang-thai-tag [trangThai]="s.ma" />
-                      } @else {
-                        <strong>{{ nhanSuKien(s) }}</strong>
-                        @if (s.trangThai) {
-                          <nz-tag [nzColor]="trangThaiDon(s.trangThai).color">{{
-                            trangThaiDon(s.trangThai).label
-                          }}</nz-tag>
-                        }
-                      }
-                      <span class="phu">{{ s.thoiDiem | date: 'dd/MM/yyyy HH:mm' }}</span>
-                      @if (s.chiTiet) {
-                        <div class="phan-hoi">{{ s.chiTiet }}</div>
-                      }
-                    </div>
-                  </nz-timeline-item>
-                } @empty {
-                  <nz-timeline-item>Chưa có sự kiện nào.</nz-timeline-item>
-                }
-              </nz-timeline>
-            }
-          </div>
-        </nz-card>
-      } @empty {
-        @if (!dangTai()) {
-          <nz-empty nzNotFoundContent="Bạn chưa có hồ sơ trong đợt ĐATN nào." />
         }
-      }
+      </div>
 
-      @if (bangDiem(); as bd) {
-        <nz-card class="ho-so bang-diem-card" nzTitle="Bảng điểm các môn học theo từng học kỳ">
-          @for (hk of bd.hocKys; track hk.hocKy) {
-            <div class="khoi-hoc-ky">
-              <h4 class="tieu-de-hk">{{ hk.tenHocKy }}</h4>
-              <div class="bang-cuon">
-                <table class="bang-diem-gtvt">
-                  <thead>
-                    <tr>
-                      <th class="cot-stt">STT</th>
-                      <th>Môn học</th>
-                      <th class="cot-so">Số TC</th>
-                      <th class="cot-so">Hệ 10</th>
-                      <th class="cot-so">Điểm chữ</th>
-                      <th class="cot-so">Hệ 4</th>
-                      <th class="cot-tt">Kết quả</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (m of hk.monHocs; track m.stt) {
-                      <tr>
-                        <td class="cot-stt">{{ m.stt }}</td>
-                        <td>
-                          <span class="ten-mon">{{ m.tenHP }}</span>
-                          @if (!m.tinhDiem) {
-                            <span class="ghi-chu-mon">(không tính GPA)</span>
-                          }
-                        </td>
-                        <td class="cot-so">{{ m.soTC }}</td>
-                        <td class="cot-so">{{ m.diem10 ?? '—' }}</td>
-                        <td class="cot-so">{{ m.diemChu ?? '—' }}</td>
-                        <td class="cot-so">{{ m.diem4 ?? '—' }}</td>
-                        <td class="cot-tt">
-                          @if (m.trangThaiDiem === 'Dat' || m.trangThaiDiem === 'R') {
-                            <nz-tag nzColor="success">Đạt</nz-tag>
-                          } @else {
-                            <nz-tag nzColor="error">Chưa đạt</nz-tag>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                  <tfoot>
-                    <tr class="dong-tong">
-                      <td colspan="2"><strong>Tổng</strong></td>
-                      <td class="cot-so">
-                        <strong>{{ hk.tongTC }}</strong>
-                      </td>
-                      <td class="cot-so">
-                        <strong>{{
-                          hk.diemTBHe10 !== null && hk.diemTBHe10 !== undefined
-                            ? (hk.diemTBHe10 | number: '1.2-2')
-                            : '—'
-                        }}</strong>
-                      </td>
-                      <td></td>
-                      <td class="cot-so">
-                        <strong>{{
-                          hk.diemTBHe4 !== null && hk.diemTBHe4 !== undefined
-                            ? (hk.diemTBHe4 | number: '1.2-2')
-                            : '—'
-                        }}</strong>
-                      </td>
-                      <td></td>
-                    </tr>
-                  </tfoot>
-                </table>
+      <!-- ===================== TAB 2: TỰ KIỂM TRA ĐIỀU KIỆN ĐATN ===================== -->
+      <div role="tabpanel" [hidden]="tabDangXem() !== 'dieu-kien'">
+        @if (bangDiem(); as bd) {
+          <nz-card class="ho-so" [nzTitle]="tieuDeSv" [nzExtra]="nhanQuyChe">
+            <ng-template #tieuDeSv>
+              <strong>{{ bd.hoTen }}</strong>
+              <span class="phu">
+                · MSSV: {{ bd.maSV }} · Khóa {{ bd.khoaHoc }} · {{ bd.maCTDT }} – {{ bd.tenCTDT }}
+              </span>
+            </ng-template>
+            <ng-template #nhanQuyChe>
+              <nz-tag nzColor="blue">Quy chế {{ bd.maRuleSet }}</nz-tag>
+              <nz-tag>{{ bd.hocKys.length }} học kỳ</nz-tag>
+            </ng-template>
+
+            <div class="thong-ke-luoi">
+              <div class="o-thong-ke">
+                <span class="nhan-tk">Tín chỉ tích lũy / đã học</span>
+                <strong class="gia-tri-tk">
+                  {{ bd.tongTCDaTichLuy }} / {{ bd.tongTCDaHoc }} TC
+                </strong>
+                <span class="phu-tk">CTĐT yêu cầu: {{ bd.tongTCYeuCau }} TC</span>
+              </div>
+              <div class="o-thong-ke">
+                <span class="nhan-tk">Tín chỉ nợ môn đã học</span>
+                <strong class="gia-tri-tk" [class.canh-bao]="bd.tcNoMonDaHoc > 0">
+                  {{ bd.tcNoMonDaHoc }} TC
+                </strong>
+                <span class="phu-tk">
+                  {{
+                    bd.tcNoMonDaHoc === 0
+                      ? 'Không nợ môn nào đã học'
+                      : 'Các học phần điểm F (< 4,0)'
+                  }}
+                </span>
+              </div>
+              <div class="o-thong-ke">
+                <span class="nhan-tk">TC chưa tích lũy toàn CTĐT</span>
+                <strong
+                  class="gia-tri-tk"
+                  [class.canh-bao]="bd.tcChuaTichLuy > bd.maxTCChuaTichLuy"
+                >
+                  {{ bd.tcChuaTichLuy }} TC
+                </strong>
+                <span class="phu-tk">Ngưỡng nhận ĐATN: ≤ {{ bd.maxTCChuaTichLuy }} TC</span>
+              </div>
+              <div class="o-thong-ke">
+                <span class="nhan-tk">Điểm TB tích lũy (GPA)</span>
+                <strong class="gia-tri-tk">
+                  Hệ 10: {{ bd.gpaTichLuyHe10 | number: '1.2-2' }} · Hệ 4:
+                  {{ bd.gpaTichLuyHe4 | number: '1.2-2' }}
+                </strong>
+                <span class="phu-tk">
+                  Ngưỡng bảo vệ / tốt nghiệp: ≥ {{ bd.gpaBaoVeMin | number: '1.2-2' }} (hệ 4)
+                </span>
               </div>
             </div>
-          } @empty {
-            <nz-empty nzNotFoundContent="Chưa có dữ liệu điểm môn học." />
-          }
-        </nz-card>
-      }
+
+            <div class="xet-dk-luoi">
+              <div class="khung-dk">
+                <div class="khung-dk-dau">
+                  <h4>1. Điều kiện nhận làm ĐATN (G1–G3)</h4>
+                  @if (bd.duDieuKienLamDATN) {
+                    <nz-tag nzColor="success">Đủ điều kiện làm ĐATN</nz-tag>
+                  } @else {
+                    <nz-tag nzColor="error">Chưa đủ điều kiện làm ĐATN</nz-tag>
+                  }
+                </div>
+                <p class="tom-tat-dk">{{ bd.lyDoLamDATN }}</p>
+                <ul class="ds-luat">
+                  @for (dk of bd.dieuKienLamDATN; track dk.maLuat) {
+                    <li>
+                      <div class="dong-luat">
+                        <strong>{{ dk.tenDieuKien }}</strong>
+                        @if (dk.dat) {
+                          <nz-tag nzColor="success">Đạt</nz-tag>
+                        } @else {
+                          <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                        }
+                      </div>
+                      <div class="ly-do-luat">{{ dk.lyDo }}</div>
+                    </li>
+                  }
+                </ul>
+
+                @if (bd.hocPhanChuaTichLuy.length > 0) {
+                  <div class="chua-tl-wrap">
+                    <button
+                      nz-button
+                      nzSize="small"
+                      type="button"
+                      (click)="hienHocPhanChuaTichLuy.set(!hienHocPhanChuaTichLuy())"
+                    >
+                      {{
+                        hienHocPhanChuaTichLuy()
+                          ? 'Ẩn danh sách học phần CTĐT chưa tích lũy'
+                          : 'Xem chi tiết học phần CTĐT chưa tích lũy (' +
+                            bd.hocPhanChuaTichLuy.length +
+                            ' HP)'
+                      }}
+                    </button>
+                    @if (hienHocPhanChuaTichLuy()) {
+                      <table class="bang-nho">
+                        <thead>
+                          <tr>
+                            <th>Mã HP</th>
+                            <th>Tên học phần</th>
+                            <th>Số TC</th>
+                            <th>Ghi chú</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (c of bd.hocPhanChuaTichLuy; track c.maHP) {
+                            <tr [class.loai-tru]="c.biLoaiTru">
+                              <td>{{ c.maHP }}</td>
+                              <td>{{ c.tenHP }}</td>
+                              <td>{{ c.soTC }}</td>
+                              <td>{{ c.lyDo }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="khung-dk">
+                <div class="khung-dk-dau">
+                  <h4>2. Điều kiện bảo vệ ĐATN (K1–K6)</h4>
+                  @if (bd.ketLuanBaoVe === 'DU_DK_BAO_VE') {
+                    <nz-tag nzColor="success">Đủ điều kiện bảo vệ</nz-tag>
+                  } @else if (bd.duDieuKienBaoVeHocTap) {
+                    <nz-tag nzColor="processing">Đủ ĐK học tập · Chờ nộp quyển</nz-tag>
+                  } @else {
+                    <nz-tag nzColor="warning">Chưa đủ điều kiện bảo vệ</nz-tag>
+                  }
+                </div>
+                <p class="tom-tat-dk">{{ bd.lyDoBaoVe }}</p>
+                <ul class="ds-luat">
+                  @for (dk of bd.dieuKienBaoVe; track dk.maLuat) {
+                    <li>
+                      <div class="dong-luat">
+                        <strong>{{ dk.tenDieuKien }}</strong>
+                        @if (dk.dat === true) {
+                          <nz-tag nzColor="success">Đạt</nz-tag>
+                        } @else if (dk.dat === false) {
+                          <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                        } @else {
+                          <nz-tag nzColor="default">Chờ xét quyển</nz-tag>
+                        }
+                      </div>
+                      <div class="ly-do-luat">{{ dk.lyDo }}</div>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </nz-card>
+        } @else if (!dangTai()) {
+          <nz-empty nzNotFoundContent="Chưa tải được dữ liệu xét điều kiện." />
+        }
+      </div>
+
+      <!-- ===================== TAB 3: BẢNG ĐIỂM HỌC PHẦN (CHUẨN XEMBANGDIEM UTC2) ===================== -->
+      <div role="tabpanel" [hidden]="tabDangXem() !== 'bang-diem'">
+        @if (bangDiem(); as bd) {
+          <nz-card class="ho-so bang-diem-card" [nzTitle]="tieuDeBangDiem" [nzExtra]="tomTatGpa">
+            <ng-template #tieuDeBangDiem>
+              <span>Bảng điểm các môn học theo từng học kỳ</span>
+            </ng-template>
+            <ng-template #tomTatGpa>
+              <span class="phu">
+                Tích lũy: <strong>{{ bd.tongTCDaTichLuy }}/{{ bd.tongTCYeuCau }} TC</strong> · GPA
+                hệ 10: <strong>{{ bd.gpaTichLuyHe10 | number: '1.2-2' }}</strong> · GPA hệ 4:
+                <strong>{{ bd.gpaTichLuyHe4 | number: '1.2-2' }}</strong>
+              </span>
+            </ng-template>
+
+            @for (hk of bd.hocKys; track hk.hocKy) {
+              <div class="khoi-hoc-ky">
+                <div class="tieu-de-hk">{{ hk.tenHocKy }}</div>
+                <div class="bang-cuon">
+                  <table class="bang-diem-gtvt">
+                    <thead>
+                      <tr>
+                        <th class="cot-stt">STT</th>
+                        <th>Môn học</th>
+                        <th class="cot-so">Số TC</th>
+                        <th class="cot-so">Hệ 10</th>
+                        <th class="cot-so">Điểm chữ</th>
+                        <th class="cot-so">Hệ 4</th>
+                        <th class="cot-tt">Kết quả</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (m of hk.monHocs; track m.stt) {
+                        <tr>
+                          <td class="cot-stt">{{ m.stt }}</td>
+                          <td>
+                            <span class="ten-mon">{{ m.tenHP }}</span>
+                            @if (!m.tinhDiem) {
+                              <span class="ghi-chu-mon">(không tính GPA)</span>
+                            }
+                          </td>
+                          <td class="cot-so">{{ m.soTC }}</td>
+                          <td class="cot-so">{{ m.diem10 ?? '—' }}</td>
+                          <td class="cot-so">{{ m.diemChu ?? '—' }}</td>
+                          <td class="cot-so">{{ m.diem4 ?? '—' }}</td>
+                          <td class="cot-tt">
+                            @if (m.trangThaiDiem === 'Dat' || m.trangThaiDiem === 'R') {
+                              <nz-tag nzColor="success">Đạt</nz-tag>
+                            } @else {
+                              <nz-tag nzColor="error">Chưa đạt</nz-tag>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr class="dong-tong">
+                        <td colspan="2"><strong>Tổng học kỳ</strong></td>
+                        <td class="cot-so">
+                          <strong>{{ hk.tongTC }}</strong>
+                        </td>
+                        <td class="cot-so">
+                          <strong>{{
+                            hk.diemTBHe10 !== null && hk.diemTBHe10 !== undefined
+                              ? (hk.diemTBHe10 | number: '1.2-2')
+                              : '—'
+                          }}</strong>
+                        </td>
+                        <td></td>
+                        <td class="cot-so">
+                          <strong>{{
+                            hk.diemTBHe4 !== null && hk.diemTBHe4 !== undefined
+                              ? (hk.diemTBHe4 | number: '1.2-2')
+                              : '—'
+                          }}</strong>
+                        </td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            } @empty {
+              <nz-empty nzNotFoundContent="Chưa có dữ liệu điểm môn học." />
+            }
+          </nz-card>
+        } @else if (!dangTai()) {
+          <nz-empty nzNotFoundContent="Chưa có dữ liệu bảng điểm." />
+        }
+      </div>
     </nz-spin>
 
     <nz-modal
@@ -496,18 +624,25 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      background: #fafafa;
-      border: 1px solid #f0f0f0;
-      border-radius: 6px;
+      background: var(--color-muted);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
       margin-bottom: 12px;
     }
     .nhan-lt {
       font-size: 12px;
-      font-weight: 500;
-      color: rgba(0, 0, 0, 0.65);
+      font-weight: 600;
+      color: var(--color-secondary-foreground);
+    }
+    .goi-y-chuyen-tab {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
     }
     .phu {
-      color: rgba(0, 0, 0, 0.55);
+      color: var(--color-muted-foreground);
       font-weight: normal;
     }
     .mb {
@@ -532,10 +667,16 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
       display: grid;
       gap: 2px;
     }
-    .tieu-de-phan {
-      margin: 20px 0 12px;
-      font-size: 16px;
-      font-weight: 600;
+    .thong-tin-de-tai-ho-so {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--utc2-gold-cream, #fcf9e3);
+      border: 1px solid #dfd390;
+      margin-bottom: 10px;
+      font-size: 13.5px;
     }
     .thong-ke-luoi {
       display: grid;
@@ -545,8 +686,8 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .o-thong-ke {
       padding: 12px 14px;
-      background: #fafafa;
-      border: 1px solid #f0f0f0;
+      background: var(--utc2-gold-cream, #fcf9e3);
+      border: 1px solid #dfd390;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -554,19 +695,20 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .nhan-tk {
       font-size: 12px;
-      color: rgba(0, 0, 0, 0.55);
+      font-weight: 600;
+      color: var(--color-muted-foreground);
     }
     .gia-tri-tk {
       font-size: 17px;
-      font-weight: 600;
-      color: #1f1f1f;
+      font-weight: 700;
+      color: var(--color-foreground);
     }
     .gia-tri-tk.canh-bao {
-      color: #cf1322;
+      color: var(--color-destructive);
     }
     .phu-tk {
       font-size: 12px;
-      color: rgba(0, 0, 0, 0.5);
+      color: var(--color-muted-foreground);
     }
     .xet-dk-luoi {
       display: grid;
@@ -575,7 +717,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .khung-dk {
       padding: 14px 16px;
-      border: 1px solid #f0f0f0;
+      border: 1px solid var(--color-border);
       border-radius: 8px;
       background: #fff;
     }
@@ -593,7 +735,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     .tom-tat-dk {
       margin: 4px 0 10px;
       font-size: 13px;
-      color: rgba(0, 0, 0, 0.65);
+      color: var(--color-secondary-foreground);
     }
     .ds-luat {
       list-style: none;
@@ -604,9 +746,9 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .ds-luat li {
       padding: 8px 10px;
-      background: #fafafa;
+      background: var(--color-background);
       border-radius: 6px;
-      border: 1px solid #f0f0f0;
+      border: 1px solid var(--color-border);
     }
     .dong-luat {
       display: flex;
@@ -616,7 +758,7 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .ly-do-luat {
       font-size: 12.5px;
-      color: rgba(0, 0, 0, 0.65);
+      color: var(--color-muted-foreground);
       margin-top: 2px;
     }
     .chua-tl-wrap {
@@ -630,30 +772,40 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
     }
     .bang-nho th,
     .bang-nho td {
-      padding: 6px 8px;
-      border-bottom: 1px solid #f0f0f0;
+      padding: 7px 10px;
+      border: 1px solid var(--color-border);
       text-align: left;
+    }
+    .bang-nho th {
+      background: var(--utc2-gold-cream, #fcf9e3);
+      font-weight: 700;
     }
     .bang-nho tr.loai-tru {
       opacity: 0.6;
     }
+    /* Bảng điểm học phần chuẩn XemBangDiem UTC2 (dải học kỳ Vàng #F5D033 + tiêu đề Kem #FCF9E3) */
     .khoi-hoc-ky {
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .khoi-hoc-ky:last-child {
       margin-bottom: 0;
     }
     .tieu-de-hk {
-      margin: 0 0 10px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #34495e;
-      letter-spacing: 0.2px;
+      padding: 8px 14px;
+      border-radius: 6px 6px 0 0;
+      background: var(--utc2-gold, #f5d033);
+      border: 1px solid #d8b824;
+      border-bottom: none;
+      font-family: var(--font-heading);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: 0.01em;
     }
     .bang-cuon {
       overflow-x: auto;
-      border-radius: 8px;
-      border: 1px solid #ececec;
+      border-radius: 0 0 6px 6px;
+      border: 1px solid #d8dde3;
     }
     .bang-diem-gtvt {
       width: 100%;
@@ -661,52 +813,65 @@ import { DangKyLamLaiComponent } from './dang-ky-lam-lai.component';
       font-size: 13.5px;
     }
     .bang-diem-gtvt thead tr {
-      background: #f4c414;
-      color: #fff;
+      background: var(--utc2-gold-cream, #fcf9e3);
+      color: #111827;
     }
     .bang-diem-gtvt th {
       padding: 10px 14px;
-      font-weight: 600;
+      font-weight: 700;
       text-align: left;
       white-space: nowrap;
+      border-bottom: 1.5px solid #d8d1ae;
+      border-right: 1px solid #ebe6c9;
+    }
+    .bang-diem-gtvt th:last-child {
+      border-right: none;
     }
     .bang-diem-gtvt td {
       padding: 10px 14px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid #e8ecf0;
+      border-right: 1px solid #f1f4f8;
     }
-    .bang-diem-gtvt tbody tr:nth-child(even) {
-      background: #fafafa;
+    .bang-diem-gtvt td:last-child {
+      border-right: none;
+    }
+    .bang-diem-gtvt tbody tr:hover {
+      background: #fffdf0;
     }
     .bang-diem-gtvt .cot-stt {
       width: 56px;
+      text-align: center;
     }
     .bang-diem-gtvt .cot-so {
-      width: 90px;
-      text-align: left;
+      width: 92px;
+      text-align: center;
     }
     .bang-diem-gtvt .cot-tt {
       width: 110px;
+      text-align: center;
     }
     .ghi-chu-mon {
       margin-left: 6px;
       font-size: 12px;
-      color: rgba(0, 0, 0, 0.45);
+      color: var(--color-muted-foreground);
     }
     .dong-tong td {
-      background: #fffdf5;
-      border-top: 2px solid #f0f0f0;
+      background: var(--utc2-gold-cream, #fcf9e3);
+      border-top: 1.5px solid #d8d1ae;
       border-bottom: none;
     }
   `,
 })
-export class KetQuaXetGiaoPage {
+export class KetQuaXetGiaoPage implements OnInit {
   private readonly api = inject(HoSoCuaToiService);
   private readonly donTuApi = inject(DonTuTongQuatService, { optional: true });
   private readonly phucKhaoApi = inject(PhucKhaoService, { optional: true });
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly trangThaiDon = nhanTrangThaiDon;
+  protected readonly tabDangXem = signal<TabHoSoSv>('ho-so');
   protected readonly hoSo = signal<HoSoCuaToiXetGiaoItem[]>([]);
   protected readonly bangDiem = signal<BangDiemVaDieuKienCuaToiItem | null>(null);
   protected readonly hienHocPhanChuaTichLuy = signal(false);
@@ -725,6 +890,19 @@ export class KetQuaXetGiaoPage {
 
   constructor() {
     this.tai();
+  }
+
+  ngOnInit(): void {
+    this.route?.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const t = params.get('tab');
+      if (t === 'ho-so' || t === 'dieu-kien' || t === 'bang-diem') {
+        this.tabDangXem.set(t);
+      }
+    });
+  }
+
+  protected chonTab(tab: TabHoSoSv): void {
+    this.tabDangXem.set(tab);
   }
 
   protected moLamLai(h: HoSoCuaToiXetGiaoItem): void {

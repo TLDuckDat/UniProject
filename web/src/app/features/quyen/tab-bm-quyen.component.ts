@@ -25,6 +25,7 @@ import type { GiangVienTomTat } from '../../api/models/giang-vien-tom-tat';
 import type { GvddTreHanItem } from '../../api/models/gvdd-tre-han-item';
 import { DeTaiService } from '../../api/services/de-tai.service';
 import { QuyenDocDuyetService } from '../../api/services/quyen-doc-duyet.service';
+import { ViecChoXuLyService } from '../../core/layout/viec-cho-xu-ly.service';
 import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
 
 /** Tab Bộ môn: GVĐD quá hạn đọc quyển (D09) → thay GVĐD (SV không bị tính lỗi). */
@@ -77,7 +78,11 @@ import { FormDaoVanThuCongComponent } from './form-dao-van-thu-cong.component';
             <td>
               <nz-tag nzColor="red">{{ t.soNgayQuaHan }} ngày</nz-tag>
             </td>
-            <td><button nz-button nzType="link" (click)="moThay(t)">Thay GVĐD</button></td>
+            <td>
+              <button nz-button nzType="primary" nzDanger nzSize="small" (click)="moThay(t)">
+                Thay GVĐD
+              </button>
+            </td>
           </tr>
         } @empty {
           <tr>
@@ -143,6 +148,7 @@ export class TabBmQuyenComponent {
 
   private readonly api = inject(QuyenDocDuyetService);
   private readonly deTai = inject(DeTaiService);
+  private readonly viecCho = inject(ViecChoXuLyService, { optional: true });
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -190,6 +196,7 @@ export class TabBmQuyenComponent {
           this.dangThay.set(null);
           this.message.success('Đã thay GVĐD.');
           this.tai();
+          this.viecCho?.lamMoi();
         },
         error: () => this.dangLuu.set(false),
       });

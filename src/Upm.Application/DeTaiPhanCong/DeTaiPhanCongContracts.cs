@@ -5,7 +5,16 @@ namespace Upm.Application.DeTaiPhanCong;
 
 // ===================== UC-2 · Đề tài & phân công (đặc tả mục 5, B01–B11) =====================
 
-public sealed record DotTomTat(long Id, long CoSoId, string MaDot, string TenDot, string NamHoc, byte HocKy, string TrangThai);
+public sealed record DotTomTat(
+    long Id,
+    long CoSoId,
+    string MaDot,
+    string TenDot,
+    string NamHoc,
+    byte HocKy,
+    string TrangThai,
+    DateOnly NgayBatDau = default,
+    int SoHoSo = 0);
 
 public sealed record BoMonTomTat(long Id, string MaBM, string TenBM, string TenKhoa);
 
@@ -36,7 +45,9 @@ public sealed record DeTaiItem(
     bool CanhBaoTrung,
     int SoSVDaNhan,
     bool DaDu,
-    IReadOnlyList<DeTaiTrungItem> TrungVoi);
+    IReadOnlyList<DeTaiTrungItem> TrungVoi,
+    string? HoTenSVDeXuat = null,
+    int SoSVChoDuyet = 0);
 
 public sealed record DuyetDeTaiRequest(bool DongY);
 
